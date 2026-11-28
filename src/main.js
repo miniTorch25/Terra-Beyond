@@ -429,7 +429,7 @@ function renderWorkbench(){
   const stone=getInventoryCount(inventoryState,"stone_item"),coal=getInventoryCount(inventoryState,"coal");
   const canUnlockFurnace=currentBiomeId==="cave"&&stone>=FURNACE_COST.stone_item&&coal>=FURNACE_COST.coal;
   document.querySelectorAll('[data-station="crafting_table"]').forEach(button=>{
-    button.disabled=!tableUnlocked&&!canUnlockTable;
+    button.disabled=false;
     button.classList.toggle("is-unlocked",tableUnlocked);
     button.classList.toggle("can-unlock",!tableUnlocked&&canUnlockTable);
     button.classList.toggle("is-current",activeWorkbenchPage==="craft");
