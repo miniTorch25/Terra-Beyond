@@ -39,3 +39,23 @@ test("placed Water does not freeze outside Tundra", () => {
   assert.equal(coolPlacedWater(entry, 20_000, "plains"), entry);
   assert.equal(coolPlacedWater({ ...entry, placedBiomeId: "tundra" }, 20_000, "plains").itemId, "water");
 });
+
+
+test("the same Omnidraw Syringe can extract from multiple separate pools", () => {
+  const first = useOmnidrawSyringe(
+    { waterPuddle: true, waterPuddleType: "cold_water" },
+    "omnidraw_syringe",
+    () => 0.5,
+  );
+  assert.equal(first.success, true);
+  assert.equal(first.amount, 5);
+  const second = useOmnidrawSyringe(
+    { ...first.state, waterPuddle: true, waterPuddleType: "water" },
+    "omnidraw_syringe",
+    () => 0.5,
+  );
+  assert.equal(second.success, true);
+  assert.equal(second.itemId, "water");
+  assert.equal(second.amount, 5);
+  assert.equal(second.state.waterPuddle, false);
+});
