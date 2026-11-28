@@ -911,7 +911,7 @@ function finishArtifactDrag(event, cancelled = false) {
     inventoryState = addInventoryItem(inventoryState, result.itemId, result.amount);
     const liquidName = result.itemId === "cold_water" ? "Cold Water" : "Water";
     elements.helper.textContent = "Omnidraw Syringe collected " + result.amount + " " + liquidName + ".";
-    showToast("drops", { items: [{ name: liquidName, amount: result.amount, image: inventoryItems.find(item => item.id === result.itemId)?.image }] });
+    showDropLog({ itemId: result.itemId, amount: result.amount });
   } else {
     showToast("warning", "Omnidraw Syringe was used up. Aim at a water source to collect liquid.");
     elements.helper.textContent = "Omnidraw Syringe was consumed without collecting liquid.";
