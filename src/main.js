@@ -1,5 +1,5 @@
 import { createInitialState, mineBlock, BLOCKS_BY_BIOME } from "./game.js?v=20261128-3x-biome-hp";
-import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js";
+import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, isInventoryDropTarget } from "./inventory-state.js";
 import { BIOMES, getBiomeAction, getBiomeById } from "./biomes.js";
 import { STARTING_IC, DUPLICATE_COST, duplicateItem } from "./economy.js";
@@ -299,7 +299,7 @@ function render() {
   const { block, hp } = state;
   document.body.dataset.biome = currentBiomeId;
   const themeColor = document.querySelector('meta[name="theme-color"]');
-  if (themeColor) themeColor.content = currentBiomeId === "tundra" ? "#172b3a" : currentBiomeId === "cave" ? "#292929" : "#18251f";
+  if (themeColor) themeColor.content = currentBiomeId === "tundra" ? "#172b3a" : currentBiomeId === "cave" ? "#292929" : currentBiomeId === "deep_caverns" ? "#211d29" : "#18251f";
   const damageTaken = block.maxHp - hp;
   const stage = Math.min(9, Math.floor((damageTaken / block.maxHp) * 10));
   elements.image.src = block.image;
@@ -338,6 +338,7 @@ function renderInventory() {
   const plainsSections = PLAINS_INVENTORY[activeCategory];
   const tundraSections = TUNDRA_INVENTORY[activeCategory];
   const caveSections = CAVE_INVENTORY[activeCategory];
+  const deepCavernsSections = DEEP_CAVERNS_INVENTORY[activeCategory];
   elements.inventoryTabs.forEach((tab) => {
     const selected = tab.dataset.category === activeCategory;
     tab.classList.toggle("is-active", selected);
@@ -386,7 +387,7 @@ function renderInventory() {
       ).join("") + '</div></section>'
     : "";
 
-  const drawers = [{id:"plains",name:"Plains",sections:plainsSections},{id:"tundra",name:"Tundra",sections:tundraSections},{id:"cave",name:"Cave",sections:caveSections}].filter(biome=>unlockedBiomeIds.has(biome.id));
+  const drawers = [{id:"plains",name:"Plains",sections:plainsSections},{id:"tundra",name:"Tundra",sections:tundraSections},{id:"cave",name:"Cave",sections:caveSections},{id:"deep_caverns",name:"Deep Caverns",sections:deepCavernsSections}].filter(biome=>unlockedBiomeIds.has(biome.id));
   const visibleLiquids = LIQUID_INVENTORY.filter(item=>unlockedBiomeIds.has(item.biomeId));
   const visibleLiquidMarkup = activeCategory === "item" && visibleLiquids.length
     ? '<section class="inventory-section liquid-inventory"><h3>Liquid</h3><div class="item-row">' + visibleLiquids.map(item=>
@@ -498,6 +499,7 @@ function openItemDetails(id, fallbackTag) {
   elements.detailImage.alt = item.name;
   elements.detailName.textContent = item.name;
   elements.detailDescription.textContent = item.description;
+  elements.detailDescription.hidden = !item.description;
   elements.detailAbilities.textContent = (item.abilities || []).join(" · ");
   elements.detailAbilities.closest(".detail-abilities").hidden = !(item.abilities || []).length;
   const damageStats = ["tool", "sword"].includes(item.category) ? getNonZeroDamageStats(item.id) : [];
