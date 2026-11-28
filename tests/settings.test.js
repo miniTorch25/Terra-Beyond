@@ -21,6 +21,7 @@ test("settings load valid saved values and safely default missing options", () =
     showDropNotifications: false,
     showDamageOverlay: true,
     protectLiquidSources: false,
+    magnetizeWorldItems: false,
   });
 });
 
@@ -31,7 +32,7 @@ test("invalid stored settings fall back to defaults", () => {
 test("saveSettings persists only supported boolean settings", () => {
   const storage = createStorage();
   const saved = saveSettings(storage, { showMiningFeedback: false, unknownOption: true });
-  assert.deepEqual(saved, { showMiningFeedback: false, showDropNotifications: true, showDamageOverlay: true, protectLiquidSources: false });
+  assert.deepEqual(saved, { showMiningFeedback: false, showDropNotifications: true, showDamageOverlay: true, protectLiquidSources: false, magnetizeWorldItems: false });
   assert.deepEqual(loadSettings(storage), saved);
 });
 
@@ -42,17 +43,27 @@ test("normalizeSettings rejects non-object input", () => {
 
 test("liquid source protection can be disabled and persists across reloads", () => {
   const storage = createStorage();
-  const saved = saveSettings(storage, { protectLiquidSources: false });
+  const saved = saveSettings(storage, { protectLiquidSources: false, magnetizeWorldItems: false });
   assert.equal(saved.protectLiquidSources, false);
   assert.equal(loadSettings(storage).protectLiquidSources, false);
+  assert.equal(loadSettings(storage).magnetizeWorldItems, false);
 });
 
 test("legacy settings default liquid source protection to disabled", () => {
   const storage = createStorage({ [SETTINGS_STORAGE_KEY]: JSON.stringify({ showMiningFeedback: false }) });
   assert.equal(loadSettings(storage).protectLiquidSources, false);
+  assert.equal(loadSettings(storage).magnetizeWorldItems, false);
 });
 
 test("explicitly enabled liquid source protection remains enabled in saved preferences", () => {
   const storage = createStorage({ [SETTINGS_STORAGE_KEY]: JSON.stringify({ protectLiquidSources: true }) });
   assert.equal(loadSettings(storage).protectLiquidSources, true);
+});
+
+test("item magnet is disabled by default and persists when explicitly enabled", () => {
+  const storage = createStorage();
+  assert.equal(loadSettings(storage).magnetizeWorldItems, false);
+  const saved = saveSettings(storage, { magnetizeWorldItems: true });
+  assert.equal(saved.magnetizeWorldItems, true);
+  assert.equal(loadSettings(storage).magnetizeWorldItems, true);
 });
