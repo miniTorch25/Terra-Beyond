@@ -9,14 +9,13 @@ test("Artifact quick slots appear between block HP and player damage readouts", 
     const hp = document.querySelector("#hp-progress");
     const hotbarNode = document.querySelector("#artifact-hotbar");
     const damage = document.querySelector(".rules-panel");
-    const nodes = [hp, hotbarNode, damage];
-    return nodes.map(node => {
-      const all = Array.from(document.querySelector(".mine-panel").parentElement.children);
-      return all.indexOf(node.closest(".mine-panel") || node);
-    });
+    return {
+      hpBeforeHotbar: Boolean(hp.compareDocumentPosition(hotbarNode) & Node.DOCUMENT_POSITION_FOLLOWING),
+      hotbarBeforeDamage: Boolean(hotbarNode.compareDocumentPosition(damage) & Node.DOCUMENT_POSITION_FOLLOWING),
+    };
   });
-  expect(order[0]).toBeLessThan(order[1]);
-  expect(order[1]).toBeLessThan(order[2]);
+  expect(order.hpBeforeHotbar).toBe(true);
+  expect(order.hotbarBeforeDamage).toBe(true);
   await expect(hotbar.locator(".artifact-hotbar-slot:disabled")).toHaveCount(6);
 });
 
