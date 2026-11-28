@@ -1,6 +1,7 @@
 import { createInitialState, mineBlock, BLOCKS_BY_BIOME } from "./game.js?v=deep-caverns-20261128";
 import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js";
-import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, isInventoryDropTarget } from "./inventory-state.js";
+import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget } from "./inventory-state.js";
+import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS } from "./world-item-physics.js";
 import { BIOMES, getBiomeAction, getBiomeById } from "./biomes.js";
 import { STARTING_IC, DUPLICATE_COST, duplicateItem } from "./economy.js";
 import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageStats } from "./damage.js";
@@ -242,10 +243,52 @@ function renderWorldItem(entry, x, y) {
   });
   elements.worldItems.append(node); return node;
 }
+let lastWorldItemPhysicsAt = Date.now();
+function getWorldItemPositions() {
+  return Object.fromEntries(inventoryState.detached.map(entry => {
+    const node = elements.worldItems.querySelector('[data-world-item-id="' + entry.instanceId + '"]');
+    return [entry.instanceId, node ? { x: node.offsetLeft + node.offsetWidth / 2, y: node.offsetTop + node.offsetHeight / 2 } : null];
+  }).filter(([, position]) => position));
+}
 function updateWorldItemTimers() {
   const now = Date.now();
   for (const entry of [...inventoryState.detached]) {
     if (entry.expiresAt <= now) inventoryState = expireInventoryItem(inventoryState, entry.instanceId, now);
+  }
+
+  const elapsed = Math.min(0.5, Math.max(0, (now - lastWorldItemPhysicsAt) / 1000));
+  lastWorldItemPhysicsAt = now;
+  if (gameSettings.magnetizeWorldItems && elapsed > 0) {
+    const positions = getWorldItemPositions();
+    const movement = moveWorldItemsTowardMatching(
+      inventoryState.detached,
+      positions,
+      elapsed,
+      { excludedIds: activeWorldDrag ? [activeWorldDrag.instanceId] : [], uniqueIds: inventoryState.uniqueIds },
+    );
+    for (const [instanceId, position] of Object.entries(movement)) {
+      const node = elements.worldItems.querySelector('[data-world-item-id="' + instanceId + '"]');
+      if (node) {
+        node.style.left = (position.x - node.offsetWidth / 2) + "px";
+        node.style.top = (position.y - node.offsetHeight / 2) + "px";
+      }
+    }
+  }
+
+  const mergeResult = mergeNearbyDetachedItems(inventoryState, getWorldItemPositions(), WORLD_ITEM_MERGE_RADIUS, now);
+  if (mergeResult.removedIds.length) {
+    inventoryState = mergeResult.state;
+    for (const instanceId of mergeResult.removedIds) {
+      elements.worldItems.querySelector('[data-world-item-id="' + instanceId + '"]')?.remove();
+    }
+    for (const entry of mergeResult.mergedItems) {
+      const node = elements.worldItems.querySelector('[data-world-item-id="' + entry.instanceId + '"]');
+      if (node) updateWorldItemBadges(node, entry);
+    }
+    persistGameProgress();
+  }
+
+  for (const entry of [...inventoryState.detached]) {
     const current = inventoryState.detached.find(item => item.instanceId === entry.instanceId);
     const node = elements.worldItems.querySelector('[data-world-item-id="' + entry.instanceId + '"]');
     if (!current) node?.remove();
