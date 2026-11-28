@@ -139,7 +139,7 @@ test("missing save data leaves a new game untouched", () => {
 });
 
 
-test("water puddle state is saved and restored only for Grass", () => {
+test("Plains Water and Tundra Cold Water pool states are saved and restored", () => {
   const storage = createStorage();
   const progress = createProgress({ currentBiomeId: "plains", unlockedBiomeIds: new Set(["plains"]), state: { block: { id: "grass" }, hp: 3, waterPuddle: true } });
   saveGameProgress(storage, progress);
@@ -149,7 +149,9 @@ test("water puddle state is saved and restored only for Grass", () => {
 
   const nonGrass = createProgress({ state: { block: { id: "ice_block" }, hp: 12, waterPuddle: true } });
   saveGameProgress(storage, nonGrass);
-  assert.equal(loadGameProgress(storage, INVENTORY_ITEMS).state.waterPuddle, false);
+  const restoredTundra = loadGameProgress(storage, INVENTORY_ITEMS);
+  assert.equal(restoredTundra.state.waterPuddle, true);
+  assert.equal(restoredTundra.state.waterPuddleType, "cold_water");
 });
 
 test("Furnace slots, fuel countdown and smelting progress survive reload", () => {
