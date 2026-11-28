@@ -72,3 +72,9 @@ test("liquid source protection can be disabled to mine a source block", async ({
   for (let hit = 0; hit < 5; hit += 1) await mineButton.click();
   await expect(page.locator(".water-puddle")).toBeHidden();
 });
+
+test("Preserve Liquid Sources is off by default on a fresh install", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#more-open").click();
+  await expect(page.locator("#setting-liquid-protection")).not.toBeChecked();
+});
