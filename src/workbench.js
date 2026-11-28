@@ -7,8 +7,11 @@ const tools = [
 {id:"ice_pick",biomeId:"tundra",itemId:"ice_pick",name:"Ice Pick",category:"tool",image:"./sprites/tool/tundra/ice_pick.png",materials:{ice_shard:12,spruce_wood:6,item_grass:12},requirements:{},unique:true,flavorText:"A cold-forged pick made to shatter solid ice."},
 {id:"sapphire_pick",biomeId:"tundra",itemId:"sapphire_pick",name:"Sapphire Pick",category:"tool",image:"./sprites/tool/tundra/sapphire_pick.png",materials:{sapphire:24,spruce_wood:12},requirements:{ice_pick:1},unique:true,flavorText:"A powerful sapphire pick forged for the frozen depths."}
 ].map(freezeRecipe);
-export const RECIPES=Object.freeze({item:Object.freeze([]),tool:Object.freeze(tools),artifact:Object.freeze([])});
-export function getVisibleRecipes(category,unlockedBiomeIds,workbenchState){const unlocked=unlockedBiomeIds instanceof Set?unlockedBiomeIds:new Set(unlockedBiomeIds||[]);return (RECIPES[category]||[]).filter(recipe=>unlocked.has(recipe.biomeId||"plains")&&!(category==="tool"&&workbenchState.craftedRecipes?.has(recipe.id)));}
+const artifacts = [
+{id:"omnidraw_syringe",biomeId:"deep_caverns",itemId:"omnidraw_syringe",name:"Omnidraw Syringe",category:"artifact",image:"./sprites/artifact/deep_caverns/omnidraw_syringe.png",materials:{lead_bar:25,iron_bar:25,tungsten_bar:50,diamond:9},requirements:{},unique:true,flavorText:"A precision extraction artifact built to draw liquid from natural sources."}
+].map(freezeRecipe);
+export const RECIPES=Object.freeze({item:Object.freeze([]),tool:Object.freeze(tools),artifact:Object.freeze(artifacts)});
+export function getVisibleRecipes(category,unlockedBiomeIds,workbenchState){const unlocked=unlockedBiomeIds instanceof Set?unlockedBiomeIds:new Set(unlockedBiomeIds||[]);return (RECIPES[category]||[]).filter(recipe=>unlocked.has(recipe.biomeId||"plains")&&!((category==="tool"||category==="artifact")&&workbenchState.craftedRecipes?.has(recipe.id)));}
 export function getUncraftedToolRecipes(workbenchState,unlockedBiomeIds=new Set(["plains","tundra","cave"])){return getVisibleRecipes("tool",unlockedBiomeIds,workbenchState);}
 export const CRAFTING_TABLE_COST=Object.freeze({wood_scrap:10,cobble_rock:2});
 export const FURNACE_COST=Object.freeze({stone_item:10,coal:1});
