@@ -1068,6 +1068,11 @@ body[data-biome] .navigation-panel[data-nav-panel="more"] .more-section {
   pointer-events: none;
 }
 .water-puddle[hidden] { display: none; }
+.water-puddle.is-cold {
+  border-top-color: #579acb;
+  background: linear-gradient(180deg, #477da888 0%, #205b91d9 18%, #123b68f2 100%);
+  box-shadow: 0 -5px 18px #1d609a88, inset 0 8px 16px #a5d8ff20;
+}
 
 
 /* Keep protected source blocks visibly non-interactive. */
