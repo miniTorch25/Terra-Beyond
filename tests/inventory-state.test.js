@@ -150,3 +150,17 @@ test("automatic nearby merge ignores different types, distant items, and unique 
  assert.equal(result.removedIds.length,0);
  assert.equal(result.state.detached.length,3);
 });
+
+
+test("merging Water world items preserves the earliest Tundra placement time", () => {
+ const state=createInventoryState([{id:"water",count:0,unique:false}]);
+ state.detached=[
+  {instanceId:1,itemId:"water",stackCount:1,expiresAt:90000},
+  {instanceId:2,itemId:"water",stackCount:1,expiresAt:90000,placedAt:1200,placedBiomeId:"tundra"},
+ ];
+ state.nextId=3;
+ const result=mergeDetachedItems(state,1,2,5000);
+ assert.equal(result.mergedItem.stackCount,2);
+ assert.equal(result.mergedItem.placedAt,1200);
+ assert.equal(result.mergedItem.placedBiomeId,"tundra");
+});
