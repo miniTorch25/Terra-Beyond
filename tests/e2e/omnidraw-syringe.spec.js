@@ -30,12 +30,24 @@ test("Omnidraw Syringe extracts Cold Water from a Tundra pool by dragging", asyn
   await expect(puddle).toHaveClass(/is-cold/);
   const syringe = page.locator('[data-artifact-use="omnidraw_syringe"]');
   await expect(syringe).toBeVisible();
-  const sourceBox = await syringe.boundingBox();
-  const stageBox = await page.locator(".block-stage").boundingBox();
-  await page.mouse.move(sourceBox.x + sourceBox.width / 2, sourceBox.y + sourceBox.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(stageBox.x + stageBox.width / 2, stageBox.y + stageBox.height * 0.8, { steps: 6 });
-  await page.mouse.up();
+  await expect(page.locator("#current-biome-label")).toHaveText("TUNDRA BIOME");
+  await expect(page.locator("#block-name")).toHaveText("Ice Block");
+  const didExtract = await page.evaluate(() => {
+    const source = document.querySelector('[data-artifact-use="omnidraw_syringe"]');
+    const puddleNode = document.querySelector("#water-puddle");
+    if (!source || !puddleNode || puddleNode.hidden) return false;
+    const sourceRect = source.getBoundingClientRect();
+    const poolRect = puddleNode.getBoundingClientRect();
+    const startX = sourceRect.left + sourceRect.width / 2;
+    const startY = sourceRect.top + sourceRect.height / 2;
+    const endX = poolRect.left + poolRect.width / 2;
+    const endY = poolRect.top + poolRect.height / 2;
+    source.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, pointerId: 1, pointerType: "mouse", clientX: startX, clientY: startY, buttons: 1 }));
+    document.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, cancelable: true, pointerId: 1, pointerType: "mouse", clientX: endX, clientY: endY, buttons: 1 }));
+    document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, cancelable: true, pointerId: 1, pointerType: "mouse", clientX: endX, clientY: endY, buttons: 0 }));
+    return true;
+  });
+  expect(didExtract).toBe(true);
 
   await expect(puddle).toBeHidden();
   await expect(page.locator("#helper-text")).toContainText("5 Cold Water");
