@@ -6,6 +6,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   showDamageOverlay: true,
   protectLiquidSources: false,
   magnetizeWorldItems: false,
+  alwaysShowArtifacts: true,
 });
 
 export function normalizeSettings(value) {
@@ -16,6 +17,7 @@ export function normalizeSettings(value) {
     showDamageOverlay: source.showDamageOverlay !== false,
     protectLiquidSources: source.protectLiquidSources === true,
     magnetizeWorldItems: source.magnetizeWorldItems === true,
+    alwaysShowArtifacts: source.alwaysShowArtifacts !== false,
   };
 }
 
