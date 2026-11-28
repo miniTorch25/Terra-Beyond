@@ -47,3 +47,14 @@
 .toast-smelt-item{display:inline-flex;align-items:center;gap:4px;color:#edf4ec;font-size:10px;font-weight:850}
 .toast-smelt-item img{width:25px;height:25px;object-fit:contain;image-rendering:pixelated}
 .toast-smelt-item small{font-size:10px;font-weight:900}
+
+/* Separate Crafting Table and Furnace screens with shared station switching. */
+.workbench-stations{grid-template-columns:repeat(2,minmax(0,1fr));margin:4px 0 18px}
+.workbench-station{min-height:104px;gap:5px;padding:10px}
+.workbench-station.is-current{border-color:#d5e8b7;box-shadow:inset 0 0 0 2px #a3c47c}
+.workbench-station[aria-current="page"] strong{color:#f4ffe9}
+.workbench-station:disabled{opacity:.48}
+.workbench-panel .inventory-heading{margin-bottom:14px}
+.workbench-panel .workbench-crafting{border-top:1px solid #405744;padding-top:14px}
+#crafting-table-locked{margin-top:8px}
+@media(max-width:420px){.workbench-station{min-height:96px;padding:9px}.station-icon{font-size:24px}}

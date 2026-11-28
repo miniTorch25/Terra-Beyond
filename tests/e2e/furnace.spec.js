@@ -25,7 +25,7 @@ test("Furnace displays five input slots with the last three locked and three fue
   await seedUnlockedFurnace(page);
   await page.goto("/");
   await page.locator("#craft-open").click();
-  await page.locator('[data-station="furnace"]').click();
+  await page.locator('#craft-panel [data-station="furnace"]').click();
   await expect(page.locator("#furnace-workspace")).toBeVisible();
   await expect(page.locator("#furnace-inputs [data-furnace-slot]")).toHaveCount(5);
   await expect(page.locator('#furnace-inputs [data-furnace-slot="input"]').nth(0)).toBeEnabled();
@@ -39,12 +39,12 @@ test("Inventory item selection loads a Furnace slot and smelts one raw ore after
   await seedUnlockedFurnace(page);
   await page.goto("/");
   await page.locator("#craft-open").click();
-  await page.locator('[data-station="furnace"]').click();
+  await page.locator('#craft-panel [data-station="furnace"]').click();
 
   await page.locator("#inventory-open").click();
   await page.locator('[data-item-id="raw_copper"] .inventory-item-button').click();
   await expect(page.locator("#furnace-workspace")).toBeVisible();
-  await expect(page.locator("#craft-panel")).toBeVisible();
+  await expect(page.locator("#furnace-panel")).toBeVisible();
   await page.locator('#furnace-inputs [data-furnace-slot="input"][data-slot-index="0"]').click();
 
   await page.locator("#inventory-open").click();

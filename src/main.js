@@ -57,11 +57,11 @@ const elements = {
   biomeList: document.querySelector("#biome-list"),
   navButtons: [...document.querySelectorAll(".menu-button[data-nav-target]")],
   navPanels: [...document.querySelectorAll(".navigation-panel")],
-  baseDamage:document.querySelector("#base-damage"),blockDamage:document.querySelector("#block-damage"),mobDamage:document.querySelector("#mob-damage"),workbenchStations:document.querySelector("#workbench-stations"),craftingTableStatus:document.querySelector("#crafting-table-status"),craftingTableCost:document.querySelector("#crafting-table-cost"),furnaceStatus:document.querySelector("#furnace-status"),furnaceCost:document.querySelector("#furnace-cost"),workbenchCrafting:document.querySelector("#workbench-crafting"),workbenchRecipes:document.querySelector("#workbench-recipes"),workbenchTabs:[...document.querySelectorAll(".workbench-tab")],equippedToolLabel:document.querySelector("#equipped-tool-label"),
+  baseDamage:document.querySelector("#base-damage"),blockDamage:document.querySelector("#block-damage"),mobDamage:document.querySelector("#mob-damage"),workbenchCrafting:document.querySelector("#workbench-crafting"),workbenchRecipes:document.querySelector("#workbench-recipes"),workbenchTabs:[...document.querySelectorAll(".workbench-tab")],equippedToolLabel:document.querySelector("#equipped-tool-label"),
   resetDataOverlay: document.querySelector("#reset-data-overlay"),
   resetDataCancel: document.querySelector("#reset-data-cancel"),
   resetDataConfirm: document.querySelector("#reset-data-confirm"),
-  furnaceWorkspace: document.querySelector("#furnace-workspace"), furnaceBack: document.querySelector("#furnace-back"),
+  furnaceWorkspace: document.querySelector("#furnace-workspace"),
   furnaceInputs: document.querySelector("#furnace-inputs"), furnaceFuels: document.querySelector("#furnace-fuels"),
   furnaceProgressFill: document.querySelector("#furnace-progress-fill"), furnaceProgressTrack: document.querySelector("#furnace-progress-track"),
   furnaceProgressLabel: document.querySelector("#furnace-progress-label"), furnaceFuelFill: document.querySelector("#furnace-fuel-fill"),
@@ -83,7 +83,7 @@ const toastQueues = { notice: [], drops: [] };
 const toastTimers = new Map();
 let pendingDuplicateItemId = null;
 let workbenchState=createWorkbenchState();
-let furnaceState=createFurnaceState(); let activeWorkbenchView="stations"; let selectedFurnaceItemId=null; let lastFurnaceTickAt=Date.now();
+let furnaceState=createFurnaceState(); let activeWorkbenchPage="craft"; let selectedFurnaceItemId=null; let lastFurnaceTickAt=Date.now();
 let activeCraftCategory="item";
 let equipmentState=createEquipmentState();
 let equippedToolId=null;
@@ -110,6 +110,7 @@ const legacyInventoryHalf = localStorage.getItem("terra-beyond-inventory-half-sc
 const defaultPanelLayout = {
   inventory: { half: legacyInventoryHalf === null ? true : legacyInventoryHalf === "true", position: "bottom" },
   craft: { half: true, position: "top" },
+  furnace: { half: true, position: "top" },
   gear: { half: true, position: "top" },
   more: { half: true, position: "bottom" },
 };
@@ -199,7 +200,7 @@ function applyPanelLayout(panelName) {
   });
 }
 function savePanelLayouts() { localStorage.setItem(PANEL_LAYOUT_KEY, JSON.stringify(panelLayouts)); }
-function applyAllPanelLayouts() { ["inventory", "craft", "gear", "more"].forEach(applyPanelLayout); }
+function applyAllPanelLayouts() { ["inventory", "craft", "furnace", "gear", "more"].forEach(applyPanelLayout); }
 function setPanelHalf(panelName) {
   const layout = panelLayouts[panelName];
   if (!layout) return;
@@ -252,7 +253,7 @@ function updateWorldItemTimers() {
   }
 }
 window.setInterval(updateWorldItemTimers, 250);
-window.setInterval(() => { if (!workbenchState.unlockedStations.has("furnace")) return; const now = Date.now(); const elapsed = Math.floor((now - lastFurnaceTickAt) / 1000); if (elapsed < 1) return; lastFurnaceTickAt += elapsed * 1000; const result = advanceFurnace(furnaceState, inventoryState, elapsed); if (!result.changed) return; furnaceState = result.furnaceState; inventoryState = result.inventoryState; if (result.completed.length) showSmeltToast(result.completed); renderInventoryCounts(); if (activeWorkbenchView === "furnace" && activePanels.has("craft")) renderFurnace(); persistGameProgress(); }, 250);
+window.setInterval(() => { if (!workbenchState.unlockedStations.has("furnace")) return; const now = Date.now(); const elapsed = Math.floor((now - lastFurnaceTickAt) / 1000); if (elapsed < 1) return; lastFurnaceTickAt += elapsed * 1000; const result = advanceFurnace(furnaceState, inventoryState, elapsed); if (!result.changed) return; furnaceState = result.furnaceState; inventoryState = result.inventoryState; if (result.completed.length) showSmeltToast(result.completed); renderInventoryCounts(); if (activeWorkbenchPage === "furnace" && activePanels.has("furnace")) renderFurnace(); persistGameProgress(); }, 250);
 
 function renderInventoryCounts() {
   elements.inventoryContent.querySelectorAll(".inventory-slot").forEach((slot) => {
@@ -334,7 +335,7 @@ function render() {
   const currentBiome = getBiomeById(currentBiomeId);
   elements.currentBiomeLabel.textContent = (currentBiome?.name || "Unknown").toUpperCase() + " BIOME";
   renderDamageStats();
-  if (activePanels.has("craft")) renderWorkbench();
+  if (activePanels.has("craft") || activePanels.has("furnace")) renderWorkbench();
   persistGameProgress();
 }
 
@@ -421,36 +422,73 @@ function renderFurnace() {
 }
 
 function renderWorkbench(){
-const unlocked=workbenchState.unlockedStations.has("crafting_table"),wood=getInventoryCount(inventoryState,"wood_scrap"),rock=getInventoryCount(inventoryState,"cobble_rock");
-elements.craftingTableStatus.textContent=unlocked?"Unlocked":"Locked";elements.craftingTableCost.textContent=unlocked?"Ready to use":"10 Wood Scrap ("+wood+") · 2 Cobble Rock ("+rock+")";
-const station=elements.workbenchStations.querySelector('[data-station="crafting_table"]');station.classList.toggle("is-unlocked",unlocked);station.classList.toggle("can-unlock",!unlocked&&wood>=10&&rock>=2);elements.workbenchCrafting.hidden=!unlocked;
-const furnaceUnlocked=workbenchState.unlockedStations.has("furnace"),stone=getInventoryCount(inventoryState,"stone_item"),coal=getInventoryCount(inventoryState,"coal"),canUnlockFurnace=currentBiomeId==="cave"&&stone>=FURNACE_COST.stone_item&&coal>=FURNACE_COST.coal;
-elements.furnaceStatus.textContent=furnaceUnlocked?"Unlocked":"Locked";
-elements.furnaceCost.textContent=furnaceUnlocked?"Ready to use":currentBiomeId!=="cave"?"Requires Cave Biome":"10 Stone ("+stone+") · 1 Coal ("+coal+")";
-const furnace=elements.workbenchStations.querySelector('[data-station="furnace"]');furnace.disabled=!furnaceUnlocked&&!canUnlockFurnace;furnace.classList.toggle("is-unlocked",furnaceUnlocked);furnace.classList.toggle("can-unlock",!furnaceUnlocked&&canUnlockFurnace); const furnaceView=furnaceUnlocked&&activeWorkbenchView==="furnace"; elements.workbenchStations.hidden=furnaceView; elements.furnaceWorkspace.hidden=!furnaceView;
-const equippedTool=getEquippedItem(equipmentState.tool[0],inventoryItems),equippedSword=getEquippedItem(equipmentState.sword[0],inventoryItems);elements.equippedToolLabel.textContent="Tool: "+(equippedTool?.name||"None")+" · Sword: "+(equippedSword?.name||"None");
-elements.workbenchCrafting.hidden=!unlocked||furnaceView;if(furnaceView)renderFurnace(); elements.workbenchTabs.forEach(t=>{const active=t.dataset.craftCategory===activeCraftCategory;t.classList.toggle("is-active",active);t.setAttribute("aria-selected",String(active));});if(!unlocked)return;
-const recipes=getVisibleRecipes(activeCraftCategory,unlockedBiomeIds,workbenchState);if(!recipes.length){elements.workbenchRecipes.innerHTML='<p class="workbench-empty">'+(activeCraftCategory==="tool"?"All tools have been crafted.":"No craftable items in this category yet.")+'</p>';return;}
-const icon=(id,n)=>{const item=inventoryItems.find(x=>x.id===id);return '<span class="recipe-ingredient" title="'+(item?.name||id)+' ×'+n+'"><img src="'+(item?.image||"")+'" alt="'+(item?.name||id)+'"><small>×'+n+'</small></span>';};
-elements.workbenchRecipes.innerHTML=recipes.map(recipe=>{
-const owned=getInventoryCount(inventoryState,recipe.itemId),hasMaterials=Object.entries(recipe.materials).every(([id,n])=>getInventoryCount(inventoryState,id)>=n),hasRequirements=Object.entries(recipe.requirements).every(([id,n])=>getInventoryCount(inventoryState,id)>=n),can=hasMaterials&&hasRequirements&&(!recipe.unique||owned<1);
-const materials=Object.entries(recipe.materials).map(([id,n])=>icon(id,n)).join("")||'<span class="recipe-none">None</span>';const requirements=Object.entries(recipe.requirements).map(([id,n])=>icon(id,n)).join("")||'<span class="recipe-none">None</span>';
-const status=owned?"Already crafted":!hasRequirements?"Missing requirements":!hasMaterials?"Missing materials":"Ready to craft";
-return renderRecipeCard(recipe,inventoryItems,{can,status,materials,requirements});
-}).join("");
+  const tableUnlocked=workbenchState.unlockedStations.has("crafting_table");
+  const wood=getInventoryCount(inventoryState,"wood_scrap"),rock=getInventoryCount(inventoryState,"cobble_rock");
+  const canUnlockTable=wood>=CRAFTING_TABLE_COST.wood_scrap&&rock>=CRAFTING_TABLE_COST.cobble_rock;
+  const furnaceUnlocked=workbenchState.unlockedStations.has("furnace");
+  const stone=getInventoryCount(inventoryState,"stone_item"),coal=getInventoryCount(inventoryState,"coal");
+  const canUnlockFurnace=currentBiomeId==="cave"&&stone>=FURNACE_COST.stone_item&&coal>=FURNACE_COST.coal;
+  document.querySelectorAll('[data-station="crafting_table"]').forEach(button=>{
+    button.disabled=false;
+    button.classList.toggle("is-unlocked",tableUnlocked);
+    button.classList.toggle("can-unlock",!tableUnlocked&&canUnlockTable);
+    button.classList.toggle("is-current",activeWorkbenchPage==="craft");
+    button.setAttribute("aria-current",activeWorkbenchPage==="craft"?"page":"false");
+  });
+  document.querySelectorAll('[data-station-status="crafting_table"]').forEach(node=>node.textContent=tableUnlocked?"Unlocked":"Locked");
+  document.querySelectorAll('[data-station-cost="crafting_table"]').forEach(node=>node.textContent=tableUnlocked?"Ready to use":"10 Wood Scrap ("+wood+") · 2 Cobble Rock ("+rock+")");
+  document.querySelectorAll('[data-station="furnace"]').forEach(button=>{
+    button.disabled=!furnaceUnlocked&&!canUnlockFurnace;
+    button.classList.toggle("is-unlocked",furnaceUnlocked);
+    button.classList.toggle("can-unlock",!furnaceUnlocked&&canUnlockFurnace);
+    button.classList.toggle("is-current",activeWorkbenchPage==="furnace");
+    button.setAttribute("aria-current",activeWorkbenchPage==="furnace"?"page":"false");
+  });
+  document.querySelectorAll('[data-station-status="furnace"]').forEach(node=>node.textContent=furnaceUnlocked?"Unlocked":"Locked");
+  document.querySelectorAll('[data-station-cost="furnace"]').forEach(node=>node.textContent=furnaceUnlocked?"Ready to use":currentBiomeId!=="cave"?"Requires Cave Biome":"10 Stone ("+stone+") · 1 Coal ("+coal+")");
+  elements.workbenchCrafting.hidden=!tableUnlocked;
+  document.querySelector("#crafting-table-locked").hidden=tableUnlocked;
+  const equippedTool=getEquippedItem(equipmentState.tool[0],inventoryItems),equippedSword=getEquippedItem(equipmentState.sword[0],inventoryItems);
+  elements.equippedToolLabel.textContent="Tool: "+(equippedTool?.name||"None")+" · Sword: "+(equippedSword?.name||"None");
+  elements.workbenchTabs.forEach(t=>{const active=t.dataset.craftCategory===activeCraftCategory;t.classList.toggle("is-active",active);t.setAttribute("aria-selected",String(active));});
+  if(tableUnlocked){
+    const recipes=getVisibleRecipes(activeCraftCategory,unlockedBiomeIds,workbenchState);
+    if(!recipes.length) elements.workbenchRecipes.innerHTML='<p class="workbench-empty">'+(activeCraftCategory==="tool"?"All tools have been crafted.":"No craftable items in this category yet.")+'</p>';
+    else {
+      const icon=(id,n)=>{const item=inventoryItems.find(x=>x.id===id);return '<span class="recipe-ingredient" title="'+(item?.name||id)+' ×'+n+'"><img src="'+(item?.image||"")+'" alt="'+(item?.name||id)+'"><small>×'+n+'</small></span>';};
+      elements.workbenchRecipes.innerHTML=recipes.map(recipe=>{
+        const owned=getInventoryCount(inventoryState,recipe.itemId),hasMaterials=Object.entries(recipe.materials).every(([id,n])=>getInventoryCount(inventoryState,id)>=n),hasRequirements=Object.entries(recipe.requirements).every(([id,n])=>getInventoryCount(inventoryState,id)>=n),can=hasMaterials&&hasRequirements&&(!recipe.unique||owned<1);
+        const materials=Object.entries(recipe.materials).map(([id,n])=>icon(id,n)).join("")||'<span class="recipe-none">None</span>';
+        const requirements=Object.entries(recipe.requirements).map(([id,n])=>icon(id,n)).join("")||'<span class="recipe-none">None</span>';
+        const status=owned?"Already crafted":!hasRequirements?"Missing requirements":!hasMaterials?"Missing materials":"Ready to craft";
+        return renderRecipeCard(recipe,inventoryItems,{can,status,materials,requirements});
+      }).join("");
+    }
+  }
+  if(furnaceUnlocked)renderFurnace();
+}
+function showWorkbenchPage(page){
+  activeWorkbenchPage=page;
+  if(!activePanels.has(page)) setActivePanel(page);
+  else renderWorkbench();
 }
 function handleWorkbenchStation(id){
-if(id==="furnace"){
-  if(workbenchState.unlockedStations.has("furnace")){activeWorkbenchView="furnace";renderWorkbench();return;}
-  if(currentBiomeId!=="cave"){elements.helper.textContent="Enter the Cave biome to unlock the Furnace.";showToast("warning","Enter the Cave biome to unlock the Furnace.");return;}
-  const r=unlockFurnace(workbenchState,inventoryState);
-  if(!r.success){elements.helper.textContent="Need 10 Stone and 1 Coal to unlock the Furnace.";showToast("warning","Not enough materials to unlock the Furnace.");return;}
-  workbenchState=r.workbenchState;inventoryState=r.inventoryState;activeWorkbenchView="furnace";renderWorkbench();renderInventoryCounts();if(!elements.inventory.hidden)renderInventory();elements.helper.textContent="Furnace unlocked.";return;
+  if(id==="furnace"){
+    if(workbenchState.unlockedStations.has("furnace")){showWorkbenchPage("furnace");return;}
+    if(currentBiomeId!=="cave"){elements.helper.textContent="Enter the Cave biome to unlock the Furnace.";showToast("warning","Enter the Cave biome to unlock the Furnace.");return;}
+    const r=unlockFurnace(workbenchState,inventoryState);
+    if(!r.success){elements.helper.textContent="Need 10 Stone and 1 Coal to unlock the Furnace.";showToast("warning","Not enough materials to unlock the Furnace.");return;}
+    workbenchState=r.workbenchState;inventoryState=r.inventoryState;showWorkbenchPage("furnace");renderInventoryCounts();if(!elements.inventory.hidden)renderInventory();elements.helper.textContent="Furnace unlocked.";return;
+  }
+  if(id!=="crafting_table")return;
+  if(!workbenchState.unlockedStations.has(id)){
+    const r=unlockCraftingTable(workbenchState,inventoryState);
+    if(!r.success){elements.helper.textContent="Need 10 Wood Scrap and 2 Cobble Rock to unlock the Crafting Table.";showToast("warning","Not enough materials to unlock the Crafting Table.");return;}
+    workbenchState=r.workbenchState;inventoryState=r.inventoryState;renderInventoryCounts();if(!elements.inventory.hidden)renderInventory();elements.helper.textContent="Crafting Table unlocked.";
+  }
+  showWorkbenchPage("craft");
 }
-if(id!=="crafting_table"||workbenchState.unlockedStations.has(id))return;
-const r=unlockCraftingTable(workbenchState,inventoryState);if(!r.success){elements.helper.textContent="Need 10 Wood Scrap and 2 Cobble Rock to unlock the Crafting Table.";showToast("warning","Not enough materials to unlock the Crafting Table.");return;}workbenchState=r.workbenchState;inventoryState=r.inventoryState;renderWorkbench();renderInventoryCounts();elements.helper.textContent="Crafting Table unlocked.";
-}
-function handleFurnaceInventorySelection(itemId) { if (!isFurnaceInputItem(itemId) && !isFurnaceFuelItem(itemId)) { showToast("warning", "This item cannot be used as Furnace fuel or smelting material."); return; } selectedFurnaceItemId = itemId; setActivePanel("craft"); renderWorkbench(); }
+function handleFurnaceInventorySelection(itemId) { if (!isFurnaceInputItem(itemId) && !isFurnaceFuelItem(itemId)) { showToast("warning", "This item cannot be used as Furnace fuel or smelting material."); return; } selectedFurnaceItemId = itemId; showWorkbenchPage("furnace"); renderWorkbench(); }
 function handleFurnaceSlot(slotType, slotIndex) {
   if (selectedFurnaceItemId) { const result = insertFurnaceItem(furnaceState, inventoryState, selectedFurnaceItemId, slotType, slotIndex); if (!result.success) { const message = result.reason === "locked-slot" ? "This Furnace input slot is locked." : result.reason === "slot-occupied" ? "This slot already contains a different item." : result.reason === "invalid-item" ? "This item is not valid for this slot." : "You no longer have this item in your Inventory."; showToast("warning", message); return; } furnaceState = result.furnaceState; inventoryState = result.inventoryState; selectedFurnaceItemId = null; }
   else { const result = removeFurnaceSlotItem(furnaceState, inventoryState, slotType, slotIndex); if (!result.success) { if (result.reason === "fuel-burning") showToast("warning", "Wait until the active fuel finishes burning before removing it."); return; } furnaceState = result.furnaceState; inventoryState = result.inventoryState; }
@@ -626,7 +664,7 @@ function resetGameProgress() {
   BIOMES.filter(biome => biome.unlocked).forEach(biome => unlockedBiomeIds.add(biome.id));
   inventoryState = createInventoryState(inventoryItems);
   catalystBalance = STARTING_IC;
-  workbenchState = createWorkbenchState(); furnaceState = createFurnaceState(); activeWorkbenchView = "stations"; selectedFurnaceItemId = null; lastFurnaceTickAt = Date.now();
+  workbenchState = createWorkbenchState(); furnaceState = createFurnaceState(); activeWorkbenchPage = "craft"; selectedFurnaceItemId = null; lastFurnaceTickAt = Date.now();
   equipmentState = createEquipmentState();
   equippedToolId = null;
   activeCategory = "item";
@@ -660,6 +698,7 @@ function restoreDefaultPanelLayouts() {
 }
 
 function setActivePanel(panelName) {
+  if (panelName === "craft" || panelName === "furnace") activeWorkbenchPage = panelName;
   const wasOpen = activePanels.has(panelName);
   if (panelName === "map") {
     if (wasOpen) activePanels.clear();
@@ -682,7 +721,7 @@ function setActivePanel(panelName) {
     panel.setAttribute("aria-hidden", String(!isOpen));
   });
   elements.navButtons.forEach(button => {
-    const isOpen = activePanels.has(button.dataset.navTarget);
+    const isOpen = activePanels.has(button.dataset.navTarget) || (button.dataset.navTarget === "craft" && activePanels.has("furnace"));
     button.classList.toggle("is-selected", isOpen);
     button.setAttribute("aria-expanded", String(isOpen));
   });
@@ -690,7 +729,7 @@ function setActivePanel(panelName) {
   if (activePanels.has("inventory")) renderInventory();
   if (activePanels.has("map")) renderMap();
   if (activePanels.has("gear")) renderGear();
-  if (activePanels.has("craft")) renderWorkbench();
+  if (activePanels.has("craft") || activePanels.has("furnace")) renderWorkbench();
 }
 
 function closeActivePanel() {
@@ -726,7 +765,7 @@ elements.button.addEventListener("click", () => {
   render();
 });
 
-elements.workbenchStations.addEventListener("click",e=>{const b=e.target.closest("[data-station]");if(b&&!b.disabled)handleWorkbenchStation(b.dataset.station);}); elements.furnaceBack.addEventListener("click",()=>{activeWorkbenchView="stations";selectedFurnaceItemId=null;renderWorkbench();}); elements.furnaceWorkspace.addEventListener("click",event=>{const slot=event.target.closest("[data-furnace-slot]");if(slot&&!slot.disabled)handleFurnaceSlot(slot.dataset.furnaceSlot,Number(slot.dataset.slotIndex));});elements.workbenchTabs.forEach(t=>t.addEventListener("click",()=>{activeCraftCategory=t.dataset.craftCategory;renderWorkbench();}));elements.workbenchRecipes.addEventListener("click",e=>{const b=e.target.closest("[data-recipe]");if(b&&!b.disabled)handleCraftRecipe(b.dataset.recipe);});
+document.addEventListener("click",event=>{const button=event.target.closest("[data-station]");if(button&&!button.disabled)handleWorkbenchStation(button.dataset.station);}); elements.furnaceWorkspace.addEventListener("click",event=>{const slot=event.target.closest("[data-furnace-slot]");if(slot&&!slot.disabled)handleFurnaceSlot(slot.dataset.furnaceSlot,Number(slot.dataset.slotIndex));});elements.workbenchTabs.forEach(t=>t.addEventListener("click",()=>{activeCraftCategory=t.dataset.craftCategory;renderWorkbench();}));elements.workbenchRecipes.addEventListener("click",e=>{const b=e.target.closest("[data-recipe]");if(b&&!b.disabled)handleCraftRecipe(b.dataset.recipe);});
 elements.navButtons.forEach((button) => {
   button.addEventListener("click", () => setActivePanel(button.dataset.navTarget));
 });
@@ -768,7 +807,7 @@ elements.inventoryContent.addEventListener("click", (event) => {
   if (itemButton && !itemButton.disabled) {
     const item = inventoryItems.find(entry=>entry.id===itemButton.dataset.itemId);
     if (suppressEquipClickItemId === item?.id) { suppressEquipClickItemId = null; return; }
-    if (activeWorkbenchView === "furnace" && workbenchState.unlockedStations.has("furnace")) { handleFurnaceInventorySelection(itemButton.dataset.itemId); return; }
+    if (activeWorkbenchPage === "furnace" && workbenchState.unlockedStations.has("furnace")) { handleFurnaceInventorySelection(itemButton.dataset.itemId); return; }
     if(isEquippableItem(item)){handleEquipItem(item.id);return;}
     ejectInventoryItem(itemButton.dataset.itemId, itemButton.closest(".inventory-slot"));
   }
@@ -888,7 +927,7 @@ elements.biomeList.addEventListener("click", (event) => {
         unlockedBiomeIds.add(biome.id);
         renderInventoryCounts();
         if (activePanels.has("inventory")) renderInventory();
-        if (activePanels.has("craft")) renderWorkbench();
+        if (activePanels.has("craft") || activePanels.has("furnace")) renderWorkbench();
         renderMap();
       } else {
         const itemName = inventoryItems.find(item => item.id === itemId)?.name || itemId;
