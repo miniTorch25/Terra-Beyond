@@ -15,11 +15,11 @@ export function useOmnidrawSyringe(state, itemId, random = Math.random) {
     return { success: false, state: state ? { ...state } : state, itemId: null, amount: 0 };
   }
   const amount = Math.floor(Math.min(0.999999999, Math.max(0, random())) * 9) + 1;
-  const itemId = state.waterPuddleType === "cold_water" ? "cold_water" : "water";
+  const liquidItemId = state.waterPuddleType === "cold_water" ? "cold_water" : "water";
   return {
     success: true,
     state: { ...state, waterPuddle: false, waterPuddleType: null },
-    itemId,
+    itemId: liquidItemId,
     amount,
   };
 }
