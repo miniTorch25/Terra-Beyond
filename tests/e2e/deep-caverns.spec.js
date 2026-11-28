@@ -64,11 +64,11 @@ test("Deep Caverns inventory assets load and Omnidraw Syringe can be equipped", 
     await expect(drawer.locator('[data-item-info="' + id + '"]')).toHaveCount(1);
   }
 
-  const itemImages = await drawer.locator(".inventory-slot img").evaluateAll(images =>
-    images.map(image => ({ src: image.getAttribute("src"), loaded: image.complete && image.naturalWidth > 0 }))
-  );
-  expect(itemImages.length).toBeGreaterThanOrEqual(itemIds.length);
-  expect(itemImages.every(image => image.loaded)).toBe(true);
+  const itemImages = drawer.locator(".inventory-slot img");
+  await expect(itemImages).toHaveCount(itemIds.length);
+  await expect.poll(async () => itemImages.evaluateAll(images =>
+    images.every(image => image.complete && image.naturalWidth > 0)
+  ), { timeout: 10000 }).toBe(true);
 
   await page.locator('[data-category="tool"]').click();
   for (const id of ["gold_pick", "tungsten_pick", "diamond_pick"]) {
