@@ -120,13 +120,13 @@ test("Deep Caverns Picks and Swords use the Tool asset folder",()=>{
  assert.deepEqual(DEEP_CAVERNS_INVENTORY.sword.Crafted.map(({id})=>id),["lapis_sword","gold_sword","tungsten_sword","diamond_sword"]);
  assert.ok([...DEEP_CAVERNS_INVENTORY.tool.Crafted,...DEEP_CAVERNS_INVENTORY.sword.Crafted].every(item=>item.image.startsWith("./sprites/tool/deep_caverns/")));
 });
-test("Omnidraw Syringe is registered as a disabled, undescribed Deep Caverns Artifact",()=>{
+test("Omnidraw Syringe is an enabled, described Deep Caverns Artifact",()=>{
  const syringe=DEEP_CAVERNS_INVENTORY.artifact.Crafted[0];
  assert.equal(syringe.id,"omnidraw_syringe");
  assert.equal(syringe.image,"./sprites/artifact/deep_caverns/omnidraw_syringe.png");
- assert.equal(syringe.disabled,true);
- assert.equal(getItemDetails("omnidraw_syringe","Crafted").description,"");
- assert.equal(getItemDetails("omnidraw_syringe","Crafted").abilities.length,0);
+ assert.equal(syringe.disabled,false);
+ assert.ok(getItemDetails("omnidraw_syringe","Crafted").description.length > 0);
+ assert.equal(getItemDetails("omnidraw_syringe","Crafted").abilities.length,1);
 });
 test("Deep Caverns natural resources link back to their matching blocks",()=>{
  const expected={deepslate_item:"deepslate_block",lapis_cube:"lapis_ore",raw_gold:"gold_ore",raw_tungsten:"tungsten_ore",diamond:"diamond_ore"};
