@@ -170,3 +170,25 @@ test("Furnace slots, fuel countdown and smelting progress survive reload", () =>
   assert.equal(restored.furnaceState.progressSeconds, 12);
   assert.equal(restored.furnaceState.fuelRemainingSeconds, 6);
 });
+
+
+test("Tundra Cold Water pools and placed Water timers survive reload", () => {
+  const storage = createStorage();
+  const progress = createProgress({
+    state: { block: { id: "ice_block" }, hp: 18, waterPuddle: true, waterPuddleType: "cold_water" },
+    inventoryState: {
+      ...createInventoryState(INVENTORY_ITEMS),
+      detached: [{ instanceId: 9, itemId: "water", stackCount: 1, expiresAt: 50_000, placedAt: 1_000, placedBiomeId: "tundra" }],
+      nextId: 10,
+    },
+  });
+  saveGameProgress(storage, progress);
+  const raw = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  assert.equal(raw.waterPuddleType, "cold_water");
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS, 2_000);
+  assert.equal(restored.state.waterPuddle, true);
+  assert.equal(restored.state.waterPuddleType, "cold_water");
+  assert.deepEqual(restored.inventoryState.detached[0], {
+    instanceId: 9, itemId: "water", stackCount: 1, expiresAt: 50_000, placedAt: 1_000, placedBiomeId: "tundra",
+  });
+});
