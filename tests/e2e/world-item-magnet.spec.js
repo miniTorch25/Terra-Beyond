@@ -16,11 +16,11 @@ test("item magnet is off by default and pulls matching drops together when enabl
   const grassSlot = page.locator('.inventory-slot[data-item-id="item_grass"]');
   await expect(grassSlot.locator(".item-count")).toHaveText("2");
   await grassSlot.locator(".inventory-item-button").click();
-  await grassSlot.locator(".inventory-item-button").click();
-
   const drops = page.locator(".world-item");
-  await expect(drops).toHaveCount(2);
+  await expect(drops).toHaveCount(1);
   await drops.nth(0).evaluate(node => { node.style.left = "100px"; node.style.top = "120px"; });
+  await grassSlot.locator(".inventory-item-button").click();
+  await expect(drops).toHaveCount(2);
   await drops.nth(1).evaluate(node => { node.style.left = "270px"; node.style.top = "120px"; });
 
   await expect(drops).toHaveCount(1, { timeout: 7000 });
@@ -33,11 +33,11 @@ test("matching dropped items auto-merge at close range even with the magnet disa
   await page.locator("#inventory-open").click();
   const grassSlot = page.locator('.inventory-slot[data-item-id="item_grass"]');
   await grassSlot.locator(".inventory-item-button").click();
-  await grassSlot.locator(".inventory-item-button").click();
-
   const drops = page.locator(".world-item");
-  await expect(drops).toHaveCount(2);
+  await expect(drops).toHaveCount(1);
   await drops.nth(0).evaluate(node => { node.style.left = "100px"; node.style.top = "120px"; });
+  await grassSlot.locator(".inventory-item-button").click();
+  await expect(drops).toHaveCount(2);
   await drops.nth(1).evaluate(node => { node.style.left = "145px"; node.style.top = "120px"; });
 
   await expect(drops).toHaveCount(1, { timeout: 3000 });
