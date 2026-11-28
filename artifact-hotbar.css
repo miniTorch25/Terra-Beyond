@@ -6,7 +6,7 @@
 .artifact-hotbar-slot {
   position: relative; display: grid; place-items: center; min-width: 0; aspect-ratio: 1; padding: 4px; overflow: hidden;
   border: 1px solid #617a57; border-radius: 8px; background: linear-gradient(145deg, #344936, #233528);
-  color: #d9e8d1; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  color: #d9e8d1; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent;
 }
 .artifact-hotbar-slot img { width: 76%; height: 76%; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
 .artifact-hotbar-slot.is-empty { border-style: dashed; border-color: #465a48; background: #17251d; color: #718775; cursor: default; }
