@@ -77,7 +77,7 @@ export function getItemDetails(id, fallbackTag="Natural") {
  const source=ORIGIN_BLOCKS[id];
  const sourceBlock=source?BLOCKS_BY_BIOME[source[0]]?.find(block=>block.id===source[1]):null;
  const origin=source?{name:source[1].replaceAll("_"," ").replace(/\b\w/g,letter=>letter.toUpperCase()),image:`./sprites/block/${source[0]}/${source[1]}.png`,spawnChance:sourceBlock?.spawnRate??null}:null;
- return {...entry,description:ITEM_DESCRIPTIONS[id]||"A curious item waiting to be discovered.",tag:entry.tag||fallbackTag,origin};
+ return {...entry,description:Object.hasOwn(ITEM_DESCRIPTIONS,id)?ITEM_DESCRIPTIONS[id]:entry.disabled?"":"A curious item waiting to be discovered.",tag:entry.tag||fallbackTag,origin};
 }
 const COUNT_SUFFIXES=["","k","M","B","T","Qa","Qi","Sx","Sp","Oc","No","Dc"];
 export function formatItemCount(value) {
