@@ -120,3 +120,33 @@ test("a stack loses one item after 90 seconds and restarts its timer", () => {
  state=expireInventoryItem(state,a.detachedItem.instanceId,181000);
  assert.equal(state.detached.length,0);
 });
+
+test("matching detached items merge automatically when their positions are within range", async () => {
+ const { mergeNearbyDetachedItems } = await import("../src/inventory-state.js");
+ let state=createInventoryState([{id:"stone",count:2}]);
+ const a=takeInventoryItem(state,"stone",1000); state=a.state;
+ const b=takeInventoryItem(state,"stone",1000); state=b.state;
+ const result=mergeNearbyDetachedItems(state,{
+  [a.detachedItem.instanceId]:{x:100,y:100},
+  [b.detachedItem.instanceId]:{x:150,y:100},
+ },58,2000);
+ assert.equal(result.state.detached.length,1);
+ assert.equal(result.state.detached[0].stackCount,2);
+ assert.deepEqual(result.removedIds,[b.detachedItem.instanceId]);
+ assert.equal(result.state.detached[0].expiresAt,92000);
+});
+
+test("automatic nearby merge ignores different types, distant items, and unique items", async () => {
+ const { mergeNearbyDetachedItems } = await import("../src/inventory-state.js");
+ let state=createInventoryState([{id:"stone",count:1},{id:"berry",count:1},{id:"unique_tool",count:1,unique:true}]);
+ const a=takeInventoryItem(state,"stone",0); state=a.state;
+ const b=takeInventoryItem(state,"berry",0); state=b.state;
+ const c=takeInventoryItem(state,"unique_tool",0); state=c.state;
+ const result=mergeNearbyDetachedItems(state,{
+  [a.detachedItem.instanceId]:{x:0,y:0},
+  [b.detachedItem.instanceId]:{x:5,y:0},
+  [c.detachedItem.instanceId]:{x:2,y:0},
+ },58,100);
+ assert.equal(result.removedIds.length,0);
+ assert.equal(result.state.detached.length,3);
+});
