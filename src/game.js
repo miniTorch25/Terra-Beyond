@@ -1,3 +1,5 @@
+import { getWaterPuddleType } from "./liquid-system.js";
+
 export const PLAYER_DAMAGE = 1;
 
 export const BLOCK_DROPS = Object.freeze({
@@ -72,8 +74,6 @@ export function randomBlock(random = Math.random, biomeId = "plains") {
   }
   return blocks[blocks.length - 1];
 }
-
-import { getWaterPuddleType } from "./liquid-system.js";
 
 function createBlockState(block, random, biomeId) {
   const waterPuddleType = getWaterPuddleType(block, biomeId, random);
