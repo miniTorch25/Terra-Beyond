@@ -22,9 +22,37 @@ export function mergeDetachedItems(state,targetInstanceId,sourceInstanceId,now=D
  if(targetInstanceId===sourceInstanceId)return {state,mergedItem:null};
  const target=state.detached.find(entry=>entry.instanceId===targetInstanceId);
  const source=state.detached.find(entry=>entry.instanceId===sourceInstanceId);
- if(!target||!source||target.itemId!==source.itemId)return {state,mergedItem:null};
- const mergedItem={...target,stackCount:(target.stackCount??1)+(source.stackCount??1),expiresAt:now+lifetime};
+ if(!target||!source||target.itemId!==source.itemId||state.uniqueIds?.includes(target.itemId))return {state,mergedItem:null};
+ const total=(target.stackCount??1)+(source.stackCount??1);
+ if(!Number.isSafeInteger(total))return {state,mergedItem:null};
+ const mergedItem={...target,stackCount:total,expiresAt:now+lifetime};
  return {state:{...state,detached:state.detached.filter(entry=>entry.instanceId!==sourceInstanceId).map(entry=>entry.instanceId===targetInstanceId?mergedItem:entry)},mergedItem};
+}
+
+export function mergeNearbyDetachedItems(state,positions,mergeRadius=58,now=Date.now(),lifetime=WORLD_ITEM_LIFETIME){
+ if(!Number.isFinite(mergeRadius)||mergeRadius<0)throw new RangeError("Merge radius must be a non-negative finite number.");
+ let nextState=state;
+ const removedIds=[];
+ const mergedItems=[];
+ for(let i=0;i<nextState.detached.length;i++){
+  const target=nextState.detached[i];
+  const targetPosition=positions?.[target.instanceId];
+  if(!targetPosition||!Number.isFinite(targetPosition.x)||!Number.isFinite(targetPosition.y)||nextState.uniqueIds?.includes(target.itemId))continue;
+  for(let j=i+1;j<nextState.detached.length;){
+   const source=nextState.detached[j];
+   if(source.itemId!==target.itemId){j++;continue;}
+   const sourcePosition=positions?.[source.instanceId];
+   if(!sourcePosition||!Number.isFinite(sourcePosition.x)||!Number.isFinite(sourcePosition.y)){j++;continue;}
+   const distance=Math.hypot(sourcePosition.x-targetPosition.x,sourcePosition.y-targetPosition.y);
+   if(distance>mergeRadius){j++;continue;}
+   const result=mergeDetachedItems(nextState,target.instanceId,source.instanceId,now,lifetime);
+   if(!result.mergedItem){j++;continue;}
+   nextState=result.state;
+   removedIds.push(source.instanceId);
+   mergedItems.push(result.mergedItem);
+  }
+ }
+ return {state:nextState,removedIds,mergedItems};
 }
 export function returnInventoryItem(state,instanceId){
  const detachedItem=state.detached.find(entry=>entry.instanceId===instanceId);if(!detachedItem)return state;
