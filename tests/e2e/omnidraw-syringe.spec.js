@@ -30,7 +30,12 @@ test("Omnidraw Syringe extracts Cold Water from a Tundra pool by dragging", asyn
   await expect(puddle).toHaveClass(/is-cold/);
   const syringe = page.locator('[data-artifact-use="omnidraw_syringe"]');
   await expect(syringe).toBeVisible();
-  await syringe.dragTo(puddle);
+  const sourceBox = await syringe.boundingBox();
+  const stageBox = await page.locator(".block-stage").boundingBox();
+  await page.mouse.move(sourceBox.x + sourceBox.width / 2, sourceBox.y + sourceBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(stageBox.x + stageBox.width / 2, stageBox.y + stageBox.height * 0.8, { steps: 6 });
+  await page.mouse.up();
 
   await expect(puddle).toBeHidden();
   await expect(page.locator("#helper-text")).toContainText("5 Cold Water");
