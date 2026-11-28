@@ -52,7 +52,8 @@ export const LIQUID_INVENTORY = Object.freeze([
 export const INVENTORY_ITEMS = Object.freeze([
   ...PLAINS_INVENTORY.item.Natural,...PLAINS_INVENTORY.item.Crafted,...PLAINS_INVENTORY.tool.Crafted,...PLAINS_INVENTORY.sword.Crafted,...PLAINS_INVENTORY.artifact.Crafted,
   ...TUNDRA_INVENTORY.item.Natural,...TUNDRA_INVENTORY.item.Crafted,...TUNDRA_INVENTORY.tool.Crafted,...TUNDRA_INVENTORY.sword.Crafted,...TUNDRA_INVENTORY.artifact.Crafted,
-  ...CAVE_INVENTORY.item.Natural,...CAVE_INVENTORY.item.Crafted,...CAVE_INVENTORY.tool.Crafted,...CAVE_INVENTORY.sword.Crafted,...CAVE_INVENTORY.artifact.Crafted,\n  ...DEEP_CAVERNS_INVENTORY.item.Natural,...DEEP_CAVERNS_INVENTORY.item.Crafted,...DEEP_CAVERNS_INVENTORY.tool.Crafted,...DEEP_CAVERNS_INVENTORY.sword.Crafted,...DEEP_CAVERNS_INVENTORY.artifact.Crafted,...LIQUID_INVENTORY,
+  ...CAVE_INVENTORY.item.Natural,...CAVE_INVENTORY.item.Crafted,...CAVE_INVENTORY.tool.Crafted,...CAVE_INVENTORY.sword.Crafted,...CAVE_INVENTORY.artifact.Crafted,
+  ...DEEP_CAVERNS_INVENTORY.item.Natural,...DEEP_CAVERNS_INVENTORY.item.Crafted,...DEEP_CAVERNS_INVENTORY.tool.Crafted,...DEEP_CAVERNS_INVENTORY.sword.Crafted,...DEEP_CAVERNS_INVENTORY.artifact.Crafted,...LIQUID_INVENTORY,
 ]);
 export function chunkItems(items, perRow=6) {
   if (!Array.isArray(items)) throw new TypeError("Items must be an array.");
@@ -70,7 +71,8 @@ const ORIGIN_BLOCKS = Object.freeze({
   spruce_wood: ["tundra", "spruce_log"], ice_shard: ["tundra", "ice_block"],
   sapphire: ["tundra", "sapphire_ore"],
   stone_item: ["cave", "stone_block"], coal: ["cave", "coal_ore"],
-  raw_copper: ["cave", "copper_ore"], raw_iron: ["cave", "iron_ore"], raw_lead: ["cave", "lead_ore"],\n  deepslate_item:["deep_caverns","deepslate_block"],lapis_cube:["deep_caverns","lapis_ore"],raw_gold:["deep_caverns","gold_ore"],raw_tungsten:["deep_caverns","tungsten_ore"],diamond:["deep_caverns","diamond_ore"],
+  raw_copper: ["cave", "copper_ore"], raw_iron: ["cave", "iron_ore"], raw_lead: ["cave", "lead_ore"],
+  deepslate_item:["deep_caverns","deepslate_block"],lapis_cube:["deep_caverns","lapis_ore"],raw_gold:["deep_caverns","gold_ore"],raw_tungsten:["deep_caverns","tungsten_ore"],diamond:["deep_caverns","diamond_ore"],
 });
 export function getItemDetails(id, fallbackTag="Natural") {
  const entry=INVENTORY_ITEMS.find(candidate=>candidate.id===id); if(!entry)return null;
