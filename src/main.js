@@ -132,7 +132,6 @@ let panelLayouts = (() => {
 let activeWorldDrag = null;
 let equipmentDrag = null;
 let artifactDrag = null;
-let suppressArtifactClick = false;
 let suppressEquipClickItemId = null;
 
 function renderToastQueue(queueName) {
@@ -886,7 +885,6 @@ function closeActivePanel() {
 }
 
 elements.artifactHotbarSlots.addEventListener("click", event => {
-  if (suppressArtifactClick) { suppressArtifactClick = false; return; }
   const button = event.target.closest("[data-artifact-use]");
   if (!button || button.disabled) return;
   handleArtifactHotbarUse(Number(button.dataset.slotIndex), button.dataset.artifactUse);
@@ -898,7 +896,6 @@ function finishArtifactDrag(event, cancelled = false) {
   artifactDrag = null;
   drag.ghost.remove();
   if (cancelled || !event || !drag.moved) return;
-  suppressArtifactClick = true;
   const puddle = elements.waterPuddle;
   const rect = puddle.getBoundingClientRect();
   const overPuddle = !puddle.hidden && event.clientX >= rect.left && event.clientX <= rect.right
