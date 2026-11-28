@@ -42,7 +42,7 @@ export const DEEP_CAVERNS_INVENTORY = Object.freeze({
   ]),
   artifact: craftedOnly([Object.freeze({
     id:"omnidraw_syringe",name:"Omnidraw Syringe",biomeId:"deep_caverns",category:"artifact",
-    image:"./sprites/artifact/deep_caverns/omnidraw_syringe.png",count:0,unique:true,disabled:true,
+    image:"./sprites/artifact/deep_caverns/omnidraw_syringe.png",count:0,unique:true,disabled:true,abilities:Object.freeze([]),
   })]),
 });
 export const LIQUID_INVENTORY = Object.freeze([
