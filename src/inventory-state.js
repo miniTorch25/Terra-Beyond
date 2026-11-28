@@ -29,18 +29,19 @@ export function mergeDetachedItems(state,targetInstanceId,sourceInstanceId,now=D
  return {state:{...state,detached:state.detached.filter(entry=>entry.instanceId!==sourceInstanceId).map(entry=>entry.instanceId===targetInstanceId?mergedItem:entry)},mergedItem};
 }
 
-export function mergeNearbyDetachedItems(state,positions,mergeRadius=58,now=Date.now(),lifetime=WORLD_ITEM_LIFETIME){
+export function mergeNearbyDetachedItems(state,positions,mergeRadius=58,now=Date.now(),lifetime=WORLD_ITEM_LIFETIME,excludedIds=[]){
  if(!Number.isFinite(mergeRadius)||mergeRadius<0)throw new RangeError("Merge radius must be a non-negative finite number.");
  let nextState=state;
  const removedIds=[];
  const mergedItems=[];
+ const excluded=new Set(excludedIds);
  for(let i=0;i<nextState.detached.length;i++){
   const target=nextState.detached[i];
   const targetPosition=positions?.[target.instanceId];
-  if(!targetPosition||!Number.isFinite(targetPosition.x)||!Number.isFinite(targetPosition.y)||nextState.uniqueIds?.includes(target.itemId))continue;
+  if(excluded.has(target.instanceId)||!targetPosition||!Number.isFinite(targetPosition.x)||!Number.isFinite(targetPosition.y)||nextState.uniqueIds?.includes(target.itemId))continue;
   for(let j=i+1;j<nextState.detached.length;){
    const source=nextState.detached[j];
-   if(source.itemId!==target.itemId){j++;continue;}
+   if(excluded.has(source.instanceId)||source.itemId!==target.itemId){j++;continue;}
    const sourcePosition=positions?.[source.instanceId];
    if(!sourcePosition||!Number.isFinite(sourcePosition.x)||!Number.isFinite(sourcePosition.y)){j++;continue;}
    const distance=Math.hypot(sourcePosition.x-targetPosition.x,sourcePosition.y-targetPosition.y);
