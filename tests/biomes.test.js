@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { BIOMES, getBiomeAction, getBiomeById } from "../src/biomes.js";
 
 test("map includes Plains and Tundra with descriptive text", () => {
-  assert.deepEqual(BIOMES.map(({ id }) => id), ["plains", "tundra", "cave"]);
+  assert.deepEqual(BIOMES.map(({ id }) => id), ["plains", "tundra", "cave", "deep_caverns"]);
   assert.ok(BIOMES.every(({ name, description }) => name && description.length > 20));
 });
 
@@ -37,4 +37,9 @@ test("invalid biome values are rejected", () => {
 test("Cave unlock costs 100 Sapphire", () => {
   assert.deepEqual(getBiomeById("cave").unlockCost, { itemId: "sapphire", amount: 100 });
   assert.equal(getBiomeAction(getBiomeById("cave"), "tundra"), "Unlock");
+});
+
+test("Deep Caverns unlocks with 100 Raw Lead", () => {
+  assert.deepEqual(getBiomeById("deep_caverns").unlockCost, { itemId: "raw_lead", amount: 100 });
+  assert.equal(getBiomeAction(getBiomeById("deep_caverns"), "cave"), "Unlock");
 });
