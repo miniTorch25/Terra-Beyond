@@ -26,3 +26,23 @@ test("Crafting Table and Furnace are separate screens with station-button naviga
   await expect(page.locator("#craft-panel")).toBeVisible();
   await expect(page.locator("#furnace-panel")).toBeHidden();
 });
+
+test("Omnidraw Syringe recipe is shown in Deep Caverns and can be crafted once",async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
+  version:1,savedAt:Date.now(),currentBiomeId:"deep_caverns",unlockedBiomeIds:["plains","cave","deep_caverns"],
+  blockId:"deepslate_block",blockHp:135,
+  inventoryCounts:{lead_bar:25,iron_bar:25,tungsten_bar:50,diamond:9},
+  detachedItems:[],nextWorldItemId:1,catalystBalance:100,
+  unlockedStations:["crafting_table"],craftedRecipes:[],equipment:{},
+  furnaceState:{inputs:[],fuels:[],progressSeconds:0,fuelRemainingSeconds:0}
+ })));
+ await page.goto("/");
+ await page.locator("#craft-open").click();
+ await page.locator('[data-craft-category="artifact"]').click();
+ const recipe=page.locator('.recipe-card[data-recipe="omnidraw_syringe"]');
+ await expect(recipe).toBeVisible();
+ await expect(recipe).toContainText("Omnidraw Syringe");
+ await recipe.click();
+ await expect(page.locator('.recipe-card[data-recipe="omnidraw_syringe"]')).toHaveCount(0);
+ await expect(page.locator("#helper-text")).toContainText("Crafted Omnidraw Syringe");
+});
