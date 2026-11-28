@@ -1119,3 +1119,6 @@ body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] .biome-info-toggl
 body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] .biome-info-toggle.is-open { border-color: #93a5b2; background: #43515d; color: #fff; }
 body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] .biome-visit-button { border-color: #71828e; background: #3c4a55; color: #edf2f5; }
 body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] .biome-visit-button.is-current { border-color: #93a5b2; background: #333e48; color: #dce5eb; }
+
+/* Subtle movement feedback while the optional item magnet is active. */
+.world-item.is-magnetizing { transition: left 240ms linear, top 240ms linear; }
