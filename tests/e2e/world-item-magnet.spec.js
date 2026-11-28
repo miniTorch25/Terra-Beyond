@@ -12,6 +12,7 @@ test("item magnet is off by default and pulls matching drops together when enabl
     return page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-settings")).magnetizeWorldItems);
   }).toBe(true);
 
+  for (let i = 0; i < 10; i += 1) await page.locator("#mine-button").click();
   await page.locator("#inventory-open").click();
   const grassSlot = page.locator('.inventory-slot[data-item-id="item_grass"]');
   await expect(grassSlot.locator(".item-count")).toHaveText("2");
