@@ -1,0 +1,116 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_RECIPES,
+  createFurnaceState, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace, restoreFurnaceState,
+} from "../src/furnace.js";
+import { createInventoryState, addInventoryItem } from "../src/inventory-state.js";
+import { INVENTORY_ITEMS } from "../src/inventory.js";
+
+const inventory = (items) => Object.entries(items).reduce(
+  (state, [id, count]) => addInventoryItem(state, id, count),
+  createInventoryState(INVENTORY_ITEMS),
+);
+
+test("Furnace registers all five smelting recipes and fuel durations", () => {
+  assert.deepEqual(FURNACE_RECIPES, {
+    raw_copper: "copper_bar", raw_iron: "iron_bar", raw_lead: "lead_bar",
+    raw_gold: "gold_bar", raw_tungsten: "tungsten_bar",
+  });
+  assert.deepEqual(FURNACE_FUEL_DURATIONS, { item_grass: 1, wood_scrap: 2, spruce_wood: 4, coal: 8 });
+  assert.equal(FURNACE_CYCLE_SECONDS, 20);
+});
+
+test("only the first two input slots are unlocked and only smeltable ores can be inserted", () => {
+  let state = createFurnaceState();
+  let inv = inventory({ raw_copper: 3, item_grass: 2, cobble_rock: 1 });
+  let result = insertFurnaceItem(state, inv, "raw_copper", "input", 0);
+  assert.equal(result.success, true);
+  assert.equal(result.furnaceState.inputs[0].count, 3);
+  assert.equal(result.inventoryState.counts.raw_copper, 0);
+  result = insertFurnaceItem(result.furnaceState, result.inventoryState, "raw_copper", "input", 2);
+  assert.equal(result.reason, "locked-slot");
+  result = insertFurnaceItem(result.furnaceState, result.inventoryState, "cobble_rock", "input", 1);
+  assert.equal(result.reason, "invalid-item");
+});
+
+test("fuel slots accept Grass, Wood Scrap, Spruce Wood and Coal only", () => {
+  let result = insertFurnaceItem(createFurnaceState(), inventory({ item_grass: 4, raw_iron: 1 }), "item_grass", "fuel", 0);
+  assert.equal(result.success, true);
+  assert.equal(result.furnaceState.fuels[0].count, 4);
+  assert.equal(insertFurnaceItem(result.furnaceState, result.inventoryState, "raw_iron", "fuel", 1).reason, "invalid-item");
+});
+
+test("a 20-second cycle consumes one item from every occupied input slot and returns bars", () => {
+  let state = createFurnaceState();
+  let inv = inventory({ raw_copper: 2, raw_gold: 1, wood_scrap: 10 });
+  let result = insertFurnaceItem(state, inv, "raw_copper", "input", 0);
+  result = insertFurnaceItem(result.furnaceState, result.inventoryState, "raw_gold", "input", 1);
+  result = insertFurnaceItem(result.furnaceState, result.inventoryState, "wood_scrap", "fuel", 0);
+  const tick = advanceFurnace(result.furnaceState, result.inventoryState, 20);
+  assert.deepEqual(tick.completed.map(x => [x.slot, x.itemId]), [["A", "copper_bar"], ["B", "gold_bar"]]);
+  assert.equal(tick.inventoryState.counts.copper_bar, 1);
+  assert.equal(tick.inventoryState.counts.gold_bar, 1);
+  assert.equal(tick.furnaceState.inputs[0].count, 1);
+  assert.equal(tick.furnaceState.inputs[1], null);
+  assert.equal(tick.furnaceState.progressSeconds, 0);
+  assert.equal(tick.furnaceState.fuels[0], null);
+});
+
+test("fuel time is consumed from F first and G/H shift up after a stack is exhausted", () => {
+  let result = insertFurnaceItem(createFurnaceState(), inventory({ raw_iron: 1, wood_scrap: 1, coal: 1, spruce_wood: 1 }), "raw_iron", "input", 0);
+  result = insertFurnaceItem(result.furnaceState, result.inventoryState, "wood_scrap", "fuel", 0);
+  result = insertFurnaceItem(result.furnaceState, result.inventoryState, "spruce_wood", "fuel", 1);
+  result = insertFurnaceItem(result.furnaceState, result.inventoryState, "coal", "fuel", 2);
+  let tick = advanceFurnace(result.furnaceState, result.inventoryState, 2);
+  assert.equal(tick.furnaceState.fuels[0].itemId, "spruce_wood");
+  assert.equal(tick.furnaceState.fuels[1].itemId, "coal");
+  assert.equal(tick.furnaceState.fuelRemainingSeconds, 0);
+  tick = advanceFurnace(tick.furnaceState, tick.inventoryState, 1);
+  assert.equal(tick.furnaceState.fuelRemainingSeconds, 3);
+});
+
+test("progress drains by one second per second after fuel runs out", () => {
+  let result = insertFurnaceItem(createFurnaceState(), inventory({ raw_copper: 1, wood_scrap: 1 }), "raw_copper", "input", 0);
+  result = insertFurnaceItem(result.furnaceState, result.inventoryState, "wood_scrap", "fuel", 0);
+  let tick = advanceFurnace(result.furnaceState, result.inventoryState, 5);
+  assert.equal(tick.furnaceState.progressSeconds, 0);
+  assert.equal(tick.furnaceState.fuelRemainingSeconds, 0);
+  assert.equal(tick.furnaceState.fuels[0], null);
+});
+
+test("new fuel resumes remaining progress, but progress resets after reaching zero", () => {
+  let result = insertFurnaceItem(createFurnaceState(), inventory({ raw_iron: 1, wood_scrap: 1, coal: 1 }), "raw_iron", "input", 0);
+  result = insertFurnaceItem(result.furnaceState, result.inventoryState, "wood_scrap", "fuel", 0);
+  let tick = advanceFurnace(result.furnaceState, result.inventoryState, 2);
+  assert.equal(tick.furnaceState.progressSeconds, 2);
+  tick = advanceFurnace(tick.furnaceState, tick.inventoryState, 1);
+  assert.equal(tick.furnaceState.progressSeconds, 1);
+  result = insertFurnaceItem(tick.furnaceState, inventory({ coal: 1 }), "coal", "fuel", 0);
+  tick = advanceFurnace(result.furnaceState, result.inventoryState, 1);
+  assert.equal(tick.furnaceState.progressSeconds, 2);
+});
+
+test("items can be returned from slots, but active fuel cannot be removed mid-burn", () => {
+  let result = insertFurnaceItem(createFurnaceState(), inventory({ raw_lead: 2, coal: 1 }), "raw_lead", "input", 0);
+  result = insertFurnaceItem(result.furnaceState, result.inventoryState, "coal", "fuel", 0);
+  let tick = advanceFurnace(result.furnaceState, result.inventoryState, 1);
+  assert.equal(removeFurnaceSlotItem(tick.furnaceState, tick.inventoryState, "fuel", 0).reason, "fuel-burning");
+  result = removeFurnaceSlotItem(tick.furnaceState, tick.inventoryState, "input", 0);
+  assert.equal(result.inventoryState.counts.raw_lead, 2);
+  assert.equal(result.furnaceState.inputs[0], null);
+});
+
+test("furnace state restoration rejects invalid items and locked input slots", () => {
+  const restored = restoreFurnaceState({
+    inputs: [{ itemId: "raw_copper", count: 3 }, { itemId: "coal", count: 2 }, { itemId: "raw_iron", count: 1 }],
+    fuels: [{ itemId: "wood_scrap", count: 2 }],
+    progressSeconds: 40,
+    fuelRemainingSeconds: 9,
+  });
+  assert.equal(restored.inputs[0].count, 3);
+  assert.equal(restored.inputs[1], null);
+  assert.equal(restored.inputs[2], null);
+  assert.equal(restored.progressSeconds, 19);
+  assert.equal(restored.fuelRemainingSeconds, 0);
+});
