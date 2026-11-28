@@ -10,7 +10,7 @@ function createStorage(initial = {}) {
   };
 }
 
-test("settings default to enabled when no saved preferences exist", () => {
+test("settings default to disabled when no saved preferences exist", () => {
   assert.deepEqual(loadSettings(createStorage()), { ...DEFAULT_SETTINGS });
 });
 
@@ -20,7 +20,7 @@ test("settings load valid saved values and safely default missing options", () =
     showMiningFeedback: true,
     showDropNotifications: false,
     showDamageOverlay: true,
-    protectLiquidSources: true,
+    protectLiquidSources: false,
   });
 });
 
@@ -47,7 +47,12 @@ test("liquid source protection can be disabled and persists across reloads", () 
   assert.equal(loadSettings(storage).protectLiquidSources, false);
 });
 
-test("legacy settings default liquid source protection to enabled", () => {
+test("legacy settings default liquid source protection to disabled", () => {
   const storage = createStorage({ [SETTINGS_STORAGE_KEY]: JSON.stringify({ showMiningFeedback: false }) });
+  assert.equal(loadSettings(storage).protectLiquidSources, false);
+});
+
+test("explicitly enabled liquid source protection remains enabled in saved preferences", () => {
+  const storage = createStorage({ [SETTINGS_STORAGE_KEY]: JSON.stringify({ protectLiquidSources: true }) });
   assert.equal(loadSettings(storage).protectLiquidSources, true);
 });
