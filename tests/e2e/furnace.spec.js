@@ -43,7 +43,7 @@ test("Inventory item selection loads a Furnace slot and smelts one raw ore after
 
   await page.locator("#inventory-open").click();
   await page.locator('[data-item-id="raw_copper"] .inventory-item-button').click();
-  await expect(page.locator("#furnace-workspace")).toBeHidden();
+  await expect(page.locator("#furnace-workspace")).toBeVisible();
   await expect(page.locator("#craft-panel")).toBeVisible();
   await page.locator('#furnace-inputs [data-furnace-slot="input"][data-slot-index="0"]').click();
 
