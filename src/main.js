@@ -1,7 +1,7 @@
 import { createInitialState, mineBlock, BLOCKS_BY_BIOME } from "./game.js?v=omnidraw-cold-water-20261129";
-import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js";
-import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget } from "./inventory-state.js?v=auto-item-magnet-20261129";
-import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS } from "./world-item-physics.js";
+import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=inventory-detail-quantity-20261129";
+import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget } from "./inventory-state.js?v=magnet-stack-tolerance-20261129";
+import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS } from "./world-item-physics.js?v=magnet-stack-tolerance-20261129";
 import { BIOMES, getBiomeAction, getBiomeById } from "./biomes.js";
 import { STARTING_IC, DUPLICATE_COST, duplicateItem } from "./economy.js";
 import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageStats } from "./damage.js";
@@ -10,7 +10,7 @@ import { renderRecipeCard } from "./workbench-ui.js";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, isEquippableItem } from "./equipment.js";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
 import { renderArtifactHotbar } from "./artifact-hotbar.js";
-import { useOmnidrawSyringe, coolPlacedWater } from "./liquid-system.js";
+import { useOmnidrawSyringe, coolPlacedWater } from "./liquid-system.js?v=reusable-omnidraw-20261129";
 import { pushToast, removeToast, TOAST_DURATION, getCraftFailureAdvice } from "./toast-state.js";
 import { loadSettings, saveSettings } from "./settings.js?v=always-show-artifacts-20261129";
 import { loadGameProgress, saveGameProgress } from "./save.js";
@@ -243,7 +243,13 @@ function renderWorldItem(entry, x, y) {
   node.style.left = x + "px"; node.style.top = y + "px";
   updateWorldItemBadges(node, {...entry, stackCount:entry.stackCount??1});
   node.addEventListener("pointerdown", (event) => {
-    event.preventDefault(); activeWorldDrag = { instanceId: entry.instanceId, node, pointerId: event.pointerId }; node.classList.add("is-dragging");
+    event.preventDefault();
+    if (node.setPointerCapture) node.setPointerCapture(event.pointerId);
+    node.classList.remove("is-magnetizing");
+    node.style.transition = "none";
+    node.style.willChange = "left, top";
+    activeWorldDrag = { instanceId: entry.instanceId, node, pointerId: event.pointerId };
+    node.classList.add("is-dragging");
   });
   elements.worldItems.append(node); return node;
 }
@@ -324,7 +330,7 @@ function updateWorldItemTimers() {
     const current = inventoryState.detached.find(item => item.instanceId === entry.instanceId);
     const node = elements.worldItems.querySelector('[data-world-item-id="' + entry.instanceId + '"]');
     if (!current) node?.remove();
-    else if (node) updateWorldItemBadges(node, current);
+    else if (node && activeWorldDrag?.instanceId !== entry.instanceId) updateWorldItemBadges(node, current);
   }
 }
 window.setInterval(updateWorldItemTimers, 250);
@@ -704,7 +710,7 @@ function openItemDetails(id, fallbackTag) {
   elements.detailDamageList.innerHTML = damageStats.map(({ label, value }) => "<li><span>" + label + "</span><strong>" + formatDamage(value) + "</strong></li>").join("");
   elements.detailTag.textContent = item.tag;
   elements.detailCount.textContent = String(getInventoryCount(inventoryState, item.id));
-  elements.detailCount.closest(".detail-row").hidden = Boolean(item.unique);
+  elements.detailCount.closest(".detail-row").hidden = ["tool", "sword", "artifact"].includes(item.category);
   elements.detailDuplicate.dataset.itemId = item.id;
   elements.detailDuplicate.hidden = ["tool", "sword", "artifact"].includes(item.category);
   updateDetailEquipButton(item.id);
@@ -900,18 +906,21 @@ function finishArtifactDrag(event, cancelled = false) {
   const rect = puddle.getBoundingClientRect();
   const overPuddle = !puddle.hidden && event.clientX >= rect.left && event.clientX <= rect.right
     && event.clientY >= rect.top && event.clientY <= rect.bottom;
+  if (!overPuddle) {
+    showToast("warning", "Drag Omnidraw Syringe onto an active water source. The Artifact is reusable.");
+    elements.helper.textContent = "Omnidraw Syringe is reusable. Find an active water source to collect liquid.";
+    return;
+  }
   const result = useOmnidrawSyringe(state, drag.itemId);
-  inventoryState = { ...inventoryState, counts: { ...inventoryState.counts, [drag.itemId]: 0 } };
-  equipmentState = { ...equipmentState, artifact: equipmentState.artifact.map(id => id === drag.itemId ? null : id) };
-  if (overPuddle && result.success) {
+  if (result.success) {
     state = result.state;
     inventoryState = addInventoryItem(inventoryState, result.itemId, result.amount);
     const liquidName = result.itemId === "cold_water" ? "Cold Water" : "Water";
     elements.helper.textContent = "Omnidraw Syringe collected " + result.amount + " " + liquidName + ".";
     showDropLog({ itemId: result.itemId, amount: result.amount });
   } else {
-    showToast("warning", "Omnidraw Syringe was used up. Aim at a water source to collect liquid.");
-    elements.helper.textContent = "Omnidraw Syringe was consumed without collecting liquid.";
+    showToast("warning", "There is no active water source here. The Omnidraw Syringe is still available.");
+    elements.helper.textContent = "No active water source. Omnidraw Syringe remains available.";
   }
   render();
   renderInventoryCounts();
@@ -1032,6 +1041,8 @@ function finishEquipmentDrag(event, cancelled = false) {
 function finishWorldDrag(event, cancelled = false) {
   if (!activeWorldDrag || (event && activeWorldDrag.pointerId !== event.pointerId)) return;
   const drag = activeWorldDrag; activeWorldDrag = null; drag.node.classList.remove("is-dragging");
+  drag.node.style.transition = "";
+  drag.node.style.willChange = "";
   if (cancelled || !event) return;
   drag.node.style.pointerEvents = "none";
   const dropTarget = document.elementFromPoint(event.clientX, event.clientY);

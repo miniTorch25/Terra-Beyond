@@ -18,10 +18,12 @@ const tundraSyringeSave = {
   equipment: { tool: [], sword: [], artifact: ["omnidraw_syringe"] },
 };
 
-test("Omnidraw Syringe extracts Cold Water from a Tundra pool by dragging", async ({ page }) => {
+test("Omnidraw Syringe remains owned and equipped after extracting Cold Water", async ({ page }) => {
   await page.addInitScript(save => {
     Math.random = () => 0.5;
-    localStorage.setItem("terra-beyond-game-save", JSON.stringify(save));
+    if (!localStorage.getItem("terra-beyond-game-save")) {
+      localStorage.setItem("terra-beyond-game-save", JSON.stringify(save));
+    }
   }, tundraSyringeSave);
   await page.goto("/");
 
@@ -52,5 +54,17 @@ test("Omnidraw Syringe extracts Cold Water from a Tundra pool by dragging", asyn
   await expect(page.locator("#helper-text")).toContainText("5 Cold Water");
   await page.locator("#inventory-open").click();
   await expect(page.locator('.liquid-inventory [data-item-id="cold_water"] .item-count')).toHaveText("5");
-  await expect(page.locator('[data-artifact-use="omnidraw_syringe"]')).toHaveCount(0);
+  await expect(page.locator('[data-artifact-use="omnidraw_syringe"]')).toHaveCount(1);
+  await expect(page.locator("#artifact-hotbar")).toBeVisible();
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
+  expect(saved.inventoryCounts.cold_water).toBe(5);
+  expect(saved.inventoryCounts.omnidraw_syringe).toBe(1);
+  expect(saved.equipment.artifact[0]).toBe("omnidraw_syringe");
+
+  await page.reload();
+  await expect(page.locator("#water-puddle")).toBeHidden();
+  await expect(page.locator('[data-artifact-use="omnidraw_syringe"]')).toHaveCount(1);
+  const reloadedSave = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
+  expect(reloadedSave.inventoryCounts.omnidraw_syringe).toBe(1);
 });

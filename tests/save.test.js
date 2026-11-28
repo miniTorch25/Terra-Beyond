@@ -194,3 +194,27 @@ test("Tundra Cold Water pools and placed Water timers survive reload", () => {
     instanceId: 9, itemId: "water", stackCount: 1, expiresAt: 50_000, placedAt: 1_000, placedBiomeId: "tundra",
   });
 });
+
+
+test("crafted Omnidraw Syringe is restored when a legacy save consumed its single use", () => {
+  const storage = createStorage();
+  const progress = createProgress();
+  progress.workbenchState.craftedRecipes.add("omnidraw_syringe");
+  progress.inventoryState.counts.omnidraw_syringe = 0;
+  saveGameProgress(storage, progress);
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS, 1000);
+  assert.equal(restored.inventoryState.counts.omnidraw_syringe, 1);
+  assert.ok(restored.workbenchState.craftedRecipes.has("omnidraw_syringe"));
+});
+
+test("legacy save does not duplicate an Omnidraw Syringe already dropped in the world", () => {
+  const storage = createStorage();
+  const progress = createProgress();
+  progress.workbenchState.craftedRecipes.add("omnidraw_syringe");
+  progress.inventoryState.counts.omnidraw_syringe = 0;
+  progress.inventoryState.detached = [{ instanceId: 8, itemId: "omnidraw_syringe", stackCount: 1, expiresAt: 9000 }];
+  saveGameProgress(storage, progress);
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS, 1000);
+  assert.equal(restored.inventoryState.counts.omnidraw_syringe, 0);
+  assert.equal(restored.inventoryState.detached[0].itemId, "omnidraw_syringe");
+});

@@ -27,6 +27,18 @@ test("item magnet is off by default and pulls matching drops together when enabl
 
   await expect(drops).toHaveCount(1, { timeout: 7000 });
   await expect(page.locator(".world-item-stack")).toHaveText("x2");
+
+  const mergedDrop = drops.first();
+  const bounds = await mergedDrop.boundingBox();
+  const targetX = 320;
+  const targetY = 240;
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(targetX, targetY, { steps: 2 });
+  const draggedBounds = await mergedDrop.boundingBox();
+  expect(Math.abs(draggedBounds.x + draggedBounds.width / 2 - targetX)).toBeLessThan(2);
+  expect(Math.abs(draggedBounds.y + draggedBounds.height / 2 - targetY)).toBeLessThan(2);
+  await page.mouse.up();
 });
 
 test("matching dropped items auto-merge at close range even with the magnet disabled", async ({ page }) => {

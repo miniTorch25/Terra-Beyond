@@ -46,7 +46,7 @@ export function mergeNearbyDetachedItems(state,positions,mergeRadius=58,now=Date
    const sourcePosition=positions?.[source.instanceId];
    if(!sourcePosition||!Number.isFinite(sourcePosition.x)||!Number.isFinite(sourcePosition.y)){j++;continue;}
    const distance=Math.hypot(sourcePosition.x-targetPosition.x,sourcePosition.y-targetPosition.y);
-   if(distance>mergeRadius){j++;continue;}
+   if(distance>mergeRadius+0.5){j++;continue;}
    const result=mergeDetachedItems(nextState,target.instanceId,source.instanceId,now,lifetime);
    if(!result.mergedItem){j++;continue;}
    nextState=result.state;

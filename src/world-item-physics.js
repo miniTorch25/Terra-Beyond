@@ -36,7 +36,7 @@ export function moveWorldItemsTowardMatching(entries, positions, deltaSeconds, {
 
     const dx = nearest.x - position.x;
     const dy = nearest.y - position.y;
-    const safeStep = Math.max(0, (nearestDistance - mergeRadius) / 2);
+    const safeStep = Math.max(0, (nearestDistance - mergeRadius + 1) / 2);
     const step = Math.min(speed * deltaSeconds, safeStep);
     if (step <= 0) continue;
     nextPositions[entry.instanceId] = {
