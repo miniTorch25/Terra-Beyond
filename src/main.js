@@ -276,7 +276,14 @@ function updateWorldItemTimers() {
     }
   }
 
-  const mergeResult = mergeNearbyDetachedItems(inventoryState, getWorldItemPositions(), WORLD_ITEM_MERGE_RADIUS, now);
+  const mergeResult = mergeNearbyDetachedItems(
+    inventoryState,
+    getWorldItemPositions(),
+    WORLD_ITEM_MERGE_RADIUS,
+    now,
+    undefined,
+    activeWorldDrag ? [activeWorldDrag.instanceId] : [],
+  );
   if (mergeResult.removedIds.length) {
     inventoryState = mergeResult.state;
     for (const instanceId of mergeResult.removedIds) {
