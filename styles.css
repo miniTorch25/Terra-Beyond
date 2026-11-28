@@ -1099,14 +1099,14 @@ body[data-biome="deep_caverns"] .biome-info-toggle { border-color: #687783; back
 body[data-biome="deep_caverns"] .biome-info-toggle.is-open { border-color: #93a5b2; background: #43515d; }
 body[data-biome="deep_caverns"] .menu-button[data-nav-target="map"] { border: 1px solid #687783; background: #333e48; color: #e9eff4; }
 body[data-biome="deep_caverns"] .menu-button[data-nav-target="map"].is-selected { border-color: #93a5b2; background: #43515d; color: #fff; }
-.map-biome-row[data-biome-row="deep_caverns"] { border-color: #71828e; background: linear-gradient(150deg, #343e47, #222b33); }
-.map-biome-row[data-biome-row="deep_caverns"] .map-biome-heading h3 { color: #edf2f5; }
-.map-biome-row[data-biome-row="deep_caverns"] .map-biome-info { border-top-color: #53636f; background: #28323a; }
-.map-biome-row[data-biome-row="deep_caverns"] .map-biome-info p,
-.map-biome-row[data-biome-row="deep_caverns"] .biome-spawn-chances li { color: #cbd5dd; }
-.map-biome-row[data-biome-row="deep_caverns"] .biome-spawn-chances h4,
-.map-biome-row[data-biome-row="deep_caverns"] .biome-spawn-chances li strong { color: #edf2f5; }
-.map-biome-row[data-biome-row="deep_caverns"] .biome-info-toggle { border-color: #687783; background: #333e48; color: #e9eff4; }
-.map-biome-row[data-biome-row="deep_caverns"] .biome-info-toggle.is-open { border-color: #93a5b2; background: #43515d; color: #fff; }
-.map-biome-row[data-biome-row="deep_caverns"] .biome-visit-button { border-color: #71828e; background: #3c4a55; color: #edf2f5; }
-.map-biome-row[data-biome-row="deep_caverns"] .biome-visit-button.is-current { border-color: #93a5b2; background: #333e48; color: #dce5eb; }
+body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] { border-color: #71828e; background: linear-gradient(150deg, #343e47, #222b33); }
+body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] .map-biome-heading h3 { color: #edf2f5; }
+body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] .map-biome-info { border-top-color: #53636f; background: #28323a; }
+body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] .map-biome-info p,
+body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] .biome-spawn-chances li { color: #cbd5dd; }
+body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] .biome-spawn-chances h4,
+body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] .biome-spawn-chances li strong { color: #edf2f5; }
+body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] .biome-info-toggle { border-color: #687783; background: #333e48; color: #e9eff4; }
+body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] .biome-info-toggle.is-open { border-color: #93a5b2; background: #43515d; color: #fff; }
+body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] .biome-visit-button { border-color: #71828e; background: #3c4a55; color: #edf2f5; }
+body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] .biome-visit-button.is-current { border-color: #93a5b2; background: #333e48; color: #dce5eb; }
