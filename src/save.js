@@ -39,7 +39,8 @@ export function createGameSave({
     unlockedBiomeIds: [...unlockedBiomeIds],
     blockId: state.block.id,
     blockHp: state.hp,
-    waterPuddle: state.block.id === "grass" && state.waterPuddle === true,
+    waterPuddle: state.waterPuddle === true,
+    waterPuddleType: state.waterPuddle === true ? (state.waterPuddleType === "cold_water" ? "cold_water" : "water") : null,
     inventoryCounts: { ...inventoryState.counts },
     detachedItems: inventoryState.detached.map((entry) => ({ ...entry })),
     nextWorldItemId: inventoryState.nextId,
@@ -119,6 +120,8 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
         itemId: entry.itemId,
         stackCount: item.unique ? 1 : entry.stackCount,
         expiresAt: entry.expiresAt,
+        ...(entry.itemId === "water" && Number.isFinite(entry.placedAt) && entry.placedBiomeId === "tundra"
+          ? { placedAt: entry.placedAt, placedBiomeId: "tundra" } : {}),
       });
       usedIds.add(entry.instanceId);
     }
@@ -168,7 +171,8 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     state: {
       block: selectedBlock,
       hp: blockHp,
-      waterPuddle: selectedBlock.id === "grass" && saved.waterPuddle === true,
+      waterPuddle: saved.waterPuddle === true && ((currentBiomeId === "plains" && selectedBlock.id === "grass") || (currentBiomeId === "tundra" && selectedBlock.id === "ice_block")),
+      waterPuddleType: saved.waterPuddle === true && currentBiomeId === "tundra" && selectedBlock.id === "ice_block" ? "cold_water" : saved.waterPuddle === true && currentBiomeId === "plains" && selectedBlock.id === "grass" ? "water" : null,
     },
     currentBiomeId,
     unlockedBiomeIds,

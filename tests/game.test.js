@@ -174,3 +174,28 @@ test("Deep Caverns block selection uses its biome table",()=>{
  assert.equal(randomBlock(()=>0.83,"deep_caverns").id,"tungsten_ore");
  assert.equal(randomBlock(()=>0.95,"deep_caverns").id,"diamond_ore");
 });
+
+
+test("Tundra Ice Blocks have a 40 percent chance to spawn Cold Water pools", () => {
+  const rolls = [0.65, 0.399];
+  let index = 0;
+  const cold = createInitialState(() => rolls[index++], "tundra");
+  assert.equal(cold.block.id, "ice_block");
+  assert.equal(cold.waterPuddle, true);
+  assert.equal(cold.waterPuddleType, "cold_water");
+
+  const boundaryRolls = [0.65, 0.4];
+  index = 0;
+  const dry = createInitialState(() => boundaryRolls[index++], "tundra");
+  assert.equal(dry.block.id, "ice_block");
+  assert.equal(dry.waterPuddle, false);
+  assert.equal(dry.waterPuddleType, null);
+});
+
+test("Plains Grass pools are explicitly ordinary Water", () => {
+  const rolls = [0, 0.1];
+  let index = 0;
+  const state = createInitialState(() => rolls[index++], "plains");
+  assert.equal(state.waterPuddle, true);
+  assert.equal(state.waterPuddleType, "water");
+});

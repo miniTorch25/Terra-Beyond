@@ -139,7 +139,7 @@ test("missing save data leaves a new game untouched", () => {
 });
 
 
-test("water puddle state is saved and restored only for Grass", () => {
+test("Plains Water and Tundra Cold Water pool states are saved and restored", () => {
   const storage = createStorage();
   const progress = createProgress({ currentBiomeId: "plains", unlockedBiomeIds: new Set(["plains"]), state: { block: { id: "grass" }, hp: 3, waterPuddle: true } });
   saveGameProgress(storage, progress);
@@ -149,7 +149,9 @@ test("water puddle state is saved and restored only for Grass", () => {
 
   const nonGrass = createProgress({ state: { block: { id: "ice_block" }, hp: 12, waterPuddle: true } });
   saveGameProgress(storage, nonGrass);
-  assert.equal(loadGameProgress(storage, INVENTORY_ITEMS).state.waterPuddle, false);
+  const restoredTundra = loadGameProgress(storage, INVENTORY_ITEMS);
+  assert.equal(restoredTundra.state.waterPuddle, true);
+  assert.equal(restoredTundra.state.waterPuddleType, "cold_water");
 });
 
 test("Furnace slots, fuel countdown and smelting progress survive reload", () => {
@@ -169,4 +171,26 @@ test("Furnace slots, fuel countdown and smelting progress survive reload", () =>
   assert.deepEqual(restored.furnaceState.fuels[1], { itemId: "wood_scrap", count: 4 });
   assert.equal(restored.furnaceState.progressSeconds, 12);
   assert.equal(restored.furnaceState.fuelRemainingSeconds, 6);
+});
+
+
+test("Tundra Cold Water pools and placed Water timers survive reload", () => {
+  const storage = createStorage();
+  const progress = createProgress({
+    state: { block: { id: "ice_block" }, hp: 18, waterPuddle: true, waterPuddleType: "cold_water" },
+    inventoryState: {
+      ...createInventoryState(INVENTORY_ITEMS),
+      detached: [{ instanceId: 9, itemId: "water", stackCount: 1, expiresAt: 50_000, placedAt: 1_000, placedBiomeId: "tundra" }],
+      nextId: 10,
+    },
+  });
+  saveGameProgress(storage, progress);
+  const raw = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  assert.equal(raw.waterPuddleType, "cold_water");
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS, 2_000);
+  assert.equal(restored.state.waterPuddle, true);
+  assert.equal(restored.state.waterPuddleType, "cold_water");
+  assert.deepEqual(restored.inventoryState.detached[0], {
+    instanceId: 9, itemId: "water", stackCount: 1, expiresAt: 50_000, placedAt: 1_000, placedBiomeId: "tundra",
+  });
 });

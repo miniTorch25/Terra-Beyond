@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { coolPlacedWater, useOmnidrawSyringe, WATER_COOLING_TIME } from "../src/liquid-system.js";
+
+test("Omnidraw Syringe extracts 1 to 9 ordinary Water from a Plains pool", () => {
+  for (const [roll, expected] of [[0,1],[0.22,2],[0.5,5],[0.999,9]]) {
+    const result = useOmnidrawSyringe({ waterPuddle: true, waterPuddleType: "water" }, "omnidraw_syringe", () => roll);
+    assert.equal(result.success, true);
+    assert.equal(result.itemId, "water");
+    assert.equal(result.amount, expected);
+    assert.equal(result.state.waterPuddle, false);
+    assert.equal(result.state.waterPuddleType, null);
+  }
+});
+
+test("Omnidraw Syringe extracts Cold Water from a Tundra pool", () => {
+  const result = useOmnidrawSyringe({ waterPuddle: true, waterPuddleType: "cold_water" }, "omnidraw_syringe", () => 0.4);
+  assert.equal(result.success, true);
+  assert.equal(result.itemId, "cold_water");
+  assert.equal(result.amount, 4);
+});
+
+test("Omnidraw Syringe cannot extract from an absent pool or another item", () => {
+  assert.equal(useOmnidrawSyringe({ waterPuddle: false }, "omnidraw_syringe").success, false);
+  assert.equal(useOmnidrawSyringe({ waterPuddle: true }, "other_item").success, false);
+});
+
+test("placed Water changes to Cold Water after ten seconds in Tundra", () => {
+  const entry = { instanceId: 1, itemId: "water", stackCount: 1, placedAt: 1000, placedBiomeId: "tundra" };
+  assert.equal(coolPlacedWater(entry, 1000 + WATER_COOLING_TIME - 1, "tundra"), entry);
+  const cooled = coolPlacedWater(entry, 1000 + WATER_COOLING_TIME, "tundra");
+  assert.equal(cooled.itemId, "cold_water");
+  assert.equal("placedAt" in cooled, false);
+  assert.equal("placedBiomeId" in cooled, false);
+});
+
+test("placed Water does not freeze outside Tundra", () => {
+  const entry = { itemId: "water", placedAt: 1000, placedBiomeId: "plains" };
+  assert.equal(coolPlacedWater(entry, 20_000, "plains"), entry);
+  assert.equal(coolPlacedWater({ ...entry, placedBiomeId: "tundra" }, 20_000, "plains").itemId, "water");
+});
