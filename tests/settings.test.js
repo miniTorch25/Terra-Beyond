@@ -22,6 +22,7 @@ test("settings load valid saved values and safely default missing options", () =
     showDamageOverlay: true,
     protectLiquidSources: false,
     magnetizeWorldItems: false,
+    alwaysShowArtifacts: true,
   });
 });
 
@@ -32,7 +33,7 @@ test("invalid stored settings fall back to defaults", () => {
 test("saveSettings persists only supported boolean settings", () => {
   const storage = createStorage();
   const saved = saveSettings(storage, { showMiningFeedback: false, unknownOption: true });
-  assert.deepEqual(saved, { showMiningFeedback: false, showDropNotifications: true, showDamageOverlay: true, protectLiquidSources: false, magnetizeWorldItems: false });
+  assert.deepEqual(saved, { showMiningFeedback: false, showDropNotifications: true, showDamageOverlay: true, protectLiquidSources: false, magnetizeWorldItems: false, alwaysShowArtifacts: true });
   assert.deepEqual(loadSettings(storage), saved);
 });
 
@@ -58,6 +59,19 @@ test("legacy settings default liquid source protection to disabled", () => {
 test("explicitly enabled liquid source protection remains enabled in saved preferences", () => {
   const storage = createStorage({ [SETTINGS_STORAGE_KEY]: JSON.stringify({ protectLiquidSources: true }) });
   assert.equal(loadSettings(storage).protectLiquidSources, true);
+});
+
+test("artifacts are shown by default and the preference persists when disabled", () => {
+  const storage = createStorage();
+  assert.equal(loadSettings(storage).alwaysShowArtifacts, true);
+  const saved = saveSettings(storage, { alwaysShowArtifacts: false });
+  assert.equal(saved.alwaysShowArtifacts, false);
+  assert.equal(loadSettings(storage).alwaysShowArtifacts, false);
+});
+
+test("legacy settings keep always-show-artifacts enabled by default", () => {
+  const storage = createStorage({ [SETTINGS_STORAGE_KEY]: JSON.stringify({ magnetizeWorldItems: true }) });
+  assert.equal(loadSettings(storage).alwaysShowArtifacts, true);
 });
 
 test("item magnet is disabled by default and persists when explicitly enabled", () => {

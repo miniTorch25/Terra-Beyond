@@ -46,6 +46,28 @@ test("reset progress requires confirmation and starts a fresh run without changi
   await expect(page.locator("#more-panel")).toBeHidden();
 });
 
+test("Always Show Artifacts reveals locked-biome artifacts and persists", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#inventory-open").click();
+  await page.locator('[data-category="artifact"]').click();
+  await expect(page.locator('[data-biome-drawer="deep_caverns"]')).toBeVisible();
+  await expect(page.locator('.inventory-slot[data-item-id="omnidraw_syringe"]')).toBeVisible();
+
+  await page.locator("#more-open").click();
+  await expect(page.locator("#setting-always-show-artifacts")).toBeChecked();
+  await page.locator("#setting-always-show-artifacts").uncheck();
+  await page.locator("#more-open").click();
+  await page.locator("#inventory-open").click();
+  await page.locator('[data-category="artifact"]').click();
+  await expect(page.locator('[data-biome-drawer="deep_caverns"]')).toHaveCount(0);
+
+  await page.locator("#more-open").click();
+  await expect(page.locator("#setting-always-show-artifacts")).not.toBeChecked();
+  await page.reload();
+  await page.locator("#more-open").click();
+  await expect(page.locator("#setting-always-show-artifacts")).not.toBeChecked();
+});
+
 test("More can restore the default panel layout", async ({ page }) => {
   await page.goto("/");
   await page.locator("#more-open").click();
