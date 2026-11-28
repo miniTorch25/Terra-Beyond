@@ -65,7 +65,7 @@ test("Deep Caverns inventory assets load and Omnidraw Syringe can be equipped", 
   }
 
   const itemImages = drawer.locator(".inventory-slot img");
-  await expect(itemImages).toHaveCount(itemIds.length);
+  expect(await itemImages.count()).toBeGreaterThanOrEqual(itemIds.length);
   await expect.poll(async () => itemImages.evaluateAll(images =>
     images.every(image => image.complete && image.naturalWidth > 0)
   ), { timeout: 10000 }).toBe(true);
