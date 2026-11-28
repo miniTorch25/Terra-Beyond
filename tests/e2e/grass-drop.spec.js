@@ -65,3 +65,27 @@ test("Natural item details show the origin block spawn chance", async ({ page })
   await page.locator('[data-item-info="item_grass"]').click();
   await expect(page.locator("#item-detail-origin .origin-name")).toHaveText("Grass · Spawn Chance: 40%");
 });
+
+test("water source appears as a wide pool filling the bottom of the mining stage", async ({ page }) => {
+  await page.addInitScript(() => {
+    const rolls = [0.1, 0.1];
+    Math.random = () => rolls.length ? rolls.shift() : 0.5;
+  });
+  await page.goto("/");
+  const stage = page.locator(".block-stage");
+  const water = page.locator("#water-puddle");
+  await expect(water).toBeVisible();
+  const dimensions = await water.evaluate(element => {
+    const waterRect = element.getBoundingClientRect();
+    const stageRect = element.parentElement.getBoundingClientRect();
+    return {
+      widthRatio: waterRect.width / stageRect.width,
+      heightRatio: waterRect.height / stageRect.height,
+      bottomGap: stageRect.bottom - waterRect.bottom,
+    };
+  });
+  expect(dimensions.widthRatio).toBeGreaterThan(0.98);
+  expect(dimensions.heightRatio).toBeGreaterThan(0.45);
+  expect(dimensions.bottomGap).toBeLessThanOrEqual(2);
+  await expect(stage).toBeVisible();
+});

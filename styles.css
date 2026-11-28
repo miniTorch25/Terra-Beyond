@@ -34,11 +34,13 @@ h2 { margin: 0; font-size: 20px; }
 .status-pill { display: inline-flex; align-items: center; gap: 7px; padding: 7px 10px; border: 1px solid #49654b; border-radius: 999px; color: #c4e2bd; font-size: 11px; }
 .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #8fce75; box-shadow: 0 0 10px #8fce7580; }
 .block-stage {
+  position: relative; isolation: isolate; overflow: hidden;
   display: grid; place-items: center; min-height: 290px; margin: 20px 0;
   border: 1px solid #405844; border-radius: 14px;
   background: repeating-linear-gradient(45deg, #263a2b 0 12px, #293e2e 12px 24px);
 }
 .block-target {
+  position: relative; z-index: 1;
   display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 18px;
   border: 0; border-radius: 12px; background: transparent; color: #d4e5d0; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -1045,17 +1047,24 @@ body[data-biome] .navigation-panel[data-nav-panel="more"] .more-section {
 .reset-data-actions #reset-data-confirm { border-color: #c16d78; background: #713744; }
 
 
-/* Small collectible water point shown beneath the mining hint on selected Grass blocks. */
+/* Wide, clearly visible water pool filling the lower part of the mining stage. */
 .water-puddle {
+  position: absolute;
+  z-index: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   display: block;
-  width: 76px;
-  height: 9px;
-  margin-top: -7px;
-  border: 1px solid #69c9e8;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #4eb9e866, #8de5ff99, #4eb9e866);
-  box-shadow: 0 0 9px #4eb9e866, inset 0 0 4px #b8f0ff88;
-  opacity: .82;
+  width: 100%;
+  height: 48%;
+  margin: 0;
+  border: 0;
+  border-top: 2px solid #8de5ff;
+  border-radius: 46% 46% 0 0 / 12% 12% 0 0;
+  background:
+    linear-gradient(180deg, #8de5ff38 0%, #4eb9e888 16%, #168bc6c9 100%);
+  box-shadow: 0 -5px 18px #4eb9e866, inset 0 8px 16px #b8f0ff38;
+  opacity: .94;
   pointer-events: none;
 }
 .water-puddle[hidden] { display: none; }
