@@ -51,7 +51,7 @@ test("Always Show Artifacts reveals locked-biome artifacts and persists", async 
   await page.locator("#inventory-open").click();
   await page.locator('[data-category="artifact"]').click();
   await expect(page.locator('[data-biome-drawer="deep_caverns"]')).toBeVisible();
-  await expect(page.locator('[data-item-id="omnidraw_syringe"]')).toBeVisible();
+  await expect(page.locator('.inventory-slot[data-item-id="omnidraw_syringe"]')).toBeVisible();
 
   await page.locator("#more-open").click();
   await expect(page.locator("#setting-always-show-artifacts")).toBeChecked();
