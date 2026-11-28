@@ -30,7 +30,7 @@ test("Bottom navigation keeps its dark surface while Map follows the active biom
     plains: "rgb(37, 61, 43)",
     tundra: "rgb(41, 73, 92)",
     cave: "rgb(68, 68, 68)",
-    deep_caverns: "rgb(51, 62, 72)",
+    deep_caverns: "rgb(67, 81, 93)",
   };
   const menuBackgrounds = [];
   for (const biome of ["plains", "tundra", "cave", "deep_caverns"]) {
@@ -233,7 +233,7 @@ test("Map navigation button follows the player's current biome palette", async (
     plains: { background: "rgb(37, 61, 43)", border: "rgb(163, 196, 124)" },
     tundra: { background: "rgb(41, 73, 92)", border: "rgb(177, 210, 223)" },
     cave: { background: "rgb(68, 68, 68)", border: "rgb(208, 208, 208)" },
-    deep_caverns: { background: "rgb(51, 62, 72)", border: "rgb(147, 165, 178)" },
+    deep_caverns: { background: "rgb(67, 81, 93)", border: "rgb(147, 165, 178)" },
   };
   for (const biome of ["plains", "tundra", "cave", "deep_caverns"]) {
     await page.locator("body").evaluate((body, id) => { body.dataset.biome = id; }, biome);
