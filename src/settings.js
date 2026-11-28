@@ -5,6 +5,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   showDropNotifications: true,
   showDamageOverlay: true,
   protectLiquidSources: false,
+  magnetizeWorldItems: false,
 });
 
 export function normalizeSettings(value) {
@@ -14,6 +15,7 @@ export function normalizeSettings(value) {
     showDropNotifications: source.showDropNotifications !== false,
     showDamageOverlay: source.showDamageOverlay !== false,
     protectLiquidSources: source.protectLiquidSources === true,
+    magnetizeWorldItems: source.magnetizeWorldItems === true,
   };
 }
 
