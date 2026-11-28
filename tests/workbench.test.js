@@ -71,3 +71,22 @@ test("Tool recipe list hides crafted tools immediately and never restores them a
 
 test("Crafting recipes stay hidden until their biome is unlocked",()=>{const wb=unlocked();const plains=getVisibleRecipes("tool",new Set(["plains"]),wb);assert.deepEqual(plains.map(r=>r.id),["sharp_stone","wood_pick","rock_pick","emerald_pick"]);const tundra=getVisibleRecipes("tool",new Set(["plains","tundra"]),wb);assert.deepEqual(tundra.map(r=>r.id),["sharp_stone","wood_pick","rock_pick","emerald_pick","ice_pick","sapphire_pick"]);});
 test("Crafted tools remain hidden after their biome becomes available",()=>{const wb=unlocked();wb.craftedRecipes.add("ice_pick");const recipes=getVisibleRecipes("tool",new Set(["plains","tundra"]),wb);assert.ok(!recipes.some(r=>r.id==="ice_pick"));assert.ok(recipes.some(r=>r.id==="sapphire_pick"));});
+
+test("Omnidraw Syringe recipe orders Lapis Cube between Iron Bar and Tungsten Bar and consumes all materials",()=>{
+ const recipe=RECIPES.artifact.find(r=>r.id==="omnidraw_syringe");
+ assert.ok(recipe);
+ assert.equal(recipe.biomeId,"deep_caverns");
+ assert.equal(recipe.itemId,"omnidraw_syringe");
+ assert.deepEqual(Object.entries(recipe.materials),[["lead_bar",25],["iron_bar",25],["lapis_cube",16],["tungsten_bar",50],["diamond",9]]);
+ assert.deepEqual(recipe.requirements,{});
+ assert.equal(recipe.unique,true);
+ const missing=craftRecipe(unlocked(),invWith({lead_bar:25,iron_bar:25,tungsten_bar:50,diamond:9,lapis_cube:15}),"omnidraw_syringe");
+ assert.equal(missing.success,false);
+ assert.equal(missing.reason,"missing-materials");
+ const crafted=craftRecipe(unlocked(),invWith({lead_bar:25,iron_bar:25,tungsten_bar:50,diamond:9,lapis_cube:16}),"omnidraw_syringe");
+ assert.equal(crafted.success,true);
+ for(const id of ["lead_bar","iron_bar","tungsten_bar","diamond","lapis_cube"])assert.equal(crafted.inventoryState.counts[id],0);
+ assert.equal(crafted.inventoryState.counts.omnidraw_syringe,1);
+ assert.ok(crafted.workbenchState.craftedRecipes.has("omnidraw_syringe"));
+ assert.ok(!getVisibleRecipes("artifact",new Set(["deep_caverns"]),crafted.workbenchState).some(r=>r.id==="omnidraw_syringe"));
+});
