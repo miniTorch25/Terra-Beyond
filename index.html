@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#18251f">
   <title>Terra Beyond — Block Mining Prototype</title>
   <link rel="stylesheet" href="./styles.css?v=auto-item-magnet-20261129">
+  <link rel="stylesheet" href="./artifact-hotbar.css?v=20261129">
 <link rel="stylesheet" href="./workbench.css?v=20261128-separate-pages">
 </head>
 <body>
@@ -51,6 +52,9 @@
       <div class="hp-track" role="progressbar" id="hp-progress" aria-label="Block health" aria-valuemin="0" aria-valuemax="5" aria-valuenow="5">
         <div class="hp-fill" id="hp-fill"></div>
       </div>
+      <section class="artifact-hotbar" id="artifact-hotbar" aria-label="Artifact quick slots">
+        <div class="artifact-hotbar-slots" id="artifact-hotbar-slots" role="group" aria-label="Six equipped artifact slots"></div>
+      </section>
       <p class="helper-text" id="helper-text" aria-live="polite">Each click deals 1 damage.</p>
     </section>
 
