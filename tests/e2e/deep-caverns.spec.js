@@ -1,0 +1,73 @@
+import { test, expect } from "@playwright/test";
+
+const deepSave = (overrides = {}) => ({
+  version: 1,
+  savedAt: Date.now(),
+  currentBiomeId: "cave",
+  unlockedBiomeIds: ["plains", "tundra", "cave", "deep_caverns"],
+  blockId: "lead_ore",
+  blockHp: 135,
+  waterPuddle: false,
+  inventoryCounts: { raw_lead: 100 },
+  detachedItems: [],
+  nextWorldItemId: 1,
+  catalystBalance: 100000000,
+  unlockedStations: [],
+  craftedRecipes: [],
+  equipment: { tool: [null, null, null], sword: [null, null, null], artifact: [null, null, null, null, null, null] },
+  ...overrides,
+});
+
+async function loadDeepCavernsSave(page, overrides) {
+  await page.addInitScript((save) => {
+    localStorage.setItem("terra-beyond-game-save", JSON.stringify(save));
+    Math.random = () => 0.3;
+  }, deepSave(overrides));
+  await page.goto("/");
+}
+
+test("Deep Caverns appears after Cave and can be entered", async ({ page }) => {
+  await loadDeepCavernsSave(page);
+  await page.locator("#map-open").click();
+
+  const row = page.locator('[data-biome-row="deep_caverns"]');
+  await expect(row.locator("h3")).toHaveText("Deep Caverns");
+  await expect(row.locator(".biome-visit-button")).toHaveText("Visit");
+  await row.locator(".biome-visit-button").click();
+
+  await expect(page.locator("#current-biome-label")).toHaveText("DEEP CAVERNS BIOME");
+  await expect(page.locator("#block-name")).toHaveText("Deepslate");
+  await expect(page.locator("#hp-max")).toHaveText("135");
+});
+
+test("Deep Caverns unlock consumes 100 Raw Lead", async ({ page }) => {
+  await loadDeepCavernsSave(page, {
+    currentBiomeId: "cave",
+    unlockedBiomeIds: ["plains", "tundra", "cave"],
+    inventoryCounts: { raw_lead: 100 },
+  });
+  await page.locator("#map-open").click();
+  const row = page.locator('[data-biome-row="deep_caverns"]');
+  await expect(row.locator(".biome-visit-button")).toContainText("100");
+  await row.locator(".biome-visit-button").click();
+  await expect(row.locator(".biome-visit-button")).toHaveText("Visit");
+});
+
+test("Deep Caverns inventory assets load and Omnidraw Syringe stays disabled", async ({ page }) => {
+  await loadDeepCavernsSave(page);
+  await page.locator("#inventory-open").click();
+  const drawer = page.locator('[data-biome-drawer="deep_caverns"]');
+  await expect(drawer).toBeVisible();
+
+  const itemIds = ["deepslate_item", "lapis_cube", "raw_gold", "raw_tungsten", "diamond", "gold_bar", "tungsten_bar"];
+  for (const id of itemIds) {
+    await expect(drawer.locator('[data-item-info="' + id + '"]')).toHaveCount(1);
+  }
+
+  await page.locator('[data-category="artifact"]').click();
+  await expect(page.locator('[data-item-info="omnidraw_syringe"]')).toHaveCount(1);
+  await page.locator('[data-item-info="omnidraw_syringe"]').click();
+  await expect(page.locator("#detail-item-name")).toHaveText("Omnidraw Syringe");
+  await expect(page.locator("#detail-item-description")).toBeHidden();
+  await expect(page.locator("#detail-equip-button")).toBeHidden();
+});
