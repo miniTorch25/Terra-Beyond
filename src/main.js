@@ -10,6 +10,7 @@ import { renderRecipeCard } from "./workbench-ui.js";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, isEquippableItem } from "./equipment.js";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
 import { renderArtifactHotbar } from "./artifact-hotbar.js";
+import { useOmnidrawSyringe, coolPlacedWater } from "./liquid-system.js";
 import { pushToast, removeToast, TOAST_DURATION, getCraftFailureAdvice } from "./toast-state.js";
 import { loadSettings, saveSettings } from "./settings.js?v=always-show-artifacts-20261129";
 import { loadGameProgress, saveGameProgress } from "./save.js";
@@ -130,6 +131,8 @@ let panelLayouts = (() => {
 })();
 let activeWorldDrag = null;
 let equipmentDrag = null;
+let artifactDrag = null;
+let suppressArtifactClick = false;
 let suppressEquipClickItemId = null;
 
 function renderToastQueue(queueName) {
@@ -379,6 +382,9 @@ function render() {
     ? "Mining disabled. A water source is protected on this block."
     : "Mine " + block.name + ". " + hp + " of " + block.maxHp + " HP remaining.");
   elements.waterPuddle.hidden = !state.waterPuddle;
+  elements.waterPuddle.dataset.liquidType = state.waterPuddleType || "water";
+  elements.waterPuddle.classList.toggle("is-cold", state.waterPuddleType === "cold_water");
+  elements.waterPuddle.setAttribute("aria-label", state.waterPuddleType === "cold_water" ? "Cold water pool" : "Water pool");
   if (liquidProtected) {
     elements.helper.textContent = "Water source protected. Turn off Preserve Liquid Sources in More to mine this block.";
   } else if (elements.helper.dataset.liquidProtectionHint === "true") {
@@ -476,7 +482,7 @@ function handleArtifactHotbarUse(slotIndex, itemId) {
     cancelable: true,
   });
   const handled = !window.dispatchEvent(useEvent);
-  if (!handled) showToast("warning", item.name + " does not have an active ability yet.");
+  if (!handled) showToast("warning", item.id === "omnidraw_syringe" ? "Drag Omnidraw Syringe onto a water source to collect liquid." : item.name + " does not have an active ability yet.");
 }
 function renderDamageStats() {
   equippedToolId = equipmentState.tool[0];
@@ -860,9 +866,58 @@ function closeActivePanel() {
 }
 
 elements.artifactHotbarSlots.addEventListener("click", event => {
+  if (suppressArtifactClick) { suppressArtifactClick = false; return; }
   const button = event.target.closest("[data-artifact-use]");
   if (!button || button.disabled) return;
   handleArtifactHotbarUse(Number(button.dataset.slotIndex), button.dataset.artifactUse);
+});
+
+function finishArtifactDrag(event, cancelled = false) {
+  if (!artifactDrag || (event && artifactDrag.pointerId !== event.pointerId)) return;
+  const drag = artifactDrag;
+  artifactDrag = null;
+  drag.ghost.remove();
+  if (cancelled || !event) return;
+  suppressArtifactClick = true;
+  const puddle = elements.waterPuddle;
+  const rect = puddle.getBoundingClientRect();
+  const overPuddle = !puddle.hidden && event.clientX >= rect.left && event.clientX <= rect.right
+    && event.clientY >= rect.top && event.clientY <= rect.bottom;
+  const result = useOmnidrawSyringe(state, drag.itemId);
+  inventoryState = { ...inventoryState, counts: { ...inventoryState.counts, [drag.itemId]: 0 } };
+  equipmentState = { ...equipmentState, artifact: equipmentState.artifact.map(id => id === drag.itemId ? null : id) };
+  if (overPuddle && result.success) {
+    state = result.state;
+    inventoryState = addInventoryItem(inventoryState, result.itemId, result.amount);
+    const liquidName = result.itemId === "cold_water" ? "Cold Water" : "Water";
+    elements.helper.textContent = "Omnidraw Syringe collected " + result.amount + " " + liquidName + ".";
+    showToast("drops", { items: [{ name: liquidName, amount: result.amount, image: inventoryItems.find(item => item.id === result.itemId)?.image }] });
+  } else {
+    showToast("warning", "Omnidraw Syringe was used up. Aim at a water source to collect liquid.");
+    elements.helper.textContent = "Omnidraw Syringe was consumed without collecting liquid.";
+  }
+  render();
+  renderInventoryCounts();
+  renderGear();
+  if (!elements.inventory.hidden) renderInventory();
+  persistGameProgress();
+}
+
+elements.artifactHotbarSlots.addEventListener("pointerdown", event => {
+  if (artifactDrag || equipmentDrag || activeWorldDrag) return;
+  const button = event.target.closest('[data-artifact-use="omnidraw_syringe"]');
+  if (!button) return;
+  const itemId = button.dataset.artifactUse;
+  if (getInventoryCount(inventoryState, itemId) < 1) return;
+  event.preventDefault();
+  const item = inventoryItems.find(entry => entry.id === itemId);
+  const ghost = document.createElement("div");
+  ghost.className = "equipment-drag-ghost artifact-drag-ghost";
+  ghost.innerHTML = '<img src="' + item.image + '" alt="">';
+  ghost.style.left = event.clientX + "px";
+  ghost.style.top = event.clientY + "px";
+  document.body.append(ghost);
+  artifactDrag = { itemId, pointerId: event.pointerId, ghost };
 });
 
 elements.button.addEventListener("click", () => {
@@ -967,7 +1022,18 @@ function finishWorldDrag(event, cancelled = false) {
   const inventoryButton = dropTarget?.closest?.("#inventory-open");
   const worldTarget = dropTarget?.closest?.(".world-item");
   const furnaceSlot = dropTarget?.closest?.("[data-furnace-slot]");
+  const miningStage = dropTarget?.closest?.(".block-stage");
   drag.node.style.pointerEvents = "auto";
+  if (miningStage) {
+    const placed = inventoryState.detached.find(entry => entry.instanceId === drag.instanceId);
+    if (placed?.itemId === "water") {
+      inventoryState = { ...inventoryState, detached: inventoryState.detached.map(entry => entry.instanceId === drag.instanceId
+        ? { ...entry, placedAt: Date.now(), placedBiomeId: currentBiomeId } : entry) };
+      drag.node.classList.add("is-placed-liquid");
+      persistGameProgress();
+      return;
+    }
+  }
   if (furnaceSlot && !furnaceSlot.disabled && handleWorldItemToFurnace(
     drag.instanceId, furnaceSlot.dataset.furnaceSlot, Number(furnaceSlot.dataset.slotIndex), drag.node
   )) return;
@@ -1003,6 +1069,10 @@ elements.inventoryContent.addEventListener("pointerdown", event => {
   equipmentDrag = { itemId: item.id, pointerId: event.pointerId, ghost };
 });
 document.addEventListener("pointermove", event => {
+  if (artifactDrag && artifactDrag.pointerId === event.pointerId) {
+    artifactDrag.ghost.style.left = event.clientX + "px";
+    artifactDrag.ghost.style.top = event.clientY + "px";
+  }
   if (equipmentDrag && equipmentDrag.pointerId === event.pointerId) {
     equipmentDrag.ghost.style.left = event.clientX + "px";
     equipmentDrag.ghost.style.top = event.clientY + "px";
@@ -1013,19 +1083,23 @@ document.addEventListener("pointermove", event => {
   }
 });
 document.addEventListener("pointerup", event => {
+  finishArtifactDrag(event);
   finishEquipmentDrag(event);
   finishWorldDrag(event);
 });
 document.addEventListener("pointercancel", event => {
+  finishArtifactDrag(event, true);
   finishEquipmentDrag(event, true);
   finishWorldDrag(event, true);
 });
 window.addEventListener("blur", () => {
+  finishArtifactDrag(null, true);
   finishEquipmentDrag(null, true);
   finishWorldDrag(null, true);
 });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
+    finishArtifactDrag(null, true);
     finishEquipmentDrag(null, true);
     finishWorldDrag(null, true);
   }
