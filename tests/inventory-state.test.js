@@ -136,6 +136,19 @@ test("matching detached items merge automatically when their positions are withi
  assert.equal(result.state.detached[0].expiresAt,92000);
 });
 
+test("automatic nearby merge tolerates subpixel rounding at the merge boundary", async () => {
+ const { mergeNearbyDetachedItems } = await import("../src/inventory-state.js");
+ let state=createInventoryState([{id:"stone",count:2}]);
+ const a=takeInventoryItem(state,"stone",1000); state=a.state;
+ const b=takeInventoryItem(state,"stone",1000); state=b.state;
+ const result=mergeNearbyDetachedItems(state,{
+  [a.detachedItem.instanceId]:{x:100,y:100},
+  [b.detachedItem.instanceId]:{x:158.25,y:100},
+ },58,2000);
+ assert.equal(result.state.detached.length,1);
+ assert.equal(result.state.detached[0].stackCount,2);
+});
+
 test("automatic nearby merge ignores different types, distant items, and unique items", async () => {
  const { mergeNearbyDetachedItems } = await import("../src/inventory-state.js");
  let state=createInventoryState([{id:"stone",count:1},{id:"berry",count:1},{id:"unique_tool",count:1,unique:true}]);
