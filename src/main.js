@@ -110,7 +110,7 @@ const legacyInventoryHalf = localStorage.getItem("terra-beyond-inventory-half-sc
 const defaultPanelLayout = {
   inventory: { half: legacyInventoryHalf === null ? true : legacyInventoryHalf === "true", position: "bottom" },
   craft: { half: true, position: "top" },
-  furnace: { half: true, position: "top" },
+  furnace: { half: true, position: "bottom" },
   gear: { half: true, position: "top" },
   more: { half: true, position: "bottom" },
 };
@@ -706,6 +706,13 @@ function setActivePanel(panelName) {
     expandedBiomeInfo.clear();
   } else if (wasOpen) {
     activePanels.delete(panelName);
+  } else if ((panelName === "inventory" && activePanels.has("furnace")) || (panelName === "furnace" && activePanels.has("inventory"))) {
+    activePanels.add(panelName);
+    panelLayouts.inventory.half = true;
+    panelLayouts.inventory.position = "top";
+    panelLayouts.furnace.half = true;
+    panelLayouts.furnace.position = "bottom";
+    savePanelLayouts();
   } else if ((panelName === "inventory" && activePanels.has("gear")) || (panelName === "gear" && activePanels.has("inventory"))) {
     activePanels.add(panelName);
     for (const name of ["inventory", "gear"]) panelLayouts[name].half = true;
