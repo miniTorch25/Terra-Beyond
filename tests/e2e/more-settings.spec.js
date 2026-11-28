@@ -55,18 +55,25 @@ test("More can restore the default panel layout", async ({ page }) => {
   await expect(page.locator("#more-panel")).toHaveClass(/is-bottom/);
 });
 
-test("liquid source protection can be disabled to mine a source block", async ({ page }) => {
+test("liquid source protection is off by default and can be enabled manually", async ({ page }) => {
   await page.addInitScript(() => {
     const rolls = [0, 0, 0.5];
     Math.random = () => rolls.length ? rolls.shift() : 0.5;
   });
   await page.goto("/");
   const mineButton = page.locator("#mine-button");
-  await expect(mineButton).toBeDisabled();
-  await expect(page.locator("#setting-liquid-protection")).toBeChecked();
+  const protection = page.locator("#setting-liquid-protection");
+  await expect(mineButton).toBeEnabled();
+  await expect(protection).not.toBeChecked();
+  await expect(page.locator(".water-puddle")).toBeVisible();
 
   await page.locator("#more-open").click();
-  await page.locator("#setting-liquid-protection").uncheck();
+  await protection.check();
+  await page.locator("#more-open").click();
+  await expect(mineButton).toBeDisabled();
+
+  await page.locator("#more-open").click();
+  await protection.uncheck();
   await page.locator("#more-open").click();
   await expect(mineButton).toBeEnabled();
   for (let hit = 0; hit < 5; hit += 1) await mineButton.click();
