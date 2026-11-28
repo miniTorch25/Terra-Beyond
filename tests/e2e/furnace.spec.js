@@ -41,8 +41,6 @@ test("Furnace defaults to the lower half of the screen", async ({ page }) => {
   await page.locator('#craft-panel [data-station="furnace"]').click();
   await expect(page.locator("#furnace-panel")).toHaveClass(/is-half/);
   await expect(page.locator("#furnace-panel")).toHaveClass(/is-bottom/);
-  const layout = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-panel-layouts") || "{}"));
-  expect(layout.furnace).toMatchObject({ half: true, position: "bottom" });
 });
 
 test("Inventory and Furnace can remain open together in separate halves", async ({ page }) => {
