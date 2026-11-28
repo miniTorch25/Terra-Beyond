@@ -21,7 +21,9 @@ const tundraSyringeSave = {
 test("Omnidraw Syringe remains available and can extract from multiple Tundra pools", async ({ page }) => {
   await page.addInitScript(save => {
     Math.random = () => 0.5;
-    localStorage.setItem("terra-beyond-game-save", JSON.stringify(save));
+    if (!localStorage.getItem("terra-beyond-game-save")) {
+      localStorage.setItem("terra-beyond-game-save", JSON.stringify(save));
+    }
   }, tundraSyringeSave);
   await page.goto("/");
 
