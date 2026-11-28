@@ -46,6 +46,7 @@ test("Bottom navigation keeps its dark surface while Map follows the active biom
   }
   expect(menuBackgrounds[1]).toEqual(menuBackgrounds[0]);
   expect(menuBackgrounds[2]).toEqual(menuBackgrounds[0]);
+  expect(menuBackgrounds[3]).toEqual(menuBackgrounds[0]);
   expect(menuBackgrounds[0].background).toBe("rgba(37, 37, 37, 0.95)");
 });
 
