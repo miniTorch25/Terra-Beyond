@@ -25,7 +25,8 @@ export function mergeDetachedItems(state,targetInstanceId,sourceInstanceId,now=D
  if(!target||!source||target.itemId!==source.itemId||state.uniqueIds?.includes(target.itemId))return {state,mergedItem:null};
  const total=(target.stackCount??1)+(source.stackCount??1);
  if(!Number.isSafeInteger(total))return {state,mergedItem:null};
- const mergedItem={...target,stackCount:total,expiresAt:now+lifetime};
+ const placedWater=[target,source].filter(entry=>entry.itemId==="water"&&Number.isFinite(entry.placedAt)&&entry.placedBiomeId==="tundra").sort((a,b)=>a.placedAt-b.placedAt)[0];
+ const mergedItem={...target,stackCount:total,expiresAt:now+lifetime,...(placedWater?{placedAt:placedWater.placedAt,placedBiomeId:"tundra"}:{})};
  return {state:{...state,detached:state.detached.filter(entry=>entry.instanceId!==sourceInstanceId).map(entry=>entry.instanceId===targetInstanceId?mergedItem:entry)},mergedItem};
 }
 
