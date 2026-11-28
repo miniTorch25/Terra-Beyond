@@ -664,7 +664,7 @@ function resetGameProgress() {
   BIOMES.filter(biome => biome.unlocked).forEach(biome => unlockedBiomeIds.add(biome.id));
   inventoryState = createInventoryState(inventoryItems);
   catalystBalance = STARTING_IC;
-  workbenchState = createWorkbenchState(); furnaceState = createFurnaceState(); activeWorkbenchPage = "stations"; selectedFurnaceItemId = null; lastFurnaceTickAt = Date.now();
+  workbenchState = createWorkbenchState(); furnaceState = createFurnaceState(); activeWorkbenchPage = "craft"; selectedFurnaceItemId = null; lastFurnaceTickAt = Date.now();
   equipmentState = createEquipmentState();
   equippedToolId = null;
   activeCategory = "item";
