@@ -31,6 +31,7 @@ test("item magnet is off by default and pulls matching drops together when enabl
 test("matching dropped items auto-merge at close range even with the magnet disabled", async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => 0.3; });
   await page.goto("/");
+  for (let i = 0; i < 10; i += 1) await page.locator("#mine-button").click();
   await page.locator("#inventory-open").click();
   const grassSlot = page.locator('.inventory-slot[data-item-id="item_grass"]');
   await grassSlot.locator(".inventory-item-button").click();
