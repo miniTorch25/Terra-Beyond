@@ -220,6 +220,7 @@ test("Gear navigation button matches the Tidewater Green UI palette in every bio
     { background: "rgb(63, 113, 105)", border: "rgb(169, 210, 198)", color: "rgb(255, 255, 255)" },
     { background: "rgb(63, 113, 105)", border: "rgb(169, 210, 198)", color: "rgb(255, 255, 255)" },
     { background: "rgb(63, 113, 105)", border: "rgb(169, 210, 198)", color: "rgb(255, 255, 255)" },
+    { background: "rgb(63, 113, 105)", border: "rgb(169, 210, 198)", color: "rgb(255, 255, 255)" },
   ]);
   await page.locator("#gear-open").click();
   const panelBackground = await page.locator("#gear-panel").evaluate((node) => getComputedStyle(node).backgroundImage);
