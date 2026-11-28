@@ -9,6 +9,7 @@ import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUn
 import { renderRecipeCard } from "./workbench-ui.js";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, isEquippableItem } from "./equipment.js";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
+import { renderArtifactHotbar } from "./artifact-hotbar.js";
 import { pushToast, removeToast, TOAST_DURATION, getCraftFailureAdvice } from "./toast-state.js";
 import { loadSettings, saveSettings } from "./settings.js?v=always-show-artifacts-20261129";
 import { loadGameProgress, saveGameProgress } from "./save.js";
@@ -45,6 +46,7 @@ const elements = {
   detailDuplicate: document.querySelector("#detail-duplicate-button"),
   detailEquip: document.querySelector("#detail-equip-button"), playerEquipment: document.querySelector("#player-equipment"), abilityLog: document.querySelector("#ability-log"),
   playerBaseDamage: document.querySelector("#player-base-damage"), playerBlockDamage: document.querySelector("#player-block-damage"), playerMobDamage: document.querySelector("#player-mob-damage"),
+  artifactHotbarSlots: document.querySelector("#artifact-hotbar-slots"),
   currencyCount: document.querySelector("#ic-balance"),
   toastNotifications: document.querySelector("#toast-notifications"),
   toastDropLog: document.querySelector("#toast-drop-log"),
@@ -462,7 +464,31 @@ function renderInventory() {
   ).join("") + visibleLiquidMarkup;
 }
 
-function renderDamageStats(){equippedToolId=equipmentState.tool[0];const s=getPlayerDamageStats(equippedToolId);elements.baseDamage.textContent=formatDamage(s.baseDamage);elements.blockDamage.textContent=formatDamage(s.blockDamage);elements.mobDamage.textContent=formatDamage(s.mobDamage);elements.playerBaseDamage.textContent=formatDamage(s.baseDamage);elements.playerBlockDamage.textContent=formatDamage(s.blockDamage);elements.playerMobDamage.textContent=formatDamage(s.mobDamage);}
+function renderArtifactHotbarSlots() {
+  if (!elements.artifactHotbarSlots) return;
+  elements.artifactHotbarSlots.innerHTML = renderArtifactHotbar(equipmentState, inventoryItems);
+}
+function handleArtifactHotbarUse(slotIndex, itemId) {
+  const item = inventoryItems.find(entry => entry.id === itemId);
+  if (!item || equipmentState.artifact[slotIndex] !== itemId) return;
+  const useEvent = new CustomEvent("terra:artifact-use", {
+    detail: { itemId, slotIndex },
+    cancelable: true,
+  });
+  const handled = !window.dispatchEvent(useEvent);
+  if (!handled) showToast("warning", item.name + " does not have an active ability yet.");
+}
+function renderDamageStats() {
+  equippedToolId = equipmentState.tool[0];
+  const stats = getPlayerDamageStats(equippedToolId);
+  elements.baseDamage.textContent = formatDamage(stats.baseDamage);
+  elements.blockDamage.textContent = formatDamage(stats.blockDamage);
+  elements.mobDamage.textContent = formatDamage(stats.mobDamage);
+  elements.playerBaseDamage.textContent = formatDamage(stats.baseDamage);
+  elements.playerBlockDamage.textContent = formatDamage(stats.blockDamage);
+  elements.playerMobDamage.textContent = formatDamage(stats.mobDamage);
+  renderArtifactHotbarSlots();
+}
 function renderFurnace() {
   const renderSlots = (type, slots, labels, lockedAfter = Infinity) => slots.map((slot, index) => {
     const locked = index >= lockedAfter; const item = slot ? inventoryItems.find(entry => entry.id === slot.itemId) : null;
@@ -832,6 +858,12 @@ function closeActivePanel() {
   elements.navPanels.forEach(panel => { panel.hidden = true; panel.setAttribute("aria-hidden", "true"); });
   elements.navButtons.forEach(button => { button.classList.remove("is-selected"); button.setAttribute("aria-expanded", "false"); });
 }
+
+elements.artifactHotbarSlots.addEventListener("click", event => {
+  const button = event.target.closest("[data-artifact-use]");
+  if (!button || button.disabled) return;
+  handleArtifactHotbarUse(Number(button.dataset.slotIndex), button.dataset.artifactUse);
+});
 
 elements.button.addEventListener("click", () => {
   const damage=getBlockDamage(equippedToolId,state.block);
