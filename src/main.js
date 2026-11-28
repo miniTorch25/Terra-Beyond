@@ -490,9 +490,41 @@ function handleWorkbenchStation(id){
 }
 function handleFurnaceInventorySelection(itemId) { if (!isFurnaceInputItem(itemId) && !isFurnaceFuelItem(itemId)) { showToast("warning", "This item cannot be used as Furnace fuel or smelting material."); return; } selectedFurnaceItemId = itemId; showWorkbenchPage("furnace"); renderWorkbench(); }
 function handleFurnaceSlot(slotType, slotIndex) {
-  if (selectedFurnaceItemId) { const result = insertFurnaceItem(furnaceState, inventoryState, selectedFurnaceItemId, slotType, slotIndex); if (!result.success) { const message = result.reason === "locked-slot" ? "This Furnace input slot is locked." : result.reason === "slot-occupied" ? "This slot already contains a different item." : result.reason === "invalid-item" ? "This item is not valid for this slot." : "You no longer have this item in your Inventory."; showToast("warning", message); return; } furnaceState = result.furnaceState; inventoryState = result.inventoryState; selectedFurnaceItemId = null; }
-  else { const result = removeFurnaceSlotItem(furnaceState, inventoryState, slotType, slotIndex); if (!result.success) { if (result.reason === "fuel-burning") showToast("warning", "Wait until the active fuel finishes burning before removing it."); return; } furnaceState = result.furnaceState; inventoryState = result.inventoryState; }
+  if (selectedFurnaceItemId) {
+    const amount = Math.min(20, getInventoryCount(inventoryState, selectedFurnaceItemId));
+    const result = insertFurnaceItem(furnaceState, inventoryState, selectedFurnaceItemId, slotType, slotIndex, amount);
+    if (!result.success) {
+      const message = result.reason === "locked-slot" ? "This Furnace input slot is locked." : result.reason === "slot-occupied" ? "This slot already contains a different item." : result.reason === "invalid-item" ? "This item is not valid for this slot." : result.reason === "invalid-amount" ? "Choose a valid item amount." : "You no longer have this item in your Inventory.";
+      showToast("warning", message); return;
+    }
+    furnaceState = result.furnaceState; inventoryState = result.inventoryState; selectedFurnaceItemId = null;
+  } else {
+    const result = removeFurnaceSlotItem(furnaceState, inventoryState, slotType, slotIndex);
+    if (!result.success) { if (result.reason === "fuel-burning") showToast("warning", "Wait until the active fuel finishes burning before removing it."); return; }
+    furnaceState = result.furnaceState; inventoryState = result.inventoryState;
+  }
   renderFurnace(); renderInventoryCounts(); persistGameProgress();
+}
+function handleWorldItemToFurnace(instanceId, slotType, slotIndex, node) {
+  if (!workbenchState.unlockedStations.has("furnace")) return false;
+  const detached = inventoryState.detached.find(entry => entry.instanceId === instanceId);
+  if (!detached || (!isFurnaceInputItem(detached.itemId) && !isFurnaceFuelItem(detached.itemId))) return false;
+  const amount = Math.min(20, detached.stackCount ?? 1);
+  const temporaryInventory = addInventoryItem(inventoryState, detached.itemId, amount);
+  const result = insertFurnaceItem(furnaceState, temporaryInventory, detached.itemId, slotType, slotIndex, amount);
+  if (!result.success) return false;
+  furnaceState = result.furnaceState;
+  const remaining = (detached.stackCount ?? 1) - amount;
+  inventoryState = {
+    ...result.inventoryState,
+    detached: remaining > 0
+      ? inventoryState.detached.map(entry => entry.instanceId === instanceId ? { ...entry, stackCount: remaining } : entry)
+      : inventoryState.detached.filter(entry => entry.instanceId !== instanceId),
+  };
+  if (remaining > 0) updateWorldItemBadges(node, { ...detached, stackCount: remaining });
+  else node?.remove();
+  renderFurnace(); renderInventoryCounts(); persistGameProgress();
+  return true;
 }
 function handleCraftRecipe(id){const r=craftRecipe(workbenchState,inventoryState,id);if(!r.success){elements.helper.textContent="Cannot craft this recipe: "+r.reason+".";showToast("warning",getCraftFailureAdvice(r.reason));return;}workbenchState=r.workbenchState;inventoryState=r.inventoryState;renderWorkbench();renderInventoryCounts();if(!elements.inventory.hidden)renderInventory();elements.helper.textContent="Crafted "+r.item.name+". It is now in your Inventory."; }
 function handleEquipItem(id, slotIndex = 0) {
@@ -848,7 +880,11 @@ function finishWorldDrag(event, cancelled = false) {
   const inventorySlot = dropTarget?.closest?.(".inventory-slot");
   const inventoryButton = dropTarget?.closest?.("#inventory-open");
   const worldTarget = dropTarget?.closest?.(".world-item");
+  const furnaceSlot = dropTarget?.closest?.("[data-furnace-slot]");
   drag.node.style.pointerEvents = "auto";
+  if (furnaceSlot && !furnaceSlot.disabled && handleWorldItemToFurnace(
+    drag.instanceId, furnaceSlot.dataset.furnaceSlot, Number(furnaceSlot.dataset.slotIndex), drag.node
+  )) return;
   if (worldTarget && worldTarget !== drag.node) {
     const targetId = Number(worldTarget.dataset.worldItemId);
     const merged = mergeDetachedItems(inventoryState, targetId, drag.instanceId);

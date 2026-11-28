@@ -74,7 +74,7 @@ export function serializeFurnaceState(state) {
   };
 }
 
-export function insertFurnaceItem(state, inventoryState, itemId, slotType, slotIndex) {
+export function insertFurnaceItem(state, inventoryState, itemId, slotType, slotIndex, amount = Math.min(20, getInventoryCount(inventoryState, itemId))) {
   const isInput = slotType === "input";
   const slots = isInput ? state.inputs : slotType === "fuel" ? state.fuels : null;
   if (!slots || !Number.isInteger(slotIndex) || slotIndex < 0 || slotIndex >= slots.length) {
@@ -88,12 +88,13 @@ export function insertFurnaceItem(state, inventoryState, itemId, slotType, slotI
   }
   const count = getInventoryCount(inventoryState, itemId);
   if (count < 1) return { success: false, reason: "not-owned", furnaceState: state, inventoryState };
+  if (!Number.isSafeInteger(amount) || amount < 1 || amount > count) return { success: false, reason: "invalid-amount", furnaceState: state, inventoryState };
   const current = slots[slotIndex];
   if (current && current.itemId !== itemId) {
     return { success: false, reason: "slot-occupied", furnaceState: state, inventoryState };
   }
   const nextSlots = slots.map((slot, index) => index === slotIndex
-    ? { itemId, count: (slot?.count ?? 0) + count }
+    ? { itemId, count: (slot?.count ?? 0) + amount }
     : slot ? { ...slot } : null);
   const furnaceState = isInput
     ? { ...state, inputs: nextSlots }
@@ -101,7 +102,7 @@ export function insertFurnaceItem(state, inventoryState, itemId, slotType, slotI
   return {
     success: true,
     furnaceState,
-    inventoryState: { ...inventoryState, counts: { ...inventoryState.counts, [itemId]: 0 } },
+    inventoryState: { ...inventoryState, counts: { ...inventoryState.counts, [itemId]: count - amount } },
   };
 }
 

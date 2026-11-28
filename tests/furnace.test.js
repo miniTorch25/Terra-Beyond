@@ -114,3 +114,40 @@ test("furnace state restoration rejects invalid items and locked input slots", (
   assert.equal(restored.progressSeconds, 19);
   assert.equal(restored.fuelRemainingSeconds, 0);
 });
+
+test("each inventory transfer loads up to 20 matching items and leaves the remainder", () => {
+  let state = createFurnaceState();
+  let inv = inventory({ raw_copper: 45, coal: 23 });
+  let result = insertFurnaceItem(state, inv, "raw_copper", "input", 0);
+  assert.equal(result.furnaceState.inputs[0].count, 20);
+  assert.equal(result.inventoryState.counts.raw_copper, 25);
+
+  result = insertFurnaceItem(result.furnaceState, result.inventoryState, "raw_copper", "input", 1);
+  assert.equal(result.furnaceState.inputs[1].count, 20);
+  assert.equal(result.inventoryState.counts.raw_copper, 5);
+
+  result = insertFurnaceItem(result.furnaceState, result.inventoryState, "raw_copper", "input", 0);
+  assert.equal(result.furnaceState.inputs[0].count, 25);
+  assert.equal(result.inventoryState.counts.raw_copper, 0);
+
+  result = insertFurnaceItem(result.furnaceState, result.inventoryState, "coal", "fuel", 0);
+  assert.equal(result.furnaceState.fuels[0].count, 20);
+  assert.equal(result.inventoryState.counts.coal, 3);
+  result = insertFurnaceItem(result.furnaceState, result.inventoryState, "coal", "fuel", 1);
+  assert.equal(result.furnaceState.fuels[1].count, 3);
+  assert.equal(result.inventoryState.counts.coal, 0);
+});
+
+test("explicit furnace transfer amounts are validated and can split one item type across slots", () => {
+  const inv = inventory({ raw_iron: 12, spruce_wood: 8 });
+  const state = createFurnaceState();
+  let result = insertFurnaceItem(state, inv, "raw_iron", "input", 0, 7);
+  assert.equal(result.furnaceState.inputs[0].count, 7);
+  assert.equal(result.inventoryState.counts.raw_iron, 5);
+  assert.equal(insertFurnaceItem(result.furnaceState, result.inventoryState, "raw_iron", "input", 1, 0).reason, "invalid-amount");
+  result = insertFurnaceItem(result.furnaceState, result.inventoryState, "raw_iron", "input", 1, 5);
+  assert.equal(result.furnaceState.inputs[1].count, 5);
+  result = insertFurnaceItem(result.furnaceState, result.inventoryState, "spruce_wood", "fuel", 0, 3);
+  assert.equal(result.furnaceState.fuels[0].count, 3);
+  assert.equal(result.inventoryState.counts.spruce_wood, 5);
+});
