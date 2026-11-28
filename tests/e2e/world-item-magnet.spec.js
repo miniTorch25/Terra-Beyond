@@ -11,6 +11,7 @@ test("item magnet is off by default and pulls matching drops together when enabl
   await expect.poll(async () => {
     return page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-settings")).magnetizeWorldItems);
   }).toBe(true);
+  await page.locator("#more-open").click();
 
   for (let i = 0; i < 10; i += 1) await page.locator("#mine-button").click();
   await page.locator("#inventory-open").click();
