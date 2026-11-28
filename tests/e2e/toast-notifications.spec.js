@@ -20,7 +20,7 @@ test("warning notifications are capped at three and expire after five seconds", 
   await page.clock.install();
   await page.goto("/");
   await page.locator("#craft-open").click();
-  const station = page.locator('[data-station="crafting_table"]');
+  const station = page.locator('#craft-panel [data-station="crafting_table"]');
   for (let i = 0; i < 4; i += 1) await station.click();
   const notices = page.locator("#toast-notifications .toast-notice");
   await expect(notices).toHaveCount(3);
