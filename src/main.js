@@ -260,6 +260,26 @@ function updateWorldItemTimers() {
   for (const entry of [...inventoryState.detached]) {
     if (entry.expiresAt <= now) inventoryState = expireInventoryItem(inventoryState, entry.instanceId, now);
   }
+  let cooledAnyWater = false;
+  inventoryState = { ...inventoryState, detached: inventoryState.detached.map(entry => {
+    const cooled = coolPlacedWater(entry, now, currentBiomeId);
+    if (cooled !== entry) {
+      cooledAnyWater = true;
+      const node = elements.worldItems.querySelector('[data-world-item-id="' + entry.instanceId + '"]');
+      const item = inventoryItems.find(candidate => candidate.id === cooled.itemId);
+      if (node && item) {
+        const image = node.querySelector("img");
+        if (image) { image.src = item.image; image.alt = item.name; }
+        node.classList.remove("is-placed-liquid");
+        updateWorldItemBadges(node, cooled);
+      }
+    }
+    return cooled;
+  }) };
+  if (cooledAnyWater) {
+    showToast("notice", "Water has frozen into Cold Water.");
+    persistGameProgress();
+  }
 
   const elapsed = Math.min(0.5, Math.max(0, (now - lastWorldItemPhysicsAt) / 1000));
   lastWorldItemPhysicsAt = now;
