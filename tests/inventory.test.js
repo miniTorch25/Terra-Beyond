@@ -5,6 +5,7 @@ import {
   PLAINS_INVENTORY,
   TUNDRA_INVENTORY,
   CAVE_INVENTORY,
+  DEEP_CAVERNS_INVENTORY,
   LIQUID_INVENTORY,
   chunkItems, formatItemCount, getItemDetails, INVENTORY_ITEMS,
 } from "../src/inventory.js";
@@ -96,7 +97,7 @@ test("Cave weapons and picks use biome-specific folders",()=>{
  assert.deepEqual(CAVE_INVENTORY.tool.Crafted.map(({id})=>id),["stone_pick","copper_pick","iron_pick"]);
  assert.deepEqual(CAVE_INVENTORY.sword.Crafted.map(({id})=>id),["copper_dagger","iron_sword","lead_sword"]);
  assert.ok(CAVE_INVENTORY.tool.Crafted.every(item=>item.image.startsWith("./sprites/tool/cave/")));
- assert.ok(CAVE_INVENTORY.sword.Crafted.every(item=>item.image.startsWith("./sprites/sword/cave/")));
+ assert.ok(CAVE_INVENTORY.sword.Crafted.every(item=>item.image.startsWith("./sprites/tool/cave/")));
 });
 test("Cave raw resources show Natural origin and bars show Crafted tag",()=>{
  for(const id of ["stone_item","coal","raw_copper","raw_iron","raw_lead"]){const detail=getItemDetails(id);assert.equal(detail.tag,"Natural");assert.ok(detail.origin?.image.includes("/block/cave/"));}
@@ -108,3 +109,37 @@ test("Tundra picks carry their damage and Ice Pick special ability metadata",()=
 
 test("Inventory resource origins include the matching block spawn chance",()=>{assert.equal(getItemDetails("emerald").origin.spawnChance,5);assert.equal(getItemDetails("sweet_berry").origin.spawnChance,40);assert.equal(getItemDetails("sapphire").origin.spawnChance,5);assert.equal(getItemDetails("raw_iron").origin.spawnChance,12);});
 test("liquid items are assigned to their source biome for visibility filtering",()=>{assert.equal(LIQUID_INVENTORY.find(x=>x.id==="water").biomeId,"plains");assert.equal(LIQUID_INVENTORY.find(x=>x.id==="cold_water").biomeId,"tundra");});
+
+test("Deep Caverns natural resources and refined bars use their biome folder",()=>{
+ assert.deepEqual(DEEP_CAVERNS_INVENTORY.item.Natural.map(({id})=>id),["deepslate_item","lapis_cube","raw_gold","raw_tungsten","diamond"]);
+ assert.deepEqual(DEEP_CAVERNS_INVENTORY.item.Crafted.map(({id})=>id),["gold_bar","tungsten_bar"]);
+ assert.ok([...DEEP_CAVERNS_INVENTORY.item.Natural,...DEEP_CAVERNS_INVENTORY.item.Crafted].every(item=>item.image.startsWith("./sprites/item/deep_caverns/")));
+});
+test("Deep Caverns Picks and Swords use the Tool asset folder",()=>{
+ assert.deepEqual(DEEP_CAVERNS_INVENTORY.tool.Crafted.map(({id})=>id),["gold_pick","tungsten_pick","diamond_pick"]);
+ assert.deepEqual(DEEP_CAVERNS_INVENTORY.sword.Crafted.map(({id})=>id),["lapis_sword","gold_sword","tungsten_sword","diamond_sword"]);
+ assert.ok([...DEEP_CAVERNS_INVENTORY.tool.Crafted,...DEEP_CAVERNS_INVENTORY.sword.Crafted].every(item=>item.image.startsWith("./sprites/tool/deep_caverns/")));
+});
+test("Omnidraw Syringe is registered as a disabled, undescribed Deep Caverns Artifact",()=>{
+ const syringe=DEEP_CAVERNS_INVENTORY.artifact.Crafted[0];
+ assert.equal(syringe.id,"omnidraw_syringe");
+ assert.equal(syringe.image,"./sprites/artifact/deep_caverns/omnidraw_syringe.png");
+ assert.equal(syringe.disabled,true);
+ assert.equal(getItemDetails("omnidraw_syringe","Crafted").description,"");
+ assert.equal(getItemDetails("omnidraw_syringe","Crafted").abilities.length,0);
+});
+test("Deep Caverns natural resources link back to their matching blocks",()=>{
+ const expected={deepslate_item:"deepslate_block",lapis_cube:"lapis_ore",raw_gold:"gold_ore",raw_tungsten:"tungsten_ore",diamond:"diamond_ore"};
+ for(const [itemId,blockId] of Object.entries(expected)){
+  const details=getItemDetails(itemId);
+  assert.ok(details.origin.name.length > 0);
+  assert.ok(details.origin.image.includes("/block/deep_caverns/"+blockId+".png"));
+  assert.ok(details.origin.spawnChance>0);
+ }
+});
+
+test("all existing biome Swords now share the Tool asset directory",()=>{
+ for(const biome of [PLAINS_INVENTORY,TUNDRA_INVENTORY,CAVE_INVENTORY]){
+  assert.ok(biome.sword.Crafted.every(item=>item.image.includes("/tool/")&&!item.image.includes("/sword/")));
+ }
+});

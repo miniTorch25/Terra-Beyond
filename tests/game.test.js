@@ -74,7 +74,7 @@ test("breaking Grass drops one Grass inventory item", () => {
 });
 
 test("every non-Grass block has a matching resource drop", () => {
-  const expected = { oak_log: "wood_scrap", cobblestone: "cobble_rock", emerald_ore: "emerald", berry_bush: "sweet_berry", snow: "snowball", ice_block: "ice_shard", spruce_log: "spruce_wood", sapphire_ore: "sapphire", stone_block: "stone_item", coal_ore: "coal", copper_ore: "raw_copper", iron_ore: "raw_iron", lead_ore: "raw_lead" };
+  const expected = { oak_log: "wood_scrap", cobblestone: "cobble_rock", emerald_ore: "emerald", berry_bush: "sweet_berry", snow: "snowball", ice_block: "ice_shard", spruce_log: "spruce_wood", sapphire_ore: "sapphire", stone_block: "stone_item", coal_ore: "coal", copper_ore: "raw_copper", iron_ore: "raw_iron", lead_ore: "raw_lead", deepslate_block: "deepslate_item", lapis_ore: "lapis_cube", gold_ore: "raw_gold", tungsten_ore: "raw_tungsten", diamond_ore: "diamond" };
   for (const blocks of Object.values(BLOCKS_BY_BIOME)) for (const block of blocks) {
     if (block.id === "grass") continue;
     assert.deepEqual(getBlockDrops(block).map(({ itemId }) => itemId), [expected[block.id]]);
@@ -150,4 +150,27 @@ test("unprotected liquid source disappears immediately when its block is destroy
   assert.equal(result.broken, true);
   assert.equal(result.state.block.id, "oak_log");
   assert.equal(result.state.waterPuddle, false);
+});
+
+test("Deep Caverns blocks follow Deepslate to Diamond rarity order",()=>{
+ const deep=BLOCKS_BY_BIOME.deep_caverns;
+ assert.deepEqual(deep.map(block=>block.id),["deepslate_block","lapis_ore","gold_ore","tungsten_ore","diamond_ore"]);
+ assert.deepEqual(deep.map(block=>block.spawnRate),[40,25,18,12,5]);
+ assert.equal(deep.reduce((sum,block)=>sum+block.spawnRate,0),100);
+});
+test("Deep Caverns block HP is at least three times the corresponding Cave progression",()=>{
+ const cave=BLOCKS_BY_BIOME.cave,deep=BLOCKS_BY_BIOME.deep_caverns;
+ assert.deepEqual(deep.map(block=>block.maxHp),[135,189,270,324,405]);
+ assert.ok(deep.every((block,index)=>block.maxHp>=cave[index].maxHp*3));
+});
+test("Deep Caverns blocks drop their corresponding inventory resources",()=>{
+ const expected={deepslate_block:"deepslate_item",lapis_ore:"lapis_cube",gold_ore:"raw_gold",tungsten_ore:"raw_tungsten",diamond_ore:"diamond"};
+ for(const block of BLOCKS_BY_BIOME.deep_caverns)assert.deepEqual(getBlockDrops(block),[{itemId:expected[block.id],amount:1}]);
+});
+test("Deep Caverns block selection uses its biome table",()=>{
+ assert.equal(randomBlock(()=>0,"deep_caverns").id,"deepslate_block");
+ assert.equal(randomBlock(()=>0.4,"deep_caverns").id,"lapis_ore");
+ assert.equal(randomBlock(()=>0.65,"deep_caverns").id,"gold_ore");
+ assert.equal(randomBlock(()=>0.83,"deep_caverns").id,"tungsten_ore");
+ assert.equal(randomBlock(()=>0.95,"deep_caverns").id,"diamond_ore");
 });

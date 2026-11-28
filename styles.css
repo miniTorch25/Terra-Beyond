@@ -1069,3 +1069,44 @@ body[data-biome] .navigation-panel[data-nav-panel="more"] .more-section {
 .block-target.is-liquid-protected .tap-hint {
   color: #9fe8ff;
 }
+
+
+/* Deep Caverns: dark charcoal-grey first, with a restrained blue-grey undertone. */
+body[data-biome="deep_caverns"] { background: radial-gradient(ellipse at 50% 16%, #343b42 0, #252c33 48%, #171d23 100%); color: #e7ebef; }
+body[data-biome="deep_caverns"] .brand-mark { border-color: #687783; background: #333e48; color: #e9eff4; }
+body[data-biome="deep_caverns"] .eyebrow,
+body[data-biome="deep_caverns"] footer { color: #aebbc5; }
+body[data-biome="deep_caverns"] .mine-panel,
+body[data-biome="deep_caverns"] .rules-panel { border-color: #4b5964; background: linear-gradient(155deg, #333b43, #252d35); }
+body[data-biome="deep_caverns"] .status-pill { border-color: #63717c; color: #d4dde4; }
+body[data-biome="deep_caverns"] .status-dot { background: #9baebb; box-shadow: 0 0 10px #9baebb66; }
+body[data-biome="deep_caverns"] .block-stage { border-color: #53616c; background: repeating-linear-gradient(45deg, #283139 0 12px, #323b44 12px 24px); }
+body[data-biome="deep_caverns"] .block-target,
+body[data-biome="deep_caverns"] .tap-hint,
+body[data-biome="deep_caverns"] .hp-readout,
+body[data-biome="deep_caverns"] .helper-text { color: #cbd5dd; }
+body[data-biome="deep_caverns"] .hp-readout strong,
+body[data-biome="deep_caverns"] .hp-readout small { color: #edf1f4; }
+body[data-biome="deep_caverns"] .hp-track { background: #171d23; }
+body[data-biome="deep_caverns"] .hp-fill { background: linear-gradient(90deg, #647786, #9aaebc); }
+body[data-biome="deep_caverns"] .rule-item { color: #c7d0d7; }
+body[data-biome="deep_caverns"] .rule-item strong { color: #eef2f5; }
+body[data-biome="deep_caverns"] .rule-icon { color: #a9bac6; }
+body[data-biome="deep_caverns"] .map-panel { border-color: #4b5964; background: linear-gradient(160deg, #303941, #20272e); }
+body[data-biome="deep_caverns"] .map-biome-row { border-color: #4b5964; background: #29323a; }
+body[data-biome="deep_caverns"] .map-biome-heading h3 { color: #e7ebef; }
+body[data-biome="deep_caverns"] .biome-info-toggle { border-color: #687783; background: #333e48; color: #e9eff4; }
+body[data-biome="deep_caverns"] .biome-info-toggle.is-open { border-color: #93a5b2; background: #43515d; }
+body[data-biome="deep_caverns"] .menu-button[data-nav-target="map"] { border: 1px solid #687783; background: #333e48; color: #e9eff4; }
+body[data-biome="deep_caverns"] .menu-button[data-nav-target="map"].is-selected { border-color: #93a5b2; background: #43515d; color: #fff; }
+body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] { border-color: #71828e; background: linear-gradient(150deg, #343e47, #222b33); }
+body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] .map-biome-heading h3 { color: #edf2f5; }
+body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] .map-biome-info { border-top-color: #53636f; background: #28323a; }
+body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] .map-biome-info p,
+body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] .biome-spawn-chances li { color: #cbd5dd; }
+body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] .biome-spawn-chances h4,
+body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] .biome-spawn-chances li strong { color: #edf2f5; }
+body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] .biome-info-toggle { border-color: #687783; background: #333e48; color: #e9eff4; }
+body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] .biome-info-toggle.is-open { border-color: #93a5b2; background: #43515d; color: #fff; }
+body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] .biome-visit-button { border-color: #71828e; background: #3c4a55; color: #edf2f5; }
+body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] .biome-visit-button.is-current { border-color: #93a5b2; background: #333e48; color: #dce5eb; }

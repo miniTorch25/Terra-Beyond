@@ -58,3 +58,11 @@ test("the same Artifact cannot occupy multiple unlocked Artifact slots", () => {
   const equipped = equipItem(createEquipmentState(), artifact.id, inventory, [artifact], 0);
   assert.equal(equipItem(equipped.equipmentState, artifact.id, inventory, [artifact], 1).reason, "already-equipped");
 });
+
+test("disabled Artifacts cannot be equipped",()=>{
+ const artifact={id:"omnidraw_syringe",category:"artifact",disabled:true};
+ const inventory={counts:{omnidraw_syringe:1}};
+ assert.equal(getEquipmentSlot(artifact),null);
+ assert.equal(isEquippableItem(artifact),false);
+ assert.equal(equipItem(createEquipmentState(),artifact.id,inventory,[artifact]).reason,"not-equippable");
+});

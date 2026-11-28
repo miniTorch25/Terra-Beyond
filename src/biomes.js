@@ -20,6 +20,13 @@ export const BIOMES = Object.freeze([
     unlocked: false,
     unlockCost: Object.freeze({ itemId: "sapphire", amount: 100 }),
   }),
+  Object.freeze({
+    id: "deep_caverns",
+    name: "Deep Caverns",
+    description: "A remote underground layer of dense Deepslate and increasingly rare Lapis, Gold, Tungsten, and Diamond deposits.",
+    unlocked: false,
+    unlockCost: Object.freeze({ itemId: "raw_lead", amount: 100 }),
+  }),
 ]);
 
 export function getBiomeAction(biome, currentBiomeId) {

@@ -3,7 +3,7 @@ export function createEquipmentState() {
   return Object.fromEntries(Object.entries(EQUIPMENT_SLOT_COUNTS).map(([type, count]) => [type, Array(count).fill(null)]));
 }
 export function getEquipmentSlot(item) {
-  return ["tool", "sword", "artifact"].includes(item?.category) ? item.category : null;
+  return item?.disabled === true ? null : ["tool", "sword", "artifact"].includes(item?.category) ? item.category : null;
 }
 export function isEquippableItem(item) { return getEquipmentSlot(item) !== null; }
 export function isEquipmentSlotUnlocked(type, index) {

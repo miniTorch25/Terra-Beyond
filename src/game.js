@@ -15,6 +15,11 @@ export const BLOCK_DROPS = Object.freeze({
   copper_ore: Object.freeze([{ itemId: "raw_copper", amount: 1 }]),
   iron_ore: Object.freeze([{ itemId: "raw_iron", amount: 1 }]),
   lead_ore: Object.freeze([{ itemId: "raw_lead", amount: 1 }]),
+  deepslate_block: Object.freeze([{ itemId: "deepslate_item", amount: 1 }]),
+  lapis_ore: Object.freeze([{ itemId: "lapis_cube", amount: 1 }]),
+  gold_ore: Object.freeze([{ itemId: "raw_gold", amount: 1 }]),
+  tungsten_ore: Object.freeze([{ itemId: "raw_tungsten", amount: 1 }]),
+  diamond_ore: Object.freeze([{ itemId: "diamond", amount: 1 }]),
 });
 
 export function getBlockDrops(block) {
@@ -43,6 +48,13 @@ export const BLOCKS_BY_BIOME = Object.freeze({
     Object.freeze({ id: "copper_ore", name: "Copper Ore", maxHp: 90, spawnRate: 18, image: "./sprites/block/cave/copper_ore.png" }),
     Object.freeze({ id: "iron_ore", name: "Iron Ore", maxHp: 108, spawnRate: 12, image: "./sprites/block/cave/iron_ore.png" }),
     Object.freeze({ id: "lead_ore", name: "Lead Ore", maxHp: 135, spawnRate: 5, image: "./sprites/block/cave/lead_ore.png" }),
+  ]),
+  deep_caverns: Object.freeze([
+    Object.freeze({ id: "deepslate_block", name: "Deepslate", maxHp: 135, spawnRate: 40, image: "./sprites/block/deep_caverns/deepslate_block.png" }),
+    Object.freeze({ id: "lapis_ore", name: "Lapis Ore", maxHp: 189, spawnRate: 25, image: "./sprites/block/deep_caverns/lapis_ore.png" }),
+    Object.freeze({ id: "gold_ore", name: "Gold Ore", maxHp: 270, spawnRate: 18, image: "./sprites/block/deep_caverns/gold_ore.png" }),
+    Object.freeze({ id: "tungsten_ore", name: "Tungsten Ore", maxHp: 324, spawnRate: 12, image: "./sprites/block/deep_caverns/tungsten_ore.png" }),
+    Object.freeze({ id: "diamond_ore", name: "Diamond Ore", maxHp: 405, spawnRate: 5, image: "./sprites/block/deep_caverns/diamond_ore.png" }),
   ]),
 });
 
