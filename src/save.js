@@ -120,6 +120,8 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
         itemId: entry.itemId,
         stackCount: item.unique ? 1 : entry.stackCount,
         expiresAt: entry.expiresAt,
+        ...(entry.itemId === "water" && Number.isFinite(entry.placedAt) && entry.placedBiomeId === "tundra"
+          ? { placedAt: entry.placedAt, placedBiomeId: "tundra" } : {}),
       });
       usedIds.add(entry.instanceId);
     }
