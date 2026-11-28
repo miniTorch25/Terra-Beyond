@@ -443,7 +443,10 @@ function renderInventory() {
       ).join("") + '</div></section>'
     : "";
 
-  const drawers = [{id:"plains",name:"Plains",sections:plainsSections},{id:"tundra",name:"Tundra",sections:tundraSections},{id:"cave",name:"Cave",sections:caveSections},{id:"deep_caverns",name:"Deep Caverns",sections:deepCavernsSections}].filter(biome=>unlockedBiomeIds.has(biome.id));
+  const showLockedArtifacts = activeCategory === "artifact" && gameSettings.alwaysShowArtifacts;
+  const drawers = [{id:"plains",name:"Plains",sections:plainsSections},{id:"tundra",name:"Tundra",sections:tundraSections},{id:"cave",name:"Cave",sections:caveSections},{id:"deep_caverns",name:"Deep Caverns",sections:deepCavernsSections}].filter(biome =>
+    unlockedBiomeIds.has(biome.id) || (showLockedArtifacts && Object.values(biome.sections || {}).some(items => items.some(item => item.category === "artifact")))
+  );
   const visibleLiquids = LIQUID_INVENTORY.filter(item=>unlockedBiomeIds.has(item.biomeId));
   const visibleLiquidMarkup = activeCategory === "item" && visibleLiquids.length
     ? '<section class="inventory-section liquid-inventory"><h3>Liquid</h3><div class="item-row">' + visibleLiquids.map(item=>
