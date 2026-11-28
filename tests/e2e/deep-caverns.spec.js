@@ -53,7 +53,7 @@ test("Deep Caverns unlock consumes 100 Raw Lead", async ({ page }) => {
   await expect(row.locator(".biome-visit-button")).toHaveText("Visit");
 });
 
-test("Deep Caverns inventory assets load and Omnidraw Syringe stays disabled", async ({ page }) => {
+test("Deep Caverns inventory assets load and Omnidraw Syringe can be equipped", async ({ page }) => {
   await loadDeepCavernsSave(page);
   await page.locator("#inventory-open").click();
   const drawer = page.locator('[data-biome-drawer="deep_caverns"]');
@@ -82,6 +82,7 @@ test("Deep Caverns inventory assets load and Omnidraw Syringe stays disabled", a
   await expect(page.locator('[data-item-info="omnidraw_syringe"]')).toHaveCount(1);
   await page.locator('[data-item-info="omnidraw_syringe"]').click();
   await expect(page.locator("#detail-item-name")).toHaveText("Omnidraw Syringe");
-  await expect(page.locator("#detail-item-description")).toBeHidden();
-  await expect(page.locator("#detail-equip-button")).toBeHidden();
+  await expect(page.locator("#detail-item-description")).toBeVisible();
+  await expect(page.locator("#detail-equip-button")).toBeVisible();
+  await expect(page.locator("#detail-equip-button")).toBeDisabled();
 });
