@@ -100,6 +100,20 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
       : 0;
     return [item.id, item.unique ? Math.min(1, count) : count];
   }));
+  const hasCraftedOmnidrawSyringe = Array.isArray(saved.craftedRecipes)
+    && saved.craftedRecipes.includes("omnidraw_syringe");
+  const hasActiveDroppedOmnidrawSyringe = Array.isArray(saved.detachedItems)
+    && saved.detachedItems.some((entry) => isRecord(entry)
+      && entry.itemId === "omnidraw_syringe"
+      && Number.isSafeInteger(entry.instanceId)
+      && entry.instanceId > 0
+      && validCount(entry.stackCount)
+      && entry.stackCount > 0
+      && Number.isFinite(entry.expiresAt)
+      && entry.expiresAt > now);
+  if (hasCraftedOmnidrawSyringe && inventoryCounts.omnidraw_syringe === 0 && !hasActiveDroppedOmnidrawSyringe) {
+    inventoryCounts.omnidraw_syringe = 1;
+  }
   const detachedItems = [];
   const usedIds = new Set();
   if (Array.isArray(saved.detachedItems)) {
