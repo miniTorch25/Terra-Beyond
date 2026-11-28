@@ -97,7 +97,7 @@ test("Cave weapons and picks use biome-specific folders",()=>{
  assert.deepEqual(CAVE_INVENTORY.tool.Crafted.map(({id})=>id),["stone_pick","copper_pick","iron_pick"]);
  assert.deepEqual(CAVE_INVENTORY.sword.Crafted.map(({id})=>id),["copper_dagger","iron_sword","lead_sword"]);
  assert.ok(CAVE_INVENTORY.tool.Crafted.every(item=>item.image.startsWith("./sprites/tool/cave/")));
- assert.ok(CAVE_INVENTORY.sword.Crafted.every(item=>item.image.startsWith("./sprites/sword/cave/")));
+ assert.ok(CAVE_INVENTORY.sword.Crafted.every(item=>item.image.startsWith("./sprites/tool/cave/")));
 });
 test("Cave raw resources show Natural origin and bars show Crafted tag",()=>{
  for(const id of ["stone_item","coal","raw_copper","raw_iron","raw_lead"]){const detail=getItemDetails(id);assert.equal(detail.tag,"Natural");assert.ok(detail.origin?.image.includes("/block/cave/"));}
@@ -135,5 +135,11 @@ test("Deep Caverns natural resources link back to their matching blocks",()=>{
   assert.equal(details.origin.name,blockId.replaceAll("_"," ").replace(/\\b\\w/g,c=>c.toUpperCase()));
   assert.ok(details.origin.image.includes("/block/deep_caverns/"+blockId+".png"));
   assert.ok(details.origin.spawnChance>0);
+ }
+});
+
+test("all existing biome Swords now share the Tool asset directory",()=>{
+ for(const biome of [PLAINS_INVENTORY,TUNDRA_INVENTORY,CAVE_INVENTORY]){
+  assert.ok(biome.sword.Crafted.every(item=>item.image.includes("/tool/")&&!item.image.includes("/sword/")));
  }
 });
