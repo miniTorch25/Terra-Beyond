@@ -891,11 +891,11 @@ elements.artifactHotbarSlots.addEventListener("click", event => {
 });
 
 function finishArtifactDrag(event, cancelled = false) {
-  if (!artifactDrag || (event && artifactDrag.pointerId !== event.pointerId)) return;
+  if (!artifactDrag) return;
   const drag = artifactDrag;
   artifactDrag = null;
   drag.ghost.remove();
-  if (cancelled || !event || !drag.moved) return;
+  if (cancelled || !event || Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) <= 8) return;
   const puddle = elements.waterPuddle;
   const rect = puddle.getBoundingClientRect();
   const overPuddle = !puddle.hidden && event.clientX >= rect.left && event.clientX <= rect.right
@@ -934,7 +934,7 @@ elements.artifactHotbarSlots.addEventListener("pointerdown", event => {
   ghost.style.left = event.clientX + "px";
   ghost.style.top = event.clientY + "px";
   document.body.append(ghost);
-  artifactDrag = { itemId, pointerId: event.pointerId, ghost, startX: event.clientX, startY: event.clientY, moved: false };
+  artifactDrag = { itemId, pointerId: event.pointerId, ghost, startX: event.clientX, startY: event.clientY };
 });
 
 elements.button.addEventListener("click", () => {
@@ -1087,7 +1087,6 @@ elements.inventoryContent.addEventListener("pointerdown", event => {
 });
 document.addEventListener("pointermove", event => {
   if (artifactDrag && artifactDrag.pointerId === event.pointerId) {
-    if (Math.hypot(event.clientX - artifactDrag.startX, event.clientY - artifactDrag.startY) > 8) artifactDrag.moved = true;
     artifactDrag.ghost.style.left = event.clientX + "px";
     artifactDrag.ghost.style.top = event.clientY + "px";
   }
