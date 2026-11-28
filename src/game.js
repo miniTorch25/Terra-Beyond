@@ -15,6 +15,11 @@ export const BLOCK_DROPS = Object.freeze({
   copper_ore: Object.freeze([{ itemId: "raw_copper", amount: 1 }]),
   iron_ore: Object.freeze([{ itemId: "raw_iron", amount: 1 }]),
   lead_ore: Object.freeze([{ itemId: "raw_lead", amount: 1 }]),
+  deepslate_block: Object.freeze([{ itemId: "deepslate_item", amount: 1 }]),
+  lapis_ore: Object.freeze([{ itemId: "lapis_cube", amount: 1 }]),
+  gold_ore: Object.freeze([{ itemId: "raw_gold", amount: 1 }]),
+  tungsten_ore: Object.freeze([{ itemId: "raw_tungsten", amount: 1 }]),
+  diamond_ore: Object.freeze([{ itemId: "diamond", amount: 1 }]),
 });
 
 export function getBlockDrops(block) {
