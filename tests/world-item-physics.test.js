@@ -23,6 +23,14 @@ test("matching items inside magnet range move slowly toward each other", () => {
   assert.ok(Math.abs(moved[1].x - 100 - 10.5) < 0.001);
 });
 
+test("magnet moves nearly touching items safely inside the merge radius", () => {
+  const positions = { 1: { x: 0, y: 0 }, 2: { x: 60, y: 0 } };
+  const moved = moveWorldItemsTowardMatching(items.slice(0, 2), positions, 0.25);
+  assert.ok(moved[1].x > 0);
+  assert.ok(moved[2].x < 60);
+  assert.ok(moved[2].x - moved[1].x < WORLD_ITEM_MERGE_RADIUS);
+});
+
 test("items outside magnet range or already inside merge range do not move", () => {
   const positions = {
     1: { x: 0, y: 0 },
