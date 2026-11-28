@@ -1107,5 +1107,6 @@ body[data-biome="deep_caverns"] .menu-button[data-nav-target="map"].is-selected 
 .map-biome-row[data-biome-row="deep_caverns"] .biome-spawn-chances h4,
 .map-biome-row[data-biome-row="deep_caverns"] .biome-spawn-chances li strong { color: #edf2f5; }
 .map-biome-row[data-biome-row="deep_caverns"] .biome-info-toggle { border-color: #687783; background: #333e48; color: #e9eff4; }
+.map-biome-row[data-biome-row="deep_caverns"] .biome-info-toggle.is-open { border-color: #93a5b2; background: #43515d; color: #fff; }
 .map-biome-row[data-biome-row="deep_caverns"] .biome-visit-button { border-color: #71828e; background: #3c4a55; color: #edf2f5; }
 .map-biome-row[data-biome-row="deep_caverns"] .biome-visit-button.is-current { border-color: #93a5b2; background: #333e48; color: #dce5eb; }
