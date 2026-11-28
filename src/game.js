@@ -73,14 +73,16 @@ export function randomBlock(random = Math.random, biomeId = "plains") {
   return blocks[blocks.length - 1];
 }
 
-function createBlockState(block, random) {
-  const waterPuddle = block.id === "grass" && random() < WATER_PUDDLE_CHANCE;
-  return { block, hp: block.maxHp, waterPuddle };
+import { getWaterPuddleType } from "./liquid-system.js";
+
+function createBlockState(block, random, biomeId) {
+  const waterPuddleType = getWaterPuddleType(block, biomeId, random);
+  return { block, hp: block.maxHp, waterPuddle: waterPuddleType !== null, waterPuddleType };
 }
 
 export function createInitialState(random = Math.random, biomeId = "plains") {
   const block = randomBlock(random, biomeId);
-  return createBlockState(block, random);
+  return createBlockState(block, random, biomeId);
 }
 
 export function mineBlock(state, damage = PLAYER_DAMAGE, random = Math.random, biomeId = "plains", equippedToolId = null, options = {}) {
@@ -104,7 +106,7 @@ export function mineBlock(state, damage = PLAYER_DAMAGE, random = Math.random, b
   }
 
   const nextBlock = randomBlock(random, biomeId);
-  const nextState = createBlockState(nextBlock, random);
+  const nextState = createBlockState(nextBlock, random, biomeId);
   const drops = getBlockDrops(state.block);
   if (equippedToolId === "emerald_pick" && state.block.id === "emerald_ore") { const emerald=drops.find(drop=>drop.itemId==="emerald"); if(emerald)emerald.amount+=1; else drops.push({itemId:"emerald",amount:1}); }
   return { state: nextState, broken: true, drops };
