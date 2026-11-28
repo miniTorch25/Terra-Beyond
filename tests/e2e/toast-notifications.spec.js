@@ -60,7 +60,7 @@ test("attempting an unavailable craft shows yellow resource advice", async ({ pa
   await expect(notice).toHaveText("Gather the required resources before crafting this item.");
   await expect(notice).toHaveClass(/toast-notice--warning/);
 });
-test("attempting to drop more than 32 world items shows a yellow capacity warning", async ({ page }) => {
+test("many matching drops automatically combine instead of filling the ground with separate items", async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => 0.3; });
   await page.goto("/");
   const mine = page.locator("#mine-button");
@@ -68,8 +68,7 @@ test("attempting to drop more than 32 world items shows a yellow capacity warnin
   await page.locator("#inventory-open").click();
   const grass = page.locator('.inventory-slot[data-item-id="item_grass"] .inventory-item-button');
   for (let i = 0; i < 33; i += 1) await grass.click();
-  await expect(page.locator(".world-item")).toHaveCount(32);
-  const notice = page.locator("#toast-notifications .toast-notice").last();
-  await expect(notice).toHaveText("The ground is full. Pick up dropped items before dropping more.");
-  await expect(notice).toHaveClass(/toast-notice--warning/);
+  await expect(page.locator(".world-item")).toHaveCount(1);
+  await expect(page.locator(".world-item-stack")).toHaveText("x33");
+  await expect(page.locator("#toast-notifications .toast-notice")).toHaveCount(0);
 });
