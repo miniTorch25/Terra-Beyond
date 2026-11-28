@@ -22,3 +22,12 @@ Settings and navigation panel layouts are stored separately and are not overwrit
 Grass blocks have a 25% chance to reveal a small water source when they appear. The source is attached to that block and disappears immediately if the block is mined and replaced.
 
 The **Preserve Liquid Sources** option in More → Settings is enabled by default. While enabled, a block with a water source cannot be mined, preventing accidental loss. Turn the option off to mine through the block; the attached source is then lost when the block breaks. The preference is stored with the other local gameplay settings.
+
+
+## Deep Caverns
+
+Deep Caverns follows the Cave biome and contains five blocks in increasing rarity order: Deepslate, Lapis Ore, Gold Ore, Tungsten Ore, and Diamond Ore. Their spawn rates are 40%, 25%, 18%, 12%, and 5%, respectively.
+
+Deep Caverns block HP is at least three times the matching position in the Cave progression: 135, 189, 270, 324, and 405 HP. Breaking each block drops its matching resource: Deepslate, Lapis, Raw Gold, Raw Tungsten, or Diamond.
+
+Pick and Sword sprites are grouped together under `sprites/tool/<biome>/`, with each biome retaining its own folder. Natural resources and refined bars remain under `sprites/item/deep_caverns/`.
