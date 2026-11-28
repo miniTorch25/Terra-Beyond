@@ -31,7 +31,7 @@ test("Omnidraw Syringe recipe is shown in Deep Caverns and can be crafted once",
  await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
   version:1,savedAt:Date.now(),currentBiomeId:"deep_caverns",unlockedBiomeIds:["plains","cave","deep_caverns"],
   blockId:"deepslate_block",blockHp:135,
-  inventoryCounts:{lead_bar:25,iron_bar:25,tungsten_bar:50,diamond:9},
+  inventoryCounts:{lead_bar:25,iron_bar:25,tungsten_bar:50,diamond:9,lapis_cube:16},
   detachedItems:[],nextWorldItemId:1,catalystBalance:100,
   unlockedStations:["crafting_table"],craftedRecipes:[],equipment:{},
   furnaceState:{inputs:[],fuels:[],progressSeconds:0,fuelRemainingSeconds:0}
