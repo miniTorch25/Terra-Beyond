@@ -27,7 +27,7 @@ test("Furnace displays five input slots with the last three locked and three fue
   await page.locator("#craft-open").click();
   await page.locator('[data-station="furnace"]').click();
   await expect(page.locator("#furnace-workspace")).toBeVisible();
-  await expect(page.locator("#furnace-inputs [data-furnace-slot]')).toHaveCount(5);
+  await expect(page.locator("#furnace-inputs [data-furnace-slot]")).toHaveCount(5);
   await expect(page.locator('#furnace-inputs [data-furnace-slot="input"]').nth(0)).toBeEnabled();
   await expect(page.locator('#furnace-inputs [data-furnace-slot="input"]').nth(1)).toBeEnabled();
   await expect(page.locator('#furnace-inputs [data-furnace-slot="input"]').nth(2)).toBeDisabled();
