@@ -41,3 +41,9 @@
 .furnace-progress-area>span,.furnace-fuel-area>span{min-width:54px;color:var(--panel-text,#f5eafa);font-size:10px;font-weight:850;text-align:right;font-variant-numeric:tabular-nums}
 .furnace-selection-hint{margin:0;padding:10px;border:1px dashed var(--panel-border,#805887);border-radius:8px;color:var(--panel-muted,#cdb3d4);font-size:10px;line-height:1.5}
 @media(max-width:380px){.furnace-inputs{gap:5px}.furnace-slot{min-height:68px;padding-inline:2px}.furnace-slot-image{width:32px;height:32px}.furnace-slot-lock{font-size:7px}.furnace-fuels{gap:7px}}
+
+.toast-drop-entry.toast-smelt-entry{display:flex;max-width:min(94vw,520px);flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:9px 12px}
+.toast-smelt-title{color:#edf4ec;font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.06em}
+.toast-smelt-item{display:inline-flex;align-items:center;gap:4px;color:#edf4ec;font-size:10px;font-weight:850}
+.toast-smelt-item img{width:25px;height:25px;object-fit:contain;image-rendering:pixelated}
+.toast-smelt-item small{font-size:10px;font-weight:900}
