@@ -56,6 +56,8 @@ test("Omnidraw Syringe remains available and can extract from multiple Tundra po
   await expect(page.locator("#artifact-hotbar")).toBeVisible();
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
+  expect(saved.inventoryCounts.cold_water).toBe(5);
+  expect(saved.inventoryCounts.omnidraw_syringe).toBe(1);
   saved.waterPuddle = true;
   saved.waterPuddleType = "cold_water";
   await page.evaluate(value => localStorage.setItem("terra-beyond-game-save", JSON.stringify(value)), saved);
@@ -63,13 +65,17 @@ test("Omnidraw Syringe remains available and can extract from multiple Tundra po
 
   await expect(page.locator("#water-puddle")).toBeVisible();
   await expect(page.locator('[data-artifact-use="omnidraw_syringe"]')).toHaveCount(1);
-  await page.locator('[data-artifact-use="omnidraw_syringe"]').evaluate(source => {
+  const extractedAgain = await page.evaluate(() => {
+    const source = document.querySelector('[data-artifact-use="omnidraw_syringe"]');
     const puddleNode = document.querySelector("#water-puddle");
+    if (!source || !puddleNode || puddleNode.hidden) return false;
     const sourceRect = source.getBoundingClientRect();
     const poolRect = puddleNode.getBoundingClientRect();
-    source.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, pointerId: 2, pointerType: "mouse", clientX: sourceRect.left + sourceRect.width / 2, clientY: sourceRect.top + sourceRect.height / 2, buttons: 1 }));
-    document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, cancelable: true, pointerId: 2, pointerType: "mouse", clientX: poolRect.left + poolRect.width / 2, clientY: poolRect.top + poolRect.height / 2, buttons: 0 }));
+    source.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, pointerId: 1, pointerType: "mouse", clientX: sourceRect.left + sourceRect.width / 2, clientY: sourceRect.top + sourceRect.height / 2, buttons: 1 }));
+    document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, cancelable: true, pointerId: 1, pointerType: "mouse", clientX: poolRect.left + poolRect.width / 2, clientY: poolRect.top + poolRect.height / 2, buttons: 0 }));
+    return true;
   });
+  expect(extractedAgain).toBe(true);
   await expect(page.locator("#water-puddle")).toBeHidden();
   await page.locator("#inventory-open").click();
   await expect(page.locator('.liquid-inventory [data-item-id="cold_water"] .item-count')).toHaveText("10");
