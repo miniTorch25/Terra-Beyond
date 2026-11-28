@@ -33,3 +33,19 @@ Deep Caverns block HP is at least three times the matching position in the Cave 
 Pick and Sword sprites are grouped together under `sprites/tool/<biome>/`, with each biome retaining its own folder. Natural resources and refined bars remain under `sprites/item/deep_caverns/`.
 
 Deep Caverns uses a dark charcoal-grey visual theme with a subtle blue-grey undertone, keeping the blue muted and the dark grey dominant.
+
+
+## Furnace
+
+The Furnace is unlocked in the Cave biome and smelts raw ores from up to five input slots at the same time. Slots A and B are available by default; slots C, D and E are reserved and remain locked. Each occupied input slot contributes one item to each completed 20-second smelting cycle.
+
+Smelting recipes:
+- Raw Copper → Copper Bar
+- Raw Iron → Iron Bar
+- Raw Lead → Lead Bar
+- Raw Gold → Gold Bar
+- Raw Tungsten → Tungsten Bar
+
+Fuel is loaded into slots F, G and H and is consumed in order. When a fuel stack in the first slot is exhausted, the remaining fuel stacks shift forward. Fuel durations are Grass 1 second, Wood Scrap 2 seconds, Spruce Wood 4 seconds, and Coal 8 seconds. If fuel runs out during a cycle, smelting progress drains by one second per second until it reaches zero. Completed bars are added to Inventory automatically, with one combined smelting toast for all input slots completed in that cycle.
+
+To load the Furnace, select an item from Inventory while the Furnace view is active, then choose an available input or fuel slot. Only registered smelting materials and fuels can be inserted. Clicking an occupied slot returns its stack to Inventory; the currently burning fuel cannot be removed until its burn time ends. Furnace contents and progress are included in the local game save.

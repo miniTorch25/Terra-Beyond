@@ -2,6 +2,7 @@ import { BLOCKS_BY_BIOME } from "./game.js";
 import { BIOMES } from "./biomes.js";
 import { EQUIPMENT_SLOT_COUNTS, createEquipmentState, getEquipmentSlot, isEquipmentSlotUnlocked } from "./equipment.js";
 import { RECIPES, createWorkbenchState } from "./workbench.js";
+import { createFurnaceState, restoreFurnaceState, serializeFurnaceState } from "./furnace.js";
 import { STARTING_IC } from "./economy.js";
 
 export const GAME_SAVE_VERSION = 1;
@@ -28,6 +29,7 @@ export function createGameSave({
   catalystBalance,
   workbenchState,
   equipmentState,
+  furnaceState = createFurnaceState(),
   savedAt = Date.now(),
 }) {
   return {
@@ -44,6 +46,7 @@ export function createGameSave({
     catalystBalance,
     unlockedStations: [...workbenchState.unlockedStations],
     craftedRecipes: [...workbenchState.craftedRecipes],
+    furnaceState: serializeFurnaceState(furnaceState),
     equipment: Object.fromEntries(Object.entries(equipmentState).map(([slot, items]) => [slot, [...items]])),
   };
 }
@@ -172,6 +175,7 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     inventoryState,
     catalystBalance: validCount(saved.catalystBalance) ? saved.catalystBalance : STARTING_IC,
     workbenchState,
+    furnaceState: restoreFurnaceState(saved.furnaceState),
     equipmentState,
     savedAt: Number.isFinite(saved.savedAt) ? saved.savedAt : null,
   };
