@@ -1,4 +1,4 @@
-import { createInitialState, mineBlock, BLOCKS_BY_BIOME } from "./game.js?v=20261128-3x-biome-hp";
+import { createInitialState, mineBlock, BLOCKS_BY_BIOME } from "./game.js?v=deep-caverns-20261128";
 import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, isInventoryDropTarget } from "./inventory-state.js";
 import { BIOMES, getBiomeAction, getBiomeById } from "./biomes.js";
