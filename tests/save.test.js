@@ -5,6 +5,7 @@ import { createInitialState } from "../src/game.js";
 import { createInventoryState } from "../src/inventory-state.js";
 import { createEquipmentState } from "../src/equipment.js";
 import { createWorkbenchState } from "../src/workbench.js";
+import { createFurnaceState } from "../src/furnace.js";
 import { STARTING_IC } from "../src/economy.js";
 import { GAME_SAVE_STORAGE_KEY, GAME_SAVE_VERSION, loadGameProgress, saveGameProgress } from "../src/save.js";
 
@@ -149,4 +150,23 @@ test("water puddle state is saved and restored only for Grass", () => {
   const nonGrass = createProgress({ state: { block: { id: "ice_block" }, hp: 12, waterPuddle: true } });
   saveGameProgress(storage, nonGrass);
   assert.equal(loadGameProgress(storage, INVENTORY_ITEMS).state.waterPuddle, false);
+});
+
+test("Furnace slots, fuel countdown and smelting progress survive reload", () => {
+  const storage = createStorage();
+  const furnaceState = createFurnaceState();
+  furnaceState.inputs[0] = { itemId: "raw_copper", count: 3 };
+  furnaceState.inputs[1] = { itemId: "raw_gold", count: 1 };
+  furnaceState.fuels[0] = { itemId: "coal", count: 2 };
+  furnaceState.fuels[1] = { itemId: "wood_scrap", count: 4 };
+  furnaceState.progressSeconds = 12;
+  furnaceState.fuelRemainingSeconds = 6;
+  saveGameProgress(storage, createProgress({ furnaceState }));
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS);
+  assert.deepEqual(restored.furnaceState.inputs[0], { itemId: "raw_copper", count: 3 });
+  assert.deepEqual(restored.furnaceState.inputs[1], { itemId: "raw_gold", count: 1 });
+  assert.deepEqual(restored.furnaceState.fuels[0], { itemId: "coal", count: 2 });
+  assert.deepEqual(restored.furnaceState.fuels[1], { itemId: "wood_scrap", count: 4 });
+  assert.equal(restored.furnaceState.progressSeconds, 12);
+  assert.equal(restored.furnaceState.fuelRemainingSeconds, 6);
 });
