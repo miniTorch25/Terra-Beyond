@@ -37,10 +37,11 @@ test("locked biome details mark missing materials and disable Confirm", async ({
   const unlock = page.locator('[data-biome-visit="tundra"]');
   await expect(unlock).toBeEnabled();
   await unlock.click();
-  const cost = page.locator("#biome-unlock-costs .biome-unlock-cost-row");
-  await expect(cost).toHaveClass(/is-insufficient/);
-  await expect(cost).toContainText("Emerald");
-  await expect(cost).toContainText("75");
+  const costs = page.locator("#biome-unlock-costs .biome-unlock-cost-row");
+  await expect(costs).toHaveCount(4);
+  for (const cost of await costs.all()) await expect(cost).toHaveClass(/is-insufficient/);
+  await expect(costs.nth(3)).toContainText("Emerald");
+  await expect(costs.nth(3)).toContainText("16");
   await expect(page.locator("#biome-unlock-confirm")).toBeDisabled();
   await expect(page.locator("#toast-notifications .toast-notice")).toHaveCount(0);
 });
