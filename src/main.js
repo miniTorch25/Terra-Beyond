@@ -749,7 +749,7 @@ function confirmBiomeUnlock() {
   if (activePanels.has("inventory")) renderInventory();
   if (activePanels.has("craft") || activePanels.has("furnace")) renderWorkbench();
   renderMap();
-  showToast("success", biome.name + " unlocked.");
+  elements.helper.textContent = biome.name + " unlocked.";
 }
 
 function openItemDetails(id, fallbackTag) {
