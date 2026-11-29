@@ -148,3 +148,12 @@ test("Deep Caverns Picks can be crafted independently without prerequisite picks
   assert.equal(result.inventoryState.counts[id],1,id);
  }
 });
+
+
+test("Default uncrafted tool recipes include every biome through Deep Caverns",()=>{
+ const recipes=getUncraftedToolRecipes(unlocked());
+ assert.deepEqual(recipes.map(recipe=>recipe.id),RECIPES.tool.map(recipe=>recipe.id));
+ assert.ok(recipes.some(recipe=>recipe.id==="gold_pick"));
+ assert.ok(recipes.some(recipe=>recipe.id==="tungsten_pick"));
+ assert.ok(recipes.some(recipe=>recipe.id==="diamond_pick"));
+});
