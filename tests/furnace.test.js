@@ -12,10 +12,10 @@ const inventory = (items) => Object.entries(items).reduce(
   createInventoryState(INVENTORY_ITEMS),
 );
 
-test("Furnace registers all five smelting recipes and fuel durations", () => {
+test("Furnace registers five ore recipes plus Sand-to-Glass smelting and fuel durations", () => {
   assert.deepEqual(FURNACE_RECIPES, {
     raw_copper: "copper_bar", raw_iron: "iron_bar", raw_lead: "lead_bar",
-    raw_gold: "gold_bar", raw_tungsten: "tungsten_bar",
+    raw_gold: "gold_bar", raw_tungsten: "tungsten_bar", item_sand:"glass_shard",
   });
   assert.deepEqual(FURNACE_FUEL_DURATIONS, { item_grass: 1, wood_scrap: 2, spruce_wood: 4, coal: 8 });
   assert.equal(FURNACE_CYCLE_SECONDS, 20);
