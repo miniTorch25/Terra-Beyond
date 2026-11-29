@@ -1,6 +1,7 @@
 export const BIOMES = Object.freeze([
   Object.freeze({
     id: "plains",
+    act: 1,
     name: "Plains",
     description: "An open grassland with gentle terrain. Oak trees, grass, stone, and emerald deposits can be found here.",
     unlocked: true,
@@ -8,6 +9,7 @@ export const BIOMES = Object.freeze([
   }),
   Object.freeze({
     id: "tundra",
+    act: 1,
     name: "Tundra",
     description: "A cold northern biome covered in snow and ice. Spruce trees, frozen water, berries, and sapphire deposits are found here.",
     unlocked: false,
@@ -20,6 +22,7 @@ export const BIOMES = Object.freeze([
   }),
   Object.freeze({
     id: "cave",
+    act: 1,
     name: "Cave",
     description: "A deep underground biome filled with stone and increasingly rare mineral deposits, from Coal and Copper to Iron and Lead.",
     unlocked: false,
@@ -31,6 +34,7 @@ export const BIOMES = Object.freeze([
   }),
   Object.freeze({
     id: "deep_caverns",
+    act: 1,
     name: "Deep Caverns",
     description: "A remote underground layer of dense Deepslate and increasingly rare Lapis, Gold, Tungsten, and Diamond deposits.",
     unlocked: false,
@@ -41,7 +45,7 @@ export const BIOMES = Object.freeze([
       Object.freeze({ itemId: "lead_bar", amount: 16 }),
     ]),
   }),
-  Object.freeze({ id:"desert", name:"Desert", description:"A sun-scorched expanse of shifting sand, ancient ruins, hardy cacti, and precious Topaz deposits.", unlocked:false, unlockCost:Object.freeze([Object.freeze({itemId:"gold_bar",amount:75}),Object.freeze({itemId:"tungsten_bar",amount:40}),Object.freeze({itemId:"diamond",amount:24})]) }),
+  Object.freeze({ id:"desert", act:1, name:"Desert", description:"A sun-scorched expanse of shifting sand, ancient ruins, hardy cacti, and precious Topaz deposits.", unlocked:false, unlockCost:Object.freeze([Object.freeze({itemId:"gold_bar",amount:75}),Object.freeze({itemId:"tungsten_bar",amount:40}),Object.freeze({itemId:"diamond",amount:24})]) }),
 ]);
 
 export function getBiomeUnlockCosts(biome) {

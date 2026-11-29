@@ -94,7 +94,10 @@ const toastTimers = new Map();
 let pendingDuplicateItemId = null;
 let pendingBiomeUnlockId = null;
 let workbenchState=createWorkbenchState();
-let furnaceState=createFurnaceState(); let activeWorkbenchPage="craft"; let selectedFurnaceItemId=null; let lastFurnaceTickAt=Date.now();
+let furnaceState=createFurnaceState();
+const WORKBENCH_PAGE_KEY = "terra-beyond-last-workbench-page";
+let activeWorkbenchPage = localStorage.getItem(WORKBENCH_PAGE_KEY) === "furnace" ? "furnace" : "craft";
+let selectedFurnaceItemId=null; let lastFurnaceTickAt=Date.now();
 let activeCraftCategory="item";
 let equipmentState=createEquipmentState();
 let equippedToolId=null;
@@ -593,6 +596,7 @@ function renderWorkbench(){
 }
 function showWorkbenchPage(page){
   activeWorkbenchPage=page;
+  localStorage.setItem(WORKBENCH_PAGE_KEY, page);
   if(!activePanels.has(page)) setActivePanel(page);
   else renderWorkbench();
 }
@@ -685,8 +689,26 @@ function renderGear() {
   });
 }
 
+let activeMapMode = "biome";
+let activeMapAct = 1;
 function renderMap() {
-  elements.biomeList.innerHTML = BIOMES.map((biome) => {
+  elements.map.dataset.mapMode = activeMapMode;
+  document.querySelectorAll("[data-map-mode]").forEach(button => {
+    const selected = button.dataset.mapMode === activeMapMode;
+    button.classList.toggle("is-active", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
+  document.querySelectorAll("[data-map-act]").forEach(button => {
+    const selected = Number(button.dataset.mapAct) === activeMapAct;
+    button.classList.toggle("is-active", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
+  if (activeMapMode !== "biome") {
+    elements.biomeList.innerHTML = '<section class="map-coming-soon"><strong>' + (activeMapMode === "prestige" ? "Prestige" : "Ascension") + '</strong><span>Coming Soon...</span><p>' + (activeMapMode === "prestige" ? "Reset your current progress to earn high-tier rewards." : "A higher-level Prestige system with greater rewards.") + '</p></section>';
+    return;
+  }
+  const actBiomes = BIOMES.filter(biome => (biome.act || 1) === activeMapAct);
+  elements.biomeList.innerHTML = actBiomes.length ? actBiomes.map((biome) => {
     const unlocked = unlockedBiomeIds.has(biome.id);
     const action = getBiomeAction({ ...biome, unlocked }, currentBiomeId);
     const isCurrent = action === "Current";
@@ -704,7 +726,7 @@ function renderMap() {
       '</div></div>' +
       '<div class="map-biome-info"' + (infoOpen ? '' : ' hidden') + '><p>' + biome.description + '</p>' + (spawnRows ? '<div class="biome-spawn-chances"><h4>Block Spawn Chance</h4><ul>' + spawnRows + '</ul></div>' : '') + '</div>' +
       '</article>';
-  }).join("");
+  }).join("") : '<section class="map-coming-soon"><strong>Act ' + activeMapAct + '</strong><span>Coming Soon...</span><p>New biomes and journeys will be added in a future update.</p></section>';
 }
 
 function openBiomeUnlockConfirmation(biomeId) {
@@ -865,7 +887,7 @@ function resetGameProgress() {
   BIOMES.filter(biome => biome.unlocked).forEach(biome => unlockedBiomeIds.add(biome.id));
   inventoryState = createInventoryState(inventoryItems);
   catalystBalance = STARTING_IC;
-  workbenchState = createWorkbenchState(); furnaceState = createFurnaceState(); activeWorkbenchPage = "craft"; selectedFurnaceItemId = null; lastFurnaceTickAt = Date.now();
+  workbenchState = createWorkbenchState(); furnaceState = createFurnaceState(); activeWorkbenchPage = "craft"; localStorage.setItem(WORKBENCH_PAGE_KEY, "craft"); selectedFurnaceItemId = null; lastFurnaceTickAt = Date.now();
   equipmentState = createEquipmentState();
   equippedToolId = null;
   activeCategory = "item";
@@ -1031,9 +1053,13 @@ elements.button.addEventListener("click", () => {
 
 document.addEventListener("click",event=>{const button=event.target.closest("[data-station]");if(button&&!button.disabled)handleWorkbenchStation(button.dataset.station);}); elements.furnaceWorkspace.addEventListener("click",event=>{const slot=event.target.closest("[data-furnace-slot]");if(slot&&!slot.disabled)handleFurnaceSlot(slot.dataset.furnaceSlot,Number(slot.dataset.slotIndex));});elements.workbenchTabs.forEach(t=>t.addEventListener("click",()=>{activeCraftCategory=t.dataset.craftCategory;renderWorkbench();}));elements.workbenchRecipes.addEventListener("click",e=>{const b=e.target.closest("[data-recipe]");if(b&&!b.disabled)handleCraftRecipe(b.dataset.recipe);});
 elements.navButtons.forEach((button) => {
-  button.addEventListener("click", () => setActivePanel(button.dataset.navTarget));
+  button.addEventListener("click", () => {
+    const target = button.dataset.navTarget === "craft" ? activeWorkbenchPage : button.dataset.navTarget;
+    setActivePanel(target);
+  });
 });
 elements.inventoryClose.addEventListener("click", closeActivePanel);
+document.querySelectorAll("[data-panel-close]").forEach(button => button.addEventListener("click", closeActivePanel));
 document.querySelectorAll("[data-game-setting]").forEach(input => {
   input.addEventListener("change", () => {
     gameSettings = saveSettings(localStorage, { ...gameSettings, [input.dataset.gameSetting]: input.checked });
@@ -1198,7 +1224,11 @@ elements.detailOverlay.addEventListener("click", (event) => {
 });
 elements.detailCard.addEventListener("click", (event) => event.stopPropagation());
 
-elements.biomeList.addEventListener("click", (event) => {
+elements.map.addEventListener("click", (event) => {
+  const modeButton = event.target.closest("[data-map-mode]");
+  if (modeButton) { activeMapMode = modeButton.dataset.mapMode; renderMap(); return; }
+  const actButton = event.target.closest("[data-map-act]");
+  if (actButton) { activeMapAct = Number(actButton.dataset.mapAct); renderMap(); return; }
   const infoButton = event.target.closest("[data-biome-info]");
   if (infoButton) {
     const biomeId = infoButton.dataset.biomeInfo;
