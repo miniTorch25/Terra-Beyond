@@ -109,7 +109,7 @@ let workbenchView="list";
 let furnaceState=createFurnaceState();
 let alloySmelterState=createAlloySmelterState();
 const WORKBENCH_PAGE_KEY = "terra-beyond-last-workbench-page";
-let activeWorkbenchPage = ["craft","furnace","alloy_smelter"].includes(localStorage.getItem(WORKBENCH_PAGE_KEY)) ? localStorage.getItem(WORKBENCH_PAGE_KEY) : "craft";
+let activeWorkbenchPage = ["craft","crafting_table","furnace","alloy_smelter"].includes(localStorage.getItem(WORKBENCH_PAGE_KEY)) ? localStorage.getItem(WORKBENCH_PAGE_KEY) : "craft";
 let selectedFurnaceItemId=null; let lastFurnaceTickAt=Date.now();
 let activeCraftCategory="item";
 let equipmentState=createEquipmentState();
@@ -600,8 +600,8 @@ function renderWorkbench(){
     button.disabled=false;
     button.classList.toggle("is-unlocked",tableUnlocked);
     button.classList.toggle("can-unlock",!tableUnlocked&&canUnlockTable);
-    button.classList.toggle("is-current",activeWorkbenchPage==="craft");
-    button.setAttribute("aria-current",activeWorkbenchPage==="craft"?"page":"false");
+    button.classList.toggle("is-current",activeWorkbenchPage==="crafting_table");
+    button.setAttribute("aria-current",activeWorkbenchPage==="crafting_table"?"page":"false");
   });
   document.querySelectorAll('[data-station-status="crafting_table"]').forEach(node=>{node.textContent="Locked";node.hidden=tableUnlocked;});
   document.querySelectorAll('[data-station-cost="crafting_table"]').forEach(node=>{node.textContent="Cost: 10 Wood Scrap ("+wood+") · 2 Cobble Rock ("+rock+")";node.hidden=tableUnlocked;});
@@ -676,10 +676,12 @@ function handleAlloyCancelAll(){
 }
 
 function showWorkbenchPage(page){
+  const panelName=page==="crafting_table"?"craft":page;
   activeWorkbenchPage=page;
-  localStorage.setItem(WORKBENCH_PAGE_KEY, page);
-  if(!activePanels.has(page)) setActivePanel(page);
-  workbenchView="station";
+  if(!activePanels.has(panelName)) setActivePanel(panelName);
+  activeWorkbenchPage=page;
+  workbenchView=page==="craft"?"list":"station";
+  localStorage.setItem(WORKBENCH_PAGE_KEY,page);
   renderWorkbench();
 }
 function handleWorkbenchStation(id){
@@ -697,7 +699,7 @@ function handleWorkbenchStation(id){
     if(!r.success){elements.helper.textContent="Need 10 Wood Scrap and 2 Cobble Rock to unlock the Crafting Table.";showToast("warning","Not enough materials to unlock the Crafting Table.");return;}
     workbenchState=r.workbenchState;inventoryState=r.inventoryState;renderInventoryCounts();if(!elements.inventory.hidden)renderInventory();elements.helper.textContent="Crafting Table unlocked.";
   }
-  showWorkbenchPage("craft");
+  showWorkbenchPage("crafting_table");
 }
 function handleFurnaceInventorySelection(itemId) { if (!isFurnaceInputItem(itemId) && !isFurnaceFuelItem(itemId)) { showToast("warning", "This item cannot be used as Furnace fuel or smelting material."); return; } selectedFurnaceItemId = itemId; showWorkbenchPage("furnace"); renderWorkbench(); }
 function handleFurnaceSlot(slotType, slotIndex) {
@@ -1098,8 +1100,8 @@ function restoreDefaultPanelLayouts() {
 }
 
 function setActivePanel(panelName) {
-  if (panelName==="craft") { activeWorkbenchPage="craft"; workbenchView="list"; }
-  else if (["furnace","alloy_smelter"].includes(panelName)) { activeWorkbenchPage=panelName; workbenchView="station"; }
+  if (panelName==="craft") { activeWorkbenchPage="craft"; workbenchView="list"; localStorage.setItem(WORKBENCH_PAGE_KEY,"craft"); }
+  else if (["furnace","alloy_smelter"].includes(panelName)) { activeWorkbenchPage=panelName; workbenchView="station"; localStorage.setItem(WORKBENCH_PAGE_KEY,panelName); }
   const wasOpen = activePanels.has(panelName);
   if (panelName === "map") {
     if (wasOpen) activePanels.clear();
@@ -1493,3 +1495,32 @@ renderCurrency();
 renderEquipmentHotbarSlots();
 renderArtifactHotbarSlots();
 render();
+
+function restoreLastWorkbenchPage(){
+  const page=activeWorkbenchPage;
+  if(page==="craft"){
+    setActivePanel("craft");
+    return;
+  }
+  if(page==="crafting_table"&&workbenchState.unlockedStations.has("crafting_table")){
+    setActivePanel("craft");
+    activeWorkbenchPage="crafting_table";
+    workbenchView="station";
+    localStorage.setItem(WORKBENCH_PAGE_KEY,"crafting_table");
+    renderWorkbench();
+    return;
+  }
+  if(page==="furnace"&&workbenchState.unlockedStations.has("furnace")){
+    setActivePanel("furnace");
+    return;
+  }
+  if(page==="alloy_smelter"){
+    setActivePanel("alloy_smelter");
+    return;
+  }
+  activeWorkbenchPage="craft";
+  workbenchView="list";
+  localStorage.setItem(WORKBENCH_PAGE_KEY,"craft");
+  setActivePanel("craft");
+}
+restoreLastWorkbenchPage();
