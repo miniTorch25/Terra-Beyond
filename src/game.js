@@ -27,6 +27,13 @@ export const BLOCK_DROPS = Object.freeze({
   sandstone_block: Object.freeze([{ itemId: "sand_pebble", amount: 1 }]),
   suspicious_sand: Object.freeze([{ itemId: "ancient_inscription", amount: 1 }]),
   topaz_ore: Object.freeze([{ itemId: "topaz", amount: 1 }]),
+  jungle_log: Object.freeze([{ itemId: "jungle_wood", amount: 1 }]),
+  spike_trap_block: Object.freeze([{ itemId: "poison_spike", amount: 1 }]),
+  peat_block: Object.freeze([{ itemId: "peat", amount: 1 }]),
+  nickel_ore: Object.freeze([{ itemId: "raw_nickel", amount: 1 }]),
+  jade_ore: Object.freeze([{ itemId: "jade", amount: 1 }]),
+  titanium_ore: Object.freeze([{ itemId: "raw_titanium", amount: 1 }]),
+  manganese_ore: Object.freeze([{ itemId: "manganese", amount: 1 }]),
 });
 
 export function getBlockDrops(block) {
@@ -69,6 +76,15 @@ export const BLOCKS_BY_BIOME = Object.freeze({
     Object.freeze({ id:"sandstone_block",name:"Sandstone",maxHp:810,spawnRate:18,image:"./sprites/block/desert/sandstone_block.png" }),
     Object.freeze({ id:"suspicious_sand",name:"Sus Sand",maxHp:972,spawnRate:12,image:"./sprites/block/desert/suspicious_sand.png" }),
     Object.freeze({ id:"topaz_ore",name:"Topaz Ore",maxHp:1215,spawnRate:5,image:"./sprites/block/desert/topaz_ore.png" }),
+  ]),
+  jungle: Object.freeze([
+    Object.freeze({ id:"jungle_log",name:"Jungle Log",maxHp:1215,spawnRate:28,image:"./sprites/jungle_log.png" }),
+    Object.freeze({ id:"spike_trap_block",name:"Spike Trap Block",maxHp:1458,spawnRate:22,image:"./sprites/spike_trap_block.png" }),
+    Object.freeze({ id:"peat_block",name:"Peat Block",maxHp:1701,spawnRate:14,image:"./sprites/peat_block.png" }),
+    Object.freeze({ id:"nickel_ore",name:"Nickel Ore",maxHp:2187,spawnRate:11,image:"./sprites/nickel_ore.png" }),
+    Object.freeze({ id:"jade_ore",name:"Jade Ore",maxHp:2430,spawnRate:9,image:"./sprites/jade_ore.png" }),
+    Object.freeze({ id:"titanium_ore",name:"Titanium Ore",maxHp:2916,spawnRate:9,image:"./sprites/titanium_ore.png" }),
+    Object.freeze({ id:"manganese_ore",name:"Manganese Ore",maxHp:3645,spawnRate:7,image:"./sprites/manganese_ore.png" }),
   ]),
 });
 
