@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter, serializeAlloySmelterState, restoreAlloySmelterState, ALLOY_QUEUE_SLOTS } from "../src/alloy-smelter.js";
+import { createInventoryState, addInventoryItem } from "../src/inventory-state.js";
+import { INVENTORY_ITEMS } from "../src/inventory.js";
+const inventory=items=>Object.entries(items).reduce((state,[id,count])=>addInventoryItem(state,id,count),createInventoryState(INVENTORY_ITEMS));
+const recipe=(id="copper_bar")=>({id,name:"Copper Bar",itemId:"copper_bar",image:"./sprites/item/copper_bar.png",materials:{raw_copper:1},fuel:{coal:4},durationSeconds:3});
+test("Alloy Smelter has ten queue slots A-J",()=>{
+ assert.deepEqual(ALLOY_QUEUE_SLOTS,["A","B","C","D","E","F","G","H","I","J"]);assert.equal(createAlloySmelterState().queue.length,10);
+});
+test("enqueue reserves materials and fuel; identical recipes stack",()=>{
+ let r=enqueueAlloyRecipe(createAlloySmelterState(),inventory({raw_copper:2,coal:8}),"copper_bar",[recipe()]);
+ assert.equal(r.success,true);assert.equal(r.slotIndex,0);assert.equal(r.inventoryState.counts.raw_copper,1);assert.equal(r.inventoryState.counts.coal,4);
+ r=enqueueAlloyRecipe(r.alloySmelterState,r.inventoryState,"copper_bar",[recipe()]);
+ assert.equal(r.alloySmelterState.queue[0].count,2);assert.equal(r.inventoryState.counts.raw_copper,0);assert.equal(r.inventoryState.counts.coal,0);
+});
+test("queue processes one item at a time in slot order",()=>{
+ let r=enqueueAlloyRecipe(createAlloySmelterState(),inventory({raw_copper:2,coal:8}),"copper_bar",[recipe()]);
+ r=enqueueAlloyRecipe(r.alloySmelterState,r.inventoryState,"copper_bar",[recipe()]);
+ r=advanceAlloySmelter(r.alloySmelterState,r.inventoryState,3);
+ assert.equal(r.inventoryState.counts.copper_bar,1);assert.equal(r.alloySmelterState.queue[0].count,1);
+ r=advanceAlloySmelter(r.alloySmelterState,r.inventoryState,3);
+ assert.equal(r.inventoryState.counts.copper_bar,2);assert.equal(r.alloySmelterState.queue[0],null);
+});
+test("cancelling one active item refunds full material and fuel even after progress",()=>{
+ let r=enqueueAlloyRecipe(createAlloySmelterState(),inventory({raw_copper:1,coal:4}),"copper_bar",[recipe()]);
+ r=advanceAlloySmelter(r.alloySmelterState,r.inventoryState,2);r=cancelAlloyQueueItem(r.alloySmelterState,r.inventoryState,0);
+ assert.equal(r.inventoryState.counts.raw_copper,1);assert.equal(r.inventoryState.counts.coal,4);assert.equal(r.alloySmelterState.queue[0],null);assert.equal(r.alloySmelterState.progressSeconds,0);
+});
+test("Cancel All refunds all remaining work without refunding completed products",()=>{
+ let r=enqueueAlloyRecipe(createAlloySmelterState(),inventory({raw_copper:2,coal:8}),"copper_bar",[recipe()]);
+ r=enqueueAlloyRecipe(r.alloySmelterState,r.inventoryState,"copper_bar",[recipe()]);
+ r=advanceAlloySmelter(r.alloySmelterState,r.inventoryState,3);const cancelled=cancelAllAlloyQueue(r.alloySmelterState,r.inventoryState);
+ assert.equal(cancelled.inventoryState.counts.copper_bar,1);assert.equal(cancelled.inventoryState.counts.raw_copper,1);assert.equal(cancelled.inventoryState.counts.coal,4);
+ assert.equal(cancelled.alloySmelterState.queue.every(entry=>entry===null),true);
+});
+test("ten distinct recipes fill slots A-J and an eleventh is rejected",()=>{
+ const recipes=Array.from({length:11},(_,i)=>recipe("recipe_"+i));let state=createAlloySmelterState(),inv=inventory({raw_copper:11,coal:44});
+ for(let i=0;i<10;i++){const r=enqueueAlloyRecipe(state,inv,recipes[i].id,recipes);assert.equal(r.slotIndex,i);state=r.alloySmelterState;inv=r.inventoryState;}
+ assert.equal(enqueueAlloyRecipe(state,inv,recipes[10].id,recipes).reason,"queue-full");
+});
+test("locked station and missing materials or fuel do not consume inventory",()=>{
+ assert.equal(enqueueAlloyRecipe(createAlloySmelterState(),inventory({raw_copper:1,coal:4}),"copper_bar",[recipe()],false).reason,"station-locked");
+ assert.equal(enqueueAlloyRecipe(createAlloySmelterState(),inventory({coal:4}),"copper_bar",[recipe()]).reason,"missing-materials");
+ assert.equal(enqueueAlloyRecipe(createAlloySmelterState(),inventory({raw_copper:1}),"copper_bar",[recipe()]).reason,"missing-fuel");
+});
+test("save serialization and restoration preserve recipe queue and progress",()=>{
+ let r=enqueueAlloyRecipe(createAlloySmelterState(),inventory({raw_copper:1,coal:4}),"copper_bar",[recipe()]);
+ r=advanceAlloySmelter(r.alloySmelterState,r.inventoryState,2);
+ const restored=restoreAlloySmelterState(serializeAlloySmelterState(r.alloySmelterState),[recipe()]);
+ assert.equal(restored.queue[0].count,1);assert.equal(restored.progressSeconds,2);
+ assert.equal(restoreAlloySmelterState({queue:[{recipe:{id:"unknown"},count:2}]},[recipe()]).queue[0],null);
+});

@@ -3,6 +3,7 @@ import { BIOMES } from "./biomes.js";
 import { EQUIPMENT_SLOT_COUNTS, createEquipmentState, getEquipmentSlot, isEquipmentSlotUnlocked } from "./equipment.js";
 import { RECIPES, createWorkbenchState } from "./workbench.js";
 import { createFurnaceState, restoreFurnaceState, serializeFurnaceState } from "./furnace.js";
+import { createAlloySmelterState, restoreAlloySmelterState, serializeAlloySmelterState } from "./alloy-smelter.js";
 import { STARTING_IC } from "./economy.js";
 
 export const GAME_SAVE_VERSION = 1;
@@ -11,7 +12,7 @@ export const GAME_SAVE_STORAGE_KEY = "terra-beyond-game-save";
 const biomeIds = new Set(BIOMES.map((biome) => biome.id));
 const blockById = new Map(Object.values(BLOCKS_BY_BIOME).flat().map((block) => [block.id, block]));
 const recipeIds = new Set(Object.values(RECIPES).flat().map((recipe) => recipe.id));
-const stationIds = new Set(["crafting_table", "furnace"]);
+const stationIds = new Set(["crafting_table", "furnace", "alloy_smelter"]);
 
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -30,6 +31,7 @@ export function createGameSave({
   workbenchState,
   equipmentState,
   furnaceState = createFurnaceState(),
+  alloySmelterState = createAlloySmelterState(),
   prestigeLevel = 0,
   skillTreePoints = 0,
   savedAt = Date.now(),
@@ -52,6 +54,7 @@ export function createGameSave({
     unlockedStations: [...workbenchState.unlockedStations],
     craftedRecipes: [...workbenchState.craftedRecipes],
     furnaceState: serializeFurnaceState(furnaceState),
+    alloySmelterState: serializeAlloySmelterState(alloySmelterState),
     equipment: Object.fromEntries(Object.entries(equipmentState).map(([slot, items]) => [slot, [...items]])),
   };
 }
@@ -200,6 +203,7 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     skillTreePoints: validCount(saved.skillTreePoints) ? saved.skillTreePoints : 0,
     workbenchState,
     furnaceState: restoreFurnaceState(saved.furnaceState),
+    alloySmelterState: restoreAlloySmelterState(saved.alloySmelterState),
     equipmentState,
     savedAt: Number.isFinite(saved.savedAt) ? saved.savedAt : null,
   };
