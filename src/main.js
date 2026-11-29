@@ -2,7 +2,7 @@ import { createInitialState, mineBlock, BLOCKS_BY_BIOME } from "./game.js?v=tung
 import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=tungsten-pick-biome-limit-20261129";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget } from "./inventory-state.js?v=magnet-stack-tolerance-20261129";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS } from "./world-item-physics.js?v=magnet-stack-tolerance-20261129";
-import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts } from "./biomes.js?v=prestige-gates-20261129";
+import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBiomes } from "./biomes.js?v=upcoming-biome-visibility-20261129";
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
 import { canUnlockBiome, getPrestigeEligibility, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=prestige-system-20261129";
 import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=desert-biome-20261129";
@@ -13,7 +13,7 @@ import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=biome-unlock-equipment-hotbar-20261129";
 import { useOmnidrawSyringe, coolPlacedWater } from "./liquid-system.js?v=reusable-omnidraw-20261129";
 import { pushToast, removeToast, TOAST_DURATION, getCraftFailureAdvice } from "./toast-state.js";
-import { loadSettings, saveSettings } from "./settings.js?v=always-show-artifacts-20261129";
+import { loadSettings, saveSettings } from "./settings.js?v=upcoming-biome-visibility-20261129";
 import { loadGameProgress, saveGameProgress } from "./save.js?v=prestige-save-20261129";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=desert-biome-20261129";
 
@@ -717,6 +717,14 @@ function renderGear() {
 let activeMapMode = "biome";
 let activeMapAct = 1;
 function renderMap() {
+  const visibleBiomes = getVisibleBiomes(BIOMES, unlockedBiomeIds, gameSettings.hideUpcomingBiomes);
+  const visibleActs = new Set(visibleBiomes.map(biome => biome.act || 1));
+  if (activeMapMode === "biome" && !visibleBiomes.some(biome => (biome.act || 1) === activeMapAct)) {
+    activeMapAct = visibleBiomes[0]?.act || 1;
+  }
+  document.querySelectorAll("[data-map-act]").forEach(button => {
+    button.hidden = gameSettings.hideUpcomingBiomes && !visibleActs.has(Number(button.dataset.mapAct));
+  });
   elements.map.dataset.mapMode = activeMapMode;
   document.querySelectorAll("[data-map-mode]").forEach(button => {
     const selected = button.dataset.mapMode === activeMapMode;
@@ -756,7 +764,7 @@ function renderMap() {
     elements.biomeList.innerHTML = '<section class="map-coming-soon"><strong>Ascension</strong><span>Coming Soon...</span><p>A higher-level progression system will be added in a future update.</p></section>';
     return;
   }
-  const actBiomes = BIOMES.filter(biome => (biome.act || 1) === activeMapAct);
+  const actBiomes = visibleBiomes.filter(biome => (biome.act || 1) === activeMapAct);
   elements.biomeList.innerHTML = actBiomes.length ? actBiomes.map((biome) => {
     const unlocked = unlockedBiomeIds.has(biome.id);
     const action = getBiomeAction({ ...biome, unlocked }, currentBiomeId);
@@ -1177,6 +1185,7 @@ document.querySelectorAll("[data-game-setting]").forEach(input => {
     gameSettings = saveSettings(localStorage, { ...gameSettings, [input.dataset.gameSetting]: input.checked });
     renderGameSettings();
     render();
+    renderMap();
   });
 });
 document.querySelector("#reset-panel-layouts").addEventListener("click", restoreDefaultPanelLayouts);
