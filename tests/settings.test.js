@@ -24,6 +24,7 @@ test("settings load valid saved values and safely default missing options", () =
     magnetizeWorldItems: false,
     alwaysShowArtifacts: true,
     hideUpcomingBiomes: true,
+    showCraftedRecipe: false,
   });
 });
 
@@ -34,7 +35,7 @@ test("invalid stored settings fall back to defaults", () => {
 test("saveSettings persists only supported boolean settings", () => {
   const storage = createStorage();
   const saved = saveSettings(storage, { showMiningFeedback: false, unknownOption: true });
-  assert.deepEqual(saved, { showMiningFeedback: false, showDropNotifications: true, showDamageOverlay: true, protectLiquidSources: false, magnetizeWorldItems: false, alwaysShowArtifacts: true, hideUpcomingBiomes: true });
+  assert.deepEqual(saved, { showMiningFeedback: false, showDropNotifications: true, showDamageOverlay: true, protectLiquidSources: false, magnetizeWorldItems: false, alwaysShowArtifacts: true, hideUpcomingBiomes: true, showCraftedRecipe: false });
   assert.deepEqual(loadSettings(storage), saved);
 });
 
@@ -83,7 +84,7 @@ test("item magnet is disabled by default and persists when explicitly enabled", 
   assert.equal(loadSettings(storage).magnetizeWorldItems, true);
 });
 
-test("upcoming biomes are hidden by default and the preference persists when disabled", () => {
+test("Show Crafted Recipe is disabled by default and persists when enabled", () => {\n  const storage = createStorage();\n  assert.equal(loadSettings(storage).showCraftedRecipe, false);\n  const saved = saveSettings(storage, { showCraftedRecipe: true });\n  assert.equal(saved.showCraftedRecipe, true);\n  assert.equal(loadSettings(storage).showCraftedRecipe, true);\n});\n\ntest("upcoming biomes are hidden by default and the preference persists when disabled", () => {
   const storage = createStorage();
   assert.equal(loadSettings(storage).hideUpcomingBiomes, true);
   const saved = saveSettings(storage, { hideUpcomingBiomes: false });
