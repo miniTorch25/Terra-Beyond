@@ -2,7 +2,7 @@ import { createInitialState, mineBlock, BLOCKS_BY_BIOME } from "./game.js?v=tung
 import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=tungsten-pick-biome-limit-20261129";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget } from "./inventory-state.js?v=magnet-stack-tolerance-20261129";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS } from "./world-item-physics.js?v=magnet-stack-tolerance-20261129";
-import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBiomes } from "./biomes.js?v=upcoming-biome-visibility-20261129";
+import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBiomes } from "./biomes.js?v=planned-biomes-20261129";
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
 import { canUnlockBiome, getPrestigeEligibility, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=prestige-system-20261129";
 import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=desert-biome-20261129";
@@ -773,11 +773,11 @@ function renderMap() {
     const prestigeLocked = !unlocked && !canUnlockBiome(biome, prestigeLevel);
     const isLocked = action === "Lock" || (!unlocked && !costs.length && action !== "Current") || prestigeLocked;
     const buttonLabel = action === "Visit" ? "Visit" : action === "Current" ? "Current" : action === "Lock" ? "Lock" : action;
-    const buttonContent = prestigeLocked ? "Prestige " + biome.requiredPrestige + " Required" : action === "Unlock" ? "Unlock" : buttonLabel;
+    const buttonContent = biome.planned ? "Coming Soon" : prestigeLocked ? "Prestige " + biome.requiredPrestige + " Required" : action === "Unlock" ? "Unlock" : buttonLabel;
     const prestigeHint = !unlocked && biome.requiredPrestige ? '<p class="biome-prestige-requirement">Requires Prestige ' + biome.requiredPrestige + '</p>' : '';
     const infoOpen = expandedBiomeInfo.has(biome.id);
     const spawnRows = (BLOCKS_BY_BIOME[biome.id] || []).map(block=>'<li><span>' + block.name + '</span><strong>' + block.spawnRate + '%</strong></li>').join("");
-    return '<article class="map-biome-row" data-biome-row="' + biome.id + '">' +
+    return '<article class="map-biome-row' + (biome.planned ? ' is-planned' : '') + '" data-biome-row="' + biome.id + '">' +
       '<div class="map-biome-heading"><h3>' + biome.name + '</h3>' +
       '<div class="map-biome-actions">' +
       '<button class="biome-info-toggle' + (infoOpen ? ' is-open' : '') + '" type="button" data-biome-info="' + biome.id + '" aria-expanded="' + String(infoOpen) + '" aria-label="' + (infoOpen ? 'Hide' : 'Show') + ' ' + biome.name + ' information">!</button>' +
