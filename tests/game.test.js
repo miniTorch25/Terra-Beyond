@@ -199,3 +199,29 @@ test("Plains Grass pools are explicitly ordinary Water", () => {
   assert.equal(state.waterPuddle, true);
   assert.equal(state.waterPuddleType, "water");
 });
+
+
+test("Tungsten Pick grants +3 drops from ordinary blocks in every biome", () => {
+  for (const blocks of Object.values(BLOCKS_BY_BIOME)) {
+    for (const block of blocks) {
+      if (["gold_ore", "tungsten_ore", "diamond_ore"].includes(block.id)) continue;
+      const result = mineBlock({ block, hp: 1 }, 1000, () => 0, "plains", "tungsten_pick");
+      assert.equal(result.broken, true, block.id);
+      assert.equal(result.drops[0].amount, getBlockDrops(block)[0].amount + 3, block.id);
+    }
+  }
+});
+
+test("Tungsten Pick bonus drops are reduced to +1 for Gold, Tungsten, and Diamond Ore", () => {
+  for (const id of ["gold_ore", "tungsten_ore", "diamond_ore"]) {
+    const block = BLOCKS_BY_BIOME.deep_caverns.find(entry => entry.id === id);
+    const result = mineBlock({ block, hp: 1 }, 1000, () => 0, "deep_caverns", "tungsten_pick");
+    assert.equal(result.drops[0].amount, getBlockDrops(block)[0].amount + 1, id);
+  }
+});
+
+test("Diamond Pick grants two extra Diamonds when Diamond Ore breaks", () => {
+  const block = BLOCKS_BY_BIOME.deep_caverns.find(entry => entry.id === "diamond_ore");
+  const result = mineBlock({ block, hp: 1 }, 1000, () => 0, "deep_caverns", "diamond_pick");
+  assert.deepEqual(result.drops, [{ itemId: "diamond", amount: 3 }]);
+});
