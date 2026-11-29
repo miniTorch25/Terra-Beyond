@@ -605,7 +605,7 @@ function renderWorkbench(){
   });
   document.querySelectorAll('[data-station-status="furnace"]').forEach(node=>node.textContent=furnaceUnlocked?"Unlocked":"Locked");
   const alloyUnlocked=workbenchState.unlockedStations.has("alloy_smelter");
-  document.querySelectorAll('[data-station="alloy_smelter"]').forEach(button=>{button.disabled=!alloyUnlocked;button.classList.toggle("is-unlocked",alloyUnlocked);button.classList.toggle("is-current",activeWorkbenchPage==="alloy_smelter");button.setAttribute("aria-current",activeWorkbenchPage==="alloy_smelter"?"page":"false");});
+  document.querySelectorAll('[data-station="alloy_smelter"]').forEach(button=>{button.disabled=false;button.classList.toggle("is-unlocked",alloyUnlocked);button.classList.toggle("is-current",activeWorkbenchPage==="alloy_smelter");button.setAttribute("aria-current",activeWorkbenchPage==="alloy_smelter"?"page":"false");});
   document.querySelectorAll('[data-station-status="alloy_smelter"]').forEach(node=>node.textContent=alloyUnlocked?"Unlocked":"Locked");
   document.querySelectorAll('[data-station-cost="alloy_smelter"]').forEach(node=>node.textContent=alloyUnlocked?"Ready to use":"Unlock cost to be announced");
   document.querySelectorAll('[data-station-cost="furnace"]').forEach(node=>node.textContent=furnaceUnlocked?"Ready to use":currentBiomeId!=="cave"?"Requires Cave Biome":"10 Stone ("+stone+") · 1 Coal ("+coal+")");
@@ -1101,8 +1101,6 @@ function setActivePanel(panelName) {
     activePanels.delete(panelName);
   } else if ((panelName === "inventory" && ["furnace","alloy_smelter"].some(name=>activePanels.has(name))) || (["furnace","alloy_smelter"].includes(panelName) && activePanels.has("inventory"))) {
     activePanels.add(panelName);
-    panelLayouts.inventory.half = true;
-    panelLayouts.inventory.position = "top";
     const workbenchPanel = panelName === "inventory" ? (activePanels.has("alloy_smelter") ? "alloy_smelter" : "furnace") : panelName;
     panelLayouts.inventory.half = true;
     panelLayouts.inventory.position = "bottom";
