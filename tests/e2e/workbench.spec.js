@@ -67,6 +67,7 @@ test("Show Crafted Recipe keeps crafted tools at the bottom and persists",async(
  await page.goto("/");
  await page.locator("#craft-open").click();
  await page.locator('#craft-panel [data-station="crafting_table"]').click();
+ await page.locator('[data-craft-category="tool"]').click();
  const cards=page.locator("#workbench-recipes .recipe-card");
  await expect(cards).toHaveCount(4);
  await expect(cards.first()).not.toHaveAttribute("data-recipe","sharp_stone");
@@ -77,6 +78,9 @@ test("Show Crafted Recipe keeps crafted tools at the bottom and persists",async(
  await expect(page.locator("#setting-show-crafted-recipe")).toBeChecked();
  await page.reload();
  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem("terra-beyond-settings")).showCraftedRecipe)).toBe(true);
+ await page.locator("#more-open").click();
+ await page.locator('[data-more-page="settings"]').click();
+ await expect(page.locator("#setting-show-crafted-recipe")).toBeChecked();
 });
 
 test("Workbench Menu is restored after reload",async({page})=>{

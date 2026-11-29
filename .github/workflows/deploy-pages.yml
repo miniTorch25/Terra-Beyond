@@ -3,6 +3,11 @@ name: Deploy website
 on:
   push:
     branches: [main]
+    paths:
+      - 'index.html'
+      - '*.css'
+      - 'src/**'
+      - 'sprites/**'
   workflow_dispatch:
 
 permissions:

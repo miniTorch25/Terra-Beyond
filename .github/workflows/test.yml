@@ -3,6 +3,16 @@ name: Tests
 on:
   push:
     branches: [main]
+    paths:
+      - 'index.html'
+      - '*.css'
+      - 'src/**'
+      - 'sprites/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'playwright.config.js'
+      - '.github/workflows/**'
   pull_request:
     branches: [main]
 
