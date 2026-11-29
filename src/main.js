@@ -718,12 +718,10 @@ let activeMapMode = "biome";
 let activeMapAct = 1;
 function renderMap() {
   const visibleBiomes = getVisibleBiomes(BIOMES, unlockedBiomeIds, gameSettings.hideUpcomingBiomes);
-  const visibleActs = new Set(visibleBiomes.map(biome => biome.act || 1));
-  if (activeMapMode === "biome" && !visibleBiomes.some(biome => (biome.act || 1) === activeMapAct)) {
-    activeMapAct = visibleBiomes[0]?.act || 1;
-  }
+  // Act navigation remains available even when upcoming biomes are hidden.
+  // An Act with no currently visible biomes displays its Coming Soon placeholder.
   document.querySelectorAll("[data-map-act]").forEach(button => {
-    button.hidden = gameSettings.hideUpcomingBiomes && !visibleActs.has(Number(button.dataset.mapAct));
+    button.hidden = false;
   });
   elements.map.dataset.mapMode = activeMapMode;
   document.querySelectorAll("[data-map-mode]").forEach(button => {
