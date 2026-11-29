@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBiomes } from "../src/biomes.js";
 
 test("map includes Plains and Tundra with descriptive text", () => {
-  assert.deepEqual(BIOMES.map(({ id }) => id), ["plains", "tundra", "cave", "deep_caverns", "desert"]);
+  assert.deepEqual(BIOMES.map(({ id }) => id), ["plains", "tundra", "cave", "deep_caverns", "desert", "jungle", "ocean", "lava_fields", "nether", "twilight_forest", "wasteland", "aether", "dwarven_mines", "the_end", "dragon_rift", "moon", "mars", "neptune", "death_star", "primal_earth", "sun", "cosmos"]);
   assert.ok(BIOMES.every(({ name, description }) => name && description.length > 20));
 });
 
@@ -35,6 +35,19 @@ test("Desert unlocks with the existing material cost and requires Prestige 1", (
   assert.deepEqual(getBiomeById("desert").unlockCost,[{itemId:"gold_bar",amount:75},{itemId:"tungsten_bar",amount:40},{itemId:"diamond",amount:24}]);
   assert.equal(getBiomeById("desert").requiredPrestige, 1);
   assert.equal(getBiomeAction(getBiomeById("desert"),"deep_caverns"),"Unlock");
+});
+
+test("planned biomes are grouped into Acts 1–3 and have no unlock costs", () => {
+  const planned = BIOMES.filter((biome) => biome.planned);
+  assert.equal(planned.length, 17);
+  assert.deepEqual(planned.map(({ name, act }) => [name, act]), [
+    ["Jungle", 1], ["Ocean", 1], ["Lava Fields", 1],
+    ["Nether", 2], ["Twilight Forest", 2], ["Wasteland", 2], ["Aether", 2],
+    ["Dwarven Mines", 2], ["The End", 2], ["Dragon Rift", 2],
+    ["Moon", 3], ["Mars", 3], ["Neptune", 3], ["Death Star", 3],
+    ["Primal Earth", 3], ["Sun", 3], ["Cosmos", 3],
+  ]);
+  assert.ok(planned.every((biome) => biome.unlockCost === null && biome.unlocked === false));
 });
 
 test("unknown biome IDs return null", () => {
