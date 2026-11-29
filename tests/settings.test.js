@@ -84,7 +84,15 @@ test("item magnet is disabled by default and persists when explicitly enabled", 
   assert.equal(loadSettings(storage).magnetizeWorldItems, true);
 });
 
-test("Show Crafted Recipe is disabled by default and persists when enabled", () => {\n  const storage = createStorage();\n  assert.equal(loadSettings(storage).showCraftedRecipe, false);\n  const saved = saveSettings(storage, { showCraftedRecipe: true });\n  assert.equal(saved.showCraftedRecipe, true);\n  assert.equal(loadSettings(storage).showCraftedRecipe, true);\n});\n\ntest("upcoming biomes are hidden by default and the preference persists when disabled", () => {
+test("Show Crafted Recipe is disabled by default and persists when enabled", () => {
+  const storage = createStorage();
+  assert.equal(loadSettings(storage).showCraftedRecipe, false);
+  const saved = saveSettings(storage, { showCraftedRecipe: true });
+  assert.equal(saved.showCraftedRecipe, true);
+  assert.equal(loadSettings(storage).showCraftedRecipe, true);
+});
+
+test("upcoming biomes are hidden by default and the preference persists when disabled", () => {
   const storage = createStorage();
   assert.equal(loadSettings(storage).hideUpcomingBiomes, true);
   const saved = saveSettings(storage, { hideUpcomingBiomes: false });
