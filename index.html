@@ -52,6 +52,7 @@
       <div class="hp-track" role="progressbar" id="hp-progress" aria-label="Block health" aria-valuemin="0" aria-valuemax="5" aria-valuenow="5">
         <div class="hp-fill" id="hp-fill"></div>
       </div>
+      <section class="equipment-hotbar" id="equipment-hotbar" aria-label="Tool and weapon quick slots"><div class="equipment-hotbar-slots" id="equipment-hotbar-slots" role="group" aria-label="Three Tool and three Weapon slots"></div></section>
       <section class="artifact-hotbar" id="artifact-hotbar" aria-label="Artifact quick slots">
         <div class="artifact-hotbar-slots" id="artifact-hotbar-slots" role="group" aria-label="Six equipped artifact slots"></div>
       </section>
@@ -133,6 +134,18 @@
       <p class="more-warning">This resets your current session's inventory, equipment, currency, biome unlocks and mining progress. Your settings and panel layout preferences will remain unchanged.</p>
       <button class="more-danger-button" id="delete-game-data" type="button">Reset Game Progress</button>
     </section>
+  </section>
+
+  <section class="biome-unlock-overlay" id="biome-unlock-overlay" aria-hidden="true" hidden>
+    <article class="biome-unlock-dialog" role="dialog" aria-modal="true" aria-labelledby="biome-unlock-title" aria-describedby="biome-unlock-question">
+      <h2 id="biome-unlock-title">Unlock Biome</h2>
+      <div class="biome-unlock-costs" id="biome-unlock-costs"></div>
+      <p id="biome-unlock-question">Do you want to unlock this biome?</p>
+      <div class="biome-unlock-actions">
+        <button id="biome-unlock-confirm" type="button">Confirm</button>
+        <button id="biome-unlock-cancel" type="button">Cancel</button>
+      </div>
+    </article>
   </section>
 
   <section class="reset-data-overlay" id="reset-data-overlay" aria-hidden="true" hidden>
