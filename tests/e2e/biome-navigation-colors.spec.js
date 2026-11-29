@@ -20,7 +20,7 @@ test("Map biome buttons retain their individual colors across biome themes", asy
   expect(snapshots[1]).toEqual(snapshots[0]);
   expect(snapshots[2]).toEqual(snapshots[0]);
   expect(snapshots[3]).toEqual(snapshots[0]);
-  expect(new Set(snapshots[0].map((button) => button.background)).size).toBe(4);
+  expect(new Set(snapshots[0].map((button) => button.background)).size).toBe(5);
 });
 
 test("Bottom navigation keeps its dark surface while Map follows the active biome", async ({ page }) => {
@@ -112,8 +112,8 @@ test("Map biome information frames and ! buttons use their biome colors across w
 
   expect(snapshots[1]).toEqual(snapshots[0]);
   expect(snapshots[2]).toEqual(snapshots[0]);
-  expect(new Set(snapshots[0].map((state) => state.frameBorder)).size).toBe(4);
-  expect(new Set(snapshots[0].map((state) => state.infoButtonBackground)).size).toBe(4);
+  expect(new Set(snapshots[0].map((state) => state.frameBorder)).size).toBe(5);
+  expect(new Set(snapshots[0].map((state) => state.infoButtonBackground)).size).toBe(5);
 });
 
 test("Inventory, Workbench and More navigation buttons use gray, brown and purple palettes", async ({ page }) => {
