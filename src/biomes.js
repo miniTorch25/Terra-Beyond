@@ -50,10 +50,14 @@ export const BIOMES = Object.freeze([
     id: "jungle",
     act: 1,
     name: "Jungle",
-    description: "Planned biome. Gameplay, unlock requirements, and biome details will be added in a future update.",
+    description: "A lush tropical biome of towering jungle trees, dangerous spike traps, rich peat beds, and valuable Nickel, Jade, Titanium, and Manganese deposits.",
     unlocked: false,
-    unlockCost: null,
-    planned: true,
+    requiredPrestige: 1,
+    unlockCost: Object.freeze([
+      Object.freeze({ itemId: "item_cactus", amount: 100 }),
+      Object.freeze({ itemId: "ancient_inscription", amount: 40 }),
+      Object.freeze({ itemId: "topaz", amount: 24 }),
+    ]),
   }),
   Object.freeze({
     id: "ocean",
