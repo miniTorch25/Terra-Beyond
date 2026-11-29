@@ -1413,7 +1413,7 @@ body[data-biome="jungle"] .map-biome-heading h3 { color:#e8fff2; }
 body[data-biome="jungle"] .biome-info-toggle { border-color:#92d2b4;background:#2e7058;color:#eafff4; }
 body[data-biome="jungle"] .biome-info-toggle.is-open { border-color:#b8ecd2;background:#43886c; }
 body[data-biome="jungle"] .menu-button[data-nav-target="map"] { border:1px solid #92d2b4;background:#2e7058;color:#eafff4; }
-body[data-biome="jungle"] .menu-button[data-nav-target="map"].is-selected { border-color:#b8ecd2;background:#43886c;color:#fff; }
+body[data-biome="jungle"] .menu-button[data-nav-target="map"].is-selected { border-color:#92d2b4;background:#2e7058;color:#eafff4; }
 body[data-biome] .map-biome-row[data-biome-row="jungle"] { border-color:#d49a6a;background:linear-gradient(150deg,#2a664f,#173f32); }
 body[data-biome] .map-biome-row[data-biome-row="jungle"] .map-biome-heading h3 { color:#e8fff2; }
 body[data-biome] .map-biome-row[data-biome-row="jungle"] .map-biome-info { border-top-color:#7ab99b;background:#1c4c3a; }
