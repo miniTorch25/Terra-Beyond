@@ -105,7 +105,7 @@ test("Cave raw resources show Natural origin and bars show Crafted tag",()=>{
 });
 
 
-test("Tundra picks carry their damage and Ice Pick special ability metadata",()=>{const ice=getItemDetails("ice_pick","Crafted"),sapphire=getItemDetails("sapphire_pick","Crafted");assert.deepEqual(ice.abilities,["4 Block Dmg","Instantly breaks Ice Block in one click, regardless of its HP"]);assert.equal(ice.description,"A cold-forged pick with 4 Block Dmg that instantly shatters Ice Blocks in one click, regardless of their HP.");assert.equal(sapphire.description,"A powerful pick fitted with a sapphire head, delivering +7 Block Dmg.");});
+test("Tundra picks carry their damage and Ice Pick special ability metadata",()=>{const ice=getItemDetails("ice_pick","Crafted"),sapphire=getItemDetails("sapphire_pick","Crafted");assert.deepEqual(ice.abilities,["4 Block Dmg","Instantly breaks Ice Block in one click, regardless of its HP"]);assert.equal(ice.description,"A cold-forged pick with 4 Block Dmg that instantly shatters Ice Blocks in one click, regardless of their HP.");assert.equal(sapphire.description,"A powerful pick fitted with a sapphire head, delivering 7 total Block Dmg.");});
 
 test("Inventory resource origins include the matching block spawn chance",()=>{assert.equal(getItemDetails("emerald").origin.spawnChance,5);assert.equal(getItemDetails("sweet_berry").origin.spawnChance,40);assert.equal(getItemDetails("sapphire").origin.spawnChance,5);assert.equal(getItemDetails("raw_iron").origin.spawnChance,12);});
 test("liquid items are assigned to their source biome for visibility filtering",()=>{assert.equal(LIQUID_INVENTORY.find(x=>x.id==="water").biomeId,"plains");assert.equal(LIQUID_INVENTORY.find(x=>x.id==="cold_water").biomeId,"tundra");});
