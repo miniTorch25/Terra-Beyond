@@ -21,7 +21,6 @@ test("Prestige is available when the next locked biome requires a higher Prestig
   await page.addInitScript((save) => localStorage.setItem("terra-beyond-game-save", JSON.stringify(save)), seedProgress(["plains", "tundra", "cave", "deep_caverns"]));
   await page.goto("/");
   await page.locator("#map-open").click();
-  await page.locator('[data-map-mode="biome"]').click();
   const desert = page.locator('[data-biome-row="desert"] .biome-visit-button');
   await expect(desert).toBeDisabled();
   await expect(desert).toContainText("Prestige 1 Required");
