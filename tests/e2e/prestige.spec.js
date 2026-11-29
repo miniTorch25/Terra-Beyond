@@ -75,3 +75,23 @@ test("the separate IC HUD expands to the full integer amount for five seconds", 
   await expect(hud).not.toHaveClass(/is-expanded/);
   await expect(page.locator("#ic-balance")).toHaveText("100M");
 });
+
+test("Map hides biomes beyond the next locked biome by default and reveals them when disabled", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("terra-beyond-settings", JSON.stringify({ hideUpcomingBiomes: true }));
+  });
+  await page.goto("/");
+  await page.locator("#map-open").click();
+  await expect(page.locator('[data-biome-row="tundra"]')).toBeVisible();
+  await expect(page.locator('[data-biome-row="cave"]')).toHaveCount(0);
+  await expect(page.locator('[data-biome-row="deep_caverns"]')).toHaveCount(0);
+  await page.locator("#more-open").click();
+  await expect(page.locator("#setting-hide-upcoming-biomes")).toBeChecked();
+  await page.locator("#setting-hide-upcoming-biomes").uncheck();
+  await page.locator("#map-open").click();
+  await expect(page.locator('[data-biome-row="cave"]')).toBeVisible();
+  await expect(page.locator('[data-biome-row="deep_caverns"]')).toBeVisible();
+  await page.reload();
+  await page.locator("#more-open").click();
+  await expect(page.locator("#setting-hide-upcoming-biomes")).not.toBeChecked();
+});
