@@ -4,7 +4,7 @@ import { createInventoryState, getInventoryCount, addInventoryItem, takeInventor
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS } from "./world-item-physics.js?v=magnet-stack-tolerance-20261129";
 import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBiomes } from "./biomes.js?v=jungle-biome-20261130";
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
-import { canUnlockBiome, getPrestigeEligibility, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=prestige-system-20261129";
+import { canUnlockBiome, getPrestigeEligibility, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=prestige-reset-biomes-20261130";
 import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=jungle-biome-20261130";
 import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, unlockCraftingTable, unlockFurnace, craftRecipe } from "./workbench.js?v=jungle-biome-20261130";
 import { renderRecipeCard } from "./workbench-ui.js?v=show-crafted-recipe-20261130";
@@ -823,7 +823,7 @@ function renderMap() {
         '<p class="prestige-eligibility' + (eligibility.allowed ? ' is-eligible' : '') + '">' + eligibilityText + '</p>' +
         '<button class="prestige-action-button" type="button" data-prestige-open' + (eligibility.allowed ? '' : ' disabled') + '>Prestige</button>' +
         '<h3>After Prestige</h3>' +
-        '<ul><li>Inventory items, liquids, tools, weapons and artifacts are cleared.</li><li>Furnace slots and all dropped world items are cleared.</li><li>Equipped items and crafted item unlocks are cleared.</li><li>Gain +1 Prestige and +5 Skill Tree Points.</li><li>Keep your unlocked biomes and Infinity Catalyst balance.</li></ul>' +
+        '<ul><li>Inventory items, liquids, tools, weapons and artifacts are cleared.</li><li>Furnace slots and all dropped world items are cleared.</li><li>Equipped items and crafted item unlocks are cleared.</li><li>Gain +1 Prestige and +5 Skill Tree Points.</li><li>Return to Plains and reset all biome unlocks; their costs must be paid again.</li><li>Keep your Infinity Catalyst balance.</li></ul>' +
       '</section>';
     return;
   }
@@ -1019,6 +1019,10 @@ function performPrestige() {
   prestigeLevel += 1;
   skillTreePoints += 5;
   lastFurnaceTickAt = Date.now();
+  const biomeProgress = createPrestigeBiomeReset();
+  currentBiomeId = biomeProgress.currentBiomeId;
+  unlockedBiomeIds.clear();
+  biomeProgress.unlockedBiomeIds.forEach(id => unlockedBiomeIds.add(id));
   state = createInitialState(Math.random, currentBiomeId);
   inventoryState = createInventoryState(inventoryItems);
   equipmentState = createEquipmentState();
@@ -1042,9 +1046,10 @@ function performPrestige() {
   renderWorkbench();
   renderGear();
   persistGameProgress();
-  activeMapMode = "prestige";
-  setActivePanel("map");
+  activeMapMode = "biome";
+  activeMapAct = 1;
   elements.helper.textContent = "Prestige " + prestigeLevel + " complete. +5 Skill Tree Points.";
+  showToast("danger", "Prestige complete! Returned to Plains. All biome unlocks have been reset.");
 }
 
 function renderGameSettings() {
