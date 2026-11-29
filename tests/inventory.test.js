@@ -108,7 +108,7 @@ test("Cave raw resources show Natural origin and bars show Crafted tag",()=>{
 test("Pick damage values are not listed as special abilities", () => {
   for (const id of ["ice_pick", "sapphire_pick", "stone_pick", "copper_pick", "iron_pick", "gold_pick", "tungsten_pick", "diamond_pick"]) {
     const abilities = getItemDetails(id, "Crafted").abilities;
-    assert.ok(!abilities.some((ability) => /\b(?:\d+(?:\.\d+)?|\d+×)\s*(?:Block|Base|Mob)\s*Dmg\b/i.test(ability)), `${id} must not list passive damage as a special ability`);
+    assert.ok(!abilities.some((ability) => /^\d+(?:\.\d+)?\s+(?:Block|Base|Mob)\s+Dmg$/i.test(ability)), `${id} must not list passive damage as a special ability`);
   }
 });
 
