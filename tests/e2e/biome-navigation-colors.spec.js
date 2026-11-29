@@ -374,9 +374,16 @@ test("Inventory and Gear keep their configured top and bottom halves when opened
 
 
 test("Biome Unlock buttons show only Unlock and open a cost confirmation dialog", async ({ page }) => {
-  await page.addInitScript(() => { Math.random = () => 0.95; });
+  await page.addInitScript(() => {
+    localStorage.setItem("terra-beyond-game-save", JSON.stringify({
+      version: 1, savedAt: Date.now(), currentBiomeId: "plains", unlockedBiomeIds: ["plains"],
+      blockId: "grass", blockHp: 5, waterPuddle: false, inventoryCounts: { emerald: 75 },
+      detachedItems: [], nextWorldItemId: 1, catalystBalance: 100000000,
+      unlockedStations: [], craftedRecipes: [],
+      equipment: { tool: [null, null, null], sword: [null, null, null], artifact: [null, null, null, null, null, null] },
+    }));
+  });
   await page.goto("/");
-  await page.locator("#mine-button").evaluate(button => { for (let i = 0; i < 1125; i++) button.click(); });
   await page.locator("#map-open").click();
   const unlock = page.locator('[data-biome-visit="tundra"]');
   await expect(unlock).toHaveText("Unlock");
