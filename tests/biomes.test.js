@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts } from "../src/biomes.js";
 
 test("map includes Plains and Tundra with descriptive text", () => {
-  assert.deepEqual(BIOMES.map(({ id }) => id), ["plains", "tundra", "cave", "deep_caverns"]);
+  assert.deepEqual(BIOMES.map(({ id }) => id), ["plains", "tundra", "cave", "deep_caverns", "desert"]);
   assert.ok(BIOMES.every(({ name, description }) => name && description.length > 20));
 });
 
@@ -29,6 +29,11 @@ test("Tundra unlock costs 250 Grass, 125 Wood Scrap, 75 Cobble Rock, and 16 Emer
 test("locked biomes with a configured cost show that cost", () => {
   const biome = { id: "desert", unlocked: false, unlockCost: "250 Coins" };
   assert.equal(getBiomeAction(biome, "plains"), "250 Coins");
+});
+
+test("Desert unlocks with 75 Gold Bar, 40 Tungsten Bar, and 24 Diamond", () => {
+  assert.deepEqual(getBiomeById("desert").unlockCost,[{itemId:"gold_bar",amount:75},{itemId:"tungsten_bar",amount:40},{itemId:"diamond",amount:24}]);
+  assert.equal(getBiomeAction(getBiomeById("desert"),"deep_caverns"),"Unlock");
 });
 
 test("unknown biome IDs return null", () => {
