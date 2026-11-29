@@ -41,6 +41,7 @@ export const BIOMES = Object.freeze([
       Object.freeze({ itemId: "lead_bar", amount: 16 }),
     ]),
   }),
+  Object.freeze({ id:"desert", name:"Desert", description:"A sun-scorched expanse of shifting sand, ancient ruins, hardy cacti, and precious Topaz deposits.", unlocked:false, unlockCost:Object.freeze([Object.freeze({itemId:"gold_bar",amount:75}),Object.freeze({itemId:"tungsten_bar",amount:40}),Object.freeze({itemId:"diamond",amount:24})]) }),
 ]);
 
 export function getBiomeUnlockCosts(biome) {
