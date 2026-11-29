@@ -35,6 +35,10 @@ Pick and Sword sprites are grouped together under `sprites/tool/<biome>/`, with 
 Deep Caverns uses a dark charcoal-grey visual theme with a subtle blue-grey undertone, keeping the blue muted and the dark grey dominant.
 
 
+## Desert
+
+Desert unlock cost: 75 Gold Bar, 40 Tungsten Bar, and 24 Diamond. Blocks: Sand (405 HP), Cactus (567 HP), Sandstone (810 HP), Sus Sand (972 HP), and Topaz Ore (1215 HP), with spawn rates of 40%, 25%, 18%, 12%, and 5%. Their drops are Sand, Cactus, Sand Pebble, Ancient Inscription, and Topaz. Sand can be smelted in the Furnace into Glass Shard. Desert uses a pale-orange UI theme.
+
 ## Furnace
 
 The Furnace is unlocked in the Cave biome and smelts raw ores from up to five input slots at the same time. Slots A and B are available by default; slots C, D and E are reserved and remain locked. Each occupied input slot contributes one item to each completed 20-second smelting cycle.
