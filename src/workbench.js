@@ -20,8 +20,8 @@ const artifacts = [
 {id:"omnidraw_syringe",biomeId:"deep_caverns",itemId:"omnidraw_syringe",name:"Omnidraw Syringe",category:"artifact",image:"./sprites/artifact/deep_caverns/omnidraw_syringe.png",materials:{lead_bar:25,iron_bar:25,lapis_cube:16,tungsten_bar:50,diamond:9},requirements:{},unique:true,flavorText:"A precision extraction artifact built to draw liquid from natural sources."}
 ].map(freezeRecipe);
 export const RECIPES=Object.freeze({item:Object.freeze([]),tool:Object.freeze(tools),artifact:Object.freeze(artifacts)});
-export function getVisibleRecipes(category,unlockedBiomeIds,workbenchState){const unlocked=unlockedBiomeIds instanceof Set?unlockedBiomeIds:new Set(unlockedBiomeIds||[]);return (RECIPES[category]||[]).filter(recipe=>unlocked.has(recipe.biomeId||"plains")&&!((category==="tool"||category==="artifact")&&workbenchState.craftedRecipes?.has(recipe.id)));}
-export function getUncraftedToolRecipes(workbenchState,unlockedBiomeIds=new Set(["plains","tundra","cave","deep_caverns","desert"])){return getVisibleRecipes("tool",unlockedBiomeIds,workbenchState);}
+export function getVisibleRecipes(category,unlockedBiomeIds,workbenchState,showCraftedRecipe=false){const unlocked=unlockedBiomeIds instanceof Set?unlockedBiomeIds:new Set(unlockedBiomeIds||[]);const recipes=(RECIPES[category]||[]).filter(recipe=>unlocked.has(recipe.biomeId||"plains")&&(showCraftedRecipe||!((category==="tool"||category==="artifact")&&workbenchState.craftedRecipes?.has(recipe.id))));return showCraftedRecipe?recipes.sort((a,b)=>Number(workbenchState.craftedRecipes?.has(a.id))-Number(workbenchState.craftedRecipes?.has(b.id))):recipes;}
+export function getUncraftedToolRecipes(workbenchState,unlockedBiomeIds=new Set(["plains","tundra","cave","deep_caverns","desert"]),showCraftedRecipe=false){return getVisibleRecipes("tool",unlockedBiomeIds,workbenchState,showCraftedRecipe);}
 export const CRAFTING_TABLE_COST=Object.freeze({wood_scrap:10,cobble_rock:2});
 export const FURNACE_COST=Object.freeze({stone_item:10,coal:1});
 export function createWorkbenchState(){return{unlockedStations:new Set(),craftedRecipes:new Set()};}
