@@ -4,7 +4,7 @@ import { createInventoryState, getInventoryCount, addInventoryItem, takeInventor
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS } from "./world-item-physics.js?v=magnet-stack-tolerance-20261129";
 import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts } from "./biomes.js?v=prestige-gates-20261129";
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
-import { canUnlockBiome, getPrestigeEligibility } from "./prestige.js?v=prestige-system-20261129";
+import { canUnlockBiome, getPrestigeEligibility, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=prestige-system-20261129";
 import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=desert-biome-20261129";
 import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, unlockCraftingTable, unlockFurnace, craftRecipe } from "./workbench.js?v=desert-biome-20261129";
 import { renderRecipeCard } from "./workbench-ui.js";
@@ -199,10 +199,27 @@ function showDropLog(drop) {
 }
 function showSmeltToast(completed) { const items = completed.map(entry => { const item = inventoryItems.find(candidate => candidate.id === entry.itemId); return item ? { slot: entry.slot, amount: entry.amount, image: item.image, name: item.name } : null; }).filter(Boolean); if (items.length) enqueueToast("drops", { items }); }
 
+let currencyExpandedTimer = null;
 function renderCurrency() {
-  elements.currencyCount.textContent = formatItemCount(catalystBalance);
+  const expanded = elements.currencyCount.closest(".ic-balance")?.classList.contains("is-expanded");
+  elements.currencyCount.textContent = expanded ? catalystBalance.toLocaleString("en-US") : formatItemCount(catalystBalance);
   elements.currencyCount.title = catalystBalance.toLocaleString("en-US") + " Infinity Catalyst";
 }
+function expandCurrencyBalance() {
+  const balanceDisplay = elements.currencyCount.closest(".ic-balance");
+  if (!balanceDisplay) return;
+  balanceDisplay.classList.add("is-expanded");
+  balanceDisplay.setAttribute("aria-pressed", "true");
+  renderCurrency();
+  if (currencyExpandedTimer !== null) window.clearTimeout(currencyExpandedTimer);
+  currencyExpandedTimer = window.setTimeout(() => {
+    balanceDisplay.classList.remove("is-expanded");
+    balanceDisplay.setAttribute("aria-pressed", "false");
+    currencyExpandedTimer = null;
+    renderCurrency();
+  }, 5000);
+}
+elements.currencyCount.closest(".ic-balance")?.addEventListener("click", expandCurrencyBalance);
 
 function applyPanelLayout(panelName) {
   const panel = document.querySelector('[data-nav-panel="' + panelName + '"]');
@@ -714,15 +731,17 @@ function renderMap() {
   if (activeMapMode === "prestige") {
     const eligibility = getPrestigeEligibility(BIOMES, unlockedBiomeIds, prestigeLevel);
     const nextBiome = eligibility.nextBiome;
-    const eligibilityText = eligibility.allowed
-      ? eligibility.reason === "all-biomes-unlocked"
-        ? "All current biomes are unlocked. You can Prestige."
-        : "The next biome, " + nextBiome.name + ", requires Prestige " + nextBiome.requiredPrestige + ". You can Prestige now."
-      : "Unlock " + nextBiome.name + " first. " + (nextBiome.requiredPrestige ? "It requires Prestige " + nextBiome.requiredPrestige + "." : "All current biomes must be unlocked first.");
+    const eligibilityText = eligibility.reason === "max-prestige-reached"
+      ? "Maximum Prestige reached (1/1). Further Prestige levels are not available yet."
+      : eligibility.allowed
+        ? eligibility.reason === "all-biomes-unlocked"
+          ? "All current biomes are unlocked. You can Prestige."
+          : "The next biome, " + nextBiome.name + ", requires Prestige " + nextBiome.requiredPrestige + ". You can Prestige now."
+        : "Unlock " + nextBiome.name + " first. " + (nextBiome.requiredPrestige ? "It requires Prestige " + nextBiome.requiredPrestige + "." : "All current biomes must be unlocked first.");
     elements.biomeList.innerHTML =
       '<section class="prestige-overview">' +
         '<div class="prestige-stat-grid">' +
-          '<div class="prestige-stat"><span>Prestige Level</span><strong>' + prestigeLevel + '</strong></div>' +
+          '<div class="prestige-stat"><span>Prestige Level</span><strong>' + prestigeLevel + '/' + MAX_PRESTIGE_LEVEL + '</strong></div>' +
           '<div class="prestige-stat"><span>Skill Tree Points</span><strong>' + skillTreePoints + '</strong></div>' +
           '<div class="prestige-stat"><span>Infinity Catalyst</span><strong>' + formatItemCount(catalystBalance) + '</strong></div>' +
         '</div>' +
@@ -897,7 +916,7 @@ function closeItemDetails() {
 function openPrestigeConfirmation() {
   const eligibility = getPrestigeEligibility(BIOMES, unlockedBiomeIds, prestigeLevel);
   if (!eligibility.allowed) {
-    showToast("warning", "Unlock all current biomes before using Prestige.");
+    showToast("warning", eligibility.reason === "max-prestige-reached" ? "Maximum Prestige level (1) has been reached." : "Unlock all current biomes before using Prestige.");
     renderMap();
     return;
   }
@@ -916,7 +935,7 @@ function performPrestige() {
   if (!eligibility.allowed) {
     closePrestigeConfirmation();
     renderMap();
-    showToast("warning", "Prestige requirements are no longer met.");
+    showToast("warning", eligibility.reason === "max-prestige-reached" ? "Maximum Prestige level (1) has been reached." : "Prestige requirements are no longer met.");
     return;
   }
   finishArtifactDrag(null, true);
