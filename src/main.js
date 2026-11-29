@@ -585,6 +585,8 @@ function renderFurnace() {
 
 function renderWorkbench(){
   const tableUnlocked=workbenchState.unlockedStations.has("crafting_table");
+  const title=document.querySelector("#craft-title");
+  if(title) title.textContent=workbenchView==="station"?"Crafting Table":"Workbench";
   const stationList=document.querySelector("#workbench-station-list");
   if(stationList) stationList.hidden=workbenchView!=="list";
   const tableBack=document.querySelector("#crafting-table-back");
