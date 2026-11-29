@@ -122,6 +122,7 @@ test("Map hides biomes beyond the next locked biome by default and reveals them 
   await expect(page.locator('[data-biome-row="cave"]')).toHaveCount(0);
   await expect(page.locator('[data-biome-row="deep_caverns"]')).toHaveCount(0);
   await page.locator("#more-open").click();
+  await page.locator("#more-option-settings").click();
   await expect(page.locator("#setting-hide-upcoming-biomes")).toBeChecked();
   await page.locator("#setting-hide-upcoming-biomes").uncheck();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-settings") || "{}").hideUpcomingBiomes)).toBe(false);
@@ -130,5 +131,6 @@ test("Map hides biomes beyond the next locked biome by default and reveals them 
   await expect(page.locator('[data-biome-row="deep_caverns"]')).toBeVisible();
   await page.reload();
   await page.locator("#more-open").click();
+  await page.locator("#more-option-settings").click();
   await expect(page.locator("#setting-hide-upcoming-biomes")).not.toBeChecked();
 });

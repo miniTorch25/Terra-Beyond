@@ -69,6 +69,7 @@ test("Always Show Artifacts reveals locked-biome artifacts and persists", async 
   await expect(page.locator("#setting-always-show-artifacts")).not.toBeChecked();
   await page.reload();
   await page.locator("#more-open").click();
+  await page.locator("#more-option-settings").click();
   await expect(page.locator("#setting-always-show-artifacts")).not.toBeChecked();
 });
 
@@ -77,6 +78,7 @@ test("More can restore the default panel layout", async ({ page }) => {
   await page.locator("#more-open").click();
   await page.locator('[data-ui-position="more"]').click();
   await expect(page.locator("#more-panel")).toHaveClass(/is-top/);
+  await page.locator("#more-option-settings").click();
   await page.locator("#reset-panel-layouts").click();
   await expect(page.locator("#more-panel")).toHaveClass(/is-bottom/);
 });

@@ -4,6 +4,7 @@ test("item magnet is off by default and pulls matching drops together when enabl
   await page.addInitScript(() => { Math.random = () => 0.3; });
   await page.goto("/");
   await page.locator("#more-open").click();
+  await page.locator("#more-option-settings").click();
   const magnet = page.locator("#setting-item-magnet");
   await expect(magnet).not.toBeChecked();
 
