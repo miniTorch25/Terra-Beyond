@@ -109,6 +109,8 @@ let workbenchView="list";
 let furnaceState=createFurnaceState();
 let alloySmelterState=createAlloySmelterState();
 const WORKBENCH_PAGE_KEY = "terra-beyond-last-workbench-page";
+const WORKBENCH_OPEN_KEY = "terra-beyond-workbench-open";
+const WORKBENCH_PANEL_NAMES = ["craft", "furnace", "alloy_smelter"];
 let activeWorkbenchPage = ["craft","crafting_table","furnace","alloy_smelter"].includes(localStorage.getItem(WORKBENCH_PAGE_KEY)) ? localStorage.getItem(WORKBENCH_PAGE_KEY) : "craft";
 let selectedFurnaceItemId=null; let lastFurnaceTickAt=Date.now();
 let activeCraftCategory="item";
@@ -1100,9 +1102,11 @@ function restoreDefaultPanelLayouts() {
 }
 
 function setActivePanel(panelName) {
-  if (panelName==="craft") { activeWorkbenchPage="craft"; workbenchView="list"; localStorage.setItem(WORKBENCH_PAGE_KEY,"craft"); }
-  else if (["furnace","alloy_smelter"].includes(panelName)) { activeWorkbenchPage=panelName; workbenchView="station"; localStorage.setItem(WORKBENCH_PAGE_KEY,panelName); }
   const wasOpen = activePanels.has(panelName);
+  // Selecting the Workbench tab opens its menu. Toggling an already-open
+  // Workbench panel closed must not overwrite the last station the player used.
+  if (!wasOpen && panelName==="craft") { activeWorkbenchPage="craft"; workbenchView="list"; localStorage.setItem(WORKBENCH_PAGE_KEY,"craft"); }
+  else if (!wasOpen && ["furnace","alloy_smelter"].includes(panelName)) { activeWorkbenchPage=panelName; workbenchView="station"; localStorage.setItem(WORKBENCH_PAGE_KEY,panelName); }
   if (panelName === "map") {
     if (wasOpen) activePanels.clear();
     else { activePanels.clear(); activePanels.add("map"); }
@@ -1132,6 +1136,8 @@ function setActivePanel(panelName) {
     activePanels.add(panelName);
   }
   if (!activePanels.has("inventory")) closeItemDetails();
+  const workbenchIsOpen = WORKBENCH_PANEL_NAMES.some(name => activePanels.has(name));
+  localStorage.setItem(WORKBENCH_OPEN_KEY, workbenchIsOpen ? "true" : "false");
   elements.navPanels.forEach(panel => {
     const isOpen = activePanels.has(panel.dataset.navPanel);
     panel.hidden = !isOpen;
@@ -1153,6 +1159,7 @@ function closeActivePanel() {
   if (activePanels.has("map")) expandedBiomeInfo.clear();
   closeItemDetails();
   activePanels.clear();
+  localStorage.setItem(WORKBENCH_OPEN_KEY, "false");
   elements.navPanels.forEach(panel => { panel.hidden = true; panel.setAttribute("aria-hidden", "true"); });
   elements.navButtons.forEach(button => { button.classList.remove("is-selected"); button.setAttribute("aria-expanded", "false"); });
 }
@@ -1523,4 +1530,9 @@ function restoreLastWorkbenchPage(){
   localStorage.setItem(WORKBENCH_PAGE_KEY,"craft");
   setActivePanel("craft");
 }
-if (["craft","crafting_table","furnace","alloy_smelter"].includes(localStorage.getItem(WORKBENCH_PAGE_KEY))) restoreLastWorkbenchPage();
+if (
+  localStorage.getItem(WORKBENCH_OPEN_KEY) === "true"
+  && ["craft","crafting_table","furnace","alloy_smelter"].includes(localStorage.getItem(WORKBENCH_PAGE_KEY))
+) {
+  restoreLastWorkbenchPage();
+}
