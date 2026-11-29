@@ -371,3 +371,27 @@ test("Inventory and Gear keep their configured top and bottom halves when opened
   await expect(gear).toHaveClass(/is-half/);
   await expect(gear).toHaveClass(/is-top/);
 });
+
+
+test("Biome Unlock buttons show only Unlock and open a cost confirmation dialog", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.95; });
+  await page.goto("/");
+  await page.locator("#mine-button").evaluate(button => { for (let i = 0; i < 1125; i++) button.click(); });
+  await page.locator("#map-open").click();
+  const unlock = page.locator('[data-biome-visit="tundra"]');
+  await expect(unlock).toHaveText("Unlock");
+  await expect(unlock).not.toContainText("75");
+  await unlock.click();
+  await expect(page.locator("#biome-unlock-overlay")).toBeVisible();
+  await expect(page.locator("#biome-unlock-title")).toHaveText("Unlock Tundra?");
+  await expect(page.locator("#biome-unlock-costs")).toContainText("Emerald");
+  await expect(page.locator("#biome-unlock-costs")).toContainText("75");
+  await page.locator("#biome-unlock-cancel").click();
+  await expect(page.locator("#biome-unlock-overlay")).toBeHidden();
+  await unlock.click();
+  await page.locator("#biome-unlock-confirm").click();
+  await expect(page.locator('[data-biome-visit="tundra"]')).toHaveText("Visit");
+  await page.locator('[data-biome-visit="tundra"]').click();
+  await expect(page.locator("#map-panel")).toBeHidden();
+  await expect(page.locator("#current-biome-label")).toHaveText("TUNDRA BIOME");
+});
