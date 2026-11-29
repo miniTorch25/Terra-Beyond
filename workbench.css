@@ -94,10 +94,10 @@
 
 
 /* Workbench station list and compact navigation. */
-.workbench-panel{background:linear-gradient(155deg,#203b29,#14251b);color:#edf4ec}
-.workbench-panel .inventory-heading{border-color:#405744}
-.workbench-panel .inventory-heading h2{color:#edf4ec}
-.workbench-panel .inventory-close,.workbench-panel .ui-half-toggle,.workbench-panel .ui-position-toggle{border-color:#607b57;background:#263a2b;color:#edf4ec}
+#craft-panel.workbench-panel{background:linear-gradient(155deg,#203b29,#14251b);color:#edf4ec}
+#craft-panel.workbench-panel .inventory-heading{border-color:#405744}
+#craft-panel.workbench-panel .inventory-heading h2{color:#edf4ec}
+#craft-panel.workbench-panel .inventory-close,#craft-panel.workbench-panel .ui-half-toggle,#craft-panel.workbench-panel .ui-position-toggle{border-color:#607b57;background:#263a2b;color:#edf4ec}
 .workbench-stations{grid-template-columns:1fr;gap:9px;margin:6px 0 16px}
 .workbench-station{min-height:0;display:grid;grid-template-columns:34px minmax(0,1fr);grid-template-areas:"icon title" "icon status" "icon cost";align-items:center;justify-content:start;column-gap:11px;row-gap:3px;padding:12px 14px}
 .workbench-station .station-icon{grid-area:icon;font-size:25px}
