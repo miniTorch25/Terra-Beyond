@@ -15,9 +15,9 @@ const inventory = (items) => Object.entries(items).reduce(
 test("Furnace registers five ore recipes plus Sand-to-Glass smelting and fuel durations", () => {
   assert.deepEqual(FURNACE_RECIPES, {
     raw_copper: "copper_bar", raw_iron: "iron_bar", raw_lead: "lead_bar",
-    raw_gold: "gold_bar", raw_tungsten: "tungsten_bar", item_sand:"glass_shard",
+    raw_gold: "gold_bar", raw_tungsten: "tungsten_bar", raw_nickel: "nickel_ingot", raw_titanium: "titanium_bar", item_sand:"glass_shard",
   });
-  assert.deepEqual(FURNACE_FUEL_DURATIONS, { item_grass: 1, wood_scrap: 2, spruce_wood: 4, coal: 8 });
+  assert.deepEqual(FURNACE_FUEL_DURATIONS, { item_grass: 1, wood_scrap: 2, spruce_wood: 4, coal: 8, peat: 8, petrol_can: 20 });
   assert.equal(FURNACE_CYCLE_SECONDS, 20);
 });
 
@@ -150,4 +150,23 @@ test("explicit furnace transfer amounts are validated and can split one item typ
   result = insertFurnaceItem(result.furnaceState, result.inventoryState, "spruce_wood", "fuel", 0, 3);
   assert.equal(result.furnaceState.fuels[0].count, 3);
   assert.equal(result.inventoryState.counts.spruce_wood, 5);
+});
+
+ 
+test("Peat burns for 8 seconds and Petrol Can burns for 20 seconds in the Furnace", () => {
+  let result = insertFurnaceItem(createFurnaceState(), inventory({ raw_nickel: 1, peat: 1, petrol_can: 1 }), "raw_nickel", "input", 0);
+  result = insertFurnaceItem(result.furnaceState, result.inventoryState, "peat", "fuel", 0);
+  result = insertFurnaceItem(result.furnaceState, result.inventoryState, "petrol_can", "fuel", 1);
+  assert.equal(result.success, true);
+  assert.deepEqual(result.furnaceState.fuels, [{ itemId: "peat", count: 1 }, { itemId: "petrol_can", count: 1 }, null]);
+  let tick = advanceFurnace(result.furnaceState, result.inventoryState, 8);
+  assert.equal(tick.furnaceState.fuelRemainingSeconds, 0);
+  assert.equal(tick.furnaceState.fuels[0].itemId, "petrol_can");
+  tick = advanceFurnace(tick.furnaceState, tick.inventoryState, 1);
+  assert.equal(tick.furnaceState.fuelRemainingSeconds, 19);
+  assert.equal(tick.furnaceState.progressSeconds, 9);
+  tick = advanceFurnace(tick.furnaceState, tick.inventoryState, 11);
+  assert.equal(tick.inventoryState.counts.nickel_ingot, 1);
+  assert.equal(tick.furnaceState.inputs[0], null);
+  assert.equal(tick.furnaceState.fuelRemainingSeconds, 8);
 });
