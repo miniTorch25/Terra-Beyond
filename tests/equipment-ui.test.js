@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createEquipmentState } from "../src/equipment.js";
 import { renderEquipmentSlots, getEquippedAbilities, renderAbilityLog } from "../src/equipment-ui.js";
+import { renderEquipmentHotbar } from "../src/artifact-hotbar.js";
 
 test("Gear renders Tool and Sword together as one six-slot row", () => {
   const html = renderEquipmentSlots(createEquipmentState(), []);
@@ -59,4 +60,20 @@ test("Ability Log displays the real special abilities stored on crafted mining t
     assert.deepEqual(getEquippedAbilities(state, INVENTORY_ITEMS), [ability]);
     assert.ok(renderAbilityLog(state, INVENTORY_ITEMS).includes(ability));
   }
+});
+
+
+test("Mining HUD shows six Tool and Weapon quick slots above Artifact slots", () => {
+  const items = [
+    { id: "pick", name: "Stone Pick", image: "./pick.png", category: "tool" },
+    { id: "blade", name: "Stone Dagger", image: "./blade.png", category: "sword" },
+  ];
+  const state = { ...createEquipmentState(), tool: ["pick", null, null], sword: ["blade", null, null] };
+  const html = renderEquipmentHotbar(state, items);
+  assert.equal((html.match(/class="equipment-hotbar-slot/g) || []).length, 6);
+  assert.match(html, /src="\.\/pick\.png"/);
+  assert.match(html, /src="\.\/blade\.png"/);
+  assert.equal((html.match(/is-locked/g) || []).length, 4);
+  assert.match(html, /aria-label="Tool slot 1: Stone Pick"/);
+  assert.match(html, /aria-label="Weapon slot 1: Stone Dagger"/);
 });
