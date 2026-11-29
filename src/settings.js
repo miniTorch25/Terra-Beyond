@@ -7,6 +7,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   protectLiquidSources: false,
   magnetizeWorldItems: false,
   alwaysShowArtifacts: true,
+  hideUpcomingBiomes: true,
 });
 
 export function normalizeSettings(value) {
@@ -18,6 +19,7 @@ export function normalizeSettings(value) {
     protectLiquidSources: source.protectLiquidSources === true,
     magnetizeWorldItems: source.magnetizeWorldItems === true,
     alwaysShowArtifacts: source.alwaysShowArtifacts !== false,
+    hideUpcomingBiomes: source.hideUpcomingBiomes !== false,
   };
 }
 
