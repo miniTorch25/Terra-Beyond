@@ -61,6 +61,7 @@ test("Prestige returns to Plains, resets every unlocked biome, closes the Map an
   allBiomesUnlocked.blockId = "jungle_log";
   allBiomesUnlocked.blockHp = 1215;
   await page.addInitScript((save) => {
+    Math.random = () => 0;
     localStorage.setItem("terra-beyond-game-save", JSON.stringify(save));
     localStorage.setItem("terra-beyond-settings", JSON.stringify({ hideUpcomingBiomes: false }));
   }, allBiomesUnlocked);
