@@ -16,6 +16,7 @@ test("enqueue reserves materials and fuel; identical recipes stack",()=>{
 });
 test("queue processes one item at a time in slot order",()=>{
  let r=enqueueAlloyRecipe(createAlloySmelterState(),inventory({raw_copper:2,coal:8}),"copper_bar",[recipe()]);
+ r=enqueueAlloyRecipe(r.alloySmelterState,r.inventoryState,"copper_bar",[recipe()]);
  r=advanceAlloySmelter(r.alloySmelterState,r.inventoryState,3);
  assert.equal(r.inventoryState.counts.copper_bar,1);assert.equal(r.alloySmelterState.queue[0].count,1);
  r=advanceAlloySmelter(r.alloySmelterState,r.inventoryState,3);
@@ -28,6 +29,7 @@ test("cancelling one active item refunds full material and fuel even after progr
 });
 test("Cancel All refunds all remaining work without refunding completed products",()=>{
  let r=enqueueAlloyRecipe(createAlloySmelterState(),inventory({raw_copper:2,coal:8}),"copper_bar",[recipe()]);
+ r=enqueueAlloyRecipe(r.alloySmelterState,r.inventoryState,"copper_bar",[recipe()]);
  r=advanceAlloySmelter(r.alloySmelterState,r.inventoryState,3);const cancelled=cancelAllAlloyQueue(r.alloySmelterState,r.inventoryState);
  assert.equal(cancelled.inventoryState.counts.copper_bar,1);assert.equal(cancelled.inventoryState.counts.raw_copper,1);assert.equal(cancelled.inventoryState.counts.coal,4);
  assert.equal(cancelled.alloySmelterState.queue.every(entry=>entry===null),true);
