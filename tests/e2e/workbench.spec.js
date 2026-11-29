@@ -71,7 +71,7 @@ test("Show Crafted Recipe keeps crafted tools at the bottom and persists",async(
  await expect(cards).toHaveCount(4);
  await expect(cards.first()).not.toHaveAttribute("data-recipe","sharp_stone");
  await expect(cards.last()).toHaveAttribute("data-recipe","sharp_stone");
- await expect(cards.last()).toBeDisabled();
+ await expect(cards.last()).toHaveAttribute("aria-disabled","true");
  await page.locator("#more-open").click();
  await page.locator('[data-more-page="settings"]').click();
  await expect(page.locator("#setting-show-crafted-recipe")).toBeChecked();
