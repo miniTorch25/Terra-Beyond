@@ -1312,3 +1312,27 @@ body[data-biome] .navigation-panel[data-nav-panel="more"] > .inventory-heading {
 body[data-biome] .navigation-panel[data-nav-panel="furnace"] > .inventory-heading {
   background: rgba(57, 60, 65, .99); border-bottom-color: #777b83;
 }
+
+/* Prestige progression and irreversible reset confirmation. */
+.prestige-overview { display: grid; gap: 14px; padding: 14px; border: 1px solid #79658a; border-radius: 12px; background: linear-gradient(155deg, #292334, #1b1a24); color: #eee8f4; }
+.prestige-stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.prestige-stat { display: grid; gap: 5px; min-width: 0; padding: 10px 7px; border: 1px solid #665875; border-radius: 9px; background: #30283a; text-align: center; }
+.prestige-stat span { color: #c9b9d4; font-size: 10px; font-weight: 750; }
+.prestige-stat strong { overflow-wrap: anywhere; color: #fff; font-size: 20px; font-variant-numeric: tabular-nums; }
+.prestige-eligibility { margin: 0; padding: 10px; border: 1px solid #806a54; border-radius: 8px; background: #382e28; color: #f0d2b0; font-size: 12px; line-height: 1.5; }
+.prestige-eligibility.is-eligible { border-color: #648d69; background: #24372b; color: #cce8ce; }
+.prestige-action-button { min-height: 44px; border: 1px solid #b59a69; border-radius: 9px; background: linear-gradient(135deg, #80633b, #574329); color: #fff4dc; font: inherit; font-weight: 900; cursor: pointer; }
+.prestige-action-button:disabled { border-color: #55505a; background: #38343e; color: #99929f; cursor: not-allowed; }
+.prestige-overview h3 { margin: 2px 0 -5px; color: #eadcf2; font-size: 13px; }
+.prestige-overview ul { display: grid; gap: 7px; margin: 0; padding-left: 19px; color: #cfc5d7; font-size: 11px; line-height: 1.45; }
+.biome-prestige-requirement { margin: 8px 0 0; color: #f0c58e; font-size: 11px; font-weight: 800; }
+.prestige-confirm-overlay { position: fixed; z-index: 90; inset: 0; display: grid; place-items: center; overflow-y: auto; padding: 20px 16px calc(90px + env(safe-area-inset-bottom)); background: #08060bdc; backdrop-filter: blur(4px); }
+.prestige-confirm-overlay[hidden] { display: none; }
+.prestige-confirm-dialog { width: min(100%, 430px); max-height: min(82vh, 680px); overflow-y: auto; padding: 22px; border: 1px solid #a58a65; border-radius: 15px; background: linear-gradient(155deg, #3b3344, #211d29); color: #f2eaf7; box-shadow: 0 20px 65px #000c; }
+.prestige-confirm-dialog h2 { margin: 0 0 12px; font-size: 20px; }
+.prestige-confirm-dialog p { margin: 0 0 12px; color: #d4c9dd; font-size: 12px; line-height: 1.55; }
+.prestige-confirm-dialog ul { display: grid; gap: 8px; margin: 0 0 14px; padding-left: 20px; color: #eee2f1; font-size: 12px; line-height: 1.45; }
+.prestige-confirm-dialog .prestige-confirm-reward { padding: 10px; border: 1px solid #6b8d6c; border-radius: 8px; background: #24372b; color: #d6efd4; }
+.prestige-confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 16px; }
+.prestige-confirm-actions button { min-height: 42px; border: 1px solid #82768b; border-radius: 8px; background: #39313f; color: #f0e8f4; font: inherit; font-size: 12px; font-weight: 850; cursor: pointer; }
+.prestige-confirm-actions #prestige-confirm-button { border-color: #b69a69; background: linear-gradient(135deg, #80633b, #574329); color: #fff4dc; }

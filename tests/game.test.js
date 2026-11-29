@@ -213,13 +213,14 @@ test("Plains Grass pools are explicitly ordinary Water", () => {
 });
 
 
-test("Tungsten Pick grants +3 drops from ordinary blocks in every biome", () => {
-  for (const blocks of Object.values(BLOCKS_BY_BIOME)) {
+test("Tungsten Pick grants +3 drops only in Deep Caverns and earlier biomes", () => {
+  for (const [biomeId, blocks] of Object.entries(BLOCKS_BY_BIOME)) {
     for (const block of blocks) {
       if (["gold_ore", "tungsten_ore", "diamond_ore"].includes(block.id)) continue;
-      const result = mineBlock({ block, hp: 1 }, 1000, () => 0, "plains", "tungsten_pick");
+      const result = mineBlock({ block, hp: 1 }, 1000, () => 0, biomeId, "tungsten_pick");
+      const expectedBonus = biomeId === "desert" ? 0 : 3;
       assert.equal(result.broken, true, block.id);
-      assert.equal(result.drops[0].amount, getBlockDrops(block)[0].amount + 3, block.id);
+      assert.equal(result.drops[0].amount, getBlockDrops(block)[0].amount + expectedBonus, block.id);
     }
   }
 });

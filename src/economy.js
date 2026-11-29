@@ -1,6 +1,6 @@
 export const STARTING_IC = 100_000_000;
 export const DUPLICATE_COST = 1;
-export const DUPLICATE_AMOUNT = 500;
+export const DUPLICATE_AMOUNT = 20;
 
 export function duplicateItem(balance, inventoryState, itemId) {
   if (!Object.hasOwn(inventoryState.counts, itemId)) {

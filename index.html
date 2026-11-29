@@ -85,7 +85,7 @@
     <div class="inventory-heading"><h2 id="map-title">Map</h2><div class="inventory-heading-actions"><button class="inventory-close" type="button" data-panel-close aria-label="Close Map">×</button></div></div>
     <div class="map-mode-tabs" role="tablist" aria-label="Map categories">
       <button type="button" data-map-mode="biome" class="is-active" aria-pressed="true">Biome</button>
-      <button type="button" data-map-mode="prestige" aria-pressed="false">Prestige <small>Coming Soon</small></button>
+      <button type="button" data-map-mode="prestige" aria-pressed="false">Prestige <small>Reset &amp; Rewards</small></button>
       <button type="button" data-map-mode="ascension" aria-pressed="false">Ascension <small>Coming Soon</small></button>
     </div>
     <p class="map-intro">Explore the biomes of Terra Beyond.</p>
@@ -157,6 +157,24 @@
     </article>
   </section>
 
+  <section class="prestige-confirm-overlay" id="prestige-confirm-overlay" aria-hidden="true" hidden>
+    <article class="prestige-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="prestige-confirm-title">
+      <h2 id="prestige-confirm-title">Confirm Prestige?</h2>
+      <p>Prestige will permanently clear your carried progress:</p>
+      <ul>
+        <li>All inventory items, liquids, tools, weapons and artifacts</li>
+        <li>Every item and all smelting progress inside the Furnace</li>
+        <li>All items currently dropped in the world</li>
+        <li>Equipped gear and crafted item unlocks</li>
+      </ul>
+      <p class="prestige-confirm-reward">You will gain +1 Prestige and +5 Skill Tree Points. Your unlocked biomes and Infinity Catalyst balance will remain.</p>
+      <div class="prestige-confirm-actions">
+        <button id="prestige-cancel-button" type="button">Cancel</button>
+        <button id="prestige-confirm-button" type="button">Confirm Prestige</button>
+      </div>
+    </article>
+  </section>
+
   <section class="reset-data-overlay" id="reset-data-overlay" aria-hidden="true" hidden>
     <article class="reset-data-dialog" role="dialog" aria-modal="true" aria-labelledby="reset-data-title" aria-describedby="reset-data-description">
       <h2 id="reset-data-title">Reset Game Progress?</h2>
@@ -188,8 +206,8 @@
     <article class="duplicate-confirm-card" role="dialog" aria-modal="true" aria-labelledby="duplicate-title">
       <h2 id="duplicate-title">Confirm Duplicate</h2>
       <div class="duplicate-item-preview"><img id="duplicate-item-image" src="" alt=""><strong id="duplicate-item-name"></strong></div>
-      <p id="duplicate-message">Spend 1 IC to receive 500 additional items?</p>
-      <p class="duplicate-cost">Cost: <strong>1 IC</strong> · Receive: <strong>500</strong></p>
+      <p id="duplicate-message">Spend 1 IC to receive 20 additional items?</p>
+      <p class="duplicate-cost">Cost: <strong>1 IC</strong> · Receive: <strong>20</strong></p>
       <div class="duplicate-actions">
         <button id="duplicate-cancel-button" type="button">Cancel</button>
         <button id="duplicate-confirm-button" type="button">Confirm</button>
@@ -205,6 +223,6 @@
     <button class="menu-button" id="more-open" type="button" data-nav-target="more" aria-label="Open More" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⚙</span><span>More</span></button>
     <button class="menu-button" id="map-open" type="button" data-nav-target="map" aria-label="Open Map" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⌖</span><span>Map</span></button>
   </nav>
-  <script type="module" src="./src/main.js?v=biome-unlock-equipment-hotbar-v2-20261129"></script>
+  <script type="module" src="./src/main.js?v=prestige-system-20261129"></script>
 </body>
 </html>

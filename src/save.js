@@ -30,6 +30,8 @@ export function createGameSave({
   workbenchState,
   equipmentState,
   furnaceState = createFurnaceState(),
+  prestigeLevel = 0,
+  skillTreePoints = 0,
   savedAt = Date.now(),
 }) {
   return {
@@ -45,6 +47,8 @@ export function createGameSave({
     detachedItems: inventoryState.detached.map((entry) => ({ ...entry })),
     nextWorldItemId: inventoryState.nextId,
     catalystBalance,
+    prestigeLevel,
+    skillTreePoints,
     unlockedStations: [...workbenchState.unlockedStations],
     craftedRecipes: [...workbenchState.craftedRecipes],
     furnaceState: serializeFurnaceState(furnaceState),
@@ -192,6 +196,8 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     unlockedBiomeIds,
     inventoryState,
     catalystBalance: validCount(saved.catalystBalance) ? saved.catalystBalance : STARTING_IC,
+    prestigeLevel: validCount(saved.prestigeLevel) ? saved.prestigeLevel : 0,
+    skillTreePoints: validCount(saved.skillTreePoints) ? saved.skillTreePoints : 0,
     workbenchState,
     furnaceState: restoreFurnaceState(saved.furnaceState),
     equipmentState,

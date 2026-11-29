@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { BIOMES } from "../src/biomes.js";
+import { canUnlockBiome, getPrestigeEligibility } from "../src/prestige.js";
+
+test("Desert requires Prestige 1 for a new unlock", () => {
+  const desert = BIOMES.find((biome) => biome.id === "desert");
+  assert.equal(canUnlockBiome(desert, 0), false);
+  assert.equal(canUnlockBiome(desert, 1), true);
+});
+
+test("an already-unlocked Desert remains accessible without Prestige", () => {
+  const unlocked = new Set(BIOMES.map((biome) => biome.id));
+  assert.equal(getPrestigeEligibility(BIOMES, unlocked, 0).allowed, true);
+});
+
+test("Prestige is allowed when the next biome requires a higher Prestige level", () => {
+  const unlocked = new Set(["plains", "tundra", "cave", "deep_caverns"]);
+  const result = getPrestigeEligibility(BIOMES, unlocked, 0);
+  assert.equal(result.allowed, true);
+  assert.equal(result.reason, "next-biome-requires-higher-prestige");
+  assert.equal(result.nextBiome.id, "desert");
+});
+
+test("Prestige is blocked until all biomes are unlocked or the next biome requires a higher level", () => {
+  const unlocked = new Set(["plains", "tundra", "cave"]);
+  const result = getPrestigeEligibility(BIOMES, unlocked, 0);
+  assert.equal(result.allowed, false);
+  assert.equal(result.reason, "unlock-next-biome");
+  assert.equal(result.nextBiome.id, "deep_caverns");
+});
+
+test("Prestige is allowed after every current biome is unlocked", () => {
+  const unlocked = new Set(BIOMES.map((biome) => biome.id));
+  assert.equal(getPrestigeEligibility(BIOMES, unlocked, 0).allowed, true);
+});

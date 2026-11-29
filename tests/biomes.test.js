@@ -31,8 +31,9 @@ test("locked biomes with a configured cost show that cost", () => {
   assert.equal(getBiomeAction(biome, "plains"), "250 Coins");
 });
 
-test("Desert unlocks with 75 Gold Bar, 40 Tungsten Bar, and 24 Diamond", () => {
+test("Desert unlocks with the existing material cost and requires Prestige 1", () => {
   assert.deepEqual(getBiomeById("desert").unlockCost,[{itemId:"gold_bar",amount:75},{itemId:"tungsten_bar",amount:40},{itemId:"diamond",amount:24}]);
+  assert.equal(getBiomeById("desert").requiredPrestige, 1);
   assert.equal(getBiomeAction(getBiomeById("desert"),"deep_caverns"),"Unlock");
 });
 

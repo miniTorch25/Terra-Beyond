@@ -118,7 +118,7 @@ test("Only explicitly defined Pick special abilities are listed", () => {
   for (const id of ["sapphire_pick", "stone_pick", "copper_pick", "iron_pick", "gold_pick"]) {
     assert.deepEqual(getItemDetails(id, "Crafted").abilities, []);
   }
-  assert.deepEqual(getItemDetails("tungsten_pick", "Crafted").abilities, ["Drops +3 from blocks in all biomes; +1 from Gold, Tungsten, and Diamond Ore"]);
+  assert.deepEqual(getItemDetails("tungsten_pick", "Crafted").abilities, ["Drops +3 from blocks in Deep Caverns and earlier biomes; +1 from Gold, Tungsten, and Diamond Ore"]);
   assert.deepEqual(getItemDetails("diamond_pick", "Crafted").abilities, ["2× Block Dmg when mining Diamond Ore", "+2 Diamond when mining Diamond Ore"]);
 });
 

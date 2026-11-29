@@ -125,7 +125,7 @@ export function mineBlock(state, damage = PLAYER_DAMAGE, random = Math.random, b
     if (emerald) emerald.amount += 1;
     else drops.push({ itemId: "emerald", amount: 1 });
   }
-  if (equippedToolId === "tungsten_pick") {
+  if (equippedToolId === "tungsten_pick" && ["plains", "tundra", "cave", "deep_caverns"].includes(biomeId)) {
     const bonusAmount = ["gold_ore", "tungsten_ore", "diamond_ore"].includes(state.block.id) ? 1 : 3;
     for (const drop of drops) drop.amount += bonusAmount;
   }

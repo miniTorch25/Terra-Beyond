@@ -218,3 +218,23 @@ test("legacy save does not duplicate an Omnidraw Syringe already dropped in the 
   assert.equal(restored.inventoryState.counts.omnidraw_syringe, 0);
   assert.equal(restored.inventoryState.detached[0].itemId, "omnidraw_syringe");
 });
+
+test("Prestige level and Skill Tree Points survive saving and loading", () => {
+  const storage = createStorage();
+  saveGameProgress(storage, createProgress({ prestigeLevel: 3, skillTreePoints: 15 }));
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS);
+  assert.equal(restored.prestigeLevel, 3);
+  assert.equal(restored.skillTreePoints, 15);
+});
+
+test("legacy saves without Prestige fields default both values to zero", () => {
+  const storage = createStorage();
+  saveGameProgress(storage, createProgress());
+  const saved = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  delete saved.prestigeLevel;
+  delete saved.skillTreePoints;
+  storage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(saved));
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS);
+  assert.equal(restored.prestigeLevel, 0);
+  assert.equal(restored.skillTreePoints, 0);
+});

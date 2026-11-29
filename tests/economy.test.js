@@ -6,15 +6,15 @@ import { createInventoryState, getInventoryCount } from "../src/inventory-state.
 test("Infinity Catalyst starts at 100 million", () => {
   assert.equal(STARTING_IC, 100_000_000);
   assert.equal(DUPLICATE_COST, 1);
-  assert.equal(DUPLICATE_AMOUNT, 500);
+  assert.equal(DUPLICATE_AMOUNT, 20);
 });
 
-test("duplicate consumes 1 IC and grants 500 items when a prototype exists", () => {
+test("duplicate consumes 1 IC and grants 20 items when a prototype exists", () => {
   const state = createInventoryState([{ id: "item_grass", count: 1 }]);
   const result = duplicateItem(STARTING_IC, state, "item_grass");
   assert.equal(result.success, true);
   assert.equal(result.balance, 99_999_999);
-  assert.equal(getInventoryCount(result.inventoryState, "item_grass"), 501);
+  assert.equal(getInventoryCount(result.inventoryState, "item_grass"), 21);
   assert.equal(getInventoryCount(state, "item_grass"), 1);
 });
 

@@ -1,9 +1,10 @@
-import { createInitialState, mineBlock, BLOCKS_BY_BIOME } from "./game.js?v=desert-biome-20261129";
-import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=desert-biome-20261129";
+import { createInitialState, mineBlock, BLOCKS_BY_BIOME } from "./game.js?v=tungsten-pick-biome-limit-20261129";
+import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=tungsten-pick-biome-limit-20261129";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget } from "./inventory-state.js?v=magnet-stack-tolerance-20261129";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS } from "./world-item-physics.js?v=magnet-stack-tolerance-20261129";
-import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts } from "./biomes.js?v=desert-biome-20261129";
-import { STARTING_IC, DUPLICATE_COST, duplicateItem } from "./economy.js";
+import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts } from "./biomes.js?v=prestige-gates-20261129";
+import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
+import { canUnlockBiome, getPrestigeEligibility } from "./prestige.js?v=prestige-system-20261129";
 import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=desert-biome-20261129";
 import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, unlockCraftingTable, unlockFurnace, craftRecipe } from "./workbench.js?v=desert-biome-20261129";
 import { renderRecipeCard } from "./workbench-ui.js";
@@ -13,7 +14,7 @@ import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.j
 import { useOmnidrawSyringe, coolPlacedWater } from "./liquid-system.js?v=reusable-omnidraw-20261129";
 import { pushToast, removeToast, TOAST_DURATION, getCraftFailureAdvice } from "./toast-state.js";
 import { loadSettings, saveSettings } from "./settings.js?v=always-show-artifacts-20261129";
-import { loadGameProgress, saveGameProgress } from "./save.js";
+import { loadGameProgress, saveGameProgress } from "./save.js?v=prestige-save-20261129";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=desert-biome-20261129";
 
 const elements = {
@@ -71,6 +72,9 @@ const elements = {
   resetDataOverlay: document.querySelector("#reset-data-overlay"),
   resetDataCancel: document.querySelector("#reset-data-cancel"),
   resetDataConfirm: document.querySelector("#reset-data-confirm"),
+  prestigeOverlay: document.querySelector("#prestige-confirm-overlay"),
+  prestigeConfirm: document.querySelector("#prestige-confirm-button"),
+  prestigeCancel: document.querySelector("#prestige-cancel-button"),
   furnaceWorkspace: document.querySelector("#furnace-workspace"),
   furnaceInputs: document.querySelector("#furnace-inputs"), furnaceFuels: document.querySelector("#furnace-fuels"),
   furnaceProgressFill: document.querySelector("#furnace-progress-fill"), furnaceProgressTrack: document.querySelector("#furnace-progress-track"),
@@ -88,6 +92,8 @@ const unlockedBiomeIds = new Set(BIOMES.filter((biome) => biome.unlocked).map((b
 const inventoryItems = INVENTORY_ITEMS;
 let inventoryState = createInventoryState(inventoryItems);
 let catalystBalance = STARTING_IC;
+let prestigeLevel = 0;
+let skillTreePoints = 0;
 let toastSequence = 0;
 const toastQueues = { notice: [], drops: [] };
 const toastTimers = new Map();
@@ -109,6 +115,8 @@ if (restoredGameProgress) {
   restoredGameProgress.unlockedBiomeIds.forEach(id => unlockedBiomeIds.add(id));
   inventoryState = restoredGameProgress.inventoryState;
   catalystBalance = restoredGameProgress.catalystBalance;
+  prestigeLevel = restoredGameProgress.prestigeLevel;
+  skillTreePoints = restoredGameProgress.skillTreePoints;
   workbenchState = restoredGameProgress.workbenchState;
   furnaceState = restoredGameProgress.furnaceState || createFurnaceState();
   equipmentState = restoredGameProgress.equipmentState;
@@ -117,7 +125,7 @@ let gameSettings = loadSettings(localStorage);
 const PANEL_LAYOUT_KEY = "terra-beyond-panel-layouts";
 function persistGameProgress() {
   return saveGameProgress(localStorage, {
-    state, currentBiomeId, unlockedBiomeIds, inventoryState, catalystBalance, workbenchState, furnaceState, equipmentState,
+    state, currentBiomeId, unlockedBiomeIds, inventoryState, catalystBalance, prestigeLevel, skillTreePoints, workbenchState, furnaceState, equipmentState,
   });
 }
 const legacyInventoryHalf = localStorage.getItem("terra-beyond-inventory-half-screen");
@@ -703,8 +711,30 @@ function renderMap() {
     button.classList.toggle("is-active", selected);
     button.setAttribute("aria-pressed", String(selected));
   });
-  if (activeMapMode !== "biome") {
-    elements.biomeList.innerHTML = '<section class="map-coming-soon"><strong>' + (activeMapMode === "prestige" ? "Prestige" : "Ascension") + '</strong><span>Coming Soon...</span><p>' + (activeMapMode === "prestige" ? "Reset your current progress to earn high-tier rewards." : "A higher-level Prestige system with greater rewards.") + '</p></section>';
+  if (activeMapMode === "prestige") {
+    const eligibility = getPrestigeEligibility(BIOMES, unlockedBiomeIds, prestigeLevel);
+    const nextBiome = eligibility.nextBiome;
+    const eligibilityText = eligibility.allowed
+      ? eligibility.reason === "all-biomes-unlocked"
+        ? "All current biomes are unlocked. You can Prestige."
+        : "The next biome, " + nextBiome.name + ", requires Prestige " + nextBiome.requiredPrestige + ". You can Prestige now."
+      : "Unlock " + nextBiome.name + " first. " + (nextBiome.requiredPrestige ? "It requires Prestige " + nextBiome.requiredPrestige + "." : "All current biomes must be unlocked first.");
+    elements.biomeList.innerHTML =
+      '<section class="prestige-overview">' +
+        '<div class="prestige-stat-grid">' +
+          '<div class="prestige-stat"><span>Prestige Level</span><strong>' + prestigeLevel + '</strong></div>' +
+          '<div class="prestige-stat"><span>Skill Tree Points</span><strong>' + skillTreePoints + '</strong></div>' +
+          '<div class="prestige-stat"><span>Infinity Catalyst</span><strong>' + formatItemCount(catalystBalance) + '</strong></div>' +
+        '</div>' +
+        '<p class="prestige-eligibility' + (eligibility.allowed ? ' is-eligible' : '') + '">' + eligibilityText + '</p>' +
+        '<button class="prestige-action-button" type="button" data-prestige-open' + (eligibility.allowed ? '' : ' disabled') + '>Prestige</button>' +
+        '<h3>After Prestige</h3>' +
+        '<ul><li>Inventory items, liquids, tools, weapons and artifacts are cleared.</li><li>Furnace slots and all dropped world items are cleared.</li><li>Equipped items and crafted item unlocks are cleared.</li><li>Gain +1 Prestige and +5 Skill Tree Points.</li><li>Keep your unlocked biomes and Infinity Catalyst balance.</li></ul>' +
+      '</section>';
+    return;
+  }
+  if (activeMapMode === "ascension") {
+    elements.biomeList.innerHTML = '<section class="map-coming-soon"><strong>Ascension</strong><span>Coming Soon...</span><p>A higher-level progression system will be added in a future update.</p></section>';
     return;
   }
   const actBiomes = BIOMES.filter(biome => (biome.act || 1) === activeMapAct);
@@ -713,9 +743,11 @@ function renderMap() {
     const action = getBiomeAction({ ...biome, unlocked }, currentBiomeId);
     const isCurrent = action === "Current";
     const costs = getBiomeUnlockCosts(biome);
-    const isLocked = action === "Lock" || (!unlocked && !costs.length && action !== "Current");
+    const prestigeLocked = !unlocked && !canUnlockBiome(biome, prestigeLevel);
+    const isLocked = action === "Lock" || (!unlocked && !costs.length && action !== "Current") || prestigeLocked;
     const buttonLabel = action === "Visit" ? "Visit" : action === "Current" ? "Current" : action === "Lock" ? "Lock" : action;
-    const buttonContent = action === "Unlock" ? "Unlock" : buttonLabel;
+    const buttonContent = prestigeLocked ? "Prestige " + biome.requiredPrestige + " Required" : action === "Unlock" ? "Unlock" : buttonLabel;
+    const prestigeHint = !unlocked && biome.requiredPrestige ? '<p class="biome-prestige-requirement">Requires Prestige ' + biome.requiredPrestige + '</p>' : '';
     const infoOpen = expandedBiomeInfo.has(biome.id);
     const spawnRows = (BLOCKS_BY_BIOME[biome.id] || []).map(block=>'<li><span>' + block.name + '</span><strong>' + block.spawnRate + '%</strong></li>').join("");
     return '<article class="map-biome-row" data-biome-row="' + biome.id + '">' +
@@ -724,7 +756,7 @@ function renderMap() {
       '<button class="biome-info-toggle' + (infoOpen ? ' is-open' : '') + '" type="button" data-biome-info="' + biome.id + '" aria-expanded="' + String(infoOpen) + '" aria-label="' + (infoOpen ? 'Hide' : 'Show') + ' ' + biome.name + ' information">!</button>' +
       '<button class="biome-visit-button' + (isCurrent ? ' is-current' : isLocked ? ' is-locked' : '') + '" type="button" data-biome-visit="' + biome.id + '" data-biome-color="' + biome.id + '"' + (isCurrent || isLocked ? ' disabled' : '') + '>' + buttonContent + '</button>' +
       '</div></div>' +
-      '<div class="map-biome-info"' + (infoOpen ? '' : ' hidden') + '><p>' + biome.description + '</p>' + (spawnRows ? '<div class="biome-spawn-chances"><h4>Block Spawn Chance</h4><ul>' + spawnRows + '</ul></div>' : '') + '</div>' +
+      '<div class="map-biome-info"' + (infoOpen ? '' : ' hidden') + '><p>' + biome.description + '</p>' + prestigeHint + (spawnRows ? '<div class="biome-spawn-chances"><h4>Block Spawn Chance</h4><ul>' + spawnRows + '</ul></div>' : '') + '</div>' +
       '</article>';
   }).join("") : '<section class="map-coming-soon"><strong>Act ' + activeMapAct + '</strong><span>Coming Soon...</span><p>New biomes and journeys will be added in a future update.</p></section>';
 }
@@ -733,6 +765,7 @@ function openBiomeUnlockConfirmation(biomeId) {
   const biome = getBiomeById(biomeId);
   const costs = getBiomeUnlockCosts(biome);
   if (!biome || unlockedBiomeIds.has(biomeId) || !costs.length) return;
+  if (!canUnlockBiome(biome, prestigeLevel)) { showToast("warning", biome.name + " requires Prestige " + biome.requiredPrestige + "."); return; }
   pendingBiomeUnlockId = biomeId;
   elements.biomeUnlockTitle.textContent = "Unlock " + biome.name + "?";
   elements.biomeUnlockCosts.innerHTML = costs.map(cost => {
@@ -759,7 +792,7 @@ function confirmBiomeUnlock() {
   const biome = getBiomeById(pendingBiomeUnlockId);
   if (!biome || unlockedBiomeIds.has(biome.id)) { closeBiomeUnlockConfirmation(); return; }
   const costs = getBiomeUnlockCosts(biome);
-  if (!costs.length || !costs.every(cost => getInventoryCount(inventoryState, cost.itemId) >= cost.amount)) {
+  if (!canUnlockBiome(biome, prestigeLevel) || !costs.length || !costs.every(cost => getInventoryCount(inventoryState, cost.itemId) >= cost.amount)) {
     openBiomeUnlockConfirmation(biome.id);
     return;
   }
@@ -820,7 +853,7 @@ function openDuplicateConfirmation(itemId) {
     ? "You must own at least 1 copy of this item before duplicating it."
     : catalystBalance < DUPLICATE_COST
       ? "Not enough Infinity Catalyst."
-      : "Spend 1 IC to receive 500 additional " + item.name + "?";
+      : "Spend 1 IC to receive " + DUPLICATE_AMOUNT + " additional " + item.name + "?";
   if (owned < 1) showToast("warning", "You need at least 1 item before duplicating it.");
   else if (catalystBalance < DUPLICATE_COST) showToast("warning", "Not enough Infinity Catalyst.");
   elements.duplicateConfirm.disabled = !canDuplicate;
@@ -851,15 +884,68 @@ function confirmDuplicate() {
   renderCurrency();
   renderInventoryCounts();
   if (!elements.inventory.hidden) renderInventory();
-  elements.detailCount.textContent = String(getInventoryCount(inventoryState, duplicatedItemId));
-  elements.detailCount.closest(".detail-row").hidden = false;
   closeDuplicateConfirmation();
-  elements.helper.textContent = "Duplicated " + inventoryItems.find((item) => item.id === duplicatedItemId)?.name + " ×500.";
+  closeItemDetails();
+  elements.helper.textContent = "Duplicated " + inventoryItems.find((item) => item.id === duplicatedItemId)?.name + " ×" + DUPLICATE_AMOUNT + ".";
 }
 
 function closeItemDetails() {
   elements.detailOverlay.hidden = true;
   elements.detailOverlay.setAttribute("aria-hidden", "true");
+}
+
+function openPrestigeConfirmation() {
+  const eligibility = getPrestigeEligibility(BIOMES, unlockedBiomeIds, prestigeLevel);
+  if (!eligibility.allowed) {
+    showToast("warning", "Unlock all current biomes before using Prestige.");
+    renderMap();
+    return;
+  }
+  elements.prestigeOverlay.hidden = false;
+  elements.prestigeOverlay.setAttribute("aria-hidden", "false");
+  elements.prestigeConfirm.focus();
+}
+
+function closePrestigeConfirmation() {
+  elements.prestigeOverlay.hidden = true;
+  elements.prestigeOverlay.setAttribute("aria-hidden", "true");
+}
+
+function performPrestige() {
+  const eligibility = getPrestigeEligibility(BIOMES, unlockedBiomeIds, prestigeLevel);
+  if (!eligibility.allowed) {
+    closePrestigeConfirmation();
+    renderMap();
+    showToast("warning", "Prestige requirements are no longer met.");
+    return;
+  }
+  prestigeLevel += 1;
+  skillTreePoints += 5;
+  state = createInitialState(Math.random, currentBiomeId);
+  inventoryState = createInventoryState(inventoryItems);
+  equipmentState = createEquipmentState();
+  equippedToolId = null;
+  selectedFurnaceItemId = null;
+  furnaceState = createFurnaceState();
+  workbenchState = { ...workbenchState, craftedRecipes: new Set() };
+  activeCategory = "item";
+  activeCraftCategory = "item";
+  pendingDuplicateItemId = null;
+  pendingBiomeUnlockId = null;
+  elements.worldItems.replaceChildren();
+  closePrestigeConfirmation();
+  closeDuplicateConfirmation();
+  closeItemDetails();
+  closeActivePanel();
+  renderCurrency();
+  renderInventoryCounts();
+  render();
+  renderWorkbench();
+  renderGear();
+  persistGameProgress();
+  activeMapMode = "prestige";
+  setActivePanel("map");
+  elements.helper.textContent = "Prestige " + prestigeLevel + " complete. +5 Skill Tree Points.";
 }
 
 function renderGameSettings() {
@@ -883,6 +969,8 @@ function closeResetDataConfirmation() {
 function resetGameProgress() {
   state = createInitialState(Math.random, "plains");
   currentBiomeId = "plains";
+  prestigeLevel = 0;
+  skillTreePoints = 0;
   unlockedBiomeIds.clear();
   BIOMES.filter(biome => biome.unlocked).forEach(biome => unlockedBiomeIds.add(biome.id));
   inventoryState = createInventoryState(inventoryItems);
@@ -1071,6 +1159,9 @@ document.querySelector("#reset-panel-layouts").addEventListener("click", restore
 document.querySelector("#delete-game-data").addEventListener("click", openResetDataConfirmation);
 elements.resetDataCancel.addEventListener("click", closeResetDataConfirmation);
 elements.resetDataConfirm.addEventListener("click", resetGameProgress);
+elements.prestigeConfirm.addEventListener("click", performPrestige);
+elements.prestigeCancel.addEventListener("click", closePrestigeConfirmation);
+elements.prestigeOverlay.addEventListener("click", event => { if (event.target === elements.prestigeOverlay) closePrestigeConfirmation(); });
 elements.biomeUnlockConfirm.addEventListener("click", confirmBiomeUnlock);
 elements.biomeUnlockCancel.addEventListener("click", closeBiomeUnlockConfirmation);
 elements.biomeUnlockOverlay.addEventListener("click", event => { if (event.target === elements.biomeUnlockOverlay) closeBiomeUnlockConfirmation(); });
@@ -1225,6 +1316,8 @@ elements.detailOverlay.addEventListener("click", (event) => {
 elements.detailCard.addEventListener("click", (event) => event.stopPropagation());
 
 elements.map.addEventListener("click", (event) => {
+  const prestigeButton = event.target.closest("[data-prestige-open]");
+  if (prestigeButton && !prestigeButton.disabled) { openPrestigeConfirmation(); return; }
   const modeButton = event.target.closest("[data-map-mode]");
   if (modeButton) { activeMapMode = modeButton.dataset.mapMode; renderMap(); return; }
   const actButton = event.target.closest("[data-map-act]");
@@ -1262,7 +1355,8 @@ elements.biomeList.addEventListener("click", (event) => {
 });
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !elements.resetDataOverlay.hidden) closeResetDataConfirmation();
+  if (event.key === "Escape" && !elements.prestigeOverlay.hidden) closePrestigeConfirmation();
+  else if (event.key === "Escape" && !elements.resetDataOverlay.hidden) closeResetDataConfirmation();
   else if (event.key === "Escape" && !elements.biomeUnlockOverlay.hidden) closeBiomeUnlockConfirmation();
   else if (event.key === "Escape" && !elements.duplicateOverlay.hidden) closeDuplicateConfirmation();
   else if (event.key === "Escape" && !elements.detailOverlay.hidden) closeItemDetails();
