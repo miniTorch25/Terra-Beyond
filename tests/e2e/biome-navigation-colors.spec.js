@@ -96,7 +96,7 @@ test("Map biome information frames and ! buttons use their biome colors across w
   for (const theme of ["plains", "tundra", "cave", "deep_caverns"]) {
     await page.locator("body").evaluate((body, biome) => { body.dataset.biome = biome; }, theme);
     const biomeStates = [];
-    for (const biome of ["plains", "tundra", "cave", "deep_caverns"]) {
+    for (const biome of ["plains", "tundra", "cave", "deep_caverns", "desert"]) {
       const row = page.locator('[data-biome-row="' + biome + '"]');
       const infoToggle = row.locator(".biome-info-toggle");
       if (await infoToggle.getAttribute("aria-expanded") !== "true") await infoToggle.click();
