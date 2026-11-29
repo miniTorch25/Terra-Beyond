@@ -110,3 +110,5 @@
 .furnace-station-heading{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid var(--panel-border,#607b57);color:var(--panel-text,#edf4ec);font-size:13px;font-weight:850}
 .workbench-panel .furnace-workspace{padding-top:4px}
 .workbench-panel .workbench-empty{margin-top:8px}
+
+.workbench-panel .furnace-station-heading{display:none}
