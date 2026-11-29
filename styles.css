@@ -1390,3 +1390,66 @@ body[data-biome] .navigation-panel[data-nav-panel="furnace"] > .inventory-headin
   .more-option-icon { width: 34px; height: 34px; }
   .more-option-status { font-size: 8px; }
 }
+
+
+/* Jungle: light mint-green palette across the game, map, inventory and workbench. */
+/* Desert: pale orange / warm sand palette. */
+body[data-biome="jungle"] { background:radial-gradient(ellipse at 50% 16%,#8bd4b4 0,#347b65 48%,#163b30 100%);color:#e9fff5; }
+body[data-biome="jungle"] .brand-mark { border-color:#92d2b4;background:#2e7058;color:#eafff4; }
+body[data-biome="jungle"] .eyebrow,body[data-biome="jungle"] footer { color:#b9e8d3; }
+body[data-biome="jungle"] .mine-panel,body[data-biome="jungle"] .rules-panel { border-color:#4a8b70;background:linear-gradient(155deg,#2d6f59,#1d493a); }
+body[data-biome="jungle"] .status-pill { border-color:#9ed9bd;color:#e0fff1; }
+body[data-biome="jungle"] .status-dot { background:#c3f3d9;box-shadow:0 0 10px #c3f3d988; }
+body[data-biome="jungle"] .block-stage { border-color:#7ab99b;background:repeating-linear-gradient(45deg,#235644 0 12px,#2e7058 12px 24px); }
+body[data-biome="jungle"] .block-target,body[data-biome="jungle"] .tap-hint,body[data-biome="jungle"] .hp-readout,body[data-biome="jungle"] .helper-text { color:#d7f7e8; }
+body[data-biome="jungle"] .hp-readout strong,body[data-biome="jungle"] .hp-readout small { color:#f0fff7; }
+body[data-biome="jungle"] .hp-track { background:#123b2d; }
+body[data-biome="jungle"] .hp-fill { background:linear-gradient(90deg,#4d9a7a,#a9e5c7); }
+body[data-biome="jungle"] .rule-item { color:#c6ead8; }
+body[data-biome="jungle"] .rule-item strong,body[data-biome="jungle"] .rule-icon { color:#eafff3; }
+body[data-biome="jungle"] .map-panel { border-color:#4a8b70;background:linear-gradient(160deg,#2d6f59,#1d493a); }
+body[data-biome="jungle"] .map-biome-row { border-color:#4a8b70;background:#1f4f3e; }
+body[data-biome="jungle"] .map-biome-heading h3 { color:#e8fff2; }
+body[data-biome="jungle"] .biome-info-toggle { border-color:#92d2b4;background:#2e7058;color:#eafff4; }
+body[data-biome="jungle"] .biome-info-toggle.is-open { border-color:#b8ecd2;background:#43886c; }
+body[data-biome="jungle"] .menu-button[data-nav-target="map"] { border:1px solid #92d2b4;background:#2e7058;color:#eafff4; }
+body[data-biome="jungle"] .menu-button[data-nav-target="map"].is-selected { border-color:#b8ecd2;background:#43886c;color:#fff; }
+body[data-biome] .map-biome-row[data-biome-row="jungle"] { border-color:#d49a6a;background:linear-gradient(150deg,#2a664f,#173f32); }
+body[data-biome] .map-biome-row[data-biome-row="jungle"] .map-biome-heading h3 { color:#e8fff2; }
+body[data-biome] .map-biome-row[data-biome-row="jungle"] .map-biome-info { border-top-color:#7ab99b;background:#1c4c3a; }
+body[data-biome] .map-biome-row[data-biome-row="jungle"] .map-biome-info p,body[data-biome] .map-biome-row[data-biome-row="jungle"] .biome-spawn-chances li { color:#c6ead8; }
+body[data-biome] .map-biome-row[data-biome-row="jungle"] .biome-spawn-chances h4,body[data-biome] .map-biome-row[data-biome-row="jungle"] .biome-spawn-chances li strong { color:#e8fff2; }
+body[data-biome] .map-biome-row[data-biome-row="jungle"] .biome-info-toggle { border-color:#92d2b4;background:#2e7058;color:#eafff4; }
+body[data-biome] .map-biome-row[data-biome-row="jungle"] .biome-info-toggle.is-open { border-color:#b8ecd2;background:#43886c;color:#fff; }
+body[data-biome] .map-biome-row[data-biome-row="jungle"] .biome-visit-button { border-color:#d49a6a;background:#43886c;color:#e8fff2; }
+body[data-biome] .map-biome-row[data-biome-row="jungle"] .biome-visit-button.is-current { border-color:#b8ecd2;background:#2e7058;color:#d7f7e8; }
+
+/* Future biomes use a neutral gray theme until their biome art and colors are designed. */
+body[data-biome] .map-biome-row.is-planned { border-color:#858585; background:linear-gradient(150deg,#454545,#292929); }
+body[data-biome] .map-biome-row.is-planned .map-biome-heading h3 { color:#f0f0f0; }
+body[data-biome] .map-biome-row.is-planned .map-biome-info { border-top-color:#777; background:#333; }
+body[data-biome] .map-biome-row.is-planned .map-biome-info p { color:#d6d6d6; }
+body[data-biome] .map-biome-row.is-planned .biome-info-toggle { border-color:#a9a9a9; background:#5e5e5e; color:#f7f7f7; }
+body[data-biome] .map-biome-row.is-planned .biome-info-toggle.is-open { border-color:#d0d0d0; background:#747474; color:#fff; }
+body[data-biome] .map-biome-row.is-planned .biome-visit-button { border-color:#858585; background:#555; color:#f0f0f0; }
+body[data-biome] .map-biome-row.is-planned .biome-visit-button.is-locked { border-color:#666; background:#383838; color:#bdbdbd; }
+body[data-biome="jungle"] .inventory-tabs,.inventory-content { --jungle-accent:#d99a67; }
+body[data-biome="jungle"] .biome-drawer { border-color:#4a8b70;background:#1d493a; }
+body[data-biome="jungle"] .biome-drawer > summary { background:#2d6f59;color:#e8fff2; }
+body[data-biome="jungle"] .inventory-section + .inventory-section { border-top-color:#966447; }
+body[data-biome="jungle"] .inventory-section h3 { color:#b9e8d3; }
+body[data-biome="jungle"] .inventory-slot { border-color:#6bb091;background:linear-gradient(145deg,#2b6d54,#1d4b39); }
+body[data-biome="jungle"] .inventory-tab.is-active { border-color:#b8ecd2;background:#2b6d54;color:#e8fff2; }
+body[data-biome="jungle"] .equipment-hotbar { border-color:#6bb091;background:linear-gradient(145deg,#1c4c3a,#143b2c); }
+body[data-biome="jungle"] .equipment-hotbar-slot { border-color:#6bb091;background:#235644;color:#e8fff2; }
+
+
+
+body[data-biome="jungle"] .navigation-panel > .inventory-heading { background:rgba(29,73,58,.97); }
+body[data-biome] .biome-visit-button[data-biome-color="jungle"] { border-color:#a4e4c3;background:#478c6d;color:#f0fff7; }
+body[data-biome] .biome-visit-button[data-biome-color="jungle"].is-current { border-color:#b8ecd2;background:#316f59;color:#eafff4; }
+body[data-biome] .biome-visit-button[data-biome-color="jungle"].is-locked { border-color:#527e68;background:#264f3e;color:#aacdb8; }
+body[data-biome] .map-biome-row[data-biome-row="jungle"] { border-color:#86c5a5;background:linear-gradient(150deg,#36785e,#1d493a); }
+body[data-biome] .map-biome-row[data-biome-row="jungle"] .map-biome-heading h3 { color:#eafff4; }
+body[data-biome] .map-biome-row[data-biome-row="jungle"] .map-biome-info { border-top-color:#5a9a7c;background:#245642; }
+body[data-biome="jungle"] .inventory-tabs,.inventory-content { --jungle-accent:#a2dfbd; }
