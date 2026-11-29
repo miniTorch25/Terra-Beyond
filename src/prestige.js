@@ -1,3 +1,5 @@
+export const MAX_PRESTIGE_LEVEL = 1;
+
 export function canUnlockBiome(biome, prestigeLevel = 0) {
   const requiredPrestige = Number.isSafeInteger(biome?.requiredPrestige) && biome.requiredPrestige > 0 ? biome.requiredPrestige : 0;
   return Number.isSafeInteger(prestigeLevel) && prestigeLevel >= requiredPrestige;
@@ -7,6 +9,7 @@ export function getPrestigeEligibility(biomes, unlockedBiomeIds, prestigeLevel =
   if (!Array.isArray(biomes) || !(unlockedBiomeIds instanceof Set) || !Number.isSafeInteger(prestigeLevel) || prestigeLevel < 0) {
     throw new TypeError("Valid biome progression data is required.");
   }
+  if (prestigeLevel >= MAX_PRESTIGE_LEVEL) return { allowed: false, reason: "max-prestige-reached", nextBiome: null };
   const nextBiome = biomes.find((biome) => !unlockedBiomeIds.has(biome.id)) || null;
   if (!nextBiome) return { allowed: true, reason: "all-biomes-unlocked", nextBiome: null };
   const requiredPrestige = Number.isSafeInteger(nextBiome.requiredPrestige) ? nextBiome.requiredPrestige : 0;
