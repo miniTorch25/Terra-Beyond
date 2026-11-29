@@ -39,9 +39,9 @@ test("Desert unlocks with the existing material cost and requires Prestige 1", (
 
 test("planned biomes are grouped into Acts 1–3 and have no unlock costs", () => {
   const planned = BIOMES.filter((biome) => biome.planned);
-  assert.equal(planned.length, 17);
+  assert.equal(planned.length, 16);
   assert.deepEqual(planned.map(({ name, act }) => [name, act]), [
-    ["Jungle", 1], ["Ocean", 1], ["Lava Fields", 1],
+    ["Ocean", 1], ["Lava Fields", 1],
     ["Nether", 2], ["Twilight Forest", 2], ["Wasteland", 2], ["Aether", 2],
     ["Dwarven Mines", 2], ["The End", 2], ["Dragon Rift", 2],
     ["Moon", 3], ["Mars", 3], ["Neptune", 3], ["Death Star", 3],
@@ -114,4 +114,17 @@ test("previously unlocked biomes remain visible even if an earlier biome is lock
 
 test("all biomes remain visible when every biome is unlocked", () => {
   assert.deepEqual(getVisibleBiomes(BIOMES, new Set(BIOMES.map(({ id }) => id))), BIOMES);
+});
+
+ 
+test("Jungle unlocks after Prestige 1 for Cactus, Ancient Inscription and Topaz", () => {
+  const jungle = getBiomeById("jungle");
+  assert.equal(jungle.planned, undefined);
+  assert.equal(jungle.requiredPrestige, 1);
+  assert.deepEqual(jungle.unlockCost, [
+    { itemId: "item_cactus", amount: 100 },
+    { itemId: "ancient_inscription", amount: 40 },
+    { itemId: "topaz", amount: 24 },
+  ]);
+  assert.equal(getBiomeAction(jungle, "desert"), "Unlock");
 });
