@@ -54,6 +54,31 @@ test("Omnidraw Syringe recipe is shown in Deep Caverns and can be crafted once",
 });
 
 
+test("Show Crafted Recipe keeps crafted tools at the bottom and persists",async({page})=>{
+ await page.addInitScript(()=>{
+  localStorage.setItem("terra-beyond-settings",JSON.stringify({showCraftedRecipe:true}));
+  localStorage.setItem("terra-beyond-game-save",JSON.stringify({
+   version:1,savedAt:Date.now(),currentBiomeId:"plains",unlockedBiomeIds:["plains"],
+   blockId:"stone_block",blockHp:15,inventoryCounts:{},detachedItems:[],nextWorldItemId:1,catalystBalance:100,
+   unlockedStations:["crafting_table"],craftedRecipes:["sharp_stone"],equipment:{},
+   furnaceState:{inputs:[],fuels:[],progressSeconds:0,fuelRemainingSeconds:0}
+  }));
+ });
+ await page.goto("/");
+ await page.locator("#craft-open").click();
+ await page.locator('#craft-panel [data-station="crafting_table"]').click();
+ const cards=page.locator("#workbench-recipes .recipe-card");
+ await expect(cards).toHaveCount(4);
+ await expect(cards.first()).not.toHaveAttribute("data-recipe","sharp_stone");
+ await expect(cards.last()).toHaveAttribute("data-recipe","sharp_stone");
+ await expect(cards.last()).toBeDisabled();
+ await page.locator("#more-open").click();
+ await page.locator('[data-more-page="settings"]').click();
+ await expect(page.locator("#setting-show-crafted-recipe")).toBeChecked();
+ await page.reload();
+ await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem("terra-beyond-settings")).showCraftedRecipe)).toBe(true);
+});
+
 test("Workbench Menu is restored after reload",async({page})=>{
   await page.goto("/");
   await page.locator("#craft-open").click();
