@@ -17,3 +17,11 @@ export function getPrestigeEligibility(biomes, unlockedBiomeIds, prestigeLevel =
   if (requiredPrestige > prestigeLevel) return { allowed: true, reason: "next-biome-requires-higher-prestige", nextBiome };
   return { allowed: false, reason: "unlock-next-biome", nextBiome };
 }
+
+ 
+export function createPrestigeBiomeReset() {
+  return {
+    currentBiomeId: "plains",
+    unlockedBiomeIds: new Set(["plains"]),
+  };
+}
