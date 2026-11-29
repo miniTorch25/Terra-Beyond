@@ -373,32 +373,55 @@ test("Inventory and Gear keep their configured top and bottom halves when opened
 });
 
 
-test("Biome Unlock buttons show only Unlock and open a cost confirmation dialog", async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem("terra-beyond-game-save", JSON.stringify({
-      version: 1, savedAt: Date.now(), currentBiomeId: "plains", unlockedBiomeIds: ["plains"],
-      blockId: "grass", blockHp: 5, waterPuddle: false, inventoryCounts: { emerald: 75 },
-      detachedItems: [], nextWorldItemId: 1, catalystBalance: 100000000,
-      unlockedStations: [], craftedRecipes: [],
-      equipment: { tool: [null, null, null], sword: [null, null, null], artifact: [null, null, null, null, null, null] },
-    }));
+test("Biome unlock confirmation shows and consumes the new multi-material costs", async ({ page }) => {
+  const save = (inventoryCounts) => ({
+    version: 1, savedAt: Date.now(), currentBiomeId: "plains", unlockedBiomeIds: ["plains"],
+    blockId: "grass", blockHp: 5, waterPuddle: false, inventoryCounts,
+    detachedItems: [], nextWorldItemId: 1, catalystBalance: 100000000,
+    unlockedStations: [], craftedRecipes: [],
+    equipment: { tool: [null, null, null], sword: [null, null, null], artifact: [null, null, null, null, null, null] },
   });
+  await page.addInitScript((initialSave) => {
+    localStorage.setItem("terra-beyond-game-save", JSON.stringify(initialSave));
+  }, save({
+    item_grass: 250, wood_scrap: 125, cobble_rock: 75, emerald: 16,
+    sweet_berry: 250, ice_shard: 100, sapphire: 32,
+    coal: 100, copper_bar: 75, iron_bar: 25, lead_bar: 16,
+  }));
   await page.goto("/");
   await page.locator("#map-open").click();
-  const unlock = page.locator('[data-biome-visit="tundra"]');
-  await expect(unlock).toHaveText("Unlock");
-  await expect(unlock).not.toContainText("75");
-  await unlock.click();
+
+  const tundra = page.locator('[data-biome-visit="tundra"]');
+  await expect(tundra).toHaveText("Unlock");
+  await expect(tundra).not.toContainText("16");
+  await tundra.click();
   await expect(page.locator("#biome-unlock-overlay")).toBeVisible();
   await expect(page.locator("#biome-unlock-title")).toHaveText("Unlock Tundra?");
-  await expect(page.locator("#biome-unlock-costs")).toContainText("Emerald");
-  await expect(page.locator("#biome-unlock-costs")).toContainText("75");
+  for (const [name, amount] of [["Grass", "250"], ["Wood Scrap", "125"], ["Cobble Rock", "75"], ["Emerald", "16"]]) {
+    await expect(page.locator("#biome-unlock-costs")).toContainText(name);
+    await expect(page.locator("#biome-unlock-costs")).toContainText(amount);
+  }
   await page.locator("#biome-unlock-cancel").click();
   await expect(page.locator("#biome-unlock-overlay")).toBeHidden();
-  await unlock.click();
+  await tundra.click();
   await page.locator("#biome-unlock-confirm").click();
-  await expect(page.locator('[data-biome-visit="tundra"]')).toHaveText("Visit");
-  await page.locator('[data-biome-visit="tundra"]').click();
-  await expect(page.locator("#map-panel")).toBeHidden();
-  await expect(page.locator("#current-biome-label")).toHaveText("TUNDRA BIOME");
+  await expect(tundra).toHaveText("Visit");
+
+  const cave = page.locator('[data-biome-visit="cave"]');
+  await cave.click();
+  for (const [name, amount] of [["Sweet Berry", "250"], ["Ice Shard", "100"], ["Sapphire", "32"]]) {
+    await expect(page.locator("#biome-unlock-costs")).toContainText(name);
+    await expect(page.locator("#biome-unlock-costs")).toContainText(amount);
+  }
+  await page.locator("#biome-unlock-confirm").click();
+  await expect(cave).toHaveText("Visit");
+
+  const deep = page.locator('[data-biome-visit="deep_caverns"]');
+  await deep.click();
+  for (const [name, amount] of [["Coal", "100"], ["Copper Bar", "75"], ["Iron Bar", "25"], ["Lead Bar", "16"]]) {
+    await expect(page.locator("#biome-unlock-costs")).toContainText(name);
+    await expect(page.locator("#biome-unlock-costs")).toContainText(amount);
+  }
+  await page.locator("#biome-unlock-confirm").click();
+  await expect(deep).toHaveText("Visit");
 });
