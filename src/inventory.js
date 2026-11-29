@@ -16,7 +16,7 @@ export const PLAINS_INVENTORY = Object.freeze({
 });
 export const TUNDRA_INVENTORY = Object.freeze({
   item: sections([item("sweet_berry","Sweet Berry","tundra"),item("snowball","Snowball","tundra"),item("spruce_wood","Spruce Wood","tundra"),item("ice_shard","Ice Shard","tundra"),item("sapphire","Sapphire","tundra")]),
-  tool: craftedOnly([tool("ice_pick","Ice Pick","tundra",["4 Block Dmg","Instantly breaks Ice Block in one click, regardless of its HP"]),tool("sapphire_pick","Sapphire Pick","tundra",["7 Block Dmg"])]),
+  tool: craftedOnly([tool("ice_pick","Ice Pick","tundra",["Instantly breaks Ice Block in one click, regardless of its HP"]),tool("sapphire_pick","Sapphire Pick","tundra")]),
   sword: craftedOnly([sword("sapphire_dagger","Sapphire Dagger","tundra")]), artifact: craftedOnly(),
 });
 export const CAVE_INVENTORY = Object.freeze({
@@ -24,7 +24,7 @@ export const CAVE_INVENTORY = Object.freeze({
     [item("stone_item","Stone","cave"),item("coal","Coal","cave"),item("raw_copper","Raw Copper","cave"),item("raw_iron","Raw Iron","cave"),item("raw_lead","Raw Lead","cave")],
     [item("copper_bar","Copper Bar","cave"),item("iron_bar","Iron Bar","cave"),item("lead_bar","Lead Bar","cave")]
   ),
-  tool: craftedOnly([tool("stone_pick","Stone Pick","cave",["7 Block Dmg"]),tool("copper_pick","Copper Pick","cave",["8 Block Dmg"]),tool("iron_pick","Iron Pick","cave",["9 Block Dmg"])]),
+  tool: craftedOnly([tool("stone_pick","Stone Pick","cave"),tool("copper_pick","Copper Pick","cave"),tool("iron_pick","Iron Pick","cave")]),
   sword: craftedOnly([sword("copper_dagger","Copper Dagger","cave"),sword("iron_sword","Iron Sword","cave"),sword("lead_sword","Lead Sword","cave")]),
   artifact: craftedOnly(),
 });
@@ -33,7 +33,7 @@ export const DEEP_CAVERNS_INVENTORY = Object.freeze({
     [item("deepslate_item","Deepslate","deep_caverns"),item("lapis_cube","Lapis","deep_caverns"),item("raw_gold","Raw Gold","deep_caverns"),item("raw_tungsten","Raw Tungsten","deep_caverns"),item("diamond","Diamond","deep_caverns")],
     [item("gold_bar","Gold Bar","deep_caverns"),item("tungsten_bar","Tungsten Bar","deep_caverns")]
   ),
-  tool: craftedOnly([tool("gold_pick","Gold Pick","deep_caverns",["10 Block Dmg"]),tool("tungsten_pick","Tungsten Pick","deep_caverns",["12 Block Dmg","Drops +3 from blocks in all biomes; +1 from Gold, Tungsten, and Diamond Ore"]),tool("diamond_pick","Diamond Pick","deep_caverns",["14 Block Dmg","2× Block Dmg when mining Diamond Ore","+2 Diamond when mining Diamond Ore"])]),
+  tool: craftedOnly([tool("gold_pick","Gold Pick","deep_caverns"),tool("tungsten_pick","Tungsten Pick","deep_caverns",["Drops +3 from blocks in all biomes; +1 from Gold, Tungsten, and Diamond Ore"]),tool("diamond_pick","Diamond Pick","deep_caverns",["2× Block Dmg when mining Diamond Ore","+2 Diamond when mining Diamond Ore"])]),
   sword: craftedOnly([
     Object.freeze({ ...sword("lapis_sword","Lapis Sword","deep_caverns"), image:"./sprites/tool/deep_caverns/lapis_sword.png" }),
     Object.freeze({ ...sword("gold_sword","Gold Sword","deep_caverns"), image:"./sprites/tool/deep_caverns/gold_sword.png" }),
