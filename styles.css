@@ -591,6 +591,10 @@ body[data-biome] .biome-visit-button[data-biome-color="tundra"].is-locked { bord
 body[data-biome] .biome-visit-button[data-biome-color="cave"] { border-color:#a9a9a9; background:#5e5e5e; color:#f7f7f7; }
 body[data-biome] .biome-visit-button[data-biome-color="cave"].is-current { border-color:#909090; background:#444444; color:#e0e0e0; }
 body[data-biome] .biome-visit-button[data-biome-color="cave"].is-locked { border-color:#616161; background:#363636; color:#b0b0b0; }
+body[data-biome] .biome-visit-button[data-biome-color="desert"] { border-color:#e0ae7e;background:#b9794b;color:#fff2e4; }
+body[data-biome] .biome-visit-button[data-biome-color="desert"].is-current { border-color:#f0c49b;background:#d58a4f;color:#fff7ef; }
+body[data-biome] .biome-visit-button[data-biome-color="desert"].is-locked { border-color:#9e795d;background:#72533e;color:#d6b69c; }
+
 
 /* The five bottom navigation tabs use a fixed dark-gray palette in every biome. */
 body[data-biome] .bottom-menu { border-color:#626262; background:#252525f2; }
