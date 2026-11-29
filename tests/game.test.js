@@ -152,6 +152,26 @@ test("unprotected liquid source disappears immediately when its block is destroy
   assert.equal(result.state.waterPuddle, false);
 });
 
+test("Jungle blocks follow the approved seven-block order and balanced spawn rates", () => {
+ const jungle = BLOCKS_BY_BIOME.jungle;
+ assert.deepEqual(jungle.map(block => block.id), ["jungle_log","spike_trap_block","peat_block","nickel_ore","jade_ore","titanium_ore","manganese_ore"]);
+ assert.deepEqual(jungle.map(block => block.spawnRate), [28,22,14,11,9,9,7]);
+ assert.equal(jungle.reduce((sum, block) => sum + block.spawnRate, 0), 100);
+ assert.deepEqual(jungle.map(block => block.maxHp), [1215,1458,1701,2187,2430,2916,3645]);
+});
+test("Jungle block selection respects rarity thresholds", () => {
+ const rolls = [0,0.29,0.51,0.65,0.76,0.85,0.94];
+ assert.deepEqual(rolls.map(roll => randomBlock(() => roll, "jungle").id),
+  ["jungle_log","spike_trap_block","peat_block","nickel_ore","jade_ore","titanium_ore","manganese_ore"]);
+});
+test("Jungle blocks drop their corresponding resources", () => {
+ const expected = {
+  jungle_log:"jungle_wood",spike_trap_block:"poison_spike",peat_block:"peat",
+  nickel_ore:"raw_nickel",jade_ore:"jade",titanium_ore:"raw_titanium",manganese_ore:"manganese",
+ };
+ for (const block of BLOCKS_BY_BIOME.jungle) assert.deepEqual(getBlockDrops(block), [{itemId:expected[block.id],amount:1}]);
+});
+
 test("Desert blocks follow Sand to Topaz rarity order and triple Deep Caverns HP",()=>{
  const desert=BLOCKS_BY_BIOME.desert,deep=BLOCKS_BY_BIOME.deep_caverns;
  assert.deepEqual(desert.map(block=>block.id),["sand_block","cactus_block","sandstone_block","suspicious_sand","topaz_ore"]);
@@ -218,7 +238,7 @@ test("Tungsten Pick grants +3 drops only in Deep Caverns and earlier biomes", ()
     for (const block of blocks) {
       if (["gold_ore", "tungsten_ore", "diamond_ore"].includes(block.id)) continue;
       const result = mineBlock({ block, hp: 1 }, 1000, () => 0, biomeId, "tungsten_pick");
-      const expectedBonus = biomeId === "desert" ? 0 : 3;
+      const expectedBonus = ["desert", "jungle"].includes(biomeId) ? 0 : 3;
       assert.equal(result.broken, true, block.id);
       assert.equal(result.drops[0].amount, getBlockDrops(block)[0].amount + expectedBonus, block.id);
     }
