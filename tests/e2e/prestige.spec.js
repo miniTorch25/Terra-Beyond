@@ -34,15 +34,66 @@ test("Prestige is available when the next locked biome requires a higher Prestig
   await expect(page.locator("#prestige-confirm-overlay")).toBeVisible();
   await page.locator("#prestige-confirm-button").click();
 
+  await expect(page.locator("#prestige-confirm-overlay")).toBeHidden();
+  await expect(page.locator("#map-panel")).toBeHidden();
+  await expect(page.locator("#map-open")).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("#current-biome-label")).toHaveText("PLAINS BIOME");
+  await expect(page.locator(".toast-notice--danger")).toContainText("Prestige complete");
+  await page.locator("#map-open").click();
+  await expect(page.locator('[data-map-mode="biome"]')).toHaveClass(/is-active/);
+  await expect(page.locator('[data-biome-row="tundra"] .biome-visit-button')).toHaveText("Unlock");
+  await page.locator('[data-map-mode="prestige"]').click();
   await expect(page.locator(".prestige-stat").first()).toContainText("1/1");
   await expect(page.locator(".prestige-stat").nth(1)).toContainText("5");
-  await expect(page.locator("#prestige-confirm-overlay")).toBeHidden();
 
   await page.reload();
   await page.locator("#map-open").click();
   await page.locator('[data-map-mode="prestige"]').click();
   await expect(page.locator(".prestige-stat").first()).toContainText("1");
   await expect(page.locator(".prestige-stat").nth(1)).toContainText("5");
+});
+
+
+ 
+test("Prestige returns to Plains, resets every unlocked biome, closes the Map and shows a red Toast Text 1 notice", async ({ page }) => {
+  const allBiomesUnlocked = seedProgress(["plains", "tundra", "cave", "deep_caverns", "desert", "jungle"]);
+  allBiomesUnlocked.currentBiomeId = "jungle";
+  allBiomesUnlocked.blockId = "jungle_log";
+  allBiomesUnlocked.blockHp = 1215;
+  await page.addInitScript((save) => {
+    localStorage.setItem("terra-beyond-game-save", JSON.stringify(save));
+    localStorage.setItem("terra-beyond-settings", JSON.stringify({ hideUpcomingBiomes: false }));
+  }, allBiomesUnlocked);
+  await page.goto("/");
+  await page.locator("#map-open").click();
+  await page.locator('[data-map-mode="prestige"]').click();
+  await expect(page.locator("[data-prestige-open]")).toBeEnabled();
+  await page.locator("[data-prestige-open]").click();
+  await expect(page.locator("#prestige-confirm-overlay")).toBeVisible();
+  await expect(page.locator(".prestige-confirm-reward")).toContainText("All biome unlocks will be reset");
+  await page.locator("#prestige-confirm-button").click();
+
+  await expect(page.locator("#current-biome-label")).toHaveText("PLAINS BIOME");
+  await expect(page.locator("#block-name")).toHaveText("Grass");
+  await expect(page.locator("#map-panel")).toBeHidden();
+  await expect(page.locator("#map-open")).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator(".toast-notice--danger")).toContainText("Prestige complete");
+  await expect(page.locator(".toast-notice--danger")).toContainText("All biome unlocks have been reset");
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
+  expect(saved.currentBiomeId).toBe("plains");
+  expect(saved.unlockedBiomeIds).toEqual(["plains"]);
+  expect(saved.prestigeLevel).toBe(1);
+  expect(saved.skillTreePoints).toBe(5);
+  expect(saved.catalystBalance).toBe(1234);
+
+  await page.locator("#map-open").click();
+  await expect(page.locator('[data-map-mode="biome"]')).toHaveClass(/is-active/);
+  for (const biome of ["tundra", "cave", "deep_caverns", "desert", "jungle"]) {
+    const unlock = page.locator('[data-biome-row="' + biome + '"] .biome-visit-button');
+    await expect(unlock).toBeEnabled();
+    await expect(unlock).toHaveText("Unlock");
+  }
 });
 
 test("a legacy save with Desert already unlocked can still visit it at Prestige 0", async ({ page }) => {
