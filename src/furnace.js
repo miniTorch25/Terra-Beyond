@@ -9,6 +9,8 @@ export const FURNACE_FUEL_DURATIONS = Object.freeze({
   wood_scrap: 2,
   spruce_wood: 4,
   coal: 8,
+  peat: 8,
+  petrol_can: 20,
 });
 export const FURNACE_RECIPES = Object.freeze({
   raw_copper: "copper_bar",
@@ -17,6 +19,8 @@ export const FURNACE_RECIPES = Object.freeze({
   raw_gold: "gold_bar",
   raw_tungsten: "tungsten_bar",
   item_sand: "glass_shard",
+  raw_nickel: "nickel_ingot",
+  raw_titanium: "titanium_bar",
 });
 
 const emptySlots = (length) => Array.from({ length }, () => null);
