@@ -18,7 +18,7 @@ test("IC balance stays above the bottom navigation and clear of panel header con
   expect(balance.y + balance.height).toBeLessThanOrEqual(nav.y);
 });
 
-test("duplicate confirmation charges 1 IC and grants 500 copies", async ({ page }) => {
+test("duplicate confirmation charges 1 IC and grants 20 copies", async ({ page }) => {
   await openGrassDetails(page);
   await expect(page.locator("#detail-duplicate-button")).toBeVisible();
   await page.locator("#detail-duplicate-button").click();
@@ -26,8 +26,10 @@ test("duplicate confirmation charges 1 IC and grants 500 copies", async ({ page 
   await expect(page.locator("#duplicate-message")).toContainText("Spend 1 IC");
   await page.locator("#duplicate-confirm-button").click();
   await expect(page.locator("#ic-balance")).toHaveText("99M");
-  await expect(page.locator("#detail-item-count")).toHaveText("501");
   await expect(page.locator("#duplicate-confirm-overlay")).toBeHidden();
+  await expect(page.locator("#item-detail-overlay")).toBeHidden();
+  await page.locator('[data-item-info="item_grass"]').click();
+  await expect(page.locator("#detail-item-count")).toHaveText("21");
 });
 
 test("duplicate cannot be confirmed without an item prototype", async ({ page }) => {
