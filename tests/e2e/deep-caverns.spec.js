@@ -48,8 +48,12 @@ test("Deep Caverns unlock consumes 100 Raw Lead", async ({ page }) => {
   });
   await page.locator("#map-open").click();
   const row = page.locator('[data-biome-row="deep_caverns"]');
-  await expect(row.locator(".biome-visit-button")).toContainText("100");
+  await expect(row.locator(".biome-visit-button")).toHaveText("Unlock");
   await row.locator(".biome-visit-button").click();
+  await expect(page.locator("#biome-unlock-overlay")).toBeVisible();
+  await expect(page.locator("#biome-unlock-costs")).toContainText("Raw Lead");
+  await expect(page.locator("#biome-unlock-costs")).toContainText("100");
+  await page.locator("#biome-unlock-confirm").click();
   await expect(row.locator(".biome-visit-button")).toHaveText("Visit");
 });
 
