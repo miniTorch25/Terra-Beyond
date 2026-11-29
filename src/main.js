@@ -1,22 +1,22 @@
-import { createInitialState, mineBlock, BLOCKS_BY_BIOME } from "./game.js?v=tungsten-pick-biome-limit-20261129";
-import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=tungsten-pick-biome-limit-20261129";
+import { createInitialState, mineBlock, BLOCKS_BY_BIOME } from "./game.js?v=jungle-biome-20261130";
+import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=jungle-biome-20261130";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget } from "./inventory-state.js?v=magnet-stack-tolerance-20261129";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS } from "./world-item-physics.js?v=magnet-stack-tolerance-20261129";
-import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBiomes } from "./biomes.js?v=planned-biomes-20261129";
+import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBiomes } from "./biomes.js?v=jungle-biome-20261130";
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
 import { canUnlockBiome, getPrestigeEligibility, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=prestige-system-20261129";
-import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=desert-biome-20261129";
-import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, unlockCraftingTable, unlockFurnace, craftRecipe } from "./workbench.js?v=show-crafted-recipe-20261130";
+import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=jungle-biome-20261130";
+import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, unlockCraftingTable, unlockFurnace, craftRecipe } from "./workbench.js?v=jungle-biome-20261130";
 import { renderRecipeCard } from "./workbench-ui.js?v=show-crafted-recipe-20261130";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, isEquippableItem } from "./equipment.js";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=biome-unlock-equipment-hotbar-20261129";
-import { useOmnidrawSyringe, coolPlacedWater } from "./liquid-system.js?v=reusable-omnidraw-20261129";
+import { useOmnidrawSyringe, coolPlacedWater } from "./liquid-system.js?v=jungle-biome-20261130";
 import { pushToast, removeToast, TOAST_DURATION, getCraftFailureAdvice } from "./toast-state.js";
 import { loadSettings, saveSettings } from "./settings.js?v=show-crafted-recipe-20261130";
 import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=prestige-save-20261129";
-import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=desert-biome-20261129";
-import { ALLOY_SMELTER_RECIPES, ALLOY_QUEUE_SLOTS, createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter } from "./alloy-smelter.js?v=alloy-smelter-20261129";
+import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=jungle-biome-20261130";
+import { ALLOY_SMELTER_RECIPES, ALLOY_QUEUE_SLOTS, createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter } from "./alloy-smelter.js?v=jungle-biome-20261130";
 
 const elements = {
   button: document.querySelector("#mine-button"),
@@ -483,6 +483,7 @@ function renderInventory() {
   const caveSections = CAVE_INVENTORY[activeCategory];
   const deepCavernsSections = DEEP_CAVERNS_INVENTORY[activeCategory];
   const desertSections = DESERT_INVENTORY[activeCategory];
+  const jungleSections = JUNGLE_INVENTORY[activeCategory];
   elements.inventoryTabs.forEach((tab) => {
     const selected = tab.dataset.category === activeCategory;
     tab.classList.toggle("is-active", selected);
@@ -532,7 +533,7 @@ function renderInventory() {
     : "";
 
   const showLockedArtifacts = activeCategory === "artifact" && gameSettings.alwaysShowArtifacts;
-  const drawers = [{id:"plains",name:"Plains",sections:plainsSections},{id:"tundra",name:"Tundra",sections:tundraSections},{id:"cave",name:"Cave",sections:caveSections},{id:"deep_caverns",name:"Deep Caverns",sections:deepCavernsSections},{id:"desert",name:"Desert",sections:desertSections}].filter(biome =>
+  const drawers = [{id:"plains",name:"Plains",sections:plainsSections},{id:"tundra",name:"Tundra",sections:tundraSections},{id:"cave",name:"Cave",sections:caveSections},{id:"deep_caverns",name:"Deep Caverns",sections:deepCavernsSections},{id:"desert",name:"Desert",sections:desertSections},{id:"jungle",name:"Jungle",sections:jungleSections}].filter(biome =>
     unlockedBiomeIds.has(biome.id) || (showLockedArtifacts && Object.values(biome.sections || {}).some(items => items.some(item => item.category === "artifact")))
   );
   const visibleLiquids = LIQUID_INVENTORY.filter(item=>unlockedBiomeIds.has(item.biomeId));
@@ -1259,25 +1260,39 @@ function finishArtifactDrag(event, cancelled = false) {
   artifactDrag = null;
   drag.ghost.remove();
   if (cancelled || !event || Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) <= 8) return;
+
   const puddle = elements.waterPuddle;
-  const rect = puddle.getBoundingClientRect();
-  const overPuddle = !puddle.hidden && event.clientX >= rect.left && event.clientX <= rect.right
-    && event.clientY >= rect.top && event.clientY <= rect.bottom;
-  if (!overPuddle) {
-    showToast("warning", "Drag Omnidraw Syringe onto an active water source.");
-    elements.helper.textContent = "Find an active water source to collect liquid with Omnidraw Syringe.";
+  const puddleRect = puddle.getBoundingClientRect();
+  const overPuddle = !puddle.hidden && event.clientX >= puddleRect.left && event.clientX <= puddleRect.right
+    && event.clientY >= puddleRect.top && event.clientY <= puddleRect.bottom;
+  const blockStage = document.querySelector(".block-stage");
+  const blockRect = blockStage?.getBoundingClientRect();
+  const overSpikeTrap = state.block?.id === "spike_trap_block" && blockRect
+    && event.clientX >= blockRect.left && event.clientX <= blockRect.right
+    && event.clientY >= blockRect.top && event.clientY <= blockRect.bottom;
+  if (!overPuddle && !overSpikeTrap) {
+    showToast("warning", "Drag Omnidraw Syringe onto an active liquid source or a Spike Trap Block.");
+    elements.helper.textContent = "Use Omnidraw Syringe on a water source or a Jungle Spike Trap Block.";
     return;
   }
+
   const result = useOmnidrawSyringe(state, drag.itemId);
-  if (result.success) {
+  if (result.success && result.blockConsumed) {
+    state = createInitialState(Math.random, currentBiomeId);
+    for (const drop of result.drops) {
+      inventoryState = addInventoryItem(inventoryState, drop.itemId, drop.amount);
+      showDropLog(drop);
+    }
+    elements.helper.textContent = "Spike Trap Block dismantled. Collected Liquid Poison and Raw Iron.";
+  } else if (result.success) {
     state = result.state;
     inventoryState = addInventoryItem(inventoryState, result.itemId, result.amount);
     const liquidName = result.itemId === "cold_water" ? "Cold Water" : "Water";
     elements.helper.textContent = "Omnidraw Syringe collected " + result.amount + " " + liquidName + ".";
     showDropLog({ itemId: result.itemId, amount: result.amount });
   } else {
-    showToast("warning", "There is no active water source here.");
-    elements.helper.textContent = "No active water source. Omnidraw Syringe remains available.";
+    showToast("warning", "There is no active water source or usable Spike Trap Block here.");
+    elements.helper.textContent = "No extractable source. Omnidraw Syringe remains available.";
   }
   render();
   renderInventoryCounts();

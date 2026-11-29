@@ -1,4 +1,7 @@
 const freezeRecipe = (recipe) => Object.freeze({ ...recipe, materials: Object.freeze({ ...recipe.materials }), requirements: Object.freeze({ ...recipe.requirements }) });
+const items = [
+{id:"nickel_rod",biomeId:"jungle",itemId:"nickel_rod",name:"Nickel Rod",category:"item",image:"./sprites/nickel_rod.png",materials:{nickel_ingot:2},requirements:{},unique:false,flavorText:"A shaped nickel rod prepared for stronger alloy equipment."}
+].map(freezeRecipe);
 const tools = [
 {id:"sharp_stone",biomeId:"plains",itemId:"sharp_stone",name:"Sharp Stone",category:"tool",image:"./sprites/tool/plains/sharp_stone.png",materials:{cobble_rock:2},requirements:{},unique:true,flavorText:"Use a stone to chip away at another stone to obtain: a sharper stone."},
 {id:"wood_pick",biomeId:"plains",itemId:"oak_pick",name:"Wood Pick",category:"tool",image:"./sprites/tool/plains/oak_pick.png",materials:{wood_scrap:10,item_grass:3},requirements:{sharp_stone:1},unique:true,flavorText:"A wooden pick. It is mostly wood, with a little bit of ambition."},
@@ -14,14 +17,17 @@ const tools = [
 {id:"diamond_pick",biomeId:"deep_caverns",itemId:"diamond_pick",name:"Diamond Pick",category:"tool",image:"./sprites/tool/deep_caverns/diamond_pick.png",materials:{deepslate_item:4,diamond:8},requirements:{},unique:true,flavorText:"A diamond-headed pick built for the rarest deposits in the Deep Caverns."},
 {id:"cactus_pick",biomeId:"desert",itemId:"cactus_pick",name:"Cactus Pick",category:"tool",image:"./sprites/tool/desert/cactus_pick.png",materials:{deepslate_item:6,item_cactus:26},requirements:{},unique:true,flavorText:"A prickly pick crafted from resilient desert cactus."},
 {id:"sand_pick",biomeId:"desert",itemId:"sand_pick",name:"Sand Pick",category:"tool",image:"./sprites/tool/desert/sand_pick.png",materials:{deepslate_item:6,item_sand:6,sand_pebble:6,ancient_inscription:1},requirements:{},unique:true,flavorText:"A relic-inspired pick shaped from the materials of the Desert."},
-{id:"topaz_pick",biomeId:"desert",itemId:"topaz_pick",name:"Topaz Pick",category:"tool",image:"./sprites/tool/desert/topaz_pick.png",materials:{deepslate_item:6,topaz:12},requirements:{},unique:true,flavorText:"A powerful pick crowned with a brilliant Topaz."}
+{id:"topaz_pick",biomeId:"desert",itemId:"topaz_pick",name:"Topaz Pick",category:"tool",image:"./sprites/tool/desert/topaz_pick.png",materials:{deepslate_item:6,topaz:12},requirements:{},unique:true,flavorText:"A powerful pick crowned with a brilliant Topaz."},
+{id:"nickel_alloy_pick",biomeId:"jungle",itemId:"nickel_alloy_pick",name:"Nickel Alloy Pick",category:"tool",image:"./sprites/nickel_alloy_pick.png",materials:{deepslate_item:12,cupronickel_ingot:8,invar_plate:8},requirements:{},unique:true,flavorText:"A balanced alloy pick made for the dense blocks of the Jungle."},
+{id:"jade_pick",biomeId:"jungle",itemId:"jade_pick",name:"Jade Pick",category:"tool",image:"./sprites/jade_pick.png",materials:{deepslate_item:12,jade:24},requirements:{},unique:true,flavorText:"A strong green-gem pick built for deep Jungle deposits."},
+{id:"titanium_pick",biomeId:"jungle",itemId:"titanium_pick",name:"Titanium Pick",category:"tool",image:"./sprites/titanium_pick.png",materials:{deepslate_item:14,titanium_bar:16,manganese:8},requirements:{},unique:true,flavorText:"A high-strength titanium pick forged for the hardest Jungle blocks."}
 ].map(freezeRecipe);
 const artifacts = [
 {id:"omnidraw_syringe",biomeId:"deep_caverns",itemId:"omnidraw_syringe",name:"Omnidraw Syringe",category:"artifact",image:"./sprites/artifact/deep_caverns/omnidraw_syringe.png",materials:{lead_bar:25,iron_bar:25,lapis_cube:16,tungsten_bar:50,diamond:9},requirements:{},unique:true,flavorText:"A precision extraction artifact built to draw liquid from natural sources."}
 ].map(freezeRecipe);
-export const RECIPES=Object.freeze({item:Object.freeze([]),tool:Object.freeze(tools),artifact:Object.freeze(artifacts)});
+export const RECIPES=Object.freeze({item:Object.freeze(items),tool:Object.freeze(tools),artifact:Object.freeze(artifacts)});
 export function getVisibleRecipes(category,unlockedBiomeIds,workbenchState,showCraftedRecipe=false){const unlocked=unlockedBiomeIds instanceof Set?unlockedBiomeIds:new Set(unlockedBiomeIds||[]);const recipes=(RECIPES[category]||[]).filter(recipe=>unlocked.has(recipe.biomeId||"plains")&&(showCraftedRecipe||!((category==="tool"||category==="artifact")&&workbenchState.craftedRecipes?.has(recipe.id))));return showCraftedRecipe?recipes.sort((a,b)=>Number(workbenchState.craftedRecipes?.has(a.id))-Number(workbenchState.craftedRecipes?.has(b.id))):recipes;}
-export function getUncraftedToolRecipes(workbenchState,unlockedBiomeIds=new Set(["plains","tundra","cave","deep_caverns","desert"]),showCraftedRecipe=false){return getVisibleRecipes("tool",unlockedBiomeIds,workbenchState,showCraftedRecipe);}
+export function getUncraftedToolRecipes(workbenchState,unlockedBiomeIds=new Set(["plains","tundra","cave","deep_caverns","desert","jungle"]),showCraftedRecipe=false){return getVisibleRecipes("tool",unlockedBiomeIds,workbenchState,showCraftedRecipe);}
 export const CRAFTING_TABLE_COST=Object.freeze({wood_scrap:10,cobble_rock:2});
 export const FURNACE_COST=Object.freeze({stone_item:10,coal:1});
 export function createWorkbenchState(){return{unlockedStations:new Set(),craftedRecipes:new Set()};}

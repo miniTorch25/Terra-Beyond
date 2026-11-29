@@ -238,3 +238,37 @@ test("legacy saves without Prestige fields default both values to zero", () => {
   assert.equal(restored.prestigeLevel, 0);
   assert.equal(restored.skillTreePoints, 0);
 });
+
+ 
+test("Jungle progress, extracted liquids and Jungle Furnace fuel survive save and reload", () => {
+  const storage = createStorage();
+  const furnaceState = createFurnaceState();
+  furnaceState.inputs[0] = { itemId: "raw_nickel", count: 2 };
+  furnaceState.fuels[0] = { itemId: "peat", count: 1 };
+  furnaceState.fuels[1] = { itemId: "petrol_can", count: 1 };
+  furnaceState.progressSeconds = 12;
+  furnaceState.fuelRemainingSeconds = 5;
+  const progress = createProgress({
+    state: { block: { id: "spike_trap_block" }, hp: 777, waterPuddle: false },
+    currentBiomeId: "jungle",
+    unlockedBiomeIds: new Set(["plains","tundra","cave","deep_caverns","desert","jungle"]),
+    prestigeLevel: 1,
+    furnaceState,
+  });
+  progress.inventoryState.counts.peat = 3;
+  progress.inventoryState.counts.petrol_can = 1;
+  progress.inventoryState.counts.liquid_poison = 1;
+  progress.inventoryState.counts.raw_iron = 1;
+  assert.equal(saveGameProgress(storage, progress), true);
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS);
+  assert.equal(restored.currentBiomeId, "jungle");
+  assert.equal(restored.state.block.id, "spike_trap_block");
+  assert.equal(restored.state.hp, 777);
+  assert.equal(restored.inventoryState.counts.liquid_poison, 1);
+  assert.equal(restored.inventoryState.counts.raw_iron, 1);
+  assert.deepEqual(restored.furnaceState.inputs[0], { itemId: "raw_nickel", count: 2 });
+  assert.deepEqual(restored.furnaceState.fuels[0], { itemId: "peat", count: 1 });
+  assert.deepEqual(restored.furnaceState.fuels[1], { itemId: "petrol_can", count: 1 });
+  assert.equal(restored.furnaceState.progressSeconds, 12);
+  assert.equal(restored.furnaceState.fuelRemainingSeconds, 5);
+});

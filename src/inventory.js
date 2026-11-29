@@ -34,6 +34,37 @@ export const DESERT_INVENTORY = Object.freeze({
   sword: craftedOnly([sword("cactus_sword","Cactus Sword","desert"),sword("sand_sword","Sand Sword","desert"),sword("topaz_sword","Topaz Sword","desert")]),
   artifact: craftedOnly(),
 });
+export const JUNGLE_INVENTORY = Object.freeze({
+  item: sections(
+    [
+      Object.freeze({ ...item("jungle_wood","Jungle Wood","jungle"), image:"./sprites/jungle_wood.png" }),
+      Object.freeze({ ...item("poison_spike","Poison Spike","jungle"), image:"./sprites/poison_spike.png" }),
+      Object.freeze({ ...item("peat","Peat","jungle"), image:"./sprites/peat.png" }),
+      Object.freeze({ ...item("raw_nickel","Raw Nickel","jungle"), image:"./sprites/raw_nickel.png" }),
+      Object.freeze({ ...item("jade","Raw Jade","jungle"), image:"./sprites/jade.png" }),
+      Object.freeze({ ...item("raw_titanium","Raw Titanium","jungle"), image:"./sprites/raw_titanium.png" }),
+      Object.freeze({ ...item("manganese","Manganese","jungle"), image:"./sprites/manganese.png" }),
+    ],
+    [
+      Object.freeze({ ...item("cupronickel_ingot","Cupronickel Ingot","jungle"), image:"./sprites/cupronickel_ingot.png" }),
+      Object.freeze({ ...item("invar_plate","Invar Plate","jungle"), image:"./sprites/invar_plate.png" }),
+      Object.freeze({ ...item("nickel_ingot","Nickel Ingot","jungle"), image:"./sprites/nickel_ingot.png" }),
+      Object.freeze({ ...item("nickel_rod","Nickel Rod","jungle"), image:"./sprites/nickel_rod.png" }),
+      Object.freeze({ ...item("titanium_bar","Titanium Bar","jungle"), image:"./sprites/titanium_bar.png" }),
+    ]
+  ),
+  tool: craftedOnly([
+    Object.freeze({ ...tool("nickel_alloy_pick","Nickel Alloy Pick","jungle"), image:"./sprites/nickel_alloy_pick.png" }),
+    Object.freeze({ ...tool("jade_pick","Jade Pick","jungle"), image:"./sprites/jade_pick.png" }),
+    Object.freeze({ ...tool("titanium_pick","Titanium Pick","jungle"), image:"./sprites/titanium_pick.png" }),
+  ]),
+  sword: craftedOnly([
+    Object.freeze({ ...sword("nickel_sword","Nickel Sword","jungle"), image:"./sprites/nickel_sword.png" }),
+    Object.freeze({ ...sword("jade_sword","Jade Sword","jungle"), image:"./sprites/jade_sword.png" }),
+    Object.freeze({ ...sword("titanium_sword","Titanium Sword","jungle"), image:"./sprites/titanium_sword.png" }),
+  ]),
+  artifact: craftedOnly(),
+});
 export const DEEP_CAVERNS_INVENTORY = Object.freeze({
   item: sections(
     [item("deepslate_item","Deepslate","deep_caverns"),item("lapis_cube","Lapis","deep_caverns"),item("raw_gold","Raw Gold","deep_caverns"),item("raw_tungsten","Raw Tungsten","deep_caverns"),item("diamond","Diamond","deep_caverns")],
@@ -54,11 +85,15 @@ export const DEEP_CAVERNS_INVENTORY = Object.freeze({
 export const LIQUID_INVENTORY = Object.freeze([
   Object.freeze({id:"water",name:"Water",biomeId:"plains",image:"./sprites/liquid/water.png",count:0,biome:"Plains",tag:"Liquid",unique:false}),
   Object.freeze({id:"cold_water",name:"Cold Water",biomeId:"tundra",image:"./sprites/liquid/cold_water.png",count:0,biome:"Tundra",tag:"Liquid",unique:false}),
+  Object.freeze({id:"fuel",name:"Fuel",biomeId:"jungle",image:"./sprites/liquid_fuel.png",count:0,biome:"Jungle",tag:"Liquid",unique:false}),
+  Object.freeze({id:"petrol_can",name:"Petrol Can",biomeId:"jungle",image:"./sprites/liquid_fuel.png",count:0,biome:"Jungle",tag:"Liquid",unique:false}),
+  Object.freeze({id:"liquid_poison",name:"Liquid Poison",biomeId:"jungle",image:"./sprites/liquid_poison.png",count:0,biome:"Jungle",tag:"Liquid",unique:false}),
 ]);
 export const INVENTORY_ITEMS = Object.freeze([
   ...PLAINS_INVENTORY.item.Natural,...PLAINS_INVENTORY.item.Crafted,...PLAINS_INVENTORY.tool.Crafted,...PLAINS_INVENTORY.sword.Crafted,...PLAINS_INVENTORY.artifact.Crafted,
   ...TUNDRA_INVENTORY.item.Natural,...TUNDRA_INVENTORY.item.Crafted,...TUNDRA_INVENTORY.tool.Crafted,...TUNDRA_INVENTORY.sword.Crafted,...TUNDRA_INVENTORY.artifact.Crafted,
   ...CAVE_INVENTORY.item.Natural,...CAVE_INVENTORY.item.Crafted,...CAVE_INVENTORY.tool.Crafted,...CAVE_INVENTORY.sword.Crafted,...CAVE_INVENTORY.artifact.Crafted,
+  ...JUNGLE_INVENTORY.item.Natural,...JUNGLE_INVENTORY.item.Crafted,...JUNGLE_INVENTORY.tool.Crafted,...JUNGLE_INVENTORY.sword.Crafted,...JUNGLE_INVENTORY.artifact.Crafted,
   ...DEEP_CAVERNS_INVENTORY.item.Natural,...DEEP_CAVERNS_INVENTORY.item.Crafted,...DEEP_CAVERNS_INVENTORY.tool.Crafted,...DEEP_CAVERNS_INVENTORY.sword.Crafted,...DEEP_CAVERNS_INVENTORY.artifact.Crafted,
   ...DESERT_INVENTORY.item.Natural,...DESERT_INVENTORY.item.Crafted,...DESERT_INVENTORY.tool.Crafted,...DESERT_INVENTORY.sword.Crafted,...DESERT_INVENTORY.artifact.Crafted,...LIQUID_INVENTORY,
 ]);
@@ -69,7 +104,7 @@ export function chunkItems(items, perRow=6) {
 }
 const ITEM_DESCRIPTIONS = Object.freeze({
  item_grass:"A little piece of the world. It looks ordinary, but every journey starts somewhere.",wood_scrap:"A rough piece of timber left behind after gathering wood.",cobble_rock:"A sturdy stone fragment. Useful, dependable, and not very comfortable to carry.",emerald:"A bright green gem that seems far too valuable to leave lying around.",sweet_berry:"A bright berry that brings a little colour to the frozen landscape.",snowball:"A tightly packed ball of snow. Cold, round, and ready to be thrown.",spruce_wood:"A piece of hardy wood gathered from the northern forest.",ice_shard:"A sharp fragment of clear ice that catches the light.",sapphire:"A precious blue gemstone hidden beneath the frozen ground.",sharp_stone:"A carefully sharpened stone that improves your basic damage.",oak_pick:"A simple wooden pick made for getting started. It improves damage against blocks.",rock_pick:"A rough but reliable pick for harder materials.",emerald_pick:"A brilliant pick with an unmistakable green shine.",stone_dagger:"A small stone blade. Better than facing the wilderness empty-handed.",ice_pick:"A cold-forged pick with 4 Block Dmg that instantly shatters Ice Blocks in one click, regardless of their HP.",sapphire_dagger:"A blue gemstone blade with a crisp edge.",sapphire_pick:"A powerful pick fitted with a sapphire head, delivering 7 total Block Dmg.",cold_water:"Water chilled by the frozen air of the Tundra.",water:"A clear and familiar liquid found in the Plains.",omnidraw_syringe:"An artifact that extracts 1–9 units of liquid from an active natural water source.",
- deepslate_item:"A dense dark stone mined deep underground.",lapis_cube:"A compact piece of blue Lapis mineral.",raw_gold:"Unrefined gold ore ready for smelting.",gold_bar:"A refined gold ingot.",raw_tungsten:"Unrefined tungsten ore ready for smelting.",tungsten_bar:"A refined tungsten ingot.",diamond:"A brilliant diamond mined from the deepest deposits.",gold_pick:"A golden pick for deep mineral deposits with 10 Block Dmg.",tungsten_pick:"A tough tungsten pick with 12 Block Dmg. Grants +3 drops from blocks in Deep Caverns and earlier biomes, reduced to +1 for Gold, Tungsten, and Diamond Ore.",diamond_pick:"A diamond-tipped pick with 14 Block Dmg. Deals double Block Dmg to Diamond Ore and grants +2 extra Diamonds when mining it.",lapis_sword:"A sword set with blue Lapis.",gold_sword:"A bright golden sword.",tungsten_sword:"A heavy tungsten sword.",diamond_sword:"A sharp diamond sword.",stone_item:"A solid piece of stone mined from the Cave.",coal:"A lump of coal mined from a deep deposit.",raw_copper:"Unrefined copper ore ready for smelting.",raw_iron:"Unrefined iron ore ready for smelting.",raw_lead:"Unrefined lead ore ready for smelting.",copper_bar:"A refined copper ingot.",iron_bar:"A refined iron ingot.",lead_bar:"A refined lead ingot.",stone_pick:"A sturdy pick with 7 Block Dmg, made for mining underground stone.",copper_pick:"A copper pick with 8 Block Dmg for deeper mineral deposits.",iron_pick:"A durable iron pick with 9 Block Dmg.",copper_dagger:"A sharp copper dagger.",iron_sword:"A reliable iron sword.",lead_sword:"A heavy sword forged from lead.",item_sand:"Fine desert sand.",item_cactus:"A hardy cactus harvested from the Desert.",sand_pebble:"A small fragment of weathered sandstone.",ancient_inscription:"An ancient fragment bearing mysterious markings.",topaz:"A precious golden-orange gemstone.",glass_shard:"A sharp fragment of glass made by smelting sand.",cactus_pick:"A cactus-handled pick with 16 Block Dmg.",sand_pick:"A balanced pick with 18 Block Dmg.",topaz_pick:"A Topaz-headed pick with 20 Block Dmg.",cactus_sword:"A blade made from tough cactus material.",sand_sword:"A sword shaped from compacted desert sand.",topaz_sword:"A gemstone sword set with brilliant Topaz."
+ deepslate_item:"A dense dark stone mined deep underground.",lapis_cube:"A compact piece of blue Lapis mineral.",raw_gold:"Unrefined gold ore ready for smelting.",gold_bar:"A refined gold ingot.",raw_tungsten:"Unrefined tungsten ore ready for smelting.",tungsten_bar:"A refined tungsten ingot.",diamond:"A brilliant diamond mined from the deepest deposits.",gold_pick:"A golden pick for deep mineral deposits with 10 Block Dmg.",tungsten_pick:"A tough tungsten pick with 12 Block Dmg. Grants +3 drops from blocks in Deep Caverns and earlier biomes, reduced to +1 for Gold, Tungsten, and Diamond Ore.",diamond_pick:"A diamond-tipped pick with 14 Block Dmg. Deals double Block Dmg to Diamond Ore and grants +2 extra Diamonds when mining it.",lapis_sword:"A sword set with blue Lapis.",gold_sword:"A bright golden sword.",tungsten_sword:"A heavy tungsten sword.",diamond_sword:"A sharp diamond sword.",stone_item:"A solid piece of stone mined from the Cave.",coal:"A lump of coal mined from a deep deposit.",raw_copper:"Unrefined copper ore ready for smelting.",raw_iron:"Unrefined iron ore ready for smelting.",raw_lead:"Unrefined lead ore ready for smelting.",copper_bar:"A refined copper ingot.",iron_bar:"A refined iron ingot.",lead_bar:"A refined lead ingot.",stone_pick:"A sturdy pick with 7 Block Dmg, made for mining underground stone.",copper_pick:"A copper pick with 8 Block Dmg for deeper mineral deposits.",iron_pick:"A durable iron pick with 9 Block Dmg.",copper_dagger:"A sharp copper dagger.",iron_sword:"A reliable iron sword.",lead_sword:"A heavy sword forged from lead.",item_sand:"Fine desert sand.",item_cactus:"A hardy cactus harvested from the Desert.",jungle_wood:"Timber gathered from the dense Jungle canopy.",poison_spike:"A sharp spike taken from a dangerous Jungle trap.",peat:"Dense organic fuel collected from Jungle peat beds.",raw_nickel:"Unrefined nickel ore ready for smelting.",jade:"A raw piece of deep green Jade.",raw_titanium:"Unrefined titanium ore ready for smelting.",manganese:"A valuable manganese mineral.",cupronickel_ingot:"A refined copper-nickel alloy ingot.",invar_plate:"A durable plate made from iron and nickel alloy.",nickel_ingot:"A refined nickel ingot.",nickel_rod:"A shaped nickel rod used in alloy crafting.",titanium_bar:"A refined titanium bar.",nickel_alloy_pick:"A balanced Nickel Alloy Pick with 30 Block Dmg.",jade_pick:"A Jade Pick with 40 Block Dmg.",titanium_pick:"A Titanium Pick with 50 Block Dmg.",nickel_sword:"A blade forged from nickel alloy.",jade_sword:"A green gemstone sword.",titanium_sword:"A strong sword forged from titanium.",fuel:"A refined liquid fuel used by the Alloy Smelter.",petrol_can:"A portable can of petrol used as Furnace fuel.",liquid_poison:"A dangerous liquid extracted from a Jungle Spike Trap.",sand_pebble:"A small fragment of weathered sandstone.",ancient_inscription:"An ancient fragment bearing mysterious markings.",topaz:"A precious golden-orange gemstone.",glass_shard:"A sharp fragment of glass made by smelting sand.",cactus_pick:"A cactus-handled pick with 16 Block Dmg.",sand_pick:"A balanced pick with 18 Block Dmg.",topaz_pick:"A Topaz-headed pick with 20 Block Dmg.",cactus_sword:"A blade made from tough cactus material.",sand_sword:"A sword shaped from compacted desert sand.",topaz_sword:"A gemstone sword set with brilliant Topaz."
 });
 const ORIGIN_BLOCKS = Object.freeze({
   item_grass: ["plains", "grass"], wood_scrap: ["plains", "oak_log"],
@@ -80,12 +115,13 @@ const ORIGIN_BLOCKS = Object.freeze({
   stone_item: ["cave", "stone_block"], coal: ["cave", "coal_ore"],
   raw_copper: ["cave", "copper_ore"], raw_iron: ["cave", "iron_ore"], raw_lead: ["cave", "lead_ore"],
   deepslate_item:["deep_caverns","deepslate_block"],lapis_cube:["deep_caverns","lapis_ore"],raw_gold:["deep_caverns","gold_ore"],raw_tungsten:["deep_caverns","tungsten_ore"],diamond:["deep_caverns","diamond_ore"],item_sand:["desert","sand_block"],item_cactus:["desert","cactus_block"],sand_pebble:["desert","sandstone_block"],ancient_inscription:["desert","suspicious_sand"],topaz:["desert","topaz_ore"],
+  jungle_wood:["jungle","jungle_log"],poison_spike:["jungle","spike_trap_block"],peat:["jungle","peat_block"],raw_nickel:["jungle","nickel_ore"],jade:["jungle","jade_ore"],raw_titanium:["jungle","titanium_ore"],manganese:["jungle","manganese_ore"],
 });
 export function getItemDetails(id, fallbackTag="Natural") {
  const entry=INVENTORY_ITEMS.find(candidate=>candidate.id===id); if(!entry)return null;
  const source=ORIGIN_BLOCKS[id];
  const sourceBlock=source?BLOCKS_BY_BIOME[source[0]]?.find(block=>block.id===source[1]):null;
- const origin=source?{name:source[1].replaceAll("_"," ").replace(/\b\w/g,letter=>letter.toUpperCase()),image:`./sprites/block/${source[0]}/${source[1]}.png`,spawnChance:sourceBlock?.spawnRate??null}:null;
+ const origin=source?{name:source[1].replaceAll("_"," ").replace(/\b\w/g,letter=>letter.toUpperCase()),image:source[0]==="jungle"?`./sprites/${source[1]}.png`:`./sprites/block/${source[0]}/${source[1]}.png`,spawnChance:sourceBlock?.spawnRate??null}:null;
  return {...entry,description:Object.hasOwn(ITEM_DESCRIPTIONS,id)?ITEM_DESCRIPTIONS[id]:entry.disabled?"":"A curious item waiting to be discovered.",tag:entry.tag||fallbackTag,origin};
 }
 const COUNT_SUFFIXES=["","k","M","B","T","Qa","Qi","Sx","Sp","Oc","No","Dc"];

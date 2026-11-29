@@ -59,3 +59,17 @@ test("the same Omnidraw Syringe can extract from multiple separate pools", () =>
   assert.equal(second.amount, 5);
   assert.equal(second.state.waterPuddle, false);
 });
+
+ 
+test("Omnidraw Syringe extracts Liquid Poison and Raw Iron from a Jungle Spike Trap Block", () => {
+  const trap = { block: { id: "spike_trap_block" }, hp: 1458, waterPuddle: false, waterPuddleType: null };
+  const result = useOmnidrawSyringe(trap, "omnidraw_syringe", () => 0.5);
+  assert.equal(result.success, true);
+  assert.equal(result.blockConsumed, true);
+  assert.deepEqual(result.drops, [
+    { itemId: "liquid_poison", amount: 1 },
+    { itemId: "raw_iron", amount: 1 },
+  ]);
+  assert.equal(result.state.block.id, "spike_trap_block");
+  assert.equal(result.state.waterPuddle, false);
+});

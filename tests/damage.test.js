@@ -23,6 +23,7 @@ test("pick progression has the agreed total Block Damage", () => {
     ice_pick: 4, sapphire_pick: 7, stone_pick: 7, copper_pick: 8,
     iron_pick: 9, gold_pick: 10, tungsten_pick: 12, diamond_pick: 14,
     cactus_pick:16,sand_pick:18,topaz_pick:20,
+    nickel_alloy_pick:30,jade_pick:40,titanium_pick:50,
   };
   for (const [id, expected] of Object.entries(values)) {
     assert.equal(getBlockDamage(id, { id: "stone_block" }), expected, id);
