@@ -49,7 +49,7 @@ export function getNonZeroDamageStats(id = null) {
   const stats = getPlayerDamageStats(id);
   return [
     { key: "baseDamage", label: "Base Dmg", value: stats.baseDamage },
-    { key: "blockDamage", label: "Block Dmg", value: stats.blockDamage },
+    { key: "blockDamage", label: "Block Dmg", value: stats.baseDamage + stats.blockDamage },
     { key: "mobDamage", label: "Mob Dmg", value: stats.mobDamage },
   ].filter((entry) => entry.value !== 0);
 }
