@@ -10,7 +10,8 @@ export function getPrestigeEligibility(biomes, unlockedBiomeIds, prestigeLevel =
     throw new TypeError("Valid biome progression data is required.");
   }
   if (prestigeLevel >= MAX_PRESTIGE_LEVEL) return { allowed: false, reason: "max-prestige-reached", nextBiome: null };
-  const nextBiome = biomes.find((biome) => !unlockedBiomeIds.has(biome.id)) || null;
+  const progressionBiomes = biomes.filter((biome) => !biome.planned);
+  const nextBiome = progressionBiomes.find((biome) => !unlockedBiomeIds.has(biome.id)) || null;
   if (!nextBiome) return { allowed: true, reason: "all-biomes-unlocked", nextBiome: null };
   const requiredPrestige = Number.isSafeInteger(nextBiome.requiredPrestige) ? nextBiome.requiredPrestige : 0;
   if (requiredPrestige > prestigeLevel) return { allowed: true, reason: "next-biome-requires-higher-prestige", nextBiome };
