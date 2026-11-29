@@ -43,6 +43,7 @@ test("Omnidraw Syringe recipe is shown in Deep Caverns and can be crafted once",
  })));
  await page.goto("/");
  await page.locator("#craft-open").click();
+ await page.locator('#craft-panel [data-station="crafting_table"]').click();
  await page.locator('[data-craft-category="artifact"]').click();
  const recipe=page.locator('.recipe-card[data-recipe="omnidraw_syringe"]');
  await expect(recipe).toBeVisible();
