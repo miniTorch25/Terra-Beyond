@@ -1,13 +1,16 @@
 import { test, expect } from "@playwright/test";
 
 test("Map biome buttons retain their individual colors across biome themes", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("terra-beyond-settings", JSON.stringify({ hideUpcomingBiomes: false }));
+  });
   await page.goto("/");
   await page.locator("#map-open").click();
 
   const snapshots = [];
   for (const theme of ["plains", "tundra", "cave", "deep_caverns"]) {
     await page.locator("body").evaluate((body, biome) => { body.dataset.biome = biome; }, theme);
-    snapshots.push(await page.locator(".biome-visit-button").evaluateAll((buttons) =>
+    snapshots.push(await page.locator(".map-biome-row:not(.is-planned) .biome-visit-button").evaluateAll((buttons) =>
       buttons.map((button) => ({
         biome: button.dataset.biomeColor,
         background: getComputedStyle(button).backgroundColor,
@@ -89,6 +92,9 @@ test("Map background still follows the active biome theme", async ({ page }) => 
 
 
 test("Map biome information frames and ! buttons use their biome colors across world themes", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("terra-beyond-settings", JSON.stringify({ hideUpcomingBiomes: false }));
+  });
   await page.goto("/");
   await page.locator("#map-open").click();
 
