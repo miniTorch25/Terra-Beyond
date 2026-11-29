@@ -1229,6 +1229,9 @@ elements.map.addEventListener("click", (event) => {
   if (modeButton) { activeMapMode = modeButton.dataset.mapMode; renderMap(); return; }
   const actButton = event.target.closest("[data-map-act]");
   if (actButton) { activeMapAct = Number(actButton.dataset.mapAct); renderMap(); return; }
+});
+
+elements.biomeList.addEventListener("click", (event) => {
   const infoButton = event.target.closest("[data-biome-info]");
   if (infoButton) {
     const biomeId = infoButton.dataset.biomeInfo;
