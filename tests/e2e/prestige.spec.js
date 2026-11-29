@@ -40,7 +40,7 @@ test("Prestige is available when the next locked biome requires a higher Prestig
   await expect(page.locator("#current-biome-label")).toHaveText("PLAINS BIOME");
   await expect(page.locator(".toast-notice--danger")).toContainText("Prestige complete");
   await page.locator("#map-open").click();
-  await expect(page.locator('[data-map-mode="biome"]')).toHaveClass(/is-active/);
+  await expect(page.locator('button[data-map-mode="biome"]')).toHaveClass(/is-active/);
   await expect(page.locator('[data-biome-row="tundra"] .biome-visit-button')).toHaveText("Unlock");
   await page.locator('[data-map-mode="prestige"]').click();
   await expect(page.locator(".prestige-stat").first()).toContainText("1/1");
@@ -88,7 +88,7 @@ test("Prestige returns to Plains, resets every unlocked biome, closes the Map an
   expect(saved.catalystBalance).toBe(1234);
 
   await page.locator("#map-open").click();
-  await expect(page.locator('[data-map-mode="biome"]')).toHaveClass(/is-active/);
+  await expect(page.locator('button[data-map-mode="biome"]')).toHaveClass(/is-active/);
   for (const biome of ["tundra", "cave", "deep_caverns", "desert", "jungle"]) {
     const unlock = page.locator('[data-biome-row="' + biome + '"] .biome-visit-button');
     await expect(unlock).toBeEnabled();
