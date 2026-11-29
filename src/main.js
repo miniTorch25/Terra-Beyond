@@ -1,5 +1,5 @@
 import { createInitialState, mineBlock, BLOCKS_BY_BIOME } from "./game.js?v=pick-balance-20261129";
-import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=biome-unlock-equipment-hotbar-20261129";
+import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=biome-unlock-equipment-hotbar-20261129";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget } from "./inventory-state.js?v=magnet-stack-tolerance-20261129";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS } from "./world-item-physics.js?v=magnet-stack-tolerance-20261129";
 import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts } from "./biomes.js?v=biome-unlock-equipment-hotbar-20261129";
@@ -392,7 +392,7 @@ function render() {
   const { block, hp } = state;
   document.body.dataset.biome = currentBiomeId;
   const themeColor = document.querySelector('meta[name="theme-color"]');
-  if (themeColor) themeColor.content = currentBiomeId === "tundra" ? "#172b3a" : currentBiomeId === "cave" ? "#292929" : currentBiomeId === "deep_caverns" ? "#252c33" : "#18251f";
+  if (themeColor) themeColor.content = currentBiomeId === "tundra" ? "#172b3a" : currentBiomeId === "cave" ? "#292929" : currentBiomeId === "deep_caverns" ? "#252c33" : currentBiomeId === "desert" ? "#d58a4f" : "#18251f";
   const damageTaken = block.maxHp - hp;
   const stage = Math.min(9, Math.floor((damageTaken / block.maxHp) * 10));
   elements.image.src = block.image;
@@ -436,6 +436,7 @@ function renderInventory() {
   const tundraSections = TUNDRA_INVENTORY[activeCategory];
   const caveSections = CAVE_INVENTORY[activeCategory];
   const deepCavernsSections = DEEP_CAVERNS_INVENTORY[activeCategory];
+  const desertSections = DESERT_INVENTORY[activeCategory];
   elements.inventoryTabs.forEach((tab) => {
     const selected = tab.dataset.category === activeCategory;
     tab.classList.toggle("is-active", selected);
@@ -485,7 +486,7 @@ function renderInventory() {
     : "";
 
   const showLockedArtifacts = activeCategory === "artifact" && gameSettings.alwaysShowArtifacts;
-  const drawers = [{id:"plains",name:"Plains",sections:plainsSections},{id:"tundra",name:"Tundra",sections:tundraSections},{id:"cave",name:"Cave",sections:caveSections},{id:"deep_caverns",name:"Deep Caverns",sections:deepCavernsSections}].filter(biome =>
+  const drawers = [{id:"plains",name:"Plains",sections:plainsSections},{id:"tundra",name:"Tundra",sections:tundraSections},{id:"cave",name:"Cave",sections:caveSections},{id:"deep_caverns",name:"Deep Caverns",sections:deepCavernsSections},{id:"desert",name:"Desert",sections:desertSections}].filter(biome =>
     unlockedBiomeIds.has(biome.id) || (showLockedArtifacts && Object.values(biome.sections || {}).some(items => items.some(item => item.category === "artifact")))
   );
   const visibleLiquids = LIQUID_INVENTORY.filter(item=>unlockedBiomeIds.has(item.biomeId));
