@@ -99,22 +99,18 @@
   </section>
 
   <section class="simple-panel navigation-panel workbench-panel" id="craft-panel" data-nav-panel="craft" aria-labelledby="craft-title" aria-hidden="true" hidden>
-    <div class="inventory-heading"><h2 id="craft-title">Crafting Table</h2><div class="inventory-heading-actions"><button class="inventory-close" type="button" data-panel-close aria-label="Close Workbench">×</button><button class="ui-half-toggle" type="button" data-ui-half="craft" aria-label="Split Crafting Table to half screen" aria-pressed="false">↕</button><button class="ui-position-toggle" type="button" data-ui-position="craft" aria-label="Move Crafting Table to top half" disabled>↑</button></div></div>
-    <div class="workbench-stations" aria-label="Workbench stations">
-      <button class="workbench-station" type="button" data-station="crafting_table"><span class="station-icon">⚒</span><strong>Crafting Table</strong><span class="station-status" data-station-status="crafting_table">Locked</span><span class="station-cost" data-station-cost="crafting_table">10 Wood Scrap · 2 Cobble Rock</span></button>
-      <button class="workbench-station is-locked" type="button" data-station="furnace" disabled><span class="station-icon">♨</span><strong>Furnace</strong><span class="station-status" data-station-status="furnace">Locked</span><span class="station-cost" data-station-cost="furnace">Requires Cave Biome</span></button>
-      <button class="workbench-station is-locked" type="button" data-station="alloy_smelter" disabled><span class="station-icon">⚗</span><strong>Alloy Smelter</strong><span class="station-status" data-station-status="alloy_smelter">Locked</span><span class="station-cost" data-station-cost="alloy_smelter">Unlock cost to be announced</span></button>
+    <div class="inventory-heading"><h2 id="craft-title">Workbench</h2><div class="inventory-heading-actions"><button class="station-back" id="crafting-table-back" type="button" hidden>← Back</button><button class="inventory-close" type="button" data-panel-close aria-label="Close Workbench">×</button><button class="ui-half-toggle" type="button" data-ui-half="craft" aria-label="Split Crafting Table to half screen" aria-pressed="false">↕</button><button class="ui-position-toggle" type="button" data-ui-position="craft" aria-label="Move Crafting Table to top half" disabled>↑</button></div></div>
+    <div class="workbench-stations" id="workbench-station-list" aria-label="Workbench stations">
+      <button class="workbench-station" type="button" data-station="crafting_table"><span class="station-icon">⚒</span><strong>1. Crafting Table</strong><span class="station-status" data-station-status="crafting_table">Locked</span><span class="station-cost" data-station-cost="crafting_table">Cost: 10 Wood Scrap · 2 Cobble Rock</span></button>
+      <button class="workbench-station" type="button" data-station="furnace"><span class="station-icon">♨</span><strong>2. Furnace</strong><span class="station-status" data-station-status="furnace">Locked</span><span class="station-cost" data-station-cost="furnace">Cost: Requires Cave Biome</span></button>
+      <button class="workbench-station is-unlocked" type="button" data-station="alloy_smelter"><span class="station-icon">⚗</span><strong>3. Alloy Smelter</strong><span class="station-status" hidden></span><span class="station-cost" hidden></span></button>
     </div>
     <p class="workbench-empty" id="crafting-table-locked">Unlock the Crafting Table to access crafting recipes.</p>
     <section class="workbench-crafting" id="workbench-crafting" hidden><div class="workbench-section-heading"><h3>Crafting Recipes</h3><span id="equipped-tool-label">No tool equipped</span></div><div class="workbench-tabs" role="tablist" aria-label="Crafting categories"><button type="button" class="workbench-tab is-active" data-craft-category="item" aria-selected="true">Item</button><button type="button" class="workbench-tab" data-craft-category="tool" aria-selected="false">Tool</button><button type="button" class="workbench-tab" data-craft-category="artifact" aria-selected="false">Artifact</button></div><div class="workbench-recipes" id="workbench-recipes"></div></section>
   </section>
   <section class="simple-panel navigation-panel workbench-panel" id="furnace-panel" data-nav-panel="furnace" aria-labelledby="furnace-title" aria-hidden="true" hidden>
     <div class="inventory-heading"><h2 id="furnace-title">Furnace</h2><div class="inventory-heading-actions"><button class="inventory-close" type="button" data-panel-close aria-label="Close Furnace">×</button><button class="ui-half-toggle" type="button" data-ui-half="furnace" aria-label="Split Furnace to half screen" aria-pressed="false">↕</button><button class="ui-position-toggle" type="button" data-ui-position="furnace" aria-label="Move Furnace to top half" disabled>↑</button></div></div>
-    <div class="workbench-stations" aria-label="Workbench stations">
-      <button class="workbench-station" type="button" data-station="crafting_table"><span class="station-icon">⚒</span><strong>Crafting Table</strong><span class="station-status" data-station-status="crafting_table">Locked</span><span class="station-cost" data-station-cost="crafting_table">10 Wood Scrap · 2 Cobble Rock</span></button>
-      <button class="workbench-station is-locked" type="button" data-station="furnace" disabled><span class="station-icon">♨</span><strong>Furnace</strong><span class="station-status" data-station-status="furnace">Locked</span><span class="station-cost" data-station-cost="furnace">Requires Cave Biome</span></button>
-      <button class="workbench-station is-locked" type="button" data-station="alloy_smelter" disabled><span class="station-icon">⚗</span><strong>Alloy Smelter</strong><span class="station-status" data-station-status="alloy_smelter">Locked</span><span class="station-cost" data-station-cost="alloy_smelter">Unlock cost to be announced</span></button>
-    </div>
+    <div class="furnace-station-heading"><button class="station-back" type="button" data-workbench-back>← Back</button><span>Furnace</span></div>
     <section class="furnace-workspace" id="furnace-workspace" aria-label="Furnace controls">
       <div class="furnace-group"><h4>Ingredients</h4><div class="furnace-inputs" id="furnace-inputs"></div></div>
       <div class="furnace-progress-area"><div class="furnace-progress-track" id="furnace-progress-track" role="progressbar" aria-label="Smelting progress" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0"><span id="furnace-progress-fill"></span></div><span id="furnace-progress-label">0 / 20s</span></div>
@@ -125,11 +121,7 @@
   </section>
   <section class="simple-panel navigation-panel workbench-panel alloy-smelter-panel" id="alloy_smelter-panel" data-nav-panel="alloy_smelter" aria-labelledby="alloy-smelter-title" aria-hidden="true" hidden>
     <div class="inventory-heading"><h2 id="alloy-smelter-title">Alloy Smelter</h2><div class="inventory-heading-actions"><button class="inventory-close" type="button" data-panel-close aria-label="Close Alloy Smelter">×</button><button class="ui-half-toggle" type="button" data-ui-half="alloy_smelter" aria-label="Split Alloy Smelter to half screen" aria-pressed="false">↕</button><button class="ui-position-toggle" type="button" data-ui-position="alloy_smelter" aria-label="Move Alloy Smelter to bottom half" disabled>↓</button></div></div>
-    <div class="workbench-stations" aria-label="Workbench stations">
-      <button class="workbench-station" type="button" data-station="crafting_table"><span class="station-icon">⚒</span><strong>Crafting Table</strong><span class="station-status" data-station-status="crafting_table">Locked</span><span class="station-cost" data-station-cost="crafting_table">10 Wood Scrap · 2 Cobble Rock</span></button>
-      <button class="workbench-station" type="button" data-station="furnace"><span class="station-icon">♨</span><strong>Furnace</strong><span class="station-status" data-station-status="furnace">Locked</span><span class="station-cost" data-station-cost="furnace">Requires Cave Biome</span></button>
-      <button class="workbench-station is-locked" type="button" data-station="alloy_smelter" disabled><span class="station-icon">⚗</span><strong>Alloy Smelter</strong><span class="station-status" data-station-status="alloy_smelter">Locked</span><span class="station-cost" data-station-cost="alloy_smelter">Unlock cost to be announced</span></button>
-    </div>
+    <div class="furnace-station-heading"><button class="station-back" type="button" data-workbench-back>← Back</button><span>Alloy Smelter</span></div>
     <section class="alloy-smelter-workspace" aria-label="Alloy Smelter controls">
       <div class="alloy-section-heading"><h3>Production Queue</h3><span>10 Slots · A–J</span></div>
       <div class="alloy-queue" id="alloy-queue" aria-label="Production queue"></div>
@@ -137,7 +129,7 @@
       <button type="button" class="alloy-cancel-all" id="alloy-cancel-all" disabled>Cancel All</button>
       <div class="alloy-section-heading"><h3>Recipes</h3><span>One item per cycle</span></div>
       <div class="alloy-recipes" id="alloy-recipes"><p class="alloy-empty">Recipes will appear here once the production list is configured.</p></div>
-      <p class="alloy-locked-note">Unlock cost has not been set yet. The Alloy Smelter is currently unavailable.</p>
+
     </section>
   </section>
   <section class="simple-panel navigation-panel" id="gear-panel" data-nav-panel="gear" aria-labelledby="gear-title" aria-hidden="true" hidden>
