@@ -1,4 +1,48 @@
-import test from"node:test";import assert from"node:assert/strict";import{getPlayerDamageStats,getBlockDamage,getMobDamage,formatDamage,getNonZeroDamageStats}from"../src/damage.js";test("default Base Dmg is 1",()=>{assert.deepEqual(getPlayerDamageStats(),{baseDamage:1,blockDamage:0,mobDamage:0});assert.equal(getBlockDamage(null,{id:"grass"}),1);assert.equal(getMobDamage(),1)});test("Sharp Stone adds 1 Base Dmg and 2 against Oak Log",()=>{assert.equal(getPlayerDamageStats("sharp_stone").baseDamage,2);assert.equal(getBlockDamage("sharp_stone",{id:"grass"}),2);assert.equal(getBlockDamage("sharp_stone",{id:"oak_log"}),4)});test("Wood Pick adds 1 Block Dmg and loses 1 against Emerald Ore",()=>{assert.equal(getBlockDamage("oak_pick",{id:"grass"}),2);assert.equal(getBlockDamage("oak_pick",{id:"emerald_ore"}),1)});test("Rock and Emerald Picks retain fractional damage",()=>{assert.equal(getBlockDamage("rock_pick",{id:"grass"}),2.5);assert.equal(getBlockDamage("emerald_pick",{id:"grass"}),2.5);assert.equal(formatDamage(1.5),"1.5")});test("formatter omits trailing zeroes",()=>{assert.equal(formatDamage(2),"2");assert.equal(formatDamage(1.25),"1.25")});
+import test from "node:test";
+import assert from "node:assert/strict";
+import { getPlayerDamageStats, getBlockDamage, getMobDamage, formatDamage, getNonZeroDamageStats } from "../src/damage.js";
 
-test("Ice Pick adds 4 Block Dmg and Sapphire Pick adds 7 Block Dmg",()=>{assert.deepEqual(getPlayerDamageStats("ice_pick"),{baseDamage:1,blockDamage:4,mobDamage:0});assert.deepEqual(getPlayerDamageStats("sapphire_pick"),{baseDamage:1,blockDamage:7,mobDamage:0});assert.equal(getBlockDamage("ice_pick",{id:"ice_block"}),5);assert.equal(getBlockDamage("sapphire_pick",{id:"ice_block"}),8);});
-test("detail damage values omit zero stats",()=>{assert.deepEqual(getNonZeroDamageStats("ice_pick"),[{key:"baseDamage",label:"Base Dmg",value:1},{key:"blockDamage",label:"Block Dmg",value:4}]);assert.deepEqual(getNonZeroDamageStats("sapphire_pick").map(x=>x.label),["Base Dmg","Block Dmg"]);assert.deepEqual(getNonZeroDamageStats("stone_dagger"),[{key:"baseDamage",label:"Base Dmg",value:1}]);});
+test("default damage remains 1", () => {
+  assert.deepEqual(getPlayerDamageStats(), { baseDamage: 1, blockDamage: 0, mobDamage: 0 });
+  assert.equal(getBlockDamage(null, { id: "grass" }), 1);
+  assert.equal(getMobDamage(), 1);
+});
+
+test("existing starter tools retain their special damage", () => {
+  assert.equal(getPlayerDamageStats("sharp_stone").baseDamage, 2);
+  assert.equal(getBlockDamage("sharp_stone", { id: "grass" }), 2);
+  assert.equal(getBlockDamage("sharp_stone", { id: "oak_log" }), 4);
+  assert.equal(getBlockDamage("oak_pick", { id: "grass" }), 2);
+  assert.equal(getBlockDamage("oak_pick", { id: "emerald_ore" }), 1);
+  assert.equal(getBlockDamage("rock_pick", { id: "grass" }), 2.5);
+  assert.equal(getBlockDamage("emerald_pick", { id: "grass" }), 2.5);
+});
+
+test("pick progression has the agreed total Block Damage", () => {
+  const values = {
+    ice_pick: 4, sapphire_pick: 7, stone_pick: 7, copper_pick: 8,
+    iron_pick: 9, gold_pick: 10, tungsten_pick: 12, diamond_pick: 14,
+  };
+  for (const [id, expected] of Object.entries(values)) {
+    assert.equal(getBlockDamage(id, { id: "stone_block" }), expected, id);
+  }
+});
+
+test("Diamond Pick doubles total Block Damage only against Diamond Ore", () => {
+  assert.equal(getBlockDamage("diamond_pick", { id: "diamond_ore" }), 28);
+  assert.equal(getBlockDamage("diamond_pick", { id: "tungsten_ore" }), 14);
+});
+
+test("damage formatter omits trailing zeroes", () => {
+  assert.equal(formatDamage(2), "2");
+  assert.equal(formatDamage(1.25), "1.25");
+});
+
+test("damage details list bonuses and omit zero stats", () => {
+  assert.deepEqual(getNonZeroDamageStats("ice_pick"), [
+    { key: "baseDamage", label: "Base Dmg", value: 1 },
+    { key: "blockDamage", label: "Block Dmg", value: 4 },
+  ]);
+  assert.deepEqual(getNonZeroDamageStats("diamond_pick").map(entry => entry.label), ["Base Dmg", "Block Dmg"]);
+  assert.deepEqual(getNonZeroDamageStats("stone_dagger"), [{ key: "baseDamage", label: "Base Dmg", value: 1 }]);
+});

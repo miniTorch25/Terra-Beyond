@@ -108,6 +108,19 @@ export function mineBlock(state, damage = PLAYER_DAMAGE, random = Math.random, b
   const nextBlock = randomBlock(random, biomeId);
   const nextState = createBlockState(nextBlock, random, biomeId);
   const drops = getBlockDrops(state.block);
-  if (equippedToolId === "emerald_pick" && state.block.id === "emerald_ore") { const emerald=drops.find(drop=>drop.itemId==="emerald"); if(emerald)emerald.amount+=1; else drops.push({itemId:"emerald",amount:1}); }
+  if (equippedToolId === "emerald_pick" && state.block.id === "emerald_ore") {
+    const emerald = drops.find(drop => drop.itemId === "emerald");
+    if (emerald) emerald.amount += 1;
+    else drops.push({ itemId: "emerald", amount: 1 });
+  }
+  if (equippedToolId === "tungsten_pick") {
+    const bonusAmount = ["gold_ore", "tungsten_ore", "diamond_ore"].includes(state.block.id) ? 1 : 3;
+    for (const drop of drops) drop.amount += bonusAmount;
+  }
+  if (equippedToolId === "diamond_pick" && state.block.id === "diamond_ore") {
+    const diamond = drops.find(drop => drop.itemId === "diamond");
+    if (diamond) diamond.amount += 2;
+    else drops.push({ itemId: "diamond", amount: 2 });
+  }
   return { state: nextState, broken: true, drops };
 }
