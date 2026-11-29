@@ -2,7 +2,7 @@ import test from"node:test";import assert from"node:assert/strict";import{create
 const unlocked=()=>{const w=createWorkbenchState();w.unlockedStations.add("crafting_table");return w;};const invWith=o=>{let s=createInventoryState(INVENTORY_ITEMS);for(const[k,n]of Object.entries(o))s=addInventoryItem(s,k,n);return s;};
 test("Crafting Table costs 10 Wood Scrap and 2 Cobble Rock",()=>{assert.deepEqual(CRAFTING_TABLE_COST,{wood_scrap:10,cobble_rock:2});const r=unlockCraftingTable(createWorkbenchState(),invWith({wood_scrap:10,cobble_rock:2}));assert.equal(r.success,true);assert.equal(r.inventoryState.counts.wood_scrap,0);assert.equal(r.inventoryState.counts.cobble_rock,0);});
 test("Furnace remains locked pending Cave Biome",()=>assert.equal(createWorkbenchState().unlockedStations.has("furnace"),false));
-test("Tool recipes and categories are defined",()=>{assert.deepEqual(Object.keys(RECIPES),["item","tool","artifact"]);assert.deepEqual(RECIPES.tool.map(r=>r.name),["Sharp Stone","Wood Pick","Rock Pick","Emerald Pick","Ice Pick","Sapphire Pick"]);});
+test("Tool recipes and categories are defined",()=>{assert.deepEqual(Object.keys(RECIPES),["item","tool","artifact"]);assert.deepEqual(RECIPES.tool.map(r=>r.name),["Sharp Stone","Wood Pick","Rock Pick","Emerald Pick","Ice Pick","Sapphire Pick","Stone Pick","Copper Pick","Iron Pick","Gold Pick","Tungsten Pick","Diamond Pick"]);});
 test("Sharp Stone consumes two Cobble Rock",()=>{const r=craftRecipe(unlocked(),invWith({cobble_rock:2}),"sharp_stone");assert.equal(r.success,true);assert.equal(r.inventoryState.counts.cobble_rock,0);});
 test("Wood Pick consumes Mat but preserves Sharp Stone Req",()=>{const r=craftRecipe(unlocked(),invWith({wood_scrap:10,item_grass:3,sharp_stone:1}),"wood_pick");assert.equal(r.success,true);assert.equal(r.inventoryState.counts.wood_scrap,0);assert.equal(r.inventoryState.counts.item_grass,0);assert.equal(r.inventoryState.counts.sharp_stone,1);});
 test("Wood Pick requires Sharp Stone without consuming it",()=>{const r=craftRecipe(unlocked(),invWith({wood_scrap:10,item_grass:3}),"wood_pick");assert.equal(r.reason,"missing-requirements");assert.equal(r.inventoryState.counts.wood_scrap,10);});
@@ -89,4 +89,62 @@ test("Omnidraw Syringe recipe orders Lapis Cube between Iron Bar and Tungsten Ba
  assert.equal(crafted.inventoryState.counts.omnidraw_syringe,1);
  assert.ok(crafted.workbenchState.craftedRecipes.has("omnidraw_syringe"));
  assert.ok(!getVisibleRecipes("artifact",new Set(["deep_caverns"]),crafted.workbenchState).some(r=>r.id==="omnidraw_syringe"));
+});
+
+
+test("Six mining pick recipes use the approved material costs and Cave progression",()=>{
+ const recipes=Object.fromEntries(RECIPES.tool.map(recipe=>[recipe.id,recipe]));
+ assert.deepEqual(recipes.stone_pick.materials,{spruce_wood:2,stone_item:8});
+ assert.deepEqual(recipes.copper_pick.materials,{spruce_wood:2,copper_bar:10});
+ assert.deepEqual(recipes.iron_pick.materials,{spruce_wood:2,iron_bar:12});
+ assert.deepEqual(recipes.gold_pick.materials,{deepslate_item:4,gold_bar:16});
+ assert.deepEqual(recipes.tungsten_pick.materials,{deepslate_item:4,tungsten_bar:20});
+ assert.deepEqual(recipes.diamond_pick.materials,{deepslate_item:4,diamond:8});
+ assert.deepEqual(recipes.stone_pick.requirements,{sapphire_pick:1});
+ assert.deepEqual(recipes.copper_pick.requirements,{stone_pick:1});
+ assert.deepEqual(recipes.iron_pick.requirements,{copper_pick:1});
+ for(const id of ["gold_pick","tungsten_pick","diamond_pick"])assert.deepEqual(recipes[id].requirements,{});
+});
+
+test("Stone, Copper, and Iron Picks must be crafted in order through the Cave",()=>{
+ const wb=unlocked();
+ const materials={spruce_wood:6,stone_item:8,copper_bar:10,iron_bar:12};
+ const missingStone=craftRecipe(wb,invWith({...materials}),"stone_pick");
+ assert.equal(missingStone.success,false);
+ assert.equal(missingStone.reason,"missing-requirements");
+ const withSapphire=invWith({...materials,sapphire_pick:1});
+ const stone=craftRecipe(wb,withSapphire,"stone_pick");
+ assert.equal(stone.success,true);
+ assert.equal(stone.inventoryState.counts.sapphire_pick,1);
+ assert.equal(stone.inventoryState.counts.stone_pick,1);
+ const copper=craftRecipe(stone.workbenchState,stone.inventoryState,"copper_pick");
+ assert.equal(copper.success,true);
+ assert.equal(copper.inventoryState.counts.stone_pick,1);
+ assert.equal(copper.inventoryState.counts.copper_pick,1);
+ const iron=craftRecipe(copper.workbenchState,copper.inventoryState,"iron_pick");
+ assert.equal(iron.success,true);
+ assert.equal(iron.inventoryState.counts.copper_pick,1);
+ assert.equal(iron.inventoryState.counts.iron_pick,1);
+});
+
+test("Copper and Iron Picks cannot skip their preceding Cave pick",()=>{
+ const copper=craftRecipe(unlocked(),invWith({spruce_wood:2,copper_bar:10}),"copper_pick");
+ assert.equal(copper.success,false);
+ assert.equal(copper.reason,"missing-requirements");
+ const iron=craftRecipe(unlocked(),invWith({spruce_wood:2,iron_bar:12,stone_pick:1}),"iron_pick");
+ assert.equal(iron.success,false);
+ assert.equal(iron.reason,"missing-requirements");
+});
+
+test("Deep Caverns Picks can be crafted independently without prerequisite picks",()=>{
+ const materials={
+  gold_pick:{deepslate_item:4,gold_bar:16},
+  tungsten_pick:{deepslate_item:4,tungsten_bar:20},
+  diamond_pick:{deepslate_item:4,diamond:8},
+ };
+ for(const [id,items] of Object.entries(materials)){
+  const result=craftRecipe(unlocked(),invWith(items),id);
+  assert.equal(result.success,true,id);
+  assert.equal(result.inventoryState.counts[id],1,id);
+ }
 });
