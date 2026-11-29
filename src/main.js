@@ -1523,4 +1523,4 @@ function restoreLastWorkbenchPage(){
   localStorage.setItem(WORKBENCH_PAGE_KEY,"craft");
   setActivePanel("craft");
 }
-restoreLastWorkbenchPage();
+if (["craft","crafting_table","furnace","alloy_smelter"].includes(localStorage.getItem(WORKBENCH_PAGE_KEY))) restoreLastWorkbenchPage();
