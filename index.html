@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#18251f">
   <title>Terra Beyond — Block Mining Prototype</title>
-  <link rel="stylesheet" href="./styles.css?v=equipment-hotbar-grid-fix-20261129">
+  <link rel="stylesheet" href="./styles.css?v=more-menu-pages-20261129">
   <link rel="stylesheet" href="./artifact-hotbar.css?v=biome-unlock-equipment-hotbar-v2-20261129">
 <link rel="stylesheet" href="./workbench.css?v=20261128-separate-pages">
 </head>
@@ -135,24 +135,84 @@
     <div class="player-info-panel"><h3>Player Info</h3><p class="player-info-hint">Equip up to 3 Tools, 3 Swords and 6 Artifacts. Slots 2–3 for Tool and Sword are locked.</p><div id="player-equipment" class="player-equipment"></div><section class="ability-log-panel" aria-labelledby="ability-log-title"><h4 id="ability-log-title">Ability Log</h4><ul id="ability-log" class="ability-log-list"><li>No special abilities.</li></ul></section><div class="player-info-damage"><div><span>Base Dmg</span><strong id="player-base-damage">1</strong></div><div><span>Block Dmg</span><strong id="player-block-damage">0</strong></div><div><span>Mob Dmg</span><strong id="player-mob-damage">0</strong></div></div></div>
   </section>
   <section class="simple-panel navigation-panel" id="more-panel" data-nav-panel="more" aria-labelledby="more-title" aria-hidden="true" hidden>
-    <div class="inventory-heading"><h2 id="more-title">More</h2><div class="inventory-heading-actions"><button class="inventory-close" type="button" data-panel-close aria-label="Close More">×</button><button class="ui-half-toggle" type="button" data-ui-half="more" aria-label="Split More to half screen" aria-pressed="false">↕</button><button class="ui-position-toggle" type="button" data-ui-position="more" aria-label="Move More to top half" disabled>↑</button></div></div>
-    <p class="panel-placeholder">Adjust gameplay options and manage your current run.</p>
-    <section class="more-section" aria-labelledby="settings-title">
-      <div class="more-section-heading"><span class="more-section-icon" aria-hidden="true">⚙</span><div><h3 id="settings-title">Settings</h3><p>Adjust gameplay feedback and visual effects.</p></div></div>
-      <label class="setting-row" for="setting-mining-feedback"><span><strong>Mining Feedback</strong><small>Show damage and mining messages below the block.</small></span><input id="setting-mining-feedback" type="checkbox" data-game-setting="showMiningFeedback" checked></label>
-      <label class="setting-row" for="setting-drop-notifications"><span><strong>Drop Notifications</strong><small>Show an item notification when a block is mined.</small></span><input id="setting-drop-notifications" type="checkbox" data-game-setting="showDropNotifications" checked></label>
-      <label class="setting-row" for="setting-damage-overlay"><span><strong>Block Damage Overlay</strong><small>Show cracks on a block as its HP decreases.</small></span><input id="setting-damage-overlay" type="checkbox" data-game-setting="showDamageOverlay" checked></label>
-      <label class="setting-row" for="setting-liquid-protection"><span><strong>Preserve Liquid Sources</strong><small>Prevent mining blocks that contain a water source, so it cannot be lost accidentally.</small></span><input id="setting-liquid-protection" type="checkbox" data-game-setting="protectLiquidSources" checked></label>
-      <label class="setting-row" for="setting-item-magnet"><span><strong>Item Magnet</strong><small>Slowly pull nearby matching dropped items toward each other. Items still merge automatically when close enough.</small></span><input id="setting-item-magnet" type="checkbox" data-game-setting="magnetizeWorldItems"></label>
-      <label class="setting-row" for="setting-always-show-artifacts"><span><strong>Always Show Artifacts</strong><small>Show Artifact items in Inventory even when their source biome has not been unlocked.</small></span><input id="setting-always-show-artifacts" type="checkbox" data-game-setting="alwaysShowArtifacts" checked></label>
-      <label class="setting-row" for="setting-hide-upcoming-biomes"><span><strong>Hide Upcoming Biomes</strong><small>Show only the next locked biome in the Map until it is unlocked. Previously unlocked biomes remain visible.</small></span><input id="setting-hide-upcoming-biomes" type="checkbox" data-game-setting="hideUpcomingBiomes" checked></label>
-      <button class="more-secondary-button" id="reset-panel-layouts" type="button">Restore Default Panel Layouts</button>
-    </section>
-    <section class="more-section more-danger-section" aria-labelledby="data-title">
-      <div class="more-section-heading"><span class="more-section-icon" aria-hidden="true">⌫</span><div><h3 id="data-title">Game Data</h3><p>Start a new run by resetting your current gameplay progress.</p></div></div>
-      <p class="more-warning">This resets your current session's inventory, equipment, currency, biome unlocks and mining progress. Your settings and panel layout preferences will remain unchanged.</p>
-      <button class="more-danger-button" id="delete-game-data" type="button">Reset Game Progress</button>
-    </section>
+    <div class="inventory-heading">
+      <h2 id="more-title">More</h2>
+      <div class="inventory-heading-actions">
+        <button class="station-back" id="more-back" type="button" hidden>← Back</button>
+        <button class="inventory-close" type="button" data-panel-close aria-label="Close More">×</button>
+        <button class="ui-half-toggle" type="button" data-ui-half="more" aria-label="Split More to half screen" aria-pressed="false">↕</button>
+        <button class="ui-position-toggle" type="button" data-ui-position="more" aria-label="Move More to top half" disabled>↑</button>
+      </div>
+    </div>
+
+    <div class="more-menu" id="more-menu" data-more-content="menu">
+      <p class="panel-placeholder">Choose an option to manage your adventure.</p>
+      <div class="more-option-list" role="group" aria-label="More options">
+        <button class="more-option" id="more-option-quest" type="button" data-more-page="quest" disabled>
+          <span class="more-option-icon" aria-hidden="true">⚑</span>
+          <span class="more-option-copy"><strong>Quest</strong><small>Follow objectives and challenges.</small></span>
+          <span class="more-option-status">Coming Soon</span>
+        </button>
+        <button class="more-option" id="more-option-achievement" type="button" data-more-page="achievement" disabled>
+          <span class="more-option-icon" aria-hidden="true">🏆</span>
+          <span class="more-option-copy"><strong>Achievement</strong><small>Track your milestones and rewards.</small></span>
+          <span class="more-option-status">Coming Soon</span>
+        </button>
+        <button class="more-option" id="more-option-code-entry" type="button" data-more-page="code-entry" disabled>
+          <span class="more-option-icon more-option-code-icon" aria-hidden="true">&lt;/&gt;</span>
+          <span class="more-option-copy"><strong>Code Entry</strong><small>Redeem special codes.</small></span>
+          <span class="more-option-status">Coming Soon</span>
+        </button>
+        <button class="more-option" id="more-option-language" type="button" data-more-page="language" disabled>
+          <span class="more-option-icon" aria-hidden="true">文</span>
+          <span class="more-option-copy"><strong>Language</strong><small>Choose the game display language.</small></span>
+          <span class="more-option-status">Coming Soon</span>
+        </button>
+        <button class="more-option" id="more-option-backup" type="button" data-more-page="backup">
+          <span class="more-option-icon" aria-hidden="true">▣</span>
+          <span class="more-option-copy"><strong>Backup and Delete</strong><small>Save, download, or reset your game data.</small></span>
+          <span class="more-option-arrow" aria-hidden="true">›</span>
+        </button>
+        <button class="more-option" id="more-option-settings" type="button" data-more-page="settings">
+          <span class="more-option-icon" aria-hidden="true">⚙</span>
+          <span class="more-option-copy"><strong>Setting</strong><small>Configure gameplay and interface options.</small></span>
+          <span class="more-option-arrow" aria-hidden="true">›</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="more-page" data-more-content="settings" hidden>
+      <p class="more-page-intro">Adjust gameplay feedback, world behavior, and interface preferences.</p>
+      <section class="more-section" aria-labelledby="settings-title">
+        <div class="more-section-heading"><span class="more-section-icon" aria-hidden="true">⚙</span><div><h3 id="settings-title">Gameplay Settings</h3><p>Personalize how Terra Beyond behaves.</p></div></div>
+        <label class="setting-row" for="setting-mining-feedback"><span><strong>Mining Feedback</strong><small>Show damage and mining messages below the block.</small></span><input id="setting-mining-feedback" type="checkbox" data-game-setting="showMiningFeedback" checked></label>
+        <label class="setting-row" for="setting-drop-notifications"><span><strong>Drop Notifications</strong><small>Show an item notification when a block is mined.</small></span><input id="setting-drop-notifications" type="checkbox" data-game-setting="showDropNotifications" checked></label>
+        <label class="setting-row" for="setting-damage-overlay"><span><strong>Block Damage Overlay</strong><small>Show cracks on a block as its HP decreases.</small></span><input id="setting-damage-overlay" type="checkbox" data-game-setting="showDamageOverlay" checked></label>
+        <label class="setting-row" for="setting-liquid-protection"><span><strong>Preserve Liquid Sources</strong><small>Prevent mining blocks that contain a water source, so it cannot be lost accidentally.</small></span><input id="setting-liquid-protection" type="checkbox" data-game-setting="protectLiquidSources" checked></label>
+        <label class="setting-row" for="setting-item-magnet"><span><strong>Item Magnet</strong><small>Slowly pull nearby matching dropped items toward each other. Items still merge automatically when close enough.</small></span><input id="setting-item-magnet" type="checkbox" data-game-setting="magnetizeWorldItems"></label>
+        <label class="setting-row" for="setting-always-show-artifacts"><span><strong>Always Show Artifacts</strong><small>Show Artifact items in Inventory even when their source biome has not been unlocked.</small></span><input id="setting-always-show-artifacts" type="checkbox" data-game-setting="alwaysShowArtifacts" checked></label>
+        <label class="setting-row" for="setting-hide-upcoming-biomes"><span><strong>Hide Upcoming Biomes</strong><small>Show only the next locked biome in the Map until it is unlocked. Previously unlocked biomes remain visible.</small></span><input id="setting-hide-upcoming-biomes" type="checkbox" data-game-setting="hideUpcomingBiomes" checked></label>
+        <button class="more-secondary-button" id="reset-panel-layouts" type="button">Restore Default Panel Layouts</button>
+      </section>
+    </div>
+
+    <div class="more-page" data-more-content="backup" hidden>
+      <p class="more-page-intro">Keep a copy of your progress or start a new run. Backups are downloaded as JSON files.</p>
+      <section class="more-section" aria-labelledby="backup-title">
+        <div class="more-section-heading"><span class="more-section-icon" aria-hidden="true">▣</span><div><h3 id="backup-title">Save and Backup</h3><p>Save progress on this device or download a portable backup.</p></div></div>
+        <p class="backup-save-status" id="backup-save-status" role="status" aria-live="polite">Checking saved game data…</p>
+        <div class="backup-action-list">
+          <button class="more-secondary-button" id="save-game-now" type="button">Save Game Now</button>
+          <button class="more-secondary-button" id="download-game-backup" type="button">Download Backup (.json)</button>
+        </div>
+        <p class="backup-footnote">The backup includes game progress, gameplay settings, and panel layout preferences.</p>
+      </section>
+      <section class="more-section more-danger-section" aria-labelledby="data-title">
+        <div class="more-section-heading"><span class="more-section-icon" aria-hidden="true">⌫</span><div><h3 id="data-title">Delete Game Data</h3><p>Reset your current gameplay progress.</p></div></div>
+        <p class="more-warning">This resets your inventory, equipment, currency, biome unlocks, crafting progress, and mining progress. Your settings and panel layout preferences will remain unchanged. This action cannot be undone.</p>
+        <button class="more-danger-button" id="delete-game-data" type="button">Reset Game Progress</button>
+      </section>
+    </div>
   </section>
 
   <section class="biome-unlock-overlay" id="biome-unlock-overlay" aria-hidden="true" hidden>
@@ -233,6 +293,6 @@
     <button class="menu-button" id="more-open" type="button" data-nav-target="more" aria-label="Open More" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⚙</span><span>More</span></button>
     <button class="menu-button" id="map-open" type="button" data-nav-target="map" aria-label="Open Map" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⌖</span><span>Map</span></button>
   </nav>
-  <script type="module" src="./src/main.js?v=workbench-open-state-20261129"></script>
+  <script type="module" src="./src/main.js?v=more-menu-pages-20261129"></script>
 </body>
 </html>

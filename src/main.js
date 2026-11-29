@@ -14,7 +14,7 @@ import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.j
 import { useOmnidrawSyringe, coolPlacedWater } from "./liquid-system.js?v=reusable-omnidraw-20261129";
 import { pushToast, removeToast, TOAST_DURATION, getCraftFailureAdvice } from "./toast-state.js";
 import { loadSettings, saveSettings } from "./settings.js?v=upcoming-biome-visibility-20261129";
-import { loadGameProgress, saveGameProgress } from "./save.js?v=prestige-save-20261129";
+import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=prestige-save-20261129";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=desert-biome-20261129";
 import { ALLOY_SMELTER_RECIPES, ALLOY_QUEUE_SLOTS, createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter } from "./alloy-smelter.js?v=alloy-smelter-20261129";
 
@@ -69,6 +69,11 @@ const elements = {
   biomeList: document.querySelector("#biome-list"),
   navButtons: [...document.querySelectorAll(".menu-button[data-nav-target]")],
   navPanels: [...document.querySelectorAll(".navigation-panel")],
+  morePanel: document.querySelector("#more-panel"),
+  moreMenu: document.querySelector("#more-menu"),
+  moreTitle: document.querySelector("#more-title"),
+  moreBack: document.querySelector("#more-back"),
+  backupSaveStatus: document.querySelector("#backup-save-status"),
   baseDamage:document.querySelector("#base-damage"),blockDamage:document.querySelector("#block-damage"),mobDamage:document.querySelector("#mob-damage"),workbenchCrafting:document.querySelector("#workbench-crafting"),workbenchRecipes:document.querySelector("#workbench-recipes"),workbenchTabs:[...document.querySelectorAll(".workbench-tab")],equippedToolLabel:document.querySelector("#equipped-tool-label"),
   resetDataOverlay: document.querySelector("#reset-data-overlay"),
   resetDataCancel: document.querySelector("#reset-data-cancel"),
@@ -106,6 +111,7 @@ let pendingBiomeUnlockId = null;
 let workbenchState=createWorkbenchState();
 workbenchState.unlockedStations.add("alloy_smelter");
 let workbenchView="list";
+let activeMorePage = "menu";
 let furnaceState=createFurnaceState();
 let alloySmelterState=createAlloySmelterState();
 const WORKBENCH_PAGE_KEY = "terra-beyond-last-workbench-page";
@@ -1046,6 +1052,81 @@ function renderGameSettings() {
   });
 }
 
+function renderBackupStatus() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(GAME_SAVE_STORAGE_KEY) || "null");
+    elements.backupSaveStatus.textContent = saved && Number.isFinite(saved.savedAt)
+      ? "Last saved on this device: " + new Date(saved.savedAt).toLocaleString()
+      : "No saved game data was found on this device yet.";
+    elements.backupSaveStatus.dataset.state = saved ? "saved" : "empty";
+  } catch {
+    elements.backupSaveStatus.textContent = "Saved game data could not be read.";
+    elements.backupSaveStatus.dataset.state = "error";
+  }
+}
+
+function setMorePage(page = "menu") {
+  const pages = ["menu", "settings", "backup"];
+  activeMorePage = pages.includes(page) ? page : "menu";
+  const titles = { menu: "More", settings: "Setting", backup: "Backup and Delete" };
+  elements.moreTitle.textContent = titles[activeMorePage];
+  elements.moreBack.hidden = activeMorePage === "menu";
+  elements.moreMenu.hidden = activeMorePage !== "menu";
+  document.querySelectorAll("#more-panel [data-more-content]").forEach(section => {
+    if (section.dataset.moreContent !== "menu") {
+      section.hidden = section.dataset.moreContent !== activeMorePage;
+    }
+  });
+  if (activeMorePage === "settings") renderGameSettings();
+  if (activeMorePage === "backup") renderBackupStatus();
+  elements.morePanel.scrollTop = 0;
+}
+
+function saveGameNow() {
+  if (!persistGameProgress()) {
+    elements.backupSaveStatus.textContent = "Save failed. Check the available storage space in your browser.";
+    elements.backupSaveStatus.dataset.state = "error";
+    return;
+  }
+  renderBackupStatus();
+  elements.backupSaveStatus.textContent = "Game progress saved on this device at " + new Date().toLocaleTimeString() + ".";
+  elements.backupSaveStatus.dataset.state = "saved";
+}
+
+function downloadGameBackup() {
+  if (!persistGameProgress()) {
+    elements.backupSaveStatus.textContent = "Backup could not be created because saving failed.";
+    elements.backupSaveStatus.dataset.state = "error";
+    return;
+  }
+  try {
+    const gameProgress = JSON.parse(localStorage.getItem(GAME_SAVE_STORAGE_KEY) || "null");
+    if (!gameProgress) throw new Error("Missing game save");
+    const backup = {
+      format: "terra-beyond-backup",
+      version: 1,
+      createdAt: new Date().toISOString(),
+      gameProgress,
+      settings: gameSettings,
+      panelLayouts,
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "terra-beyond-backup-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    elements.backupSaveStatus.textContent = "Backup download started. Keep the JSON file somewhere safe.";
+    elements.backupSaveStatus.dataset.state = "saved";
+  } catch {
+    elements.backupSaveStatus.textContent = "Backup could not be created. Please try again.";
+    elements.backupSaveStatus.dataset.state = "error";
+  }
+}
+
 function openResetDataConfirmation() {
   elements.resetDataOverlay.hidden = false;
   elements.resetDataOverlay.setAttribute("aria-hidden", "false");
@@ -1103,6 +1184,7 @@ function restoreDefaultPanelLayouts() {
 
 function setActivePanel(panelName) {
   const wasOpen = activePanels.has(panelName);
+  if (panelName === "more") setMorePage("menu");
   // Selecting the Workbench tab opens its menu. Toggling an already-open
   // Workbench panel closed must not overwrite the last station the player used.
   if (!wasOpen && panelName==="craft") { activeWorkbenchPage="craft"; workbenchView="list"; localStorage.setItem(WORKBENCH_PAGE_KEY,"craft"); }
@@ -1157,6 +1239,7 @@ function setActivePanel(panelName) {
 
 function closeActivePanel() {
   if (activePanels.has("map")) expandedBiomeInfo.clear();
+  setMorePage("menu");
   closeItemDetails();
   activePanels.clear();
   localStorage.setItem(WORKBENCH_OPEN_KEY, "false");
@@ -1252,6 +1335,14 @@ elements.alloyCancelAll.addEventListener("click", handleAlloyCancelAll);elements
 elements.navButtons.forEach((button) => {
   button.addEventListener("click", () => setActivePanel(button.dataset.navTarget));
 });
+elements.moreMenu.addEventListener("click", event => {
+  const option = event.target.closest("[data-more-page]");
+  if (!option || option.disabled) return;
+  setMorePage(option.dataset.morePage);
+});
+elements.moreBack.addEventListener("click", () => setMorePage("menu"));
+document.querySelector("#save-game-now").addEventListener("click", saveGameNow);
+document.querySelector("#download-game-backup").addEventListener("click", downloadGameBackup);
 function returnToWorkbenchList(){
   activeWorkbenchPage="craft";
   workbenchView="list";

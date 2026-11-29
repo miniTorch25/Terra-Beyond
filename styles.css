@@ -1349,3 +1349,44 @@ body[data-biome] .navigation-panel[data-nav-panel="furnace"] > .inventory-headin
 .prestige-confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 16px; }
 .prestige-confirm-actions button { min-height: 42px; border: 1px solid #82768b; border-radius: 8px; background: #39313f; color: #f0e8f4; font: inherit; font-size: 12px; font-weight: 850; cursor: pointer; }
 .prestige-confirm-actions #prestige-confirm-button { border-color: #b69a69; background: linear-gradient(135deg, #80633b, #574329); color: #fff4dc; }
+
+
+/* More menu and its nested pages. */
+.navigation-panel[data-nav-panel="more"] .more-menu,
+.navigation-panel[data-nav-panel="more"] .more-page { display: grid; gap: 12px; }
+.navigation-panel[data-nav-panel="more"] .more-menu[hidden],
+.navigation-panel[data-nav-panel="more"] .more-page[hidden] { display: none !important; }
+.more-option-list { display: grid; gap: 9px; }
+.more-option {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 11px;
+  width: 100%; min-height: 66px; padding: 10px 12px; border: 1px solid #765d87; border-radius: 11px;
+  background: linear-gradient(145deg, #3e2d4c, #2b2036); color: #f3e9fa; text-align: left; cursor: pointer;
+}
+.more-option:not(:disabled):active { border-color: #c3a4d5; background: #49345a; }
+.more-option:disabled { border-color: #594965; background: #2d2434; color: #b9adbf; opacity: .78; cursor: not-allowed; }
+.more-option-icon {
+  display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid #9273a5;
+  border-radius: 10px; background: #49345a; color: #f3e9fa; font-size: 20px; font-weight: 850;
+}
+.more-option:disabled .more-option-icon { border-color: #685a71; background: #3b3044; color: #b9adbf; }
+.more-option-code-icon { font-size: 14px; letter-spacing: -1px; }
+.more-option-copy { display: grid; min-width: 0; gap: 3px; }
+.more-option-copy strong { color: #fff4ff; font-size: 13px; }
+.more-option-copy small { color: #cdbbd8; font-size: 10px; line-height: 1.35; }
+.more-option-status { color: #cdbbd8; font-size: 9px; font-weight: 850; white-space: nowrap; }
+.more-option-arrow { color: #e3c7f1; font-size: 24px; line-height: 1; }
+.more-page-intro { margin: 0; color: #cdbbd8; font-size: 11px; line-height: 1.5; }
+.backup-save-status {
+  margin: 0; padding: 10px 11px; border: 1px solid #765d87; border-radius: 8px;
+  background: #2b2036; color: #e3d4eb; font-size: 11px; line-height: 1.45;
+}
+.backup-save-status[data-state="saved"] { border-color: #718d69; background: #26382b; color: #d7ebcf; }
+.backup-save-status[data-state="error"] { border-color: #a75e68; background: #38232d; color: #ffe0e5; }
+.backup-action-list { display: grid; gap: 8px; }
+.backup-footnote { margin: 0; color: #cdbbd8; font-size: 10px; line-height: 1.45; }
+.navigation-panel[data-nav-panel="more"] .inventory-heading-actions { gap: 7px; }
+@media (max-width: 380px) {
+  .more-option { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 8px; padding: 9px; }
+  .more-option-icon { width: 34px; height: 34px; }
+  .more-option-status { font-size: 8px; }
+}

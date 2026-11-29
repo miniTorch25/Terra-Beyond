@@ -4,6 +4,7 @@ test("More settings persist and control mining feedback, drops, and damage overl
   await page.addInitScript(() => { Math.random = () => 0.3; });
   await page.goto("/");
   await page.locator("#more-open").click();
+  await page.locator("#more-option-settings").click();
 
   await page.locator("#setting-mining-feedback").uncheck();
   await page.locator("#setting-drop-notifications").uncheck();
@@ -32,6 +33,7 @@ test("reset progress requires confirmation and starts a fresh run without changi
   await expect(page.locator("#hp-current")).toHaveText("4");
 
   await page.locator("#more-open").click();
+  await page.locator("#more-option-backup").click();
   await page.locator("#delete-game-data").click();
   await expect(page.locator("#reset-data-overlay")).toBeVisible();
   await page.locator("#reset-data-cancel").click();
@@ -54,6 +56,7 @@ test("Always Show Artifacts reveals locked-biome artifacts and persists", async 
   await expect(page.locator('.inventory-slot[data-item-id="omnidraw_syringe"]')).toBeVisible();
 
   await page.locator("#more-open").click();
+  await page.locator("#more-option-settings").click();
   await expect(page.locator("#setting-always-show-artifacts")).toBeChecked();
   await page.locator("#setting-always-show-artifacts").uncheck();
   await page.locator("#more-open").click();
@@ -62,6 +65,7 @@ test("Always Show Artifacts reveals locked-biome artifacts and persists", async 
   await expect(page.locator('[data-biome-drawer="deep_caverns"]')).toHaveCount(0);
 
   await page.locator("#more-open").click();
+  await page.locator("#more-option-settings").click();
   await expect(page.locator("#setting-always-show-artifacts")).not.toBeChecked();
   await page.reload();
   await page.locator("#more-open").click();
@@ -90,11 +94,13 @@ test("liquid source protection is off by default and can be enabled manually", a
   await expect(page.locator(".water-puddle")).toBeVisible();
 
   await page.locator("#more-open").click();
+  await page.locator("#more-option-settings").click();
   await protection.check();
   await page.locator("#more-open").click();
   await expect(mineButton).toBeDisabled();
 
   await page.locator("#more-open").click();
+  await page.locator("#more-option-settings").click();
   await protection.uncheck();
   await page.locator("#more-open").click();
   await expect(mineButton).toBeEnabled();
@@ -105,5 +111,53 @@ test("liquid source protection is off by default and can be enabled manually", a
 test("Preserve Liquid Sources is off by default on a fresh install", async ({ page }) => {
   await page.goto("/");
   await page.locator("#more-open").click();
+  await page.locator("#more-option-settings").click();
   await expect(page.locator("#setting-liquid-protection")).not.toBeChecked();
+});
+
+
+test("More opens a six-option menu and navigates to its Setting and Backup pages", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#more-open").click();
+  await expect(page.locator("#more-title")).toHaveText("More");
+  await expect(page.locator("#more-menu")).toBeVisible();
+  await expect(page.locator("#more-menu .more-option")).toHaveCount(6);
+  for (const id of ["quest", "achievement", "code-entry", "language"]) {
+    await expect(page.locator("#more-option-" + id)).toBeDisabled();
+    await expect(page.locator("#more-option-" + id)).toContainText("Coming Soon");
+  }
+  await page.locator("#more-option-settings").click();
+  await expect(page.locator("#more-title")).toHaveText("Setting");
+  await expect(page.locator("#setting-mining-feedback")).toBeVisible();
+  await page.locator("#more-back").click();
+  await expect(page.locator("#more-menu")).toBeVisible();
+  await page.locator("#more-option-backup").click();
+  await expect(page.locator("#more-title")).toHaveText("Backup and Delete");
+  await expect(page.locator("#save-game-now")).toBeVisible();
+  await expect(page.locator("#download-game-backup")).toBeVisible();
+  await expect(page.locator("#delete-game-data")).toBeVisible();
+});
+
+test("Backup page manually saves progress and downloads a JSON backup", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.3; });
+  await page.goto("/");
+  await page.locator("#mine-button").click();
+  await page.locator("#more-open").click();
+  await page.locator("#more-option-backup").click();
+
+  await page.evaluate(() => {
+    const key = "terra-beyond-game-save";
+    const stale = JSON.parse(localStorage.getItem(key));
+    stale.blockHp = 5;
+    localStorage.setItem(key, JSON.stringify(stale));
+  });
+  await page.locator("#save-game-now").click();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")).blockHp)).toBe(4);
+  await expect(page.locator("#backup-save-status")).toContainText("Game progress saved");
+
+  const downloadPromise = page.waitForEvent("download");
+  await page.locator("#download-game-backup").click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^terra-beyond-backup-.*\.json$/);
+  await expect(page.locator("#backup-save-status")).toContainText("Backup download started");
 });
