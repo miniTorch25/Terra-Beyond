@@ -65,3 +65,14 @@ export function getBiomeAction(biome, currentBiomeId) {
 export function getBiomeById(id) {
   return BIOMES.find((biome) => biome.id === id) || null;
 }
+
+/**
+ * Keep the first locked biome visible as the next unlock target, but hide later locked biomes.
+ * Previously unlocked biomes remain visible so legacy progress is never hidden.
+ */
+export function getVisibleBiomes(biomes, unlockedBiomeIds, hideUpcomingBiomes = true) {
+  if (!hideUpcomingBiomes) return [...biomes];
+  const firstLockedIndex = biomes.findIndex((biome) => !unlockedBiomeIds.has(biome.id));
+  if (firstLockedIndex === -1) return [...biomes];
+  return biomes.filter((biome, index) => unlockedBiomeIds.has(biome.id) || index <= firstLockedIndex);
+}
