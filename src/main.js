@@ -1,15 +1,15 @@
 import { createInitialState, mineBlock, BLOCKS_BY_BIOME } from "./game.js?v=pick-balance-20261129";
-import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=pick-balance-20261129";
+import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=biome-unlock-equipment-hotbar-20261129";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget } from "./inventory-state.js?v=magnet-stack-tolerance-20261129";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS } from "./world-item-physics.js?v=magnet-stack-tolerance-20261129";
-import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts } from "./biomes.js";
+import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts } from "./biomes.js?v=biome-unlock-equipment-hotbar-20261129";
 import { STARTING_IC, DUPLICATE_COST, duplicateItem } from "./economy.js";
 import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=pick-balance-20261129";
 import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, unlockCraftingTable, unlockFurnace, craftRecipe } from "./workbench.js?v=pick-crafting-20261129";
 import { renderRecipeCard } from "./workbench-ui.js";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, isEquippableItem } from "./equipment.js";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
-import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js";
+import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=biome-unlock-equipment-hotbar-20261129";
 import { useOmnidrawSyringe, coolPlacedWater } from "./liquid-system.js?v=reusable-omnidraw-20261129";
 import { pushToast, removeToast, TOAST_DURATION, getCraftFailureAdvice } from "./toast-state.js";
 import { loadSettings, saveSettings } from "./settings.js?v=always-show-artifacts-20261129";
