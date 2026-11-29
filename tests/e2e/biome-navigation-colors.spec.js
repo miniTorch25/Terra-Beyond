@@ -8,7 +8,7 @@ test("Map biome buttons retain their individual colors across biome themes", asy
   await page.locator("#map-open").click();
 
   const snapshots = [];
-  for (const theme of ["plains", "tundra", "cave", "deep_caverns"]) {
+  for (const theme of ["plains", "tundra", "cave", "deep_caverns", "jungle"]) {
     await page.locator("body").evaluate((body, biome) => { body.dataset.biome = biome; }, theme);
     snapshots.push(await page.locator(".map-biome-row:not(.is-planned) .biome-visit-button").evaluateAll((buttons) =>
       buttons.map((button) => ({
@@ -23,7 +23,8 @@ test("Map biome buttons retain their individual colors across biome themes", asy
   expect(snapshots[1]).toEqual(snapshots[0]);
   expect(snapshots[2]).toEqual(snapshots[0]);
   expect(snapshots[3]).toEqual(snapshots[0]);
-  expect(new Set(snapshots[0].map((button) => button.background)).size).toBe(5);
+  expect(snapshots[4]).toEqual(snapshots[0]);
+  expect(new Set(snapshots[0].map((button) => button.background)).size).toBe(6);
 });
 
 test("Bottom navigation keeps its dark surface while Map follows the active biome", async ({ page }) => {
@@ -34,9 +35,10 @@ test("Bottom navigation keeps its dark surface while Map follows the active biom
     tundra: "rgb(41, 73, 92)",
     cave: "rgb(68, 68, 68)",
     deep_caverns: "rgb(67, 81, 93)",
+    jungle: "rgb(46, 112, 88)",
   };
   const menuBackgrounds = [];
-  for (const biome of ["plains", "tundra", "cave", "deep_caverns"]) {
+  for (const biome of ["plains", "tundra", "cave", "deep_caverns", "jungle"]) {
     await page.locator("body").evaluate((body, id) => { body.dataset.biome = id; }, biome);
     await mapButton.click();
     const menu = await page.locator(".bottom-menu").evaluate((node) => ({
@@ -65,7 +67,7 @@ test("Inventory, Workbench, Gear and More keep their own palettes across biome t
     await page.locator(menu.button).click();
     const panel = page.locator('[data-nav-panel="' + menu.id + '"]');
     const snapshots = [];
-    for (const theme of ["plains", "tundra", "cave", "deep_caverns"]) {
+    for (const theme of ["plains", "tundra", "cave", "deep_caverns", "jungle"]) {
       await page.locator("body").evaluate((body, biome) => { body.dataset.biome = biome; }, theme);
       snapshots.push(await panel.evaluate((node) => ({
         background: getComputedStyle(node).backgroundImage,
@@ -83,11 +85,11 @@ test("Map background still follows the active biome theme", async ({ page }) => 
   await page.goto("/");
   await page.locator("#map-open").click();
   const backgrounds = [];
-  for (const theme of ["plains", "tundra", "cave", "deep_caverns"]) {
+  for (const theme of ["plains", "tundra", "cave", "deep_caverns", "jungle"]) {
     await page.locator("body").evaluate((body, biome) => { body.dataset.biome = biome; }, theme);
     backgrounds.push(await page.locator("#map-panel").evaluate((node) => getComputedStyle(node).backgroundImage));
   }
-  expect(new Set(backgrounds).size).toBe(4);
+  expect(new Set(backgrounds).size).toBe(5);
 });
 
 
@@ -99,10 +101,10 @@ test("Map biome information frames and ! buttons use their biome colors across w
   await page.locator("#map-open").click();
 
   const snapshots = [];
-  for (const theme of ["plains", "tundra", "cave", "deep_caverns"]) {
+  for (const theme of ["plains", "tundra", "cave", "deep_caverns", "jungle"]) {
     await page.locator("body").evaluate((body, biome) => { body.dataset.biome = biome; }, theme);
     const biomeStates = [];
-    for (const biome of ["plains", "tundra", "cave", "deep_caverns", "desert"]) {
+    for (const biome of ["plains", "tundra", "cave", "deep_caverns", "desert", "jungle"]) {
       const row = page.locator('[data-biome-row="' + biome + '"]');
       const infoToggle = row.locator(".biome-info-toggle");
       if (await infoToggle.getAttribute("aria-expanded") !== "true") await infoToggle.click();
@@ -118,8 +120,8 @@ test("Map biome information frames and ! buttons use their biome colors across w
 
   expect(snapshots[1]).toEqual(snapshots[0]);
   expect(snapshots[2]).toEqual(snapshots[0]);
-  expect(new Set(snapshots[0].map((state) => state.frameBorder)).size).toBe(5);
-  expect(new Set(snapshots[0].map((state) => state.infoButtonBackground)).size).toBe(5);
+  expect(new Set(snapshots[0].map((state) => state.frameBorder)).size).toBe(6);
+  expect(new Set(snapshots[0].map((state) => state.infoButtonBackground)).size).toBe(6);
 });
 
 test("Inventory, Workbench and More navigation buttons use gray, brown and purple palettes", async ({ page }) => {
@@ -130,7 +132,7 @@ test("Inventory, Workbench and More navigation buttons use gray, brown and purpl
     { id: "more", expected: "rgb(98, 71, 119)" },
   ];
   const snapshots = [];
-  for (const theme of ["plains", "tundra", "cave", "deep_caverns"]) {
+  for (const theme of ["plains", "tundra", "cave", "deep_caverns", "jungle"]) {
     await page.locator("body").evaluate((body, biome) => { body.dataset.biome = biome; }, theme);
     const colors = [];
     for (const target of targets) {
@@ -194,7 +196,7 @@ test("Navigation panel surfaces and controls match their button palettes in ever
     await page.locator(menu.button).click();
     const panel = page.locator('[data-nav-panel="' + menu.id + '"]');
     const snapshots = [];
-    for (const theme of ["plains", "tundra", "cave", "deep_caverns"]) {
+    for (const theme of ["plains", "tundra", "cave", "deep_caverns", "jungle"]) {
       await page.locator("body").evaluate((body, biome) => { body.dataset.biome = biome; }, theme);
       snapshots.push(await panel.evaluate(menu.inspect));
     }
@@ -212,7 +214,7 @@ test("Gear navigation button matches the Tidewater Green UI palette in every bio
   await page.goto("/");
   const button = page.locator("#gear-open");
   const snapshots = [];
-  for (const biome of ["plains", "tundra", "cave", "deep_caverns"]) {
+  for (const biome of ["plains", "tundra", "cave", "deep_caverns", "jungle"]) {
     await page.locator("body").evaluate((body, id) => { body.dataset.biome = id; }, biome);
     await button.click();
     snapshots.push(await button.evaluate((node) => ({
@@ -241,8 +243,9 @@ test("Map navigation button follows the player's current biome palette", async (
     tundra: { background: "rgb(41, 73, 92)", border: "rgb(177, 210, 223)" },
     cave: { background: "rgb(68, 68, 68)", border: "rgb(208, 208, 208)" },
     deep_caverns: { background: "rgb(67, 81, 93)", border: "rgb(147, 165, 178)" },
+    jungle: { background: "rgb(46, 112, 88)", border: "rgb(146, 210, 180)" },
   };
-  for (const biome of ["plains", "tundra", "cave", "deep_caverns"]) {
+  for (const biome of ["plains", "tundra", "cave", "deep_caverns", "jungle"]) {
     await page.locator("body").evaluate((body, id) => { body.dataset.biome = id; }, biome);
     await button.click();
     const actual = await button.evaluate((node) => ({
