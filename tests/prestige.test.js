@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { BIOMES } from "../src/biomes.js";
-import { canUnlockBiome, getPrestigeEligibility, MAX_PRESTIGE_LEVEL } from "../src/prestige.js";
+import { canUnlockBiome, getPrestigeEligibility, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "../src/prestige.js";
 
 test("planned biomes do not block Prestige eligibility for current progression", () => {
   const currentBiomeIds = BIOMES.filter((biome) => !biome.planned).map((biome) => biome.id);
@@ -56,4 +56,19 @@ test("Prestige is capped at level 1 until the next progression update", () => {
   const result = getPrestigeEligibility(BIOMES, unlocked, 1);
   assert.equal(result.allowed, false);
   assert.equal(result.reason, "max-prestige-reached");
+});
+
+ 
+test("Prestige resets active biome and unlocks to Plains only", () => {
+  const reset = createPrestigeBiomeReset();
+  assert.equal(reset.currentBiomeId, "plains");
+  assert.deepEqual([...reset.unlockedBiomeIds], ["plains"]);
+  assert.equal(reset.unlockedBiomeIds.size, 1);
+});
+
+test("each Prestige reset returns an independent unlocked-biome set", () => {
+  const first = createPrestigeBiomeReset();
+  const second = createPrestigeBiomeReset();
+  first.unlockedBiomeIds.add("tundra");
+  assert.deepEqual([...second.unlockedBiomeIds], ["plains"]);
 });
