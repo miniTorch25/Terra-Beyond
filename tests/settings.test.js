@@ -23,6 +23,7 @@ test("settings load valid saved values and safely default missing options", () =
     protectLiquidSources: false,
     magnetizeWorldItems: false,
     alwaysShowArtifacts: true,
+    hideUpcomingBiomes: true,
   });
 });
 
@@ -33,7 +34,7 @@ test("invalid stored settings fall back to defaults", () => {
 test("saveSettings persists only supported boolean settings", () => {
   const storage = createStorage();
   const saved = saveSettings(storage, { showMiningFeedback: false, unknownOption: true });
-  assert.deepEqual(saved, { showMiningFeedback: false, showDropNotifications: true, showDamageOverlay: true, protectLiquidSources: false, magnetizeWorldItems: false, alwaysShowArtifacts: true });
+  assert.deepEqual(saved, { showMiningFeedback: false, showDropNotifications: true, showDamageOverlay: true, protectLiquidSources: false, magnetizeWorldItems: false, alwaysShowArtifacts: true, hideUpcomingBiomes: true });
   assert.deepEqual(loadSettings(storage), saved);
 });
 
@@ -80,4 +81,12 @@ test("item magnet is disabled by default and persists when explicitly enabled", 
   const saved = saveSettings(storage, { magnetizeWorldItems: true });
   assert.equal(saved.magnetizeWorldItems, true);
   assert.equal(loadSettings(storage).magnetizeWorldItems, true);
+});
+
+test("upcoming biomes are hidden by default and the preference persists when disabled", () => {
+  const storage = createStorage();
+  assert.equal(loadSettings(storage).hideUpcomingBiomes, true);
+  const saved = saveSettings(storage, { hideUpcomingBiomes: false });
+  assert.equal(saved.hideUpcomingBiomes, false);
+  assert.equal(loadSettings(storage).hideUpcomingBiomes, false);
 });
