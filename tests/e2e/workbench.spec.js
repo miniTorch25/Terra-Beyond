@@ -1,5 +1,5 @@
 import{test,expect}from"@playwright/test";
-test("Workbench keeps the Crafting Table gated and Furnace locked",async({page})=>{await page.goto("/");await page.locator("#craft-open").click();await expect(page.locator("#craft-title")).toHaveText("Crafting Table");await expect(page.locator('#craft-panel [data-station="crafting_table"]')).toBeVisible();await expect(page.locator('#craft-panel [data-station="furnace"]')).toBeDisabled();await expect(page.locator("#workbench-crafting")).toBeHidden();});
+test("Workbench keeps the Crafting Table gated and Furnace locked",async({page})=>{await page.goto("/");await page.locator("#craft-open").click();await expect(page.locator("#craft-title")).toHaveText("Workbench");await expect(page.locator('#craft-panel [data-station="crafting_table"]')).toBeVisible();await expect(page.locator('#craft-panel [data-station="furnace"]')).toBeDisabled();await expect(page.locator("#workbench-crafting")).toBeHidden();});
 test("Crafting Table shows its unlock requirements",async({page})=>{await page.goto("/");await page.locator("#craft-open").click();await expect(page.locator('#craft-panel [data-station-cost="crafting_table"]')).toContainText("10 Wood Scrap");await expect(page.locator('#craft-panel [data-station-cost="crafting_table"]')).toContainText("2 Cobble Rock");});
 test("Gear panel shows Player Info and damage values",async({page})=>{await page.goto("/");await page.locator("#gear-open").click();await expect(page.locator("#player-equipment")).toContainText("TOOL");await expect(page.locator("#player-equipment")).toContainText("SWORD");await expect(page.locator("#player-base-damage")).toHaveText("1");});
 test("Unowned crafted gear cannot be equipped from item details",async({page})=>{await page.goto("/");await page.locator("#inventory-open").click();await page.locator('[data-category="tool"]').click();await page.locator('[data-item-info="sharp_stone"]').click();await expect(page.locator("#detail-equip-button")).toBeVisible();await expect(page.locator("#detail-equip-button")).toBeDisabled();});
@@ -15,16 +15,21 @@ test("Crafting Table and Furnace are separate screens with station-button naviga
   await page.goto("/");
   await page.locator("#craft-open").click();
   await expect(page.locator("#craft-panel")).toBeVisible();
+  await expect(page.locator("#workbench-station-list")).toBeVisible();
+  await page.locator('#craft-panel [data-station="crafting_table"]').click();
   await expect(page.locator("#workbench-crafting")).toBeVisible();
-  await expect(page.locator("#furnace-workspace")).toBeHidden();
+  await expect(page.locator("#workbench-station-list")).toBeHidden();
+  await page.locator("#crafting-table-back").click();
+  await expect(page.locator("#workbench-station-list")).toBeVisible();
   await page.locator('#craft-panel [data-station="furnace"]').click();
   await expect(page.locator("#furnace-panel")).toBeVisible();
   await expect(page.locator("#furnace-workspace")).toBeVisible();
   await expect(page.locator("#workbench-crafting")).toBeHidden();
   await expect(page.locator("#furnace-progress-label")).toHaveText("7 / 20s");
-  await page.locator('#furnace-panel [data-station="crafting_table"]').click();
+  await page.locator('#furnace-panel [data-workbench-back]').click();
   await expect(page.locator("#craft-panel")).toBeVisible();
   await expect(page.locator("#furnace-panel")).toBeHidden();
+  await expect(page.locator("#workbench-station-list")).toBeVisible();
 });
 
 test("Omnidraw Syringe recipe is shown in Deep Caverns and can be crafted once",async({page})=>{
