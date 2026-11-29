@@ -19,6 +19,9 @@ const BONUS = Object.freeze({
   cactus_pick: { blockDamage: 15 },
   sand_pick: { blockDamage: 17 },
   topaz_pick: { blockDamage: 19 },
+  nickel_alloy_pick: { blockDamage: 29 },
+  jade_pick: { blockDamage: 39 },
+  titanium_pick: { blockDamage: 49 },
 });
 
 export function getPlayerDamageStats(id = null) {
