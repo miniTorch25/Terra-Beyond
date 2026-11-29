@@ -22,6 +22,11 @@ export const BLOCK_DROPS = Object.freeze({
   gold_ore: Object.freeze([{ itemId: "raw_gold", amount: 1 }]),
   tungsten_ore: Object.freeze([{ itemId: "raw_tungsten", amount: 1 }]),
   diamond_ore: Object.freeze([{ itemId: "diamond", amount: 1 }]),
+  sand_block: Object.freeze([{ itemId: "item_sand", amount: 1 }]),
+  cactus_block: Object.freeze([{ itemId: "item_cactus", amount: 1 }]),
+  sandstone_block: Object.freeze([{ itemId: "sand_pebble", amount: 1 }]),
+  suspicious_sand: Object.freeze([{ itemId: "ancient_inscription", amount: 1 }]),
+  topaz_ore: Object.freeze([{ itemId: "topaz", amount: 1 }]),
 });
 
 export function getBlockDrops(block) {
@@ -57,6 +62,13 @@ export const BLOCKS_BY_BIOME = Object.freeze({
     Object.freeze({ id: "gold_ore", name: "Gold Ore", maxHp: 270, spawnRate: 18, image: "./sprites/block/deep_caverns/gold_ore.png" }),
     Object.freeze({ id: "tungsten_ore", name: "Tungsten Ore", maxHp: 324, spawnRate: 12, image: "./sprites/block/deep_caverns/tungsten_ore.png" }),
     Object.freeze({ id: "diamond_ore", name: "Diamond Ore", maxHp: 405, spawnRate: 5, image: "./sprites/block/deep_caverns/diamond_ore.png" }),
+  ]),
+  desert: Object.freeze([
+    Object.freeze({ id:"sand_block",name:"Sand",maxHp:405,spawnRate:40,image:"./sprites/block/desert/sand.png" }),
+    Object.freeze({ id:"cactus_block",name:"Cactus",maxHp:567,spawnRate:25,image:"./sprites/block/desert/cactus.png" }),
+    Object.freeze({ id:"sandstone_block",name:"Sandstone",maxHp:810,spawnRate:18,image:"./sprites/block/desert/sandstone_block.png" }),
+    Object.freeze({ id:"suspicious_sand",name:"Sus Sand",maxHp:972,spawnRate:12,image:"./sprites/block/desert/suspicious_sand.png" }),
+    Object.freeze({ id:"topaz_ore",name:"Topaz Ore",maxHp:1215,spawnRate:5,image:"./sprites/block/desert/topaz_ore.png" }),
   ]),
 });
 
