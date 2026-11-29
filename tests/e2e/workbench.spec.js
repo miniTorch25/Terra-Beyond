@@ -105,3 +105,36 @@ test("Alloy Smelter is restored after reload",async({page})=>{
   await expect(page.locator("#alloy_smelter-panel")).toBeVisible();
   await expect(page.locator("#alloy-queue")).toBeVisible();
 });
+
+
+
+test("Closed Workbench stays closed after reload while remembering its last page", async ({page})=>{
+  await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
+    version:1,savedAt:Date.now(),currentBiomeId:"cave",unlockedBiomeIds:["plains","cave"],blockId:"stone_block",blockHp:15,
+    inventoryCounts:{wood_scrap:10,cobble_rock:2,stone_item:10,coal:1},detachedItems:[],nextWorldItemId:1,catalystBalance:100,
+    unlockedStations:["crafting_table","furnace"],craftedRecipes:[],equipment:{},furnaceState:{inputs:[],fuels:[],progressSeconds:0,fuelRemainingSeconds:0}
+  })));
+  await page.goto("/");
+  await page.locator("#craft-open").click();
+  await page.locator('#craft-panel [data-station="crafting_table"]').click();
+  await expect(page.locator("#workbench-crafting")).toBeVisible();
+  await page.locator('#craft-panel [data-panel-close]').click();
+  await expect.poll(()=>page.evaluate(()=>localStorage.getItem("terra-beyond-workbench-open"))).toBe("false");
+  await expect.poll(()=>page.evaluate(()=>localStorage.getItem("terra-beyond-last-workbench-page"))).toBe("crafting_table");
+  await page.reload();
+  await expect(page.locator("#craft-panel")).toBeHidden();
+  await expect(page.locator("#furnace-panel")).toBeHidden();
+  await expect(page.locator("#alloy_smelter-panel")).toBeHidden();
+  await expect(page.locator("#craft-open")).not.toHaveClass(/is-selected/);
+});
+
+test("Toggling the Workbench navigation button closed prevents reopening after reload", async ({page})=>{
+  await page.goto("/");
+  await page.locator("#craft-open").click();
+  await expect(page.locator("#craft-panel")).toBeVisible();
+  await page.locator("#craft-open").click();
+  await expect.poll(()=>page.evaluate(()=>localStorage.getItem("terra-beyond-workbench-open"))).toBe("false");
+  await page.reload();
+  await expect(page.locator("#craft-panel")).toBeHidden();
+  await expect(page.locator("#craft-open")).not.toHaveClass(/is-selected/);
+});
