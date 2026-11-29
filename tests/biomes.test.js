@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts } from "../src/biomes.js";
+import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBiomes } from "../src/biomes.js";
 
 test("map includes Plains and Tundra with descriptive text", () => {
   assert.deepEqual(BIOMES.map(({ id }) => id), ["plains", "tundra", "cave", "deep_caverns", "desert"]);
@@ -78,4 +78,27 @@ test("biome unlock costs support multiple required materials", () => {
 test("legacy single-material unlock costs remain supported", () => {
   const biome = { id: "forest", unlockCost: { itemId: "emerald", amount: 10 } };
   assert.deepEqual(getBiomeUnlockCosts(biome), [{ itemId: "emerald", amount: 10 }]);
+});
+
+test("upcoming biome visibility shows only the next locked biome by default", () => {
+  const visible = getVisibleBiomes(BIOMES, new Set(["plains"]));
+  assert.deepEqual(visible.map(({ id }) => id), ["plains", "tundra"]);
+});
+
+test("upcoming biome visibility advances after each biome is unlocked", () => {
+  const visible = getVisibleBiomes(BIOMES, new Set(["plains", "tundra"]));
+  assert.deepEqual(visible.map(({ id }) => id), ["plains", "tundra", "cave"]);
+});
+
+test("disabling upcoming biome hiding shows every biome", () => {
+  assert.deepEqual(getVisibleBiomes(BIOMES, new Set(["plains"]), false), BIOMES);
+});
+
+test("previously unlocked biomes remain visible even if an earlier biome is locked", () => {
+  const visible = getVisibleBiomes(BIOMES, new Set(["plains", "desert"]));
+  assert.deepEqual(visible.map(({ id }) => id), ["plains", "tundra", "desert"]);
+});
+
+test("all biomes remain visible when every biome is unlocked", () => {
+  assert.deepEqual(getVisibleBiomes(BIOMES, new Set(BIOMES.map(({ id }) => id))), BIOMES);
 });
