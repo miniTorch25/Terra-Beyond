@@ -58,3 +58,36 @@
 .workbench-panel .workbench-crafting{border-top:1px solid #405744;padding-top:14px}
 #crafting-table-locked{margin-top:8px}
 @media(max-width:420px){.workbench-station{min-height:96px;padding:9px}.station-icon{font-size:24px}}
+
+/* Alloy Smelter — Midnight Blue station theme. Queue tiles intentionally stay neutral gray. */
+.alloy-smelter-panel{--alloy-bg:#101923;--alloy-surface:#172433;--alloy-raised:#202d3b;--alloy-border:#405267;--alloy-text:#e3ebf2;--alloy-muted:#9aaaba;background:linear-gradient(160deg,#111b28,#0d151f 72%);color:var(--alloy-text)}
+.alloy-smelter-panel .inventory-heading h2,.alloy-smelter-panel .alloy-section-heading h3{color:#e7eef5}
+.alloy-smelter-panel .inventory-heading{border-color:#34465a}
+.alloy-smelter-panel .inventory-close,.alloy-smelter-panel .ui-half-toggle,.alloy-smelter-panel .ui-position-toggle{border-color:#405267;background:#1a2939;color:#e3ebf2}
+.alloy-smelter-panel .workbench-stations{grid-template-columns:repeat(3,minmax(0,1fr))}
+.alloy-smelter-panel .workbench-station{border-color:#405267;background:linear-gradient(145deg,#26384b,#152231);color:#e3ebf2}
+.alloy-smelter-panel .workbench-station.is-current{border-color:#89a8c7;box-shadow:inset 0 0 0 2px #57728d}
+.alloy-smelter-workspace{display:grid;gap:13px;padding:4px 0 18px}
+.alloy-section-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.alloy-section-heading h3{margin:0;font-size:14px}.alloy-section-heading>span{color:var(--alloy-muted);font-size:10px}
+.alloy-queue{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.alloy-queue-slot{position:relative;display:flex;min-width:0;min-height:86px;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:12px 3px 5px;border:1px solid #7b828a;border-radius:8px;background:linear-gradient(145deg,#555d66,#414850);color:#f1f3f5}
+.alloy-queue-slot:disabled{opacity:.78}.alloy-queue-slot:not(:disabled){cursor:pointer}.alloy-queue-slot.is-active{outline:2px solid #83a5c5;outline-offset:1px}
+.alloy-queue-letter{position:absolute;top:3px;left:6px;color:#d5d9de;font-size:9px;font-weight:900}
+.alloy-queue-slot img{width:34px;height:34px;object-fit:contain;image-rendering:pixelated}
+.alloy-queue-slot strong{max-width:100%;overflow:hidden;color:#fff;font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+.alloy-queue-slot small{color:#e3e7eb;font-size:9px;font-weight:850}
+.alloy-queue-empty{display:grid;width:31px;height:31px;place-items:center;border:1px dashed #a4abb3;border-radius:7px;color:#d7dce1;font-size:19px}
+.alloy-progress-area{display:grid;gap:6px}.alloy-progress-track{height:13px;overflow:hidden;border:1px solid #405267;border-radius:999px;background:#0b121b}
+.alloy-progress-track span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#557da2,#9ab6d0);transition:width .2s linear}
+.alloy-progress-area>span{color:#c2d0dd;font-size:10px;font-variant-numeric:tabular-nums}
+.alloy-cancel-all{min-height:38px;border:1px solid #a33d49;border-radius:8px;background:linear-gradient(145deg,#b83242,#821f2b);color:#fff;font-size:12px;font-weight:900}
+.alloy-cancel-all:disabled{opacity:.42;cursor:not-allowed}
+.alloy-recipes{display:grid;gap:8px}.alloy-recipe-card{display:grid;grid-template-columns:56px minmax(0,1fr);align-items:center;gap:10px;padding:9px;border:1px solid #405267;border-radius:9px;background:#172433;color:#e3ebf2;text-align:left}
+.alloy-recipe-card:disabled{opacity:.48}.alloy-recipe-image{width:52px;height:52px;object-fit:contain;image-rendering:pixelated}
+.alloy-recipe-details{display:grid;min-width:0;gap:4px}.alloy-recipe-details>strong{font-size:12px}
+.alloy-recipe-details>span{display:flex;flex-wrap:wrap;align-items:center;gap:5px;color:#bdcbd8;font-size:9px}.alloy-recipe-details>span>b{min-width:53px;color:#91a8be}
+.alloy-cost-item{display:inline-flex;align-items:center;gap:3px}.alloy-cost-item img{width:18px;height:18px;object-fit:contain;image-rendering:pixelated}
+.alloy-recipe-details>small,.alloy-empty,.alloy-locked-note{color:#9aaaba;font-size:10px;line-height:1.5}
+.alloy-empty{padding:14px;border:1px dashed #405267;border-radius:8px;text-align:center}.alloy-locked-note{margin:0;padding:9px;border-left:2px solid #617f9d;background:#142131}
+@media(max-width:420px){.alloy-queue{gap:5px}.alloy-queue-slot{min-height:76px;padding-inline:2px}.alloy-queue-slot img{width:29px;height:29px}.alloy-queue-slot strong{font-size:8px}.alloy-smelter-panel .workbench-station{min-height:88px;padding:7px}.alloy-smelter-panel .station-icon{font-size:21px}.alloy-smelter-panel .workbench-station strong{font-size:11px}.alloy-smelter-panel .station-cost{font-size:8px}}
