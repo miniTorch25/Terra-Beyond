@@ -16,8 +16,13 @@ test("unlocked non-current biomes are marked Visit", () => {
   assert.equal(getBiomeAction(biome, "plains"), "Visit");
 });
 
-test("Tundra unlock cost is 75 Emerald", () => {
-  assert.deepEqual(getBiomeById("tundra").unlockCost, [{ itemId: "emerald", amount: 75 }]);
+test("Tundra unlock costs 250 Grass, 125 Wood Scrap, 75 Cobble Rock, and 16 Emerald", () => {
+  assert.deepEqual(getBiomeById("tundra").unlockCost, [
+    { itemId: "item_grass", amount: 250 },
+    { itemId: "wood_scrap", amount: 125 },
+    { itemId: "cobble_rock", amount: 75 },
+    { itemId: "emerald", amount: 16 },
+  ]);
   assert.equal(getBiomeAction(getBiomeById("tundra"), "plains"), "Unlock");
 });
 
@@ -34,13 +39,22 @@ test("invalid biome values are rejected", () => {
   assert.throws(() => getBiomeAction(null, "plains"), TypeError);
 });
 
-test("Cave unlock costs 100 Sapphire", () => {
-  assert.deepEqual(getBiomeById("cave").unlockCost, [{ itemId: "sapphire", amount: 100 }]);
+test("Cave unlock costs 250 Sweet Berry, 100 Ice Shard, and 32 Sapphire", () => {
+  assert.deepEqual(getBiomeById("cave").unlockCost, [
+    { itemId: "sweet_berry", amount: 250 },
+    { itemId: "ice_shard", amount: 100 },
+    { itemId: "sapphire", amount: 32 },
+  ]);
   assert.equal(getBiomeAction(getBiomeById("cave"), "tundra"), "Unlock");
 });
 
-test("Deep Caverns unlocks with 100 Raw Lead", () => {
-  assert.deepEqual(getBiomeById("deep_caverns").unlockCost, [{ itemId: "raw_lead", amount: 100 }]);
+test("Deep Caverns unlock costs 100 Coal, 75 Copper Bar, 25 Iron Bar, and 16 Lead Bar", () => {
+  assert.deepEqual(getBiomeById("deep_caverns").unlockCost, [
+    { itemId: "coal", amount: 100 },
+    { itemId: "copper_bar", amount: 75 },
+    { itemId: "iron_bar", amount: 25 },
+    { itemId: "lead_bar", amount: 16 },
+  ]);
   assert.equal(getBiomeAction(getBiomeById("deep_caverns"), "cave"), "Unlock");
 });
 

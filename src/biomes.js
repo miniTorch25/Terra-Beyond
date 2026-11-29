@@ -11,21 +11,35 @@ export const BIOMES = Object.freeze([
     name: "Tundra",
     description: "A cold northern biome covered in snow and ice. Spruce trees, frozen water, berries, and sapphire deposits are found here.",
     unlocked: false,
-    unlockCost: Object.freeze([Object.freeze({ itemId: "emerald", amount: 75 })]),
+    unlockCost: Object.freeze([
+      Object.freeze({ itemId: "item_grass", amount: 250 }),
+      Object.freeze({ itemId: "wood_scrap", amount: 125 }),
+      Object.freeze({ itemId: "cobble_rock", amount: 75 }),
+      Object.freeze({ itemId: "emerald", amount: 16 }),
+    ]),
   }),
   Object.freeze({
     id: "cave",
     name: "Cave",
     description: "A deep underground biome filled with stone and increasingly rare mineral deposits, from Coal and Copper to Iron and Lead.",
     unlocked: false,
-    unlockCost: Object.freeze([Object.freeze({ itemId: "sapphire", amount: 100 })]),
+    unlockCost: Object.freeze([
+      Object.freeze({ itemId: "sweet_berry", amount: 250 }),
+      Object.freeze({ itemId: "ice_shard", amount: 100 }),
+      Object.freeze({ itemId: "sapphire", amount: 32 }),
+    ]),
   }),
   Object.freeze({
     id: "deep_caverns",
     name: "Deep Caverns",
     description: "A remote underground layer of dense Deepslate and increasingly rare Lapis, Gold, Tungsten, and Diamond deposits.",
     unlocked: false,
-    unlockCost: Object.freeze([Object.freeze({ itemId: "raw_lead", amount: 100 })]),
+    unlockCost: Object.freeze([
+      Object.freeze({ itemId: "coal", amount: 100 }),
+      Object.freeze({ itemId: "copper_bar", amount: 75 }),
+      Object.freeze({ itemId: "iron_bar", amount: 25 }),
+      Object.freeze({ itemId: "lead_bar", amount: 16 }),
+    ]),
   }),
 ]);
 

@@ -8,7 +8,7 @@ const deepSave = (overrides = {}) => ({
   blockId: "lead_ore",
   blockHp: 135,
   waterPuddle: false,
-  inventoryCounts: { raw_lead: 100 },
+  inventoryCounts: { coal: 100, copper_bar: 75, iron_bar: 25, lead_bar: 16 },
   detachedItems: [],
   nextWorldItemId: 1,
   catalystBalance: 100000000,
@@ -40,19 +40,21 @@ test("Deep Caverns appears after Cave and can be entered", async ({ page }) => {
   await expect(page.locator("#hp-max")).toHaveText("135");
 });
 
-test("Deep Caverns unlock consumes 100 Raw Lead", async ({ page }) => {
+test("Deep Caverns unlock consumes its four required materials", async ({ page }) => {
   await loadDeepCavernsSave(page, {
     currentBiomeId: "cave",
     unlockedBiomeIds: ["plains", "tundra", "cave"],
-    inventoryCounts: { raw_lead: 100 },
+    inventoryCounts: { coal: 100, copper_bar: 75, iron_bar: 25, lead_bar: 16 },
   });
   await page.locator("#map-open").click();
   const row = page.locator('[data-biome-row="deep_caverns"]');
   await expect(row.locator(".biome-visit-button")).toHaveText("Unlock");
   await row.locator(".biome-visit-button").click();
   await expect(page.locator("#biome-unlock-overlay")).toBeVisible();
-  await expect(page.locator("#biome-unlock-costs")).toContainText("Raw Lead");
-  await expect(page.locator("#biome-unlock-costs")).toContainText("100");
+  for (const [name, amount] of [["Coal", "100"], ["Copper Bar", "75"], ["Iron Bar", "25"], ["Lead Bar", "16"]]) {
+    await expect(page.locator("#biome-unlock-costs")).toContainText(name);
+    await expect(page.locator("#biome-unlock-costs")).toContainText(amount);
+  }
   await page.locator("#biome-unlock-confirm").click();
   await expect(row.locator(".biome-visit-button")).toHaveText("Visit");
 });

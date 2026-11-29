@@ -28,7 +28,7 @@ test("breaking a Grass block grants one Grass item in the Inventory UI", async (
   await expect(grassCount).toHaveText("1");
 });
 
-test("Map Unlock button opens a details dialog with the Emerald cost", async ({ page }) => {
+test("Map Unlock button opens a details dialog with all Tundra material costs", async ({ page }) => {
   await page.goto("/");
   await page.locator("#map-open").click();
   const unlock = page.locator('[data-biome-visit="tundra"]');
@@ -37,8 +37,11 @@ test("Map Unlock button opens a details dialog with the Emerald cost", async ({ 
   await unlock.click();
   const costs = page.locator("#biome-unlock-costs");
   await expect(costs).toContainText("Emerald");
-  await expect(costs).toContainText("75");
-  await expect(costs.locator("img")).toHaveAttribute("src", "./sprites/item/plains/emerald.png");
+  for (const [name, amount] of [["Grass", "250"], ["Wood Scrap", "125"], ["Cobble Rock", "75"], ["Emerald", "16"]]) {
+    await expect(costs).toContainText(name);
+    await expect(costs).toContainText(amount);
+  }
+  await expect(costs.locator("img").nth(3)).toHaveAttribute("src", "./sprites/item/plains/emerald.png");
   await expect(page.locator("#biome-unlock-confirm")).toBeDisabled();
 });
 
