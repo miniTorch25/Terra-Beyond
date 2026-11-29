@@ -16,6 +16,7 @@ export const FURNACE_RECIPES = Object.freeze({
   raw_lead: "lead_bar",
   raw_gold: "gold_bar",
   raw_tungsten: "tungsten_bar",
+  item_sand: "glass_shard",
 });
 
 const emptySlots = (length) => Array.from({ length }, () => null);
