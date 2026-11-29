@@ -111,7 +111,10 @@ test("planned biomes appear in Acts 2 and 3 when upcoming biome hiding is disabl
 
 test("Map hides biomes beyond the next locked biome by default and reveals them when disabled", async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem("terra-beyond-settings", JSON.stringify({ hideUpcomingBiomes: true }));
+    const key = "terra-beyond-settings";
+    if (localStorage.getItem(key) === null) {
+      localStorage.setItem(key, JSON.stringify({ hideUpcomingBiomes: true }));
+    }
   });
   await page.goto("/");
   await page.locator("#map-open").click();
@@ -121,6 +124,7 @@ test("Map hides biomes beyond the next locked biome by default and reveals them 
   await page.locator("#more-open").click();
   await expect(page.locator("#setting-hide-upcoming-biomes")).toBeChecked();
   await page.locator("#setting-hide-upcoming-biomes").uncheck();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-settings") || "{}").hideUpcomingBiomes)).toBe(false);
   await page.locator("#map-open").click();
   await expect(page.locator('[data-biome-row="cave"]')).toBeVisible();
   await expect(page.locator('[data-biome-row="deep_caverns"]')).toBeVisible();
