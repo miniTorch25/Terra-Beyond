@@ -919,8 +919,12 @@ function performPrestige() {
     showToast("warning", "Prestige requirements are no longer met.");
     return;
   }
+  finishArtifactDrag(null, true);
+  finishEquipmentDrag(null, true);
+  finishWorldDrag(null, true);
   prestigeLevel += 1;
   skillTreePoints += 5;
+  lastFurnaceTickAt = Date.now();
   state = createInitialState(Math.random, currentBiomeId);
   inventoryState = createInventoryState(inventoryItems);
   equipmentState = createEquipmentState();
