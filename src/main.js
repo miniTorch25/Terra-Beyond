@@ -675,10 +675,10 @@ function handleAlloyCancelAll(){
 
 function showWorkbenchPage(page){
   activeWorkbenchPage=page;
-  workbenchView="station";
   localStorage.setItem(WORKBENCH_PAGE_KEY, page);
   if(!activePanels.has(page)) setActivePanel(page);
-  else renderWorkbench();
+  workbenchView="station";
+  renderWorkbench();
 }
 function handleWorkbenchStation(id){
   if(id==="alloy_smelter"){showWorkbenchPage("alloy_smelter");return;}
@@ -1245,7 +1245,8 @@ function returnToWorkbenchList(){
   activeWorkbenchPage="craft";
   workbenchView="list";
   localStorage.setItem(WORKBENCH_PAGE_KEY,"craft");
-  setActivePanel("craft");
+  if(!activePanels.has("craft")) setActivePanel("craft");
+  else renderWorkbench();
 }
 document.querySelectorAll("[data-workbench-back]").forEach(button=>button.addEventListener("click",returnToWorkbenchList));
 document.querySelector("#crafting-table-back")?.addEventListener("click",returnToWorkbenchList);
