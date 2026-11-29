@@ -1231,6 +1231,16 @@ body[data-biome] .map-biome-row[data-biome-row="desert"] .biome-info-toggle { bo
 body[data-biome] .map-biome-row[data-biome-row="desert"] .biome-info-toggle.is-open { border-color:#ffd0a0;background:#a66b43;color:#fff; }
 body[data-biome] .map-biome-row[data-biome-row="desert"] .biome-visit-button { border-color:#d49a6a;background:#a66b43;color:#fff0df; }
 body[data-biome] .map-biome-row[data-biome-row="desert"] .biome-visit-button.is-current { border-color:#ffd0a0;background:#8c5737;color:#ffe8d0; }
+
+/* Future biomes use a neutral gray theme until their biome art and colors are designed. */
+body[data-biome] .map-biome-row.is-planned { border-color:#858585; background:linear-gradient(150deg,#454545,#292929); }
+body[data-biome] .map-biome-row.is-planned .map-biome-heading h3 { color:#f0f0f0; }
+body[data-biome] .map-biome-row.is-planned .map-biome-info { border-top-color:#777; background:#333; }
+body[data-biome] .map-biome-row.is-planned .map-biome-info p { color:#d6d6d6; }
+body[data-biome] .map-biome-row.is-planned .biome-info-toggle { border-color:#a9a9a9; background:#5e5e5e; color:#f7f7f7; }
+body[data-biome] .map-biome-row.is-planned .biome-info-toggle.is-open { border-color:#d0d0d0; background:#747474; color:#fff; }
+body[data-biome] .map-biome-row.is-planned .biome-visit-button { border-color:#858585; background:#555; color:#f0f0f0; }
+body[data-biome] .map-biome-row.is-planned .biome-visit-button.is-locked { border-color:#666; background:#383838; color:#bdbdbd; }
 body[data-biome="desert"] .inventory-tabs,.inventory-content { --desert-accent:#d99a67; }
 body[data-biome="desert"] .biome-drawer { border-color:#a8734d;background:#65432f; }
 body[data-biome="desert"] .biome-drawer > summary { background:#8e5d3e;color:#fff0df; }
