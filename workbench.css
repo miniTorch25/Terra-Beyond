@@ -91,3 +91,22 @@
 .alloy-recipe-details>small,.alloy-empty,.alloy-locked-note{color:#9aaaba;font-size:10px;line-height:1.5}
 .alloy-empty{padding:14px;border:1px dashed #405267;border-radius:8px;text-align:center}.alloy-locked-note{margin:0;padding:9px;border-left:2px solid #617f9d;background:#142131}
 @media(max-width:420px){.alloy-queue{gap:5px}.alloy-queue-slot{min-height:76px;padding-inline:2px}.alloy-queue-slot img{width:29px;height:29px}.alloy-queue-slot strong{font-size:8px}.alloy-smelter-panel .workbench-station{min-height:88px;padding:7px}.alloy-smelter-panel .station-icon{font-size:21px}.alloy-smelter-panel .workbench-station strong{font-size:11px}.alloy-smelter-panel .station-cost{font-size:8px}}
+
+
+/* Workbench station list and compact navigation. */
+.workbench-panel{background:linear-gradient(155deg,#203b29,#14251b);color:#edf4ec}
+.workbench-panel .inventory-heading{border-color:#405744}
+.workbench-panel .inventory-heading h2{color:#edf4ec}
+.workbench-panel .inventory-close,.workbench-panel .ui-half-toggle,.workbench-panel .ui-position-toggle{border-color:#607b57;background:#263a2b;color:#edf4ec}
+.workbench-stations{grid-template-columns:1fr;gap:9px;margin:6px 0 16px}
+.workbench-station{min-height:0;display:grid;grid-template-columns:34px minmax(0,1fr);grid-template-areas:"icon title" "icon status" "icon cost";align-items:center;justify-content:start;column-gap:11px;row-gap:3px;padding:12px 14px}
+.workbench-station .station-icon{grid-area:icon;font-size:25px}
+.workbench-station strong{grid-area:title;font-size:13px}
+.workbench-station .station-status{grid-area:status}
+.workbench-station .station-cost{grid-area:cost;font-size:10px}
+.workbench-station.is-unlocked{border-color:#a3c47c;background:linear-gradient(145deg,#405d39,#263a2b)}
+.workbench-station[hidden],.station-status[hidden],.station-cost[hidden],.station-back[hidden]{display:none!important}
+.station-back{min-height:30px;padding:0 9px;border:1px solid #607b57;border-radius:7px;background:#263a2b;color:#edf4ec;font-size:10px;font-weight:850}
+.furnace-station-heading{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid var(--panel-border,#607b57);color:var(--panel-text,#edf4ec);font-size:13px;font-weight:850}
+.workbench-panel .furnace-workspace{padding-top:4px}
+.workbench-panel .workbench-empty{margin-top:8px}
