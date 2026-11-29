@@ -7,6 +7,7 @@ import {
   CAVE_INVENTORY,
   DEEP_CAVERNS_INVENTORY,
   DESERT_INVENTORY,
+  JUNGLE_INVENTORY,
   LIQUID_INVENTORY,
   chunkItems, formatItemCount, getItemDetails, INVENTORY_ITEMS,
 } from "../src/inventory.js";
@@ -31,8 +32,9 @@ test("Tundra contains Sapphire with its other biome items and tools", () => {
 });
 
 test("liquids are shared globally instead of being biome-specific", () => {
-  assert.deepEqual(LIQUID_INVENTORY.map(({ id }) => id), ["water", "cold_water"]);
-  assert.ok(LIQUID_INVENTORY.every((entry) => entry.image.startsWith("./sprites/liquid/")));
+  assert.deepEqual(LIQUID_INVENTORY.map(({ id }) => id), ["water", "cold_water", "fuel", "petrol_can", "liquid_poison"]);
+  assert.ok(LIQUID_INVENTORY.slice(0, 2).every((entry) => entry.image.startsWith("./sprites/liquid/")));
+  assert.ok(LIQUID_INVENTORY.slice(2).every((entry) => entry.image.startsWith("./sprites/")));
 });
 
 test("inventory item rows contain at most six items", () => {
@@ -167,4 +169,21 @@ test("all existing biome Swords now share the Tool asset directory",()=>{
  for(const biome of [PLAINS_INVENTORY,TUNDRA_INVENTORY,CAVE_INVENTORY]){
   assert.ok(biome.sword.Crafted.every(item=>item.image.includes("/tool/")&&!item.image.includes("/sword/")));
  }
+});
+
+ 
+test("Jungle inventory registers natural resources, refined materials, picks and swords", () => {
+  assert.deepEqual(JUNGLE_INVENTORY.item.Natural.map(item => item.id),
+    ["jungle_wood","poison_spike","peat","raw_nickel","jade","raw_titanium","manganese"]);
+  assert.deepEqual(JUNGLE_INVENTORY.item.Crafted.map(item => item.id),
+    ["cupronickel_ingot","invar_plate","nickel_ingot","nickel_rod","titanium_bar"]);
+  assert.deepEqual(JUNGLE_INVENTORY.tool.Crafted.map(item => item.id),
+    ["nickel_alloy_pick","jade_pick","titanium_pick"]);
+  assert.deepEqual(JUNGLE_INVENTORY.sword.Crafted.map(item => item.id),
+    ["nickel_sword","jade_sword","titanium_sword"]);
+  assert.ok([...JUNGLE_INVENTORY.item.Natural,...JUNGLE_INVENTORY.item.Crafted,
+    ...JUNGLE_INVENTORY.tool.Crafted,...JUNGLE_INVENTORY.sword.Crafted]
+    .every(item => item.image.startsWith("./sprites/")));
+  assert.equal(getItemDetails("peat").origin.image, "./sprites/peat_block.png");
+  assert.equal(getItemDetails("jade").origin.image, "./sprites/jade_ore.png");
 });
