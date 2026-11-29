@@ -27,3 +27,18 @@ test("Artifact quick slots retain six columns on narrow mobile screens", async (
   );
   expect(columns).toBe(6);
 });
+
+
+test("Tool and Weapon quick slots appear above the Artifact quick slots", async ({ page }) => {
+  await page.goto("/");
+  const quickSlots = page.locator("#equipment-hotbar-slots .equipment-hotbar-slot");
+  await expect(quickSlots).toHaveCount(6);
+  await expect(page.locator("#equipment-hotbar")).toBeVisible();
+  const order = await page.evaluate(() => {
+    const equipment = document.querySelector("#equipment-hotbar");
+    const artifacts = document.querySelector("#artifact-hotbar");
+    return Boolean(equipment.compareDocumentPosition(artifacts) & Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+  expect(order).toBe(true);
+  await expect(quickSlots.filter({ hasText: "Locked" })).toHaveCount(4);
+});

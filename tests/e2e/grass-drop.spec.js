@@ -28,13 +28,18 @@ test("breaking a Grass block grants one Grass item in the Inventory UI", async (
   await expect(grassCount).toHaveText("1");
 });
 
-test("Map displays the Tundra unlock price with an Emerald icon", async ({ page }) => {
+test("Map Unlock button opens a details dialog with the Emerald cost", async ({ page }) => {
   await page.goto("/");
   await page.locator("#map-open").click();
   const unlock = page.locator('[data-biome-visit="tundra"]');
-  await expect(unlock).toContainText("75");
-  await expect(unlock.locator("img")).toHaveAttribute("src", "./sprites/item/plains/emerald.png");
+  await expect(unlock).toHaveText("Unlock");
   await expect(unlock).toBeEnabled();
+  await unlock.click();
+  const costs = page.locator("#biome-unlock-costs");
+  await expect(costs).toContainText("Emerald");
+  await expect(costs).toContainText("75");
+  await expect(costs.locator("img")).toHaveAttribute("src", "./sprites/item/plains/emerald.png");
+  await expect(page.locator("#biome-unlock-confirm")).toBeDisabled();
 });
 
 test("Inventory hides locked biome drawers and Cold Water", async ({ page }) => {

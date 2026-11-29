@@ -1,15 +1,15 @@
 import { createInitialState, mineBlock, BLOCKS_BY_BIOME } from "./game.js?v=pick-balance-20261129";
-import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=pick-balance-20261129";
+import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=biome-unlock-equipment-hotbar-20261129";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget } from "./inventory-state.js?v=magnet-stack-tolerance-20261129";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS } from "./world-item-physics.js?v=magnet-stack-tolerance-20261129";
-import { BIOMES, getBiomeAction, getBiomeById } from "./biomes.js";
+import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts } from "./biomes.js?v=biome-unlock-equipment-hotbar-20261129";
 import { STARTING_IC, DUPLICATE_COST, duplicateItem } from "./economy.js";
 import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=pick-balance-20261129";
 import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, unlockCraftingTable, unlockFurnace, craftRecipe } from "./workbench.js?v=pick-crafting-20261129";
 import { renderRecipeCard } from "./workbench-ui.js";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, isEquippableItem } from "./equipment.js";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
-import { renderArtifactHotbar } from "./artifact-hotbar.js";
+import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=biome-unlock-equipment-hotbar-20261129";
 import { useOmnidrawSyringe, coolPlacedWater } from "./liquid-system.js?v=reusable-omnidraw-20261129";
 import { pushToast, removeToast, TOAST_DURATION, getCraftFailureAdvice } from "./toast-state.js";
 import { loadSettings, saveSettings } from "./settings.js?v=always-show-artifacts-20261129";
@@ -48,6 +48,12 @@ const elements = {
   detailEquip: document.querySelector("#detail-equip-button"), playerEquipment: document.querySelector("#player-equipment"), abilityLog: document.querySelector("#ability-log"),
   playerBaseDamage: document.querySelector("#player-base-damage"), playerBlockDamage: document.querySelector("#player-block-damage"), playerMobDamage: document.querySelector("#player-mob-damage"),
   artifactHotbarSlots: document.querySelector("#artifact-hotbar-slots"),
+  equipmentHotbarSlots: document.querySelector("#equipment-hotbar-slots"),
+  biomeUnlockOverlay: document.querySelector("#biome-unlock-overlay"),
+  biomeUnlockTitle: document.querySelector("#biome-unlock-title"),
+  biomeUnlockCosts: document.querySelector("#biome-unlock-costs"),
+  biomeUnlockConfirm: document.querySelector("#biome-unlock-confirm"),
+  biomeUnlockCancel: document.querySelector("#biome-unlock-cancel"),
   currencyCount: document.querySelector("#ic-balance"),
   toastNotifications: document.querySelector("#toast-notifications"),
   toastDropLog: document.querySelector("#toast-drop-log"),
@@ -86,6 +92,7 @@ let toastSequence = 0;
 const toastQueues = { notice: [], drops: [] };
 const toastTimers = new Map();
 let pendingDuplicateItemId = null;
+let pendingBiomeUnlockId = null;
 let workbenchState=createWorkbenchState();
 let furnaceState=createFurnaceState(); let activeWorkbenchPage="craft"; let selectedFurnaceItemId=null; let lastFurnaceTickAt=Date.now();
 let activeCraftCategory="item";
@@ -419,6 +426,7 @@ function render() {
   const currentBiome = getBiomeById(currentBiomeId);
   elements.currentBiomeLabel.textContent = (currentBiome?.name || "Unknown").toUpperCase() + " BIOME";
   renderDamageStats();
+  renderEquipmentHotbarSlots();
   if (activePanels.has("craft") || activePanels.has("furnace")) renderWorkbench();
   persistGameProgress();
 }
@@ -498,6 +506,10 @@ function renderInventory() {
 function renderArtifactHotbarSlots() {
   if (!elements.artifactHotbarSlots) return;
   elements.artifactHotbarSlots.innerHTML = renderArtifactHotbar(equipmentState, inventoryItems);
+}
+function renderEquipmentHotbarSlots() {
+  if (!elements.equipmentHotbarSlots) return;
+  elements.equipmentHotbarSlots.innerHTML = renderEquipmentHotbar(equipmentState, inventoryItems);
 }
 function handleArtifactHotbarUse(slotIndex, itemId) {
   const item = inventoryItems.find(entry => entry.id === itemId);
@@ -661,6 +673,7 @@ function updateDetailEquipButton(id) {
   elements.detailEquip.textContent = slot ? ((equipmentState[slot] || []).includes(id) ? "Unequip" : "Equip") + " " + slot[0].toUpperCase() + slot.slice(1) : "Equip";
 }
 function renderGear() {
+  renderEquipmentHotbarSlots();
   elements.playerEquipment.innerHTML = renderEquipmentSlots(equipmentState, inventoryItems);
   elements.abilityLog.innerHTML = renderAbilityLog(equipmentState, inventoryItems);
   elements.playerEquipment.querySelectorAll("[data-unequip-slot]").forEach(button => {
@@ -676,12 +689,10 @@ function renderMap() {
     const unlocked = unlockedBiomeIds.has(biome.id);
     const action = getBiomeAction({ ...biome, unlocked }, currentBiomeId);
     const isCurrent = action === "Current";
-    const cost = biome.unlockCost && typeof biome.unlockCost === "object" ? biome.unlockCost : null;
-    const canAfford = cost ? getInventoryCount(inventoryState, cost.itemId) >= cost.amount : false;
-    const isLocked = action === "Lock" || (!unlocked && !cost && action !== "Current");
+    const costs = getBiomeUnlockCosts(biome);
+    const isLocked = action === "Lock" || (!unlocked && !costs.length && action !== "Current");
     const buttonLabel = action === "Visit" ? "Visit" : action === "Current" ? "Current" : action === "Lock" ? "Lock" : action;
-    const costItem = cost ? inventoryItems.find((item) => item.id === cost.itemId) : null;
-    const buttonContent = !unlocked && cost ? `Unlock <img class="biome-cost-icon" src="${costItem?.image || ""}" alt="${costItem?.name || ""}"> <strong>${cost.amount}</strong>` : buttonLabel;
+    const buttonContent = action === "Unlock" ? "Unlock" : buttonLabel;
     const infoOpen = expandedBiomeInfo.has(biome.id);
     const spawnRows = (BLOCKS_BY_BIOME[biome.id] || []).map(block=>'<li><span>' + block.name + '</span><strong>' + block.spawnRate + '%</strong></li>').join("");
     return '<article class="map-biome-row" data-biome-row="' + biome.id + '">' +
@@ -693,6 +704,52 @@ function renderMap() {
       '<div class="map-biome-info"' + (infoOpen ? '' : ' hidden') + '><p>' + biome.description + '</p>' + (spawnRows ? '<div class="biome-spawn-chances"><h4>Block Spawn Chance</h4><ul>' + spawnRows + '</ul></div>' : '') + '</div>' +
       '</article>';
   }).join("");
+}
+
+function openBiomeUnlockConfirmation(biomeId) {
+  const biome = getBiomeById(biomeId);
+  const costs = getBiomeUnlockCosts(biome);
+  if (!biome || unlockedBiomeIds.has(biomeId) || !costs.length) return;
+  pendingBiomeUnlockId = biomeId;
+  elements.biomeUnlockTitle.textContent = "Unlock " + biome.name + "?";
+  elements.biomeUnlockCosts.innerHTML = costs.map(cost => {
+    const item = inventoryItems.find(entry => entry.id === cost.itemId);
+    const owned = getInventoryCount(inventoryState, cost.itemId);
+    return '<div class="biome-unlock-cost-row' + (owned < cost.amount ? ' is-insufficient' : '') + '">' +
+      '<img src="' + (item?.image || "") + '" alt="' + (item?.name || cost.itemId) + '">' +
+      '<span>' + (item?.name || cost.itemId) + '</span><strong>' + cost.amount + '</strong>' +
+      '<small>Owned: ' + owned + '</small></div>';
+  }).join("");
+  elements.biomeUnlockConfirm.disabled = !costs.every(cost => getInventoryCount(inventoryState, cost.itemId) >= cost.amount);
+  elements.biomeUnlockOverlay.hidden = false;
+  elements.biomeUnlockOverlay.setAttribute("aria-hidden", "false");
+  elements.biomeUnlockConfirm.focus();
+}
+
+function closeBiomeUnlockConfirmation() {
+  elements.biomeUnlockOverlay.hidden = true;
+  elements.biomeUnlockOverlay.setAttribute("aria-hidden", "true");
+  pendingBiomeUnlockId = null;
+}
+
+function confirmBiomeUnlock() {
+  const biome = getBiomeById(pendingBiomeUnlockId);
+  if (!biome || unlockedBiomeIds.has(biome.id)) { closeBiomeUnlockConfirmation(); return; }
+  const costs = getBiomeUnlockCosts(biome);
+  if (!costs.length || !costs.every(cost => getInventoryCount(inventoryState, cost.itemId) >= cost.amount)) {
+    openBiomeUnlockConfirmation(biome.id);
+    return;
+  }
+  const nextCounts = { ...inventoryState.counts };
+  for (const cost of costs) nextCounts[cost.itemId] = (nextCounts[cost.itemId] || 0) - cost.amount;
+  inventoryState = { ...inventoryState, counts: nextCounts };
+  unlockedBiomeIds.add(biome.id);
+  closeBiomeUnlockConfirmation();
+  renderInventoryCounts();
+  if (activePanels.has("inventory")) renderInventory();
+  if (activePanels.has("craft") || activePanels.has("furnace")) renderWorkbench();
+  renderMap();
+  elements.helper.textContent = biome.name + " unlocked.";
 }
 
 function openItemDetails(id, fallbackTag) {
@@ -907,8 +964,8 @@ function finishArtifactDrag(event, cancelled = false) {
   const overPuddle = !puddle.hidden && event.clientX >= rect.left && event.clientX <= rect.right
     && event.clientY >= rect.top && event.clientY <= rect.bottom;
   if (!overPuddle) {
-    showToast("warning", "Drag Omnidraw Syringe onto an active water source. The Artifact is reusable.");
-    elements.helper.textContent = "Omnidraw Syringe is reusable. Find an active water source to collect liquid.";
+    showToast("warning", "Drag Omnidraw Syringe onto an active water source.");
+    elements.helper.textContent = "Find an active water source to collect liquid with Omnidraw Syringe.";
     return;
   }
   const result = useOmnidrawSyringe(state, drag.itemId);
@@ -919,7 +976,7 @@ function finishArtifactDrag(event, cancelled = false) {
     elements.helper.textContent = "Omnidraw Syringe collected " + result.amount + " " + liquidName + ".";
     showDropLog({ itemId: result.itemId, amount: result.amount });
   } else {
-    showToast("warning", "There is no active water source here. The Omnidraw Syringe is still available.");
+    showToast("warning", "There is no active water source here.");
     elements.helper.textContent = "No active water source. Omnidraw Syringe remains available.";
   }
   render();
@@ -987,6 +1044,9 @@ document.querySelector("#reset-panel-layouts").addEventListener("click", restore
 document.querySelector("#delete-game-data").addEventListener("click", openResetDataConfirmation);
 elements.resetDataCancel.addEventListener("click", closeResetDataConfirmation);
 elements.resetDataConfirm.addEventListener("click", resetGameProgress);
+elements.biomeUnlockConfirm.addEventListener("click", confirmBiomeUnlock);
+elements.biomeUnlockCancel.addEventListener("click", closeBiomeUnlockConfirmation);
+elements.biomeUnlockOverlay.addEventListener("click", event => { if (event.target === elements.biomeUnlockOverlay) closeBiomeUnlockConfirmation(); });
 elements.resetDataOverlay.addEventListener("click", event => {
   if (event.target === elements.resetDataOverlay) closeResetDataConfirmation();
 });
@@ -1150,26 +1210,17 @@ elements.biomeList.addEventListener("click", (event) => {
   const visitButton = event.target.closest("[data-biome-visit]");
   if (visitButton) {
     const biome = getBiomeById(visitButton.dataset.biomeVisit);
-    if (biome && !unlockedBiomeIds.has(biome.id) && biome.unlockCost && typeof biome.unlockCost === "object") {
-      const { itemId, amount } = biome.unlockCost;
-      const owned = getInventoryCount(inventoryState, itemId);
-      if (owned >= amount) {
-        inventoryState = { ...inventoryState, counts: { ...inventoryState.counts, [itemId]: owned - amount } };
-        unlockedBiomeIds.add(biome.id);
-        renderInventoryCounts();
-        if (activePanels.has("inventory")) renderInventory();
-        if (activePanels.has("craft") || activePanels.has("furnace")) renderWorkbench();
-        renderMap();
-      } else {
-        const itemName = inventoryItems.find(item => item.id === itemId)?.name || itemId;
-        showToast("danger", "Not enough " + itemName + " to unlock " + biome.name + ". Need " + amount + ".");
-      }
+    if (!biome) return;
+    const action = getBiomeAction({ ...biome, unlocked: unlockedBiomeIds.has(biome.id) }, currentBiomeId);
+    if (action === "Unlock") {
+      openBiomeUnlockConfirmation(biome.id);
       return;
     }
-    if (biome && getBiomeAction({ ...biome, unlocked: unlockedBiomeIds.has(biome.id) }, currentBiomeId) === "Visit") {
+    if (action === "Visit") {
       currentBiomeId = biome.id;
       state = createInitialState(Math.random, currentBiomeId);
       elements.helper.textContent = "Entered " + biome.name + ". A new block appeared!";
+      closeActivePanel();
       render();
       renderMap();
     }
@@ -1178,6 +1229,7 @@ elements.biomeList.addEventListener("click", (event) => {
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !elements.resetDataOverlay.hidden) closeResetDataConfirmation();
+  else if (event.key === "Escape" && !elements.biomeUnlockOverlay.hidden) closeBiomeUnlockConfirmation();
   else if (event.key === "Escape" && !elements.duplicateOverlay.hidden) closeDuplicateConfirmation();
   else if (event.key === "Escape" && !elements.detailOverlay.hidden) closeItemDetails();
   else if (event.key === "Escape" && activePanels.size > 0) closeActivePanel();
@@ -1194,4 +1246,6 @@ document.addEventListener("visibilitychange", () => {
 applyAllPanelLayouts();
 renderGameSettings();
 renderCurrency();
+renderEquipmentHotbarSlots();
+renderArtifactHotbarSlots();
 render();

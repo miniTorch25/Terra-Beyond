@@ -31,16 +31,18 @@ test("warning notifications are capped at three and expire after five seconds", 
   await expect(notices).toHaveCount(0);
 });
 
-test("locked biome attempts show a red insufficient-cost notification", async ({ page }) => {
+test("locked biome details mark missing materials and disable Confirm", async ({ page }) => {
   await page.goto("/");
   await page.locator("#map-open").click();
   const unlock = page.locator('[data-biome-visit="tundra"]');
   await expect(unlock).toBeEnabled();
   await unlock.click();
-  const notice = page.locator("#toast-notifications .toast-notice").last();
-  await expect(notice).toContainText("Not enough Emerald");
-  await expect(notice).toContainText("75");
-  await expect(notice).toHaveClass(/toast-notice--danger/);
+  const cost = page.locator("#biome-unlock-costs .biome-unlock-cost-row");
+  await expect(cost).toHaveClass(/is-insufficient/);
+  await expect(cost).toContainText("Emerald");
+  await expect(cost).toContainText("75");
+  await expect(page.locator("#biome-unlock-confirm")).toBeDisabled();
+  await expect(page.locator("#toast-notifications .toast-notice")).toHaveCount(0);
 });
 
 test("attempting an unavailable craft shows yellow resource advice", async ({ page }) => {
