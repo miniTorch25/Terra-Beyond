@@ -1303,3 +1303,12 @@ body[data-biome] .navigation-panel[data-nav-panel="furnace"] .furnace-selection-
   border-color: #805887; background: #35233a; color: #cdb3d4;
 }
 #map-panel[data-map-mode="prestige"] .map-act-tabs, #map-panel[data-map-mode="ascension"] .map-act-tabs { display: none; }
+
+/* Sticky headers keep each panel's own surface color. */
+body[data-biome] .navigation-panel[data-nav-panel="inventory"] > .inventory-heading { background: rgba(48, 48, 48, .98); }
+body[data-biome] .navigation-panel[data-nav-panel="craft"] > .inventory-heading { background: rgba(59, 41, 29, .98); }
+body[data-biome] .navigation-panel[data-nav-panel="gear"] > .inventory-heading { background: rgba(30, 57, 54, .98); }
+body[data-biome] .navigation-panel[data-nav-panel="more"] > .inventory-heading { background: rgba(40, 29, 49, .98); }
+body[data-biome] .navigation-panel[data-nav-panel="furnace"] > .inventory-heading {
+  background: rgba(57, 60, 65, .99); border-bottom-color: #777b83;
+}
