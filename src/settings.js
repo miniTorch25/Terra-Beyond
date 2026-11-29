@@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   magnetizeWorldItems: false,
   alwaysShowArtifacts: true,
   hideUpcomingBiomes: true,
+  showCraftedRecipe: false,
 });
 
 export function normalizeSettings(value) {
@@ -20,6 +21,7 @@ export function normalizeSettings(value) {
     magnetizeWorldItems: source.magnetizeWorldItems === true,
     alwaysShowArtifacts: source.alwaysShowArtifacts !== false,
     hideUpcomingBiomes: source.hideUpcomingBiomes !== false,
+    showCraftedRecipe: source.showCraftedRecipe === true,
   };
 }
 
