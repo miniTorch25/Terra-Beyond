@@ -3,6 +3,21 @@ import assert from "node:assert/strict";
 import { BIOMES } from "../src/biomes.js";
 import { canUnlockBiome, getPrestigeEligibility, MAX_PRESTIGE_LEVEL } from "../src/prestige.js";
 
+test("planned biomes do not block Prestige eligibility for current progression", () => {
+  const currentBiomeIds = BIOMES.filter((biome) => !biome.planned).map((biome) => biome.id);
+  const result = getPrestigeEligibility(BIOMES, new Set(currentBiomeIds), 0);
+  assert.equal(result.allowed, true);
+  assert.equal(result.reason, "all-biomes-unlocked");
+});
+
+test("planned biomes are not treated as the next Prestige unlock target", () => {
+  const unlocked = new Set(["plains", "tundra", "cave", "deep_caverns"]);
+  const result = getPrestigeEligibility(BIOMES, unlocked, 0);
+  assert.equal(result.allowed, true);
+  assert.equal(result.reason, "next-biome-requires-higher-prestige");
+  assert.equal(result.nextBiome.id, "desert");
+});
+
 test("Desert requires Prestige 1 for a new unlock", () => {
   const desert = BIOMES.find((biome) => biome.id === "desert");
   assert.equal(canUnlockBiome(desert, 0), false);
