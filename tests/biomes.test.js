@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BIOMES, getBiomeAction, getBiomeById } from "../src/biomes.js";
+import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts } from "../src/biomes.js";
 
 test("map includes Plains and Tundra with descriptive text", () => {
   assert.deepEqual(BIOMES.map(({ id }) => id), ["plains", "tundra", "cave", "deep_caverns"]);
@@ -17,7 +17,7 @@ test("unlocked non-current biomes are marked Visit", () => {
 });
 
 test("Tundra unlock cost is 75 Emerald", () => {
-  assert.deepEqual(getBiomeById("tundra").unlockCost, { itemId: "emerald", amount: 75 });
+  assert.deepEqual(getBiomeById("tundra").unlockCost, [{ itemId: "emerald", amount: 75 }]);
   assert.equal(getBiomeAction(getBiomeById("tundra"), "plains"), "Unlock");
 });
 
@@ -35,11 +35,27 @@ test("invalid biome values are rejected", () => {
 });
 
 test("Cave unlock costs 100 Sapphire", () => {
-  assert.deepEqual(getBiomeById("cave").unlockCost, { itemId: "sapphire", amount: 100 });
+  assert.deepEqual(getBiomeById("cave").unlockCost, [{ itemId: "sapphire", amount: 100 }]);
   assert.equal(getBiomeAction(getBiomeById("cave"), "tundra"), "Unlock");
 });
 
 test("Deep Caverns unlocks with 100 Raw Lead", () => {
-  assert.deepEqual(getBiomeById("deep_caverns").unlockCost, { itemId: "raw_lead", amount: 100 });
+  assert.deepEqual(getBiomeById("deep_caverns").unlockCost, [{ itemId: "raw_lead", amount: 100 }]);
   assert.equal(getBiomeAction(getBiomeById("deep_caverns"), "cave"), "Unlock");
+});
+
+
+test("biome unlock costs support multiple required materials", () => {
+  const biome = { id: "volcanic", unlockCost: [
+    { itemId: "emerald", amount: 20 },
+    { itemId: "raw_lead", amount: 5 },
+    { itemId: "diamond", amount: 2 },
+  ] };
+  assert.deepEqual(getBiomeUnlockCosts(biome), biome.unlockCost);
+  assert.equal(getBiomeAction({ ...biome, unlocked: false }, "plains"), "Unlock");
+});
+
+test("legacy single-material unlock costs remain supported", () => {
+  const biome = { id: "forest", unlockCost: { itemId: "emerald", amount: 10 } };
+  assert.deepEqual(getBiomeUnlockCosts(biome), [{ itemId: "emerald", amount: 10 }]);
 });
