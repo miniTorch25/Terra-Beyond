@@ -6,6 +6,7 @@ import {
   TUNDRA_INVENTORY,
   CAVE_INVENTORY,
   DEEP_CAVERNS_INVENTORY,
+  DESERT_INVENTORY,
   LIQUID_INVENTORY,
   chunkItems, formatItemCount, getItemDetails, INVENTORY_ITEMS,
 } from "../src/inventory.js";
@@ -134,6 +135,16 @@ test("Deep Caverns Picks and Swords use the Tool asset folder",()=>{
  assert.deepEqual(DEEP_CAVERNS_INVENTORY.sword.Crafted.map(({id})=>id),["lapis_sword","gold_sword","tungsten_sword","diamond_sword"]);
  assert.ok([...DEEP_CAVERNS_INVENTORY.tool.Crafted,...DEEP_CAVERNS_INVENTORY.sword.Crafted].every(item=>item.image.startsWith("./sprites/tool/deep_caverns/")));
 });
+test("Desert inventory resources and equipment use Desert sprite folders",()=>{
+ assert.deepEqual(DESERT_INVENTORY.item.Natural.map(x=>x.id),["item_sand","item_cactus","sand_pebble","ancient_inscription","topaz"]);
+ assert.deepEqual(DESERT_INVENTORY.item.Crafted.map(x=>x.id),["glass_shard"]);
+ assert.deepEqual(DESERT_INVENTORY.tool.Crafted.map(x=>x.id),["cactus_pick","sand_pick","topaz_pick"]);
+ assert.deepEqual(DESERT_INVENTORY.sword.Crafted.map(x=>x.id),["cactus_sword","sand_sword","topaz_sword"]);
+ assert.ok([...DESERT_INVENTORY.item.Natural,...DESERT_INVENTORY.item.Crafted].every(x=>x.image.startsWith("./sprites/item/desert/")));
+ assert.ok([...DESERT_INVENTORY.tool.Crafted,...DESERT_INVENTORY.sword.Crafted].every(x=>x.image.startsWith("./sprites/tool/desert/")));
+ for(const id of ["item_sand","item_cactus","sand_pebble","ancient_inscription","topaz"])assert.equal(getItemDetails(id).origin.spawnChance>0,true);
+});
+
 test("Omnidraw Syringe is an enabled, described Deep Caverns Artifact",()=>{
  const syringe=DEEP_CAVERNS_INVENTORY.artifact.Crafted[0];
  assert.equal(syringe.id,"omnidraw_syringe");
