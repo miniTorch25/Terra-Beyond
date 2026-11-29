@@ -1099,13 +1099,19 @@ function setActivePanel(panelName) {
     expandedBiomeInfo.clear();
   } else if (wasOpen) {
     activePanels.delete(panelName);
-  } else if ((panelName === "inventory" && ["furnace","alloy_smelter"].some(name=>activePanels.has(name))) || (["furnace","alloy_smelter"].includes(panelName) && activePanels.has("inventory"))) {
+  } else if ((panelName === "inventory" && activePanels.has("furnace")) || (panelName === "furnace" && activePanels.has("inventory"))) {
     activePanels.add(panelName);
-    const workbenchPanel = panelName === "inventory" ? (activePanels.has("alloy_smelter") ? "alloy_smelter" : "furnace") : panelName;
+    panelLayouts.inventory.half = true;
+    panelLayouts.inventory.position = "top";
+    panelLayouts.furnace.half = true;
+    panelLayouts.furnace.position = "bottom";
+    savePanelLayouts();
+  } else if ((panelName === "inventory" && activePanels.has("alloy_smelter")) || (panelName === "alloy_smelter" && activePanels.has("inventory"))) {
+    activePanels.add(panelName);
     panelLayouts.inventory.half = true;
     panelLayouts.inventory.position = "bottom";
-    panelLayouts[workbenchPanel].half = true;
-    panelLayouts[workbenchPanel].position = "top";
+    panelLayouts.alloy_smelter.half = true;
+    panelLayouts.alloy_smelter.position = "top";
     savePanelLayouts();
   } else if ((panelName === "inventory" && activePanels.has("gear")) || (panelName === "gear" && activePanels.has("inventory"))) {
     activePanels.add(panelName);
