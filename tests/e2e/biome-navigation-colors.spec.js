@@ -52,6 +52,7 @@ test("Bottom navigation keeps its dark surface while Map follows the active biom
   expect(menuBackgrounds[1]).toEqual(menuBackgrounds[0]);
   expect(menuBackgrounds[2]).toEqual(menuBackgrounds[0]);
   expect(menuBackgrounds[3]).toEqual(menuBackgrounds[0]);
+  expect(menuBackgrounds[4]).toEqual(menuBackgrounds[0]);
   expect(menuBackgrounds[0].background).toBe("rgba(37, 37, 37, 0.95)");
 });
 
@@ -76,6 +77,8 @@ test("Inventory, Workbench, Gear and More keep their own palettes across biome t
     }
     expect(snapshots[1]).toEqual(snapshots[0]);
     expect(snapshots[2]).toEqual(snapshots[0]);
+    expect(snapshots[3]).toEqual(snapshots[0]);
+    expect(snapshots[4]).toEqual(snapshots[0]);
     expect(await panel.evaluate((node) => getComputedStyle(node).backgroundImage)).toContain(menu.expected);
     await page.locator(menu.button).click();
   }
@@ -120,6 +123,8 @@ test("Map biome information frames and ! buttons use their biome colors across w
 
   expect(snapshots[1]).toEqual(snapshots[0]);
   expect(snapshots[2]).toEqual(snapshots[0]);
+  expect(snapshots[3]).toEqual(snapshots[0]);
+  expect(snapshots[4]).toEqual(snapshots[0]);
   expect(new Set(snapshots[0].map((state) => state.frameBorder)).size).toBe(6);
   expect(new Set(snapshots[0].map((state) => state.infoButtonBackground)).size).toBe(6);
 });
@@ -145,6 +150,8 @@ test("Inventory, Workbench and More navigation buttons use gray, brown and purpl
   }
   expect(snapshots[1]).toEqual(snapshots[0]);
   expect(snapshots[2]).toEqual(snapshots[0]);
+  expect(snapshots[3]).toEqual(snapshots[0]);
+  expect(snapshots[4]).toEqual(snapshots[0]);
   expect(snapshots[0]).toEqual(targets.map((target) => target.expected));
 });
 
@@ -225,6 +232,7 @@ test("Gear navigation button matches the Tidewater Green UI palette in every bio
     await button.click();
   }
   expect(snapshots).toEqual([
+    { background: "rgb(63, 113, 105)", border: "rgb(169, 210, 198)", color: "rgb(255, 255, 255)" },
     { background: "rgb(63, 113, 105)", border: "rgb(169, 210, 198)", color: "rgb(255, 255, 255)" },
     { background: "rgb(63, 113, 105)", border: "rgb(169, 210, 198)", color: "rgb(255, 255, 255)" },
     { background: "rgb(63, 113, 105)", border: "rgb(169, 210, 198)", color: "rgb(255, 255, 255)" },
