@@ -1192,3 +1192,44 @@ body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] .biome-visit-butt
 #biome-unlock-confirm { border: 1px solid #83bd78; background: linear-gradient(135deg, #347b42, #245b31); color: #f0fff0; }
 #biome-unlock-confirm:disabled { border-color: #536b55; background: #344638; color: #91a08e; cursor: not-allowed; }
 #biome-unlock-cancel { border: 1px solid #bd7770; background: linear-gradient(135deg, #8c403c, #632d2b); color: #fff0ee; }
+
+
+/* Desert: pale orange / warm sand palette. */
+body[data-biome="desert"] { background:radial-gradient(ellipse at 50% 16%,#f0c18f 0,#c98a59 48%,#87583d 100%);color:#fff3e5; }
+body[data-biome="desert"] .brand-mark { border-color:#d9a477;background:#8c5737;color:#fff0dc; }
+body[data-biome="desert"] .eyebrow,body[data-biome="desert"] footer { color:#f0c9a5; }
+body[data-biome="desert"] .mine-panel,body[data-biome="desert"] .rules-panel { border-color:#a8734d;background:linear-gradient(155deg,#8e5d3e,#65432f); }
+body[data-biome="desert"] .status-pill { border-color:#d49b6d;color:#ffe0bd; }
+body[data-biome="desert"] .status-dot { background:#ffd19b;box-shadow:0 0 10px #ffd19b88; }
+body[data-biome="desert"] .block-stage { border-color:#c18a5e;background:repeating-linear-gradient(45deg,#8a5b3d 0 12px,#a16c47 12px 24px); }
+body[data-biome="desert"] .block-target,body[data-biome="desert"] .tap-hint,body[data-biome="desert"] .hp-readout,body[data-biome="desert"] .helper-text { color:#ffe8d0; }
+body[data-biome="desert"] .hp-readout strong,body[data-biome="desert"] .hp-readout small { color:#fff5e9; }
+body[data-biome="desert"] .hp-track { background:#4d3325; }
+body[data-biome="desert"] .hp-fill { background:linear-gradient(90deg,#d98a4c,#ffd09a); }
+body[data-biome="desert"] .rule-item { color:#f3d5b7; }
+body[data-biome="desert"] .rule-item strong,body[data-biome="desert"] .rule-icon { color:#fff0dd; }
+body[data-biome="desert"] .map-panel { border-color:#a8734d;background:linear-gradient(160deg,#8e5d3e,#65432f); }
+body[data-biome="desert"] .map-biome-row { border-color:#a8734d;background:#795037; }
+body[data-biome="desert"] .map-biome-heading h3 { color:#fff0df; }
+body[data-biome="desert"] .biome-info-toggle { border-color:#d9a477;background:#8c5737;color:#fff0dc; }
+body[data-biome="desert"] .biome-info-toggle.is-open { border-color:#ffd0a0;background:#a66b43; }
+body[data-biome="desert"] .menu-button[data-nav-target="map"] { border:1px solid #d9a477;background:#8c5737;color:#fff0dc; }
+body[data-biome="desert"] .menu-button[data-nav-target="map"].is-selected { border-color:#ffd0a0;background:#a66b43;color:#fff; }
+body[data-biome] .map-biome-row[data-biome-row="desert"] { border-color:#d49a6a;background:linear-gradient(150deg,#9a6747,#6d4934); }
+body[data-biome] .map-biome-row[data-biome-row="desert"] .map-biome-heading h3 { color:#fff0df; }
+body[data-biome] .map-biome-row[data-biome-row="desert"] .map-biome-info { border-top-color:#c18a5e;background:#704a34; }
+body[data-biome] .map-biome-row[data-biome-row="desert"] .map-biome-info p,body[data-biome] .map-biome-row[data-biome-row="desert"] .biome-spawn-chances li { color:#f3d5b7; }
+body[data-biome] .map-biome-row[data-biome-row="desert"] .biome-spawn-chances h4,body[data-biome] .map-biome-row[data-biome-row="desert"] .biome-spawn-chances li strong { color:#fff0df; }
+body[data-biome] .map-biome-row[data-biome-row="desert"] .biome-info-toggle { border-color:#d9a477;background:#8c5737;color:#fff0dc; }
+body[data-biome] .map-biome-row[data-biome-row="desert"] .biome-info-toggle.is-open { border-color:#ffd0a0;background:#a66b43;color:#fff; }
+body[data-biome] .map-biome-row[data-biome-row="desert"] .biome-visit-button { border-color:#d49a6a;background:#a66b43;color:#fff0df; }
+body[data-biome] .map-biome-row[data-biome-row="desert"] .biome-visit-button.is-current { border-color:#ffd0a0;background:#8c5737;color:#ffe8d0; }
+body[data-biome="desert"] .inventory-tabs,.inventory-content { --desert-accent:#d99a67; }
+body[data-biome="desert"] .biome-drawer { border-color:#a8734d;background:#65432f; }
+body[data-biome="desert"] .biome-drawer > summary { background:#8e5d3e;color:#fff0df; }
+body[data-biome="desert"] .inventory-section + .inventory-section { border-top-color:#966447; }
+body[data-biome="desert"] .inventory-section h3 { color:#f0c9a5; }
+body[data-biome="desert"] .inventory-slot { border-color:#b77b50;background:linear-gradient(145deg,#986342,#68452f); }
+body[data-biome="desert"] .inventory-tab.is-active { border-color:#ffd0a0;background:#986342;color:#fff0df; }
+body[data-biome="desert"] .equipment-hotbar { border-color:#b77b50;background:linear-gradient(145deg,#704a34,#513726); }
+body[data-biome="desert"] .equipment-hotbar-slot { border-color:#b77b50;background:#8a5b3d;color:#fff0df; }
