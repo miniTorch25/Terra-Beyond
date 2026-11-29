@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { BIOMES } from "../src/biomes.js";
-import { canUnlockBiome, getPrestigeEligibility } from "../src/prestige.js";
+import { canUnlockBiome, getPrestigeEligibility, MAX_PRESTIGE_LEVEL } from "../src/prestige.js";
 
 test("Desert requires Prestige 1 for a new unlock", () => {
   const desert = BIOMES.find((biome) => biome.id === "desert");
@@ -33,4 +33,12 @@ test("Prestige is blocked until all biomes are unlocked or the next biome requir
 test("Prestige is allowed after every current biome is unlocked", () => {
   const unlocked = new Set(BIOMES.map((biome) => biome.id));
   assert.equal(getPrestigeEligibility(BIOMES, unlocked, 0).allowed, true);
+});
+
+test("Prestige is capped at level 1 until the next progression update", () => {
+  const unlocked = new Set(BIOMES.map((biome) => biome.id));
+  assert.equal(MAX_PRESTIGE_LEVEL, 1);
+  const result = getPrestigeEligibility(BIOMES, unlocked, 1);
+  assert.equal(result.allowed, false);
+  assert.equal(result.reason, "max-prestige-reached");
 });
