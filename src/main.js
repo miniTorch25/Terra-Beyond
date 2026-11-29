@@ -7,7 +7,7 @@ import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./
 import { canUnlockBiome, getPrestigeEligibility, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=prestige-system-20261129";
 import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=desert-biome-20261129";
 import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, unlockCraftingTable, unlockFurnace, craftRecipe } from "./workbench.js?v=show-crafted-recipe-20261130";
-import { renderRecipeCard } from "./workbench-ui.js";
+import { renderRecipeCard } from "./workbench-ui.js?v=show-crafted-recipe-20261130";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, isEquippableItem } from "./equipment.js";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=biome-unlock-equipment-hotbar-20261129";
