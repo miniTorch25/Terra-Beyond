@@ -16,6 +16,7 @@ import { pushToast, removeToast, TOAST_DURATION, getCraftFailureAdvice } from ".
 import { loadSettings, saveSettings } from "./settings.js?v=upcoming-biome-visibility-20261129";
 import { loadGameProgress, saveGameProgress } from "./save.js?v=prestige-save-20261129";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=desert-biome-20261129";
+import { ALLOY_SMELTER_RECIPES, ALLOY_QUEUE_SLOTS, createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter } from "./alloy-smelter.js?v=alloy-smelter-20261129";
 
 const elements = {
   button: document.querySelector("#mine-button"),
@@ -81,6 +82,9 @@ const elements = {
   furnaceProgressLabel: document.querySelector("#furnace-progress-label"), furnaceFuelFill: document.querySelector("#furnace-fuel-fill"),
   furnaceFuelTrack: document.querySelector("#furnace-fuel-track"), furnaceFuelLabel: document.querySelector("#furnace-fuel-label"),
   furnaceSelectionHint: document.querySelector("#furnace-selection-hint"),
+  alloyQueue: document.querySelector("#alloy-queue"), alloyRecipes: document.querySelector("#alloy-recipes"),
+  alloyProgressFill: document.querySelector("#alloy-progress-fill"), alloyProgressTrack: document.querySelector("#alloy-progress-track"),
+  alloyProgressLabel: document.querySelector("#alloy-progress-label"), alloyCancelAll: document.querySelector("#alloy-cancel-all"),
 };
 
 let state = createInitialState(Math.random, "plains");
@@ -101,8 +105,9 @@ let pendingDuplicateItemId = null;
 let pendingBiomeUnlockId = null;
 let workbenchState=createWorkbenchState();
 let furnaceState=createFurnaceState();
+let alloySmelterState=createAlloySmelterState();
 const WORKBENCH_PAGE_KEY = "terra-beyond-last-workbench-page";
-let activeWorkbenchPage = localStorage.getItem(WORKBENCH_PAGE_KEY) === "furnace" ? "furnace" : "craft";
+let activeWorkbenchPage = ["craft","furnace","alloy_smelter"].includes(localStorage.getItem(WORKBENCH_PAGE_KEY)) ? localStorage.getItem(WORKBENCH_PAGE_KEY) : "craft";
 let selectedFurnaceItemId=null; let lastFurnaceTickAt=Date.now();
 let activeCraftCategory="item";
 let equipmentState=createEquipmentState();
@@ -119,13 +124,14 @@ if (restoredGameProgress) {
   skillTreePoints = restoredGameProgress.skillTreePoints;
   workbenchState = restoredGameProgress.workbenchState;
   furnaceState = restoredGameProgress.furnaceState || createFurnaceState();
+  alloySmelterState = restoredGameProgress.alloySmelterState || createAlloySmelterState();
   equipmentState = restoredGameProgress.equipmentState;
 }
 let gameSettings = loadSettings(localStorage);
 const PANEL_LAYOUT_KEY = "terra-beyond-panel-layouts";
 function persistGameProgress() {
   return saveGameProgress(localStorage, {
-    state, currentBiomeId, unlockedBiomeIds, inventoryState, catalystBalance, prestigeLevel, skillTreePoints, workbenchState, furnaceState, equipmentState,
+    state, currentBiomeId, unlockedBiomeIds, inventoryState, catalystBalance, prestigeLevel, skillTreePoints, workbenchState, furnaceState, alloySmelterState, equipmentState,
   });
 }
 const legacyInventoryHalf = localStorage.getItem("terra-beyond-inventory-half-screen");
@@ -133,6 +139,7 @@ const defaultPanelLayout = {
   inventory: { half: legacyInventoryHalf === null ? true : legacyInventoryHalf === "true", position: "bottom" },
   craft: { half: true, position: "top" },
   furnace: { half: true, position: "bottom" },
+  alloy_smelter: { half: true, position: "top" },
   gear: { half: true, position: "top" },
   more: { half: true, position: "bottom" },
 };
@@ -240,7 +247,7 @@ function applyPanelLayout(panelName) {
   });
 }
 function savePanelLayouts() { localStorage.setItem(PANEL_LAYOUT_KEY, JSON.stringify(panelLayouts)); }
-function applyAllPanelLayouts() { ["inventory", "craft", "furnace", "gear", "more"].forEach(applyPanelLayout); }
+function applyAllPanelLayouts() { ["inventory", "craft", "furnace", "alloy_smelter", "gear", "more"].forEach(applyPanelLayout); }
 function setPanelHalf(panelName) {
   const layout = panelLayouts[panelName];
   if (!layout) return;
@@ -369,7 +376,7 @@ function updateWorldItemTimers() {
   }
 }
 window.setInterval(updateWorldItemTimers, 250);
-window.setInterval(() => { if (!workbenchState.unlockedStations.has("furnace")) return; const now = Date.now(); const elapsed = Math.floor((now - lastFurnaceTickAt) / 1000); if (elapsed < 1) return; lastFurnaceTickAt += elapsed * 1000; const result = advanceFurnace(furnaceState, inventoryState, elapsed); if (!result.changed) return; furnaceState = result.furnaceState; inventoryState = result.inventoryState; if (result.completed.length) showSmeltToast(result.completed); renderInventoryCounts(); if (activeWorkbenchPage === "furnace" && activePanels.has("furnace")) renderFurnace(); persistGameProgress(); }, 250);
+window.setInterval(() => { const now=Date.now(),elapsed=Math.floor((now-lastFurnaceTickAt)/1000);if(elapsed<1)return;lastFurnaceTickAt+=elapsed*1000;if(workbenchState.unlockedStations.has("furnace")){const result=advanceFurnace(furnaceState,inventoryState,elapsed);if(result.changed){furnaceState=result.furnaceState;inventoryState=result.inventoryState;if(result.completed.length)showSmeltToast(result.completed);renderInventoryCounts();if(activeWorkbenchPage==="furnace"&&activePanels.has("furnace"))renderFurnace();persistGameProgress();}}if(workbenchState.unlockedStations.has("alloy_smelter")){const result=advanceAlloySmelter(alloySmelterState,inventoryState,elapsed);if(result.changed){alloySmelterState=result.alloySmelterState;inventoryState=result.inventoryState;if(result.completed.length)showSmeltToast(result.completed.map(entry=>({...entry,image:inventoryItems.find(item=>item.id===entry.itemId)?.image||""})));renderInventoryCounts();if(activeWorkbenchPage==="alloy_smelter"&&activePanels.has("alloy_smelter"))renderAlloySmelter();persistGameProgress();}}},250);
 
 function renderInventoryCounts() {
   elements.inventoryContent.querySelectorAll(".inventory-slot").forEach((slot) => {
@@ -455,7 +462,7 @@ function render() {
   elements.currentBiomeLabel.textContent = (currentBiome?.name || "Unknown").toUpperCase() + " BIOME";
   renderDamageStats();
   renderEquipmentHotbarSlots();
-  if (activePanels.has("craft") || activePanels.has("furnace")) renderWorkbench();
+  if (["craft","furnace","alloy_smelter"].some(name=>activePanels.has(name))) renderWorkbench();
   persistGameProgress();
 }
 
@@ -597,6 +604,10 @@ function renderWorkbench(){
     button.setAttribute("aria-current",activeWorkbenchPage==="furnace"?"page":"false");
   });
   document.querySelectorAll('[data-station-status="furnace"]').forEach(node=>node.textContent=furnaceUnlocked?"Unlocked":"Locked");
+  const alloyUnlocked=workbenchState.unlockedStations.has("alloy_smelter");
+  document.querySelectorAll('[data-station="alloy_smelter"]').forEach(button=>{button.disabled=!alloyUnlocked;button.classList.toggle("is-unlocked",alloyUnlocked);button.classList.toggle("is-current",activeWorkbenchPage==="alloy_smelter");button.setAttribute("aria-current",activeWorkbenchPage==="alloy_smelter"?"page":"false");});
+  document.querySelectorAll('[data-station-status="alloy_smelter"]').forEach(node=>node.textContent=alloyUnlocked?"Unlocked":"Locked");
+  document.querySelectorAll('[data-station-cost="alloy_smelter"]').forEach(node=>node.textContent=alloyUnlocked?"Ready to use":"Unlock cost to be announced");
   document.querySelectorAll('[data-station-cost="furnace"]').forEach(node=>node.textContent=furnaceUnlocked?"Ready to use":currentBiomeId!=="cave"?"Requires Cave Biome":"10 Stone ("+stone+") · 1 Coal ("+coal+")");
   elements.workbenchCrafting.hidden=!tableUnlocked;
   document.querySelector("#crafting-table-locked").hidden=tableUnlocked;
@@ -618,7 +629,46 @@ function renderWorkbench(){
     }
   }
   if(furnaceUnlocked)renderFurnace();
+  renderAlloySmelter();
 }
+function renderAlloySmelter() {
+  if (!elements.alloyQueue || !elements.alloyRecipes) return;
+  const queue=alloySmelterState.queue,activeIndex=alloySmelterState.activeSlotIndex;
+  elements.alloyQueue.innerHTML=ALLOY_QUEUE_SLOTS.map((letter,index)=>{
+    const entry=queue[index];
+    if(!entry)return '<button type="button" class="alloy-queue-slot" data-alloy-cancel="'+index+'" disabled aria-label="Queue slot '+letter+', empty"><span class="alloy-queue-letter">'+letter+'</span><span class="alloy-queue-empty">+</span><small>Empty</small></button>';
+    const item=inventoryItems.find(value=>value.id===entry.recipe.itemId),active=index===activeIndex;
+    return '<button type="button" class="alloy-queue-slot is-filled'+(active?' is-active':'')+'" data-alloy-cancel="'+index+'" aria-label="Cancel one '+entry.recipe.name+' from slot '+letter+'. '+entry.count+' remaining"><span class="alloy-queue-letter">'+letter+'</span><img src="'+(item?.image||entry.recipe.image||'')+'" alt=""><strong>'+entry.recipe.name+'</strong><small>×'+entry.count+'</small></button>';
+  }).join("");
+  const active=activeIndex===null?null:queue[activeIndex],duration=active?.recipe.durationSeconds||1,progress=active?Math.min(duration,alloySmelterState.progressSeconds):0;
+  elements.alloyProgressFill.style.width=(progress/duration*100)+"%";
+  elements.alloyProgressTrack.setAttribute("aria-valuemax",String(duration));elements.alloyProgressTrack.setAttribute("aria-valuenow",String(progress));
+  elements.alloyProgressLabel.textContent=active?active.recipe.name+" · "+Math.max(0,duration-progress)+"s remaining":"Idle";
+  elements.alloyCancelAll.disabled=!queue.some(Boolean);
+  if(!ALLOY_SMELTER_RECIPES.length){elements.alloyRecipes.innerHTML='<p class="alloy-empty">Recipes will appear here once the production list is configured.</p>';return;}
+  elements.alloyRecipes.innerHTML=ALLOY_SMELTER_RECIPES.map(recipe=>{
+    const renderCosts=costs=>Object.entries(costs).map(([id,amount])=>{const item=inventoryItems.find(value=>value.id===id);return '<span class="alloy-cost-item"><img src="'+(item?.image||'')+'" alt=""><small>×'+amount+' '+(item?.name||id)+'</small></span>';}).join("");
+    const canMaterials=Object.entries(recipe.materials).every(([id,amount])=>getInventoryCount(inventoryState,id)>=amount);
+    const canFuel=Object.entries(recipe.fuel).every(([id,amount])=>getInventoryCount(inventoryState,id)>=amount);
+    const queued=queue.reduce((sum,entry)=>sum+(entry?.recipe.id===recipe.id?entry.count:0),0);
+    return '<button type="button" class="alloy-recipe-card" data-alloy-recipe="'+recipe.id+'"'+(!workbenchState.unlockedStations.has("alloy_smelter")||!canMaterials||!canFuel?' disabled':'')+'><img class="alloy-recipe-image" src="'+(recipe.image||inventoryItems.find(value=>value.id===recipe.itemId)?.image||'')+'" alt=""><span class="alloy-recipe-details"><strong>'+recipe.name+'</strong><span><b>Materials</b> '+renderCosts(recipe.materials)+'</span><span><b>Fuel</b> '+renderCosts(recipe.fuel)+'</span><small>'+recipe.durationSeconds+'s · Queue: '+queued+'</small></span></button>';
+  }).join("");
+}
+function handleAlloyRecipe(recipeId){
+  const result=enqueueAlloyRecipe(alloySmelterState,inventoryState,recipeId,ALLOY_SMELTER_RECIPES,workbenchState.unlockedStations.has("alloy_smelter"));
+  if(!result.success){const messages={"station-locked":"Alloy Smelter is locked.","unknown-recipe":"This recipe is not available.","missing-materials":"Not enough materials.","missing-fuel":"Not enough fuel.","queue-full":"All ten queue slots are occupied."};showToast("warning",messages[result.reason]||"Unable to add this recipe.");return;}
+  alloySmelterState=result.alloySmelterState;inventoryState=result.inventoryState;renderAlloySmelter();renderInventoryCounts();persistGameProgress();
+}
+function handleAlloyQueueCancel(slotIndex){
+  const result=cancelAlloyQueueItem(alloySmelterState,inventoryState,slotIndex);if(!result.success)return;
+  alloySmelterState=result.alloySmelterState;inventoryState=result.inventoryState;renderAlloySmelter();renderInventoryCounts();persistGameProgress();
+}
+function handleAlloyCancelAll(){
+  if(!alloySmelterState.queue.some(Boolean))return;
+  const result=cancelAllAlloyQueue(alloySmelterState,inventoryState);alloySmelterState=result.alloySmelterState;inventoryState=result.inventoryState;
+  renderAlloySmelter();renderInventoryCounts();showToast("warning","All queued Alloy Smelter jobs were cancelled and refunded.");persistGameProgress();
+}
+
 function showWorkbenchPage(page){
   activeWorkbenchPage=page;
   localStorage.setItem(WORKBENCH_PAGE_KEY, page);
@@ -626,6 +676,7 @@ function showWorkbenchPage(page){
   else renderWorkbench();
 }
 function handleWorkbenchStation(id){
+  if(id==="alloy_smelter"){showWorkbenchPage("alloy_smelter");return;}
   if(id==="furnace"){
     if(workbenchState.unlockedStations.has("furnace")){showWorkbenchPage("furnace");return;}
     if(currentBiomeId!=="cave"){elements.helper.textContent="Enter the Cave biome to unlock the Furnace.";showToast("warning","Enter the Cave biome to unlock the Furnace.");return;}
@@ -828,7 +879,7 @@ function confirmBiomeUnlock() {
   closeBiomeUnlockConfirmation();
   renderInventoryCounts();
   if (activePanels.has("inventory")) renderInventory();
-  if (activePanels.has("craft") || activePanels.has("furnace")) renderWorkbench();
+  if (["craft","furnace","alloy_smelter"].some(name=>activePanels.has(name))) renderWorkbench();
   renderMap();
   elements.helper.textContent = biome.name + " unlocked.";
 }
@@ -956,6 +1007,7 @@ function performPrestige() {
   equippedToolId = null;
   selectedFurnaceItemId = null;
   furnaceState = createFurnaceState();
+  alloySmelterState = createAlloySmelterState();
   workbenchState = { ...workbenchState, craftedRecipes: new Set() };
   activeCategory = "item";
   activeCraftCategory = "item";
@@ -1004,7 +1056,7 @@ function resetGameProgress() {
   BIOMES.filter(biome => biome.unlocked).forEach(biome => unlockedBiomeIds.add(biome.id));
   inventoryState = createInventoryState(inventoryItems);
   catalystBalance = STARTING_IC;
-  workbenchState = createWorkbenchState(); furnaceState = createFurnaceState(); activeWorkbenchPage = "craft"; localStorage.setItem(WORKBENCH_PAGE_KEY, "craft"); selectedFurnaceItemId = null; lastFurnaceTickAt = Date.now();
+  workbenchState = createWorkbenchState(); furnaceState = createFurnaceState(); alloySmelterState = createAlloySmelterState(); activeWorkbenchPage = "craft"; localStorage.setItem(WORKBENCH_PAGE_KEY, "craft"); selectedFurnaceItemId = null; lastFurnaceTickAt = Date.now();
   equipmentState = createEquipmentState();
   equippedToolId = null;
   activeCategory = "item";
@@ -1039,7 +1091,7 @@ function restoreDefaultPanelLayouts() {
 }
 
 function setActivePanel(panelName) {
-  if (panelName === "craft" || panelName === "furnace") activeWorkbenchPage = panelName;
+  if (["craft","furnace","alloy_smelter"].includes(panelName)) activeWorkbenchPage = panelName;
   const wasOpen = activePanels.has(panelName);
   if (panelName === "map") {
     if (wasOpen) activePanels.clear();
@@ -1047,12 +1099,15 @@ function setActivePanel(panelName) {
     expandedBiomeInfo.clear();
   } else if (wasOpen) {
     activePanels.delete(panelName);
-  } else if ((panelName === "inventory" && activePanels.has("furnace")) || (panelName === "furnace" && activePanels.has("inventory"))) {
+  } else if ((panelName === "inventory" && ["furnace","alloy_smelter"].some(name=>activePanels.has(name))) || (["furnace","alloy_smelter"].includes(panelName) && activePanels.has("inventory"))) {
     activePanels.add(panelName);
     panelLayouts.inventory.half = true;
     panelLayouts.inventory.position = "top";
-    panelLayouts.furnace.half = true;
-    panelLayouts.furnace.position = "bottom";
+    const workbenchPanel = panelName === "inventory" ? (activePanels.has("alloy_smelter") ? "alloy_smelter" : "furnace") : panelName;
+    panelLayouts.inventory.half = true;
+    panelLayouts.inventory.position = "bottom";
+    panelLayouts[workbenchPanel].half = true;
+    panelLayouts[workbenchPanel].position = "top";
     savePanelLayouts();
   } else if ((panelName === "inventory" && activePanels.has("gear")) || (panelName === "gear" && activePanels.has("inventory"))) {
     activePanels.add(panelName);
@@ -1069,7 +1124,7 @@ function setActivePanel(panelName) {
     panel.setAttribute("aria-hidden", String(!isOpen));
   });
   elements.navButtons.forEach(button => {
-    const isOpen = activePanels.has(button.dataset.navTarget) || (button.dataset.navTarget === "craft" && activePanels.has("furnace"));
+    const isOpen = activePanels.has(button.dataset.navTarget) || (button.dataset.navTarget === "craft" && ["furnace","alloy_smelter"].some(name=>activePanels.has(name)));
     button.classList.toggle("is-selected", isOpen);
     button.setAttribute("aria-expanded", String(isOpen));
   });
@@ -1077,7 +1132,7 @@ function setActivePanel(panelName) {
   if (activePanels.has("inventory")) renderInventory();
   if (activePanels.has("map")) renderMap();
   if (activePanels.has("gear")) renderGear();
-  if (activePanels.has("craft") || activePanels.has("furnace")) renderWorkbench();
+  if (["craft","furnace","alloy_smelter"].some(name=>activePanels.has(name))) renderWorkbench();
 }
 
 function closeActivePanel() {
@@ -1169,7 +1224,10 @@ elements.button.addEventListener("click", () => {
   render();
 });
 
-document.addEventListener("click",event=>{const button=event.target.closest("[data-station]");if(button&&!button.disabled)handleWorkbenchStation(button.dataset.station);}); elements.furnaceWorkspace.addEventListener("click",event=>{const slot=event.target.closest("[data-furnace-slot]");if(slot&&!slot.disabled)handleFurnaceSlot(slot.dataset.furnaceSlot,Number(slot.dataset.slotIndex));});elements.workbenchTabs.forEach(t=>t.addEventListener("click",()=>{activeCraftCategory=t.dataset.craftCategory;renderWorkbench();}));elements.workbenchRecipes.addEventListener("click",e=>{const b=e.target.closest("[data-recipe]");if(b&&!b.disabled)handleCraftRecipe(b.dataset.recipe);});
+document.addEventListener("click",event=>{const button=event.target.closest("[data-station]");if(button&&!button.disabled)handleWorkbenchStation(button.dataset.station);}); elements.furnaceWorkspace.addEventListener("click",event=>{const slot=event.target.closest("[data-furnace-slot]");if(slot&&!slot.disabled)handleFurnaceSlot(slot.dataset.furnaceSlot,Number(slot.dataset.slotIndex));});
+elements.alloyRecipes.addEventListener("click", event => { const button = event.target.closest("[data-alloy-recipe]"); if (button && !button.disabled) handleAlloyRecipe(button.dataset.alloyRecipe); });
+elements.alloyQueue.addEventListener("click", event => { const slot = event.target.closest("[data-alloy-cancel]"); if (slot && !slot.disabled) handleAlloyQueueCancel(Number(slot.dataset.alloyCancel)); });
+elements.alloyCancelAll.addEventListener("click", handleAlloyCancelAll);elements.workbenchTabs.forEach(t=>t.addEventListener("click",()=>{activeCraftCategory=t.dataset.craftCategory;renderWorkbench();}));elements.workbenchRecipes.addEventListener("click",e=>{const b=e.target.closest("[data-recipe]");if(b&&!b.disabled)handleCraftRecipe(b.dataset.recipe);});
 elements.navButtons.forEach((button) => {
   button.addEventListener("click", () => {
     const target = button.dataset.navTarget === "craft" ? activeWorkbenchPage : button.dataset.navTarget;
