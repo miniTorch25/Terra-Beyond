@@ -18,7 +18,7 @@ const seedProgress = (unlockedBiomeIds) => ({
 });
 
 test("Prestige is available when the next locked biome requires a higher Prestige level", async ({ page }) => {
-  await page.addInitScript((save) => localStorage.setItem("terra-beyond-game-save", JSON.stringify(save)), seedProgress(["plains", "tundra", "cave", "deep_caverns"]));
+  await page.addInitScript((save) => { if (sessionStorage.getItem("terra-beyond-test-seeded")) return; localStorage.setItem("terra-beyond-game-save", JSON.stringify(save)); sessionStorage.setItem("terra-beyond-test-seeded", "true"); }, seedProgress(["plains", "tundra", "cave", "deep_caverns"]));
   await page.goto("/");
   await page.locator("#map-open").click();
   const desert = page.locator('[data-biome-row="desert"] .biome-visit-button');
@@ -46,7 +46,7 @@ test("Prestige is available when the next locked biome requires a higher Prestig
 });
 
 test("a legacy save with Desert already unlocked can still visit it at Prestige 0", async ({ page }) => {
-  await page.addInitScript((save) => localStorage.setItem("terra-beyond-game-save", JSON.stringify(save)), seedProgress(["plains", "tundra", "cave", "deep_caverns", "desert"]));
+  await page.addInitScript((save) => { if (sessionStorage.getItem("terra-beyond-test-seeded")) return; localStorage.setItem("terra-beyond-game-save", JSON.stringify(save)); sessionStorage.setItem("terra-beyond-test-seeded", "true"); }, seedProgress(["plains", "tundra", "cave", "deep_caverns", "desert"]));
   await page.goto("/");
   await page.locator("#map-open").click();
   const desert = page.locator('[data-biome-row="desert"] .biome-visit-button');

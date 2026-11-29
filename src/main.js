@@ -1003,6 +1003,7 @@ function resetGameProgress() {
   renderWorkbench();
   renderGear();
   elements.helper.textContent = "A new adventure begins. Start mining!";
+  persistGameProgress();
 }
 
 function restoreDefaultPanelLayouts() {
