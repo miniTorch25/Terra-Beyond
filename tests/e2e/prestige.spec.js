@@ -76,6 +76,39 @@ test("the separate IC HUD expands to the full integer amount for five seconds", 
   await expect(page.locator("#ic-balance")).toHaveText("100M");
 });
 
+test("all Acts remain selectable while upcoming biomes are hidden, including empty Act 4", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("terra-beyond-settings", JSON.stringify({ hideUpcomingBiomes: true }));
+  });
+  await page.goto("/");
+  await page.locator("#map-open").click();
+
+  for (const act of [2, 3, 4]) {
+    const tab = page.locator('[data-map-act="' + act + '"]');
+    await expect(tab).toBeVisible();
+    await tab.click();
+    await expect(tab).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#biome-list .map-coming-soon")).toContainText("Act " + act);
+  }
+
+  await page.locator('[data-map-act="1"]').click();
+  await expect(page.locator('[data-map-act="1"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-biome-row="tundra"]')).toBeVisible();
+});
+
+test("planned biomes appear in Acts 2 and 3 when upcoming biome hiding is disabled", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("terra-beyond-settings", JSON.stringify({ hideUpcomingBiomes: false }));
+  });
+  await page.goto("/");
+  await page.locator("#map-open").click();
+
+  await page.locator('[data-map-act="2"]').click();
+  await expect(page.locator('[data-biome-row="nether"]')).toBeVisible();
+  await page.locator('[data-map-act="3"]').click();
+  await expect(page.locator('[data-biome-row="moon"]')).toBeVisible();
+});
+
 test("Map hides biomes beyond the next locked biome by default and reveals them when disabled", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("terra-beyond-settings", JSON.stringify({ hideUpcomingBiomes: true }));
