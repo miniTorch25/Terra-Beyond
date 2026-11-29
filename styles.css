@@ -1138,7 +1138,7 @@ body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] .biome-visit-butt
   border-radius: 12px;
   background: linear-gradient(145deg, #203936, #172d2b);
 }
-.equipment-hotbar-slots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.equipment-hotbar-headings { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 6px; color: #a9d2c6; font-size: 9px; font-weight: 850; letter-spacing: 1px; text-align: center; }\n.equipment-hotbar-slots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 .equipment-hotbar-slot {
   position: relative; display: grid; place-items: center; min-width: 0; aspect-ratio: 1; overflow: hidden;
   padding: 4px; border: 1px solid #527d77; border-radius: 8px; background: #294744; color: #d7ebe4;
