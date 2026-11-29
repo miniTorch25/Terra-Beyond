@@ -1351,8 +1351,17 @@ elements.map.addEventListener("click", (event) => {
   if (prestigeButton && !prestigeButton.disabled) { openPrestigeConfirmation(); return; }
   const modeButton = event.target.closest("[data-map-mode]");
   if (modeButton) { activeMapMode = modeButton.dataset.mapMode; renderMap(); return; }
-  const actButton = event.target.closest("[data-map-act]");
-  if (actButton) { activeMapAct = Number(actButton.dataset.mapAct); renderMap(); return; }
+});
+
+// Bind Act tabs directly so navigation remains reliable on touch and desktop.
+document.querySelectorAll("[data-map-act]").forEach(button => {
+  button.addEventListener("click", event => {
+    event.preventDefault();
+    event.stopPropagation();
+    activeMapAct = Number(button.dataset.mapAct);
+    activeMapMode = "biome";
+    renderMap();
+  });
 });
 
 elements.biomeList.addEventListener("click", (event) => {
