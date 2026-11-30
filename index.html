@@ -156,6 +156,11 @@
     <div class="more-menu" id="more-menu" data-more-content="menu">
       <p class="panel-placeholder">Choose an option to manage your adventure.</p>
       <div class="more-option-list" role="group" aria-label="More options">
+        <button class="more-option" id="more-option-encyclopedia" type="button" data-more-page="encyclopedia">
+          <span class="more-option-icon" aria-hidden="true">▤</span>
+          <span class="more-option-copy"><strong>Encyclopedia</strong><small>Explore blocks and creatures found in Terra Beyond.</small></span>
+          <span class="more-option-arrow" aria-hidden="true">›</span>
+        </button>
         <button class="more-option" id="more-option-quest" type="button" data-more-page="quest" disabled>
           <span class="more-option-icon" aria-hidden="true">⚑</span>
           <span class="more-option-copy"><strong>Quest</strong><small>Follow objectives and challenges.</small></span>
@@ -187,6 +192,32 @@
           <span class="more-option-arrow" aria-hidden="true">›</span>
         </button>
       </div>
+    </div>
+
+    <div class="more-page encyclopedia-page" data-more-content="encyclopedia" hidden>
+      <div id="encyclopedia-options">
+        <p class="more-page-intro">Discover the blocks and creatures of Terra Beyond.</p>
+        <div class="more-option-list" role="group" aria-label="Encyclopedia categories">
+          <button class="more-option" type="button" data-encyclopedia-view="blocks">
+            <span class="more-option-icon" aria-hidden="true">▦</span>
+            <span class="more-option-copy"><strong>Block Encyclopedia</strong><small>Browse blocks by biome and view their properties.</small></span>
+            <span class="more-option-arrow" aria-hidden="true">›</span>
+          </button>
+          <button class="more-option" type="button" data-encyclopedia-view="creatures" disabled>
+            <span class="more-option-icon" aria-hidden="true">♟</span>
+            <span class="more-option-copy"><strong>Creature Encyclopedia</strong><small>Discover the creatures of Terra Beyond.</small></span>
+            <span class="more-option-status">Coming Soon</span>
+          </button>
+        </div>
+      </div>
+      <section id="block-encyclopedia-content" hidden>
+        <p class="more-page-intro">Select a block to view its health, drops, and biomes.</p>
+        <div id="block-encyclopedia-list"></div>
+        <div id="block-encyclopedia-detail" hidden></div>
+      </section>
+      <section id="creature-encyclopedia-content" hidden>
+        <div class="inventory-coming-soon" role="status"><strong>Coming Soon</strong></div>
+      </section>
     </div>
 
     <div class="more-page" data-more-content="settings" hidden>
