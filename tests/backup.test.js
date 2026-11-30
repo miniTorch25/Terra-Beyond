@@ -38,7 +38,7 @@ function createBackup() {
   const workbenchState = createWorkbenchState();
   const equipmentState = createEquipmentState();
   const progress = {
-    state: { ...createInitialState(() => 0, "tundra"), hp: 12 },
+    state: { block: { id: "ice_block" }, hp: 12 },
     currentBiomeId: "tundra",
     unlockedBiomeIds: new Set(["plains", "tundra"]),
     inventoryState,
