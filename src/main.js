@@ -1990,9 +1990,12 @@ elements.artifactHotbarSlots.addEventListener("pointerdown", event => {
   artifactDrag = { itemId, pointerId: event.pointerId, ghost, startX: event.clientX, startY: event.clientY };
 });
 
-elements.button.addEventListener("click", () => {
-  const damage=getBlockDamage(equippedToolId,state.block);
-  const result=mineBlock(state,damage,Math.random,currentBiomeId,equippedToolId,{ protectLiquidSources: gameSettings.protectLiquidSources, subBiomeId: currentSubbiomeId });
+function mineCurrentBlock() {
+  const damage = getBlockDamage(equippedToolId, state.block);
+  const result = mineBlock(state, damage, Math.random, currentBiomeId, equippedToolId, {
+    protectLiquidSources: gameSettings.protectLiquidSources,
+    subBiomeId: currentSubbiomeId,
+  });
   if (result.blockedByLiquid) {
     showToast("warning", "Water source protected. Disable Preserve Liquid Sources in More to mine this block.");
     return;
@@ -2014,6 +2017,23 @@ elements.button.addEventListener("click", () => {
       : "-" + formatDamage(damage) + " HP · " + formatDamage(result.state.hp) + " HP remaining";
   }
   render();
+}
+
+const miningStage = elements.button.closest(".block-stage");
+miningStage.addEventListener("click", event => {
+  const clickedBlockButton = event.target instanceof Element && event.target.closest("#mine-button");
+  const stageRect = miningStage.getBoundingClientRect();
+  // Use the full 100%-filled Liquid Source footprint as the mining hit area.
+  // The area stays at its maximum size even when a source is depleted or absent.
+  const insideLiquidCoverage = isPointWithinLiquidSourceArea(
+    event.clientX,
+    event.clientY,
+    stageRect,
+    gameSettings.liquidSourceHeight,
+    gameSettings.liquidSourceOffset,
+  );
+  if (!clickedBlockButton && !insideLiquidCoverage) return;
+  mineCurrentBlock();
 });
 
 document.addEventListener("click",event=>{const button=event.target.closest("[data-station]");if(button&&!button.disabled)handleWorkbenchStation(button.dataset.station);}); elements.furnaceWorkspace.addEventListener("click",event=>{const slot=event.target.closest("[data-furnace-slot]");if(slot&&!slot.disabled)handleFurnaceSlot(slot.dataset.furnaceSlot,Number(slot.dataset.slotIndex));});
