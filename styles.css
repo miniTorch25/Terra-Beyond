@@ -1514,3 +1514,23 @@ body[data-biome] .map-biome-row[data-biome-row="jungle"] .biome-visit-button.is-
   .map-subbiome-row strong { font-size:11px; }
   .biome-detail-card { padding:16px; }
 }
+
+
+/* River is a playable Plains sub-biome and inherits the Plains green palette. */
+body[data-biome] .map-biome-row[data-biome-row="plains"] .map-subbiome-drawer {
+  border-top-color: #58764b;
+  background: #263c2b;
+}
+body[data-biome] .map-biome-row[data-biome-row="plains"] .map-subbiome-title { color: #b8d3a9; }
+body[data-biome] .map-biome-row[data-biome-row="plains"] .map-subbiome-row { border-top-color: #405a40; }
+body[data-biome] .map-biome-row[data-biome-row="plains"] .map-subbiome-row strong { color: #e3f2d6; }
+body[data-biome] .map-biome-row[data-biome-row="plains"] .subbiome-info-toggle,
+body[data-biome] .map-biome-row[data-biome-row="plains"] .subbiome-unlock-button {
+  border-color: #78965f; background: #354e35; color: #e3f2d6;
+}
+body[data-biome] .map-biome-row[data-biome-row="plains"] .subbiome-unlock-button.is-current {
+  border-color: #4d7254; background: #253d2b; color: #a8d5a3;
+}
+body[data-biome] .map-biome-row[data-biome-row="plains"] .subbiome-unlock-button:disabled:not(.is-current) {
+  border-color: #536353; background: #303d31; color: #9bac96;
+}

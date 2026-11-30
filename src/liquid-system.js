@@ -1,11 +1,14 @@
 export const WATER_PUDDLE_CHANCES = Object.freeze({
   plains: Object.freeze({ grass: 0.25 }),
   tundra: Object.freeze({ ice_block: 0.4 }),
+  plains_river: Object.freeze({ grass: 0.75, cobblestone: 0.75, emerald_ore: 0.75 }),
 });
 
-export function getWaterPuddleType(block, biomeId, random = Math.random) {
+export function getWaterPuddleType(block, biomeId, random = Math.random, subBiomeId = null) {
   if (typeof random !== "function") throw new TypeError("Random source must be a function.");
-  const chance = WATER_PUDDLE_CHANCES[biomeId]?.[block?.id] ?? 0;
+  const chance = subBiomeId === "plains_river"
+    ? (biomeId === "plains" ? WATER_PUDDLE_CHANCES.plains_river?.[block?.id] ?? 0 : 0)
+    : WATER_PUDDLE_CHANCES[biomeId]?.[block?.id] ?? 0;
   return chance > 0 && random() < chance ? (biomeId === "tundra" ? "cold_water" : "water") : null;
 }
 

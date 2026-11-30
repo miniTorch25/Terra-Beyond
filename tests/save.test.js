@@ -306,3 +306,52 @@ test("legacy Fuel inventory, world drops and Alloy Smelter queues migrate to Pet
   assert.equal(restored.alloySmelterState.queue[0].recipe.itemId, "petrol_can");
   assert.equal(restored.alloySmelterState.progressSeconds, 4);
 });
+
+
+test("River unlock and active sub-biome, current block and Water source survive saving", () => {
+  const storage = createStorage();
+  const riverState = createInitialState(() => 0, "plains", "plains_river");
+  const progress = createProgress({
+    state: riverState,
+    currentBiomeId: "plains",
+    currentSubbiomeId: "plains_river",
+    unlockedBiomeIds: new Set(["plains"]),
+    unlockedSubbiomeIds: new Set(["plains_river"]),
+  });
+  assert.equal(saveGameProgress(storage, progress), true);
+  const saved = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  assert.equal(saved.currentSubbiomeId, "plains_river");
+  assert.deepEqual(saved.unlockedSubbiomeIds, ["plains_river"]);
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS);
+  assert.equal(restored.currentBiomeId, "plains");
+  assert.equal(restored.currentSubbiomeId, "plains_river");
+  assert.ok(restored.unlockedSubbiomeIds.has("plains_river"));
+  assert.equal(restored.state.block.id, "grass");
+  assert.equal(restored.state.waterPuddle, true);
+  assert.equal(restored.state.waterPuddleType, "water");
+});
+
+test("legacy saves without sub-biome progress load into the parent biome", () => {
+  const storage = createStorage();
+  saveGameProgress(storage, createProgress());
+  const saved = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  delete saved.currentSubbiomeId;
+  delete saved.unlockedSubbiomeIds;
+  storage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(saved));
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS);
+  assert.equal(restored.currentSubbiomeId, null);
+  assert.deepEqual([...restored.unlockedSubbiomeIds], []);
+});
+
+test("River cannot be restored as active without being unlocked", () => {
+  const storage = createStorage();
+  const riverState = createInitialState(() => 0, "plains", "plains_river");
+  saveGameProgress(storage, createProgress({
+    state: riverState,
+    currentBiomeId: "plains",
+    currentSubbiomeId: "plains_river",
+    unlockedSubbiomeIds: new Set(),
+  }));
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS);
+  assert.equal(restored.currentSubbiomeId, null);
+});

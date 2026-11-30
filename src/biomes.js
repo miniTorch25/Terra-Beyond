@@ -206,24 +206,45 @@ export const BIOMES = Object.freeze([
 ]);
 
 export const SUBBIOMES = Object.freeze([
-  Object.freeze({ id: "plains_river", biomeId: "plains", name: "River", description: "A planned Plains sub-biome. Its environment, unlock requirements, and gameplay will be added in a future update.", planned: true }),
+  Object.freeze({
+    id: "plains_river",
+    biomeId: "plains",
+    name: "River",
+    description: "A winding river through the Plains. Grass and Cobblestone are common, Emerald Ore is extremely rare, Oak Logs never spawn, and every block has a 75% chance to appear with a Water source.",
+    planned: false,
+    unlocked: false,
+    unlockCost: Object.freeze([
+      Object.freeze({ itemId: "item_grass", amount: 60 }),
+      Object.freeze({ itemId: "wood_scrap", amount: 40 }),
+      Object.freeze({ itemId: "emerald", amount: 5 }),
+    ]),
+  }),
   Object.freeze({ id: "plains_forest", biomeId: "plains", name: "Forest", description: "A planned Plains sub-biome. Its environment, unlock requirements, and gameplay will be added in a future update.", planned: true }),
   Object.freeze({ id: "plains_flower_field", biomeId: "plains", name: "Flower Field", description: "A planned Plains sub-biome. Its environment, unlock requirements, and gameplay will be added in a future update.", planned: true }),
 ]);
 
 export function getSubbiomes(biomeId, hideUpcomingBiomes = true) {
-  if (hideUpcomingBiomes) return [];
-  return SUBBIOMES.filter(subbiome => subbiome.biomeId === biomeId);
+  return SUBBIOMES.filter(subbiome =>
+    subbiome.biomeId === biomeId && (!hideUpcomingBiomes || !subbiome.planned)
+  );
 }
 
 export function getSubbiomeById(id) {
   return SUBBIOMES.find(subbiome => subbiome.id === id) || null;
 }
 
-export function getBiomeUnlockCosts(biome) {
-  if (!biome || biome.unlockCost == null || biome.unlockCost === "") return [];
-  const costs = Array.isArray(biome.unlockCost) ? biome.unlockCost : [biome.unlockCost];
+function normalizeUnlockCosts(entry) {
+  if (!entry || entry.unlockCost == null || entry.unlockCost === "") return [];
+  const costs = Array.isArray(entry.unlockCost) ? entry.unlockCost : [entry.unlockCost];
   return costs.filter(cost => cost && typeof cost === "object" && typeof cost.itemId === "string" && Number.isFinite(cost.amount) && cost.amount > 0);
+}
+
+export function getBiomeUnlockCosts(biome) {
+  return normalizeUnlockCosts(biome);
+}
+
+export function getSubbiomeUnlockCosts(subbiome) {
+  return normalizeUnlockCosts(subbiome);
 }
 
 export function getBiomeAction(biome, currentBiomeId) {

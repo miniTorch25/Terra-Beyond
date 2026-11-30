@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById } from "../src/biomes.js";
+import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, getSubbiomeUnlockCosts } from "../src/biomes.js";
 
 test("map includes Plains and Tundra with descriptive text", () => {
   assert.deepEqual(BIOMES.map(({ id }) => id), ["plains", "tundra", "cave", "deep_caverns", "desert", "jungle", "ocean", "lava_fields", "nether", "twilight_forest", "wasteland", "aether", "dwarven_mines", "the_end", "dragon_rift", "moon", "mars", "neptune", "death_star", "primal_earth", "sun", "cosmos"]);
@@ -130,18 +130,26 @@ test("Jungle unlocks after Prestige 1 for Cactus, Ancient Inscription and Topaz"
 });
 
 
-test("Plains sub-biomes remain hidden until Hide Upcoming Biomes is disabled",()=>{
- assert.deepEqual(getSubbiomes("plains"),[]);
- assert.deepEqual(getSubbiomes("plains",true),[]);
- assert.deepEqual(getSubbiomes("plains",false).map(entry=>entry.name),["River","Forest","Flower Field"]);
- assert.deepEqual(getSubbiomes("tundra",false),[]);
+test("available River sub-biome remains visible while Hide Upcoming Biomes is enabled", () => {
+  assert.deepEqual(getSubbiomes("plains").map(entry => entry.name), ["River"]);
+  assert.deepEqual(getSubbiomes("plains", true).map(entry => entry.name), ["River"]);
+  assert.deepEqual(getSubbiomes("plains", false).map(entry => entry.name), ["River", "Forest", "Flower Field"]);
+  assert.deepEqual(getSubbiomes("tundra", false), []);
 });
 
-test("every planned sub-biome is preview-only and cannot be unlocked or visited",()=>{
- const subbiomes=getSubbiomes("plains",false);
- assert.ok(subbiomes.every(entry=>entry.planned===true));
- assert.ok(subbiomes.every(entry=>entry.unlockCost===undefined));
- assert.ok(subbiomes.every(entry=>entry.unlocked===undefined));
- for(const entry of subbiomes)assert.equal(getSubbiomeById(entry.id),entry);
- assert.equal(getSubbiomeById("missing"),null);
+test("River unlocks for 60 Grass, 40 Wood Scrap and 5 Emerald", () => {
+  const river = getSubbiomeById("plains_river");
+  assert.equal(river.planned, false);
+  assert.deepEqual(getSubbiomeUnlockCosts(river), [
+    { itemId: "item_grass", amount: 60 },
+    { itemId: "wood_scrap", amount: 40 },
+    { itemId: "emerald", amount: 5 },
+  ]);
+  assert.equal(getSubbiomeById("missing"), null);
+});
+
+test("Forest and Flower Field remain preview-only planned sub-biomes", () => {
+  const planned = getSubbiomes("plains", false).filter(entry => entry.planned);
+  assert.deepEqual(planned.map(entry => entry.name), ["Forest", "Flower Field"]);
+  assert.ok(planned.every(entry => entry.unlockCost === undefined && entry.unlocked === undefined));
 });

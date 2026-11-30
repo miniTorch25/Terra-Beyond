@@ -1,4 +1,4 @@
-import { getWaterPuddleType } from "./liquid-system.js";
+import { getWaterPuddleType } from "./liquid-system.js?v=river-subbiome-20261130";
 
 export const PLAYER_DAMAGE = 1;
 
@@ -90,10 +90,23 @@ export const BLOCKS_BY_BIOME = Object.freeze({
 
 export const BLOCKS = BLOCKS_BY_BIOME.plains;
 
-export function randomBlock(random = Math.random, biomeId = "plains") {
+// River reuses Plains blocks and drops, but excludes Oak Log and makes Emerald Ore exceptionally rare.
+const PLAINS_BLOCKS_BY_ID = new Map(BLOCKS_BY_BIOME.plains.map(block => [block.id, block]));
+export const BLOCKS_BY_SUBBIOME = Object.freeze({
+  plains_river: Object.freeze([
+    Object.freeze({ ...PLAINS_BLOCKS_BY_ID.get("grass"), spawnRate: 60 }),
+    Object.freeze({ ...PLAINS_BLOCKS_BY_ID.get("cobblestone"), spawnRate: 39 }),
+    Object.freeze({ ...PLAINS_BLOCKS_BY_ID.get("emerald_ore"), spawnRate: 1 }),
+  ]),
+});
+const SUBBIOME_PARENT_BIOME_IDS = Object.freeze({ plains_river: "plains" });
+
+export function randomBlock(random = Math.random, biomeId = "plains", subBiomeId = null) {
   if (typeof random !== "function") throw new TypeError("Random source must be a function.");
-  const blocks = BLOCKS_BY_BIOME[biomeId];
-  if (!blocks) throw new RangeError(`Unknown biome: ${biomeId}`);
+  const blocks = subBiomeId
+    ? SUBBIOME_PARENT_BIOME_IDS[subBiomeId] === biomeId ? BLOCKS_BY_SUBBIOME[subBiomeId] : null
+    : BLOCKS_BY_BIOME[biomeId];
+  if (!blocks) throw new RangeError(`Unknown biome or sub-biome: ${subBiomeId || biomeId}`);
   const roll = Math.min(99.999999999, Math.max(0, random() * 100));
   let cumulativeRate = 0;
   for (const block of blocks) {
@@ -103,14 +116,14 @@ export function randomBlock(random = Math.random, biomeId = "plains") {
   return blocks[blocks.length - 1];
 }
 
-function createBlockState(block, random, biomeId) {
-  const waterPuddleType = getWaterPuddleType(block, biomeId, random);
+function createBlockState(block, random, biomeId, subBiomeId = null) {
+  const waterPuddleType = getWaterPuddleType(block, biomeId, random, subBiomeId);
   return { block, hp: block.maxHp, waterPuddle: waterPuddleType !== null, waterPuddleType };
 }
 
-export function createInitialState(random = Math.random, biomeId = "plains") {
-  const block = randomBlock(random, biomeId);
-  return createBlockState(block, random, biomeId);
+export function createInitialState(random = Math.random, biomeId = "plains", subBiomeId = null) {
+  const block = randomBlock(random, biomeId, subBiomeId);
+  return createBlockState(block, random, biomeId, subBiomeId);
 }
 
 export function mineBlock(state, damage = PLAYER_DAMAGE, random = Math.random, biomeId = "plains", equippedToolId = null, options = {}) {
@@ -133,8 +146,9 @@ export function mineBlock(state, damage = PLAYER_DAMAGE, random = Math.random, b
     return { state: { ...state, hp: remainingHp }, broken: false, drops: [] };
   }
 
-  const nextBlock = randomBlock(random, biomeId);
-  const nextState = createBlockState(nextBlock, random, biomeId);
+  const subBiomeId = options?.subBiomeId || null;
+  const nextBlock = randomBlock(random, biomeId, subBiomeId);
+  const nextState = createBlockState(nextBlock, random, biomeId, subBiomeId);
   const drops = getBlockDrops(state.block);
   if (equippedToolId === "emerald_pick" && state.block.id === "emerald_ore") {
     const emerald = drops.find(drop => drop.itemId === "emerald");

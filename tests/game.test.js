@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BLOCKS, BLOCKS_BY_BIOME, PLAYER_DAMAGE, createInitialState, getBlockDrops, mineBlock, randomBlock } from "../src/game.js";
+import { BLOCKS, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, PLAYER_DAMAGE, createInitialState, getBlockDrops, mineBlock, randomBlock } from "../src/game.js";
 
 test("Plains blocks use the requested spawn rates", () => {
   assert.deepEqual(BLOCKS.map(({ name, spawnRate }) => [name, spawnRate]), [
@@ -257,4 +257,73 @@ test("Diamond Pick grants two extra Diamonds when Diamond Ore breaks", () => {
   const block = BLOCKS_BY_BIOME.deep_caverns.find(entry => entry.id === "diamond_ore");
   const result = mineBlock({ block, hp: 1 }, 1000, () => 0, "deep_caverns", "diamond_pick");
   assert.deepEqual(result.drops, [{ itemId: "diamond", amount: 3 }]);
+});
+
+
+test("River only spawns Plains Grass, Cobblestone and extremely rare Emerald Ore", () => {
+  const river = BLOCKS_BY_SUBBIOME.plains_river;
+  assert.deepEqual(river.map(({ id, spawnRate }) => [id, spawnRate]), [
+    ["grass", 60], ["cobblestone", 39], ["emerald_ore", 1],
+  ]);
+  assert.equal(river.reduce((sum, block) => sum + block.spawnRate, 0), 100);
+  assert.equal(river.some(block => block.id === "oak_log"), false);
+  for (const block of river) {
+    assert.equal(block.image, BLOCKS_BY_BIOME.plains.find(entry => entry.id === block.id).image);
+    assert.equal(block.maxHp, BLOCKS_BY_BIOME.plains.find(entry => entry.id === block.id).maxHp);
+  }
+});
+
+test("River weighted selection never produces Oak Log and Emerald Ore is limited to one percent", () => {
+  const rolls = [0, 0.59999, 0.6, 0.98999, 0.99, 0.999];
+  assert.deepEqual(rolls.map(roll => randomBlock(() => roll, "plains", "plains_river").id), [
+    "grass", "grass", "cobblestone", "cobblestone", "emerald_ore", "emerald_ore",
+  ]);
+  assert.throws(() => randomBlock(() => 0, "tundra", "plains_river"), RangeError);
+});
+
+test("River blocks use the Plains resources when mined", () => {
+  const river = BLOCKS_BY_SUBBIOME.plains_river;
+  const drops = river.map(block =>
+    mineBlock({ block, hp: 1 }, 100, () => 0, "plains", null, { subBiomeId: "plains_river" }).drops
+  );
+  assert.deepEqual(drops, [
+    [{ itemId: "item_grass", amount: 1 }],
+    [{ itemId: "cobble_rock", amount: 1 }],
+    [{ itemId: "emerald", amount: 1 }],
+  ]);
+});
+
+test("every River block has a 75 percent chance to spawn ordinary Water", () => {
+  const blockRolls = { grass: 0, cobblestone: 0.7, emerald_ore: 0.995 };
+  for (const block of BLOCKS_BY_SUBBIOME.plains_river) {
+    let wetIndex = 0;
+    const wetRolls = [blockRolls[block.id], 0.749];
+    const wet = createInitialState(() => wetRolls[wetIndex++], "plains", "plains_river");
+    assert.equal(wet.block.id, block.id);
+    assert.equal(wet.waterPuddle, true);
+    assert.equal(wet.waterPuddleType, "water");
+
+    let dryIndex = 0;
+    const dryRolls = [blockRolls[block.id], 0.75];
+    const dry = createInitialState(() => dryRolls[dryIndex++], "plains", "plains_river");
+    assert.equal(dry.block.id, block.id);
+    assert.equal(dry.waterPuddle, false);
+    assert.equal(dry.waterPuddleType, null);
+  }
+});
+
+test("breaking a River block rerolls the River table and its 75 percent Water source", () => {
+  const values = [0.7, 0.749];
+  let index = 0;
+  const result = mineBlock(
+    { block: BLOCKS_BY_SUBBIOME.plains_river[0], hp: 1 },
+    1,
+    () => values[index++],
+    "plains",
+    null,
+    { subBiomeId: "plains_river" },
+  );
+  assert.equal(result.state.block.id, "cobblestone");
+  assert.equal(result.state.waterPuddle, true);
+  assert.equal(result.state.waterPuddleType, "water");
 });

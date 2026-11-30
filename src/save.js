@@ -1,5 +1,5 @@
-import { BLOCKS_BY_BIOME } from "./game.js";
-import { BIOMES } from "./biomes.js";
+import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=river-subbiome-20261130";
+import { BIOMES, SUBBIOMES } from "./biomes.js";
 import { EQUIPMENT_SLOT_COUNTS, createEquipmentState, getEquipmentSlot, isEquipmentSlotUnlocked } from "./equipment.js";
 import { RECIPES, createWorkbenchState } from "./workbench.js";
 import { createFurnaceState, restoreFurnaceState, serializeFurnaceState } from "./furnace.js";
@@ -10,6 +10,8 @@ export const GAME_SAVE_VERSION = 1;
 export const GAME_SAVE_STORAGE_KEY = "terra-beyond-game-save";
 
 const biomeIds = new Set(BIOMES.map((biome) => biome.id));
+const activeSubbiomeIds = new Set(SUBBIOMES.filter(subbiome => !subbiome.planned).map(subbiome => subbiome.id));
+const subbiomeById = new Map(SUBBIOMES.map(subbiome => [subbiome.id, subbiome]));
 const blockById = new Map(Object.values(BLOCKS_BY_BIOME).flat().map((block) => [block.id, block]));
 const recipeIds = new Set(Object.values(RECIPES).flat().map((recipe) => recipe.id));
 const stationIds = new Set(["crafting_table", "furnace", "alloy_smelter"]);
@@ -25,7 +27,9 @@ function validCount(value) {
 export function createGameSave({
   state,
   currentBiomeId,
+  currentSubbiomeId = null,
   unlockedBiomeIds,
+  unlockedSubbiomeIds = new Set(),
   inventoryState,
   catalystBalance,
   workbenchState,
@@ -40,7 +44,9 @@ export function createGameSave({
     version: GAME_SAVE_VERSION,
     savedAt,
     currentBiomeId,
+    currentSubbiomeId,
     unlockedBiomeIds: [...unlockedBiomeIds],
+    unlockedSubbiomeIds: [...unlockedSubbiomeIds],
     blockId: state.block.id,
     blockHp: state.hp,
     waterPuddle: state.waterPuddle === true,
@@ -90,10 +96,23 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     && unlockedBiomeIds.has(saved.currentBiomeId)
     ? saved.currentBiomeId
     : "plains";
+  const unlockedSubbiomeIds = new Set(
+    (Array.isArray(saved.unlockedSubbiomeIds) ? saved.unlockedSubbiomeIds : [])
+      .filter(id => typeof id === "string" && activeSubbiomeIds.has(id)),
+  );
+  const savedCurrentSubbiomeId = typeof saved.currentSubbiomeId === "string" ? saved.currentSubbiomeId : null;
+  const savedCurrentSubbiome = savedCurrentSubbiomeId ? subbiomeById.get(savedCurrentSubbiomeId) : null;
+  const currentSubbiomeId = savedCurrentSubbiome
+    && activeSubbiomeIds.has(savedCurrentSubbiome.id)
+    && savedCurrentSubbiome.biomeId === currentBiomeId
+    && unlockedSubbiomeIds.has(savedCurrentSubbiome.id)
+    ? savedCurrentSubbiome.id
+    : null;
 
   const block = blockById.get(saved.blockId);
-  const hasValidSavedBlock = Boolean(block && BLOCKS_BY_BIOME[currentBiomeId].some((entry) => entry.id === block.id));
-  const selectedBlock = hasValidSavedBlock ? block : BLOCKS_BY_BIOME[currentBiomeId][0];
+  const validBlocks = currentSubbiomeId ? BLOCKS_BY_SUBBIOME[currentSubbiomeId] : BLOCKS_BY_BIOME[currentBiomeId];
+  const hasValidSavedBlock = Boolean(block && validBlocks.some((entry) => entry.id === block.id));
+  const selectedBlock = hasValidSavedBlock ? block : validBlocks[0];
   const blockHp = hasValidSavedBlock
     && typeof saved.blockHp === "number"
     && Number.isFinite(saved.blockHp)
@@ -192,15 +211,23 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     }
   }
 
+  const isRiverBlock = currentSubbiomeId === "plains_river" && BLOCKS_BY_SUBBIOME.plains_river.some(entry => entry.id === selectedBlock.id);
+  const hasSavedWaterSource = saved.waterPuddle === true && (
+    isRiverBlock ||
+    (currentBiomeId === "plains" && selectedBlock.id === "grass") ||
+    (currentBiomeId === "tundra" && selectedBlock.id === "ice_block")
+  );
   return {
     state: {
       block: selectedBlock,
       hp: blockHp,
-      waterPuddle: saved.waterPuddle === true && ((currentBiomeId === "plains" && selectedBlock.id === "grass") || (currentBiomeId === "tundra" && selectedBlock.id === "ice_block")),
-      waterPuddleType: saved.waterPuddle === true && currentBiomeId === "tundra" && selectedBlock.id === "ice_block" ? "cold_water" : saved.waterPuddle === true && currentBiomeId === "plains" && selectedBlock.id === "grass" ? "water" : null,
+      waterPuddle: hasSavedWaterSource,
+      waterPuddleType: hasSavedWaterSource && currentBiomeId === "tundra" && selectedBlock.id === "ice_block" ? "cold_water" : hasSavedWaterSource ? "water" : null,
     },
     currentBiomeId,
+    currentSubbiomeId,
     unlockedBiomeIds,
+    unlockedSubbiomeIds,
     inventoryState,
     catalystBalance: validCount(saved.catalystBalance) ? saved.catalystBalance : STARTING_IC,
     prestigeLevel: validCount(saved.prestigeLevel) ? saved.prestigeLevel : 0,

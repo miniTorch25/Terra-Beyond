@@ -1,8 +1,8 @@
-import { createInitialState, mineBlock, BLOCKS_BY_BIOME } from "./game.js?v=jungle-biome-20261130";
+import { createInitialState, mineBlock, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=river-subbiome-20261130";
 import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=liquid-inventory-category-20261130";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget } from "./inventory-state.js?v=magnet-stack-tolerance-20261129";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS } from "./world-item-physics.js?v=magnet-stack-tolerance-20261129";
-import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById } from "./biomes.js?v=subbiomes-and-details-20261130";
+import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, getSubbiomeUnlockCosts } from "./biomes.js?v=river-subbiome-20261130";
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
 import { canUnlockBiome, getPrestigeEligibility, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=prestige-reset-biomes-20261130";
 import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=jungle-biome-20261130";
@@ -11,11 +11,11 @@ import { renderRecipeCard } from "./workbench-ui.js?v=bulk-crafting-20261130";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, isEquippableItem, isEquipmentSlotUnlocked } from "./equipment.js";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=biome-unlock-equipment-hotbar-20261129";
-import { useOmnidrawSyringe, coolPlacedWater } from "./liquid-system.js?v=jungle-biome-20261130";
+import { useOmnidrawSyringe, coolPlacedWater } from "./liquid-system.js?v=river-subbiome-20261130";
 import { pushToast, removeToast, TOAST_DURATION, getCraftFailureAdvice } from "./toast-state.js";
 import { loadSettings, saveSettings } from "./settings.js?v=hide-locked-biome-items-recipes-20261130";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=panel-layout-defaults-20261130";
-import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=petrol-can-save-migration-20261130";
+import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=river-subbiome-20261130";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=jungle-biome-20261130";
 import { ALLOY_SMELTER_RECIPES, ALLOY_QUEUE_SLOTS, createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter } from "./alloy-smelter.js?v=single-petrol-can-20261130";
 
@@ -136,6 +136,8 @@ function renderInventoryItemButton(item, itemTag) {
 }
 let activePanels = new Set();
 let currentBiomeId = "plains";
+let currentSubbiomeId = null;
+const unlockedSubbiomeIds = new Set();
 const expandedBiomeDrawers = new Set();
 const INVENTORY_DRAWER_IDS = Object.freeze(["plains", "tundra", "cave", "deep_caverns", "desert", "jungle"]);
 const INVENTORY_ITEM_DRAWERS_STORAGE_KEY = "terra-beyond-inventory-item-drawers";
@@ -169,6 +171,7 @@ const toastQueues = { notice: [], drops: [] };
 const toastTimers = new Map();
 let pendingDuplicateItemId = null;
 let pendingBiomeUnlockId = null;
+let pendingSubbiomeUnlockId = null;
 let workbenchState=createWorkbenchState();
 workbenchState.unlockedStations.add("alloy_smelter");
 let workbenchView="list";
@@ -188,8 +191,11 @@ const restoredGameProgress = loadGameProgress(localStorage, inventoryItems);
 if (restoredGameProgress) {
   state = restoredGameProgress.state;
   currentBiomeId = restoredGameProgress.currentBiomeId;
+  currentSubbiomeId = restoredGameProgress.currentSubbiomeId;
   unlockedBiomeIds.clear();
   restoredGameProgress.unlockedBiomeIds.forEach(id => unlockedBiomeIds.add(id));
+  unlockedSubbiomeIds.clear();
+  restoredGameProgress.unlockedSubbiomeIds.forEach(id => unlockedSubbiomeIds.add(id));
   inventoryState = restoredGameProgress.inventoryState;
   catalystBalance = restoredGameProgress.catalystBalance;
   prestigeLevel = restoredGameProgress.prestigeLevel;
@@ -204,7 +210,7 @@ let gameSettings = loadSettings(localStorage);
 let panelLayouts = loadPanelLayouts(localStorage);
 function persistGameProgress() {
   return saveGameProgress(localStorage, {
-    state, currentBiomeId, unlockedBiomeIds, inventoryState, catalystBalance, prestigeLevel, skillTreePoints, workbenchState, furnaceState, alloySmelterState, equipmentState,
+    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, skillTreePoints, workbenchState, furnaceState, alloySmelterState, equipmentState,
   });
 }
 
@@ -550,7 +556,10 @@ function render() {
   }
   elements.helper.dataset.liquidProtectionHint = String(liquidProtected);
   const currentBiome = getBiomeById(currentBiomeId);
-  elements.currentBiomeLabel.textContent = (currentBiome?.name || "Unknown").toUpperCase() + " BIOME";
+  const currentSubbiome = currentSubbiomeId ? getSubbiomeById(currentSubbiomeId) : null;
+  elements.currentBiomeLabel.textContent = currentSubbiome
+    ? currentSubbiome.name.toUpperCase() + " SUBBIOME"
+    : (currentBiome?.name || "Unknown").toUpperCase() + " BIOME";
   renderDamageStats();
   renderEquipmentHotbarSlots();
   if (["craft","furnace","alloy_smelter"].some(name=>activePanels.has(name))) renderWorkbench();
@@ -982,7 +991,9 @@ function renderMap() {
   const actBiomes = visibleBiomes.filter(biome => (biome.act || 1) === activeMapAct);
   elements.biomeList.innerHTML = actBiomes.length ? actBiomes.map((biome) => {
     const unlocked = unlockedBiomeIds.has(biome.id);
-    const action = getBiomeAction({ ...biome, unlocked }, currentBiomeId);
+    const action = currentSubbiomeId && currentBiomeId === biome.id
+      ? "Visit"
+      : getBiomeAction({ ...biome, unlocked }, currentBiomeId);
     const isCurrent = action === "Current";
     const costs = getBiomeUnlockCosts(biome);
     const prestigeLocked = !unlocked && !canUnlockBiome(biome, prestigeLevel);
@@ -991,15 +1002,19 @@ function renderMap() {
     const buttonContent = biome.planned ? "Coming Soon" : prestigeLocked ? "Prestige " + biome.requiredPrestige + " Required" : action === "Unlock" ? "Unlock" : buttonLabel;
     const subbiomes = getSubbiomes(biome.id, gameSettings.hideUpcomingBiomes);
     const drawerOpen = expandedBiomeDrawers.has(biome.id);
-    const subbiomeRows = subbiomes.map(subbiome =>
-      '<div class="map-subbiome-row" data-subbiome-row="' + subbiome.id + '">' +
+    const subbiomeRows = subbiomes.map(subbiome => {
+      const unlockedSubbiome = unlockedSubbiomeIds.has(subbiome.id);
+      const isCurrentSubbiome = currentSubbiomeId === subbiome.id;
+      const subbiomeAction = subbiome.planned ? "Coming Soon" : isCurrentSubbiome ? "Current" : unlockedSubbiome ? "Visit" : "Unlock";
+      return '<div class="map-subbiome-row" data-subbiome-row="' + subbiome.id + '">' +
         '<strong>' + subbiome.name + '</strong>' +
         '<div class="subbiome-actions">' +
           '<button class="subbiome-info-toggle" type="button" data-subbiome-info="' + subbiome.id + '" aria-label="View ' + subbiome.name + ' information">!</button>' +
-          '<button class="subbiome-unlock-button" type="button" disabled aria-disabled="true">Unlock</button>' +
+          '<button class="subbiome-unlock-button' + (isCurrentSubbiome ? ' is-current' : '') + '" type="button" data-subbiome-action="' + subbiome.id + '"' +
+            (subbiome.planned || isCurrentSubbiome ? ' disabled aria-disabled="true"' : '') + '>' + subbiomeAction + '</button>' +
         '</div>' +
-      '</div>'
-    ).join("");
+      '</div>';
+    }).join("");
     return '<article class="map-biome-row' + (biome.planned ? ' is-planned' : '') + '" data-biome-row="' + biome.id + '">' +
       '<div class="map-biome-heading"><h3>' + biome.name + '</h3>' +
       '<div class="map-biome-actions">' +
@@ -1017,30 +1032,49 @@ function openBiomeDetails(biomeId, subbiomeId = null) {
   const subbiome = subbiomeId ? getSubbiomeById(subbiomeId) : null;
   const biome = subbiome ? null : getBiomeById(biomeId);
   if (!biome && !subbiome) return;
+  const isOperationalSubbiome = Boolean(subbiome && !subbiome.planned);
+  const renderCostRows = costs => costs.map(cost => {
+    const item = inventoryItems.find(entry => entry.id === cost.itemId);
+    const owned = getInventoryCount(inventoryState, cost.itemId);
+    return '<div class="biome-detail-cost-row' + (owned < cost.amount ? ' is-insufficient' : '') + '">' +
+      '<img src="' + (item?.image || "") + '" alt="' + (item?.name || cost.itemId) + '">' +
+      '<span>' + (item?.name || cost.itemId) + '</span><strong>×' + cost.amount + '</strong>' +
+      '<small>Owned: ' + owned + '</small></div>';
+  }).join("") || '<p class="empty-inventory">No unlock cost configured.</p>';
+
   elements.biomeDetailName.textContent = subbiome ? subbiome.name : biome.name;
   elements.biomeDetailDescription.textContent = subbiome ? subbiome.description : biome.description;
-  elements.biomeDetailComingSoon.hidden = !subbiome;
-  elements.biomeDetailStatusRow.hidden = Boolean(subbiome);
-  elements.biomeDetailCostSection.hidden = Boolean(subbiome);
-  elements.biomeDetailPrestigeRow.hidden = Boolean(subbiome) || !biome.requiredPrestige;
-  elements.biomeDetailSpawnSection.hidden = Boolean(subbiome);
+  elements.biomeDetailComingSoon.hidden = !subbiome?.planned;
+  elements.biomeDetailStatusRow.hidden = Boolean(subbiome?.planned);
+  elements.biomeDetailCostSection.hidden = Boolean(subbiome?.planned);
+  elements.biomeDetailPrestigeRow.hidden = Boolean(subbiome) || !biome?.requiredPrestige;
+  elements.biomeDetailSpawnSection.hidden = Boolean(subbiome?.planned);
+
   if (biome) {
     const unlocked = unlockedBiomeIds.has(biome.id);
-    const action = getBiomeAction({ ...biome, unlocked }, currentBiomeId);
+    const action = currentSubbiomeId && currentBiomeId === biome.id
+      ? "Visit"
+      : getBiomeAction({ ...biome, unlocked }, currentBiomeId);
     const status = biome.planned ? "Coming Soon" : !unlocked && !canUnlockBiome(biome, prestigeLevel) ? "Prestige " + biome.requiredPrestige + " Required" : action;
     elements.biomeDetailStatus.textContent = status;
     const costs = getBiomeUnlockCosts(biome);
-    elements.biomeDetailCosts.innerHTML = costs.map(cost => {
-      const item = inventoryItems.find(entry => entry.id === cost.itemId);
-      const owned = getInventoryCount(inventoryState, cost.itemId);
-      return '<div class="biome-detail-cost-row' + (owned < cost.amount ? ' is-insufficient' : '') + '">' +
-        '<img src="' + (item?.image || "") + '" alt="' + (item?.name || cost.itemId) + '">' +
-        '<span>' + (item?.name || cost.itemId) + '</span><strong>×' + cost.amount + '</strong>' +
-        '<small>Owned: ' + owned + '</small></div>';
-    }).join("") || '<p class="empty-inventory">No unlock cost configured.</p>';
+    elements.biomeDetailCosts.innerHTML = renderCostRows(costs);
     elements.biomeDetailCostSection.hidden = costs.length === 0;
     elements.biomeDetailPrestige.textContent = String(biome.requiredPrestige || 0);
     const spawnRows = (BLOCKS_BY_BIOME[biome.id] || []).map(block =>
+      '<li><span>' + block.name + '</span><strong>' + block.spawnRate + '%</strong></li>'
+    ).join("");
+    elements.biomeDetailSpawn.innerHTML = spawnRows;
+    elements.biomeDetailSpawnSection.hidden = !spawnRows;
+  } else if (isOperationalSubbiome) {
+    const isUnlocked = unlockedSubbiomeIds.has(subbiome.id);
+    elements.biomeDetailStatus.textContent = currentSubbiomeId === subbiome.id
+      ? "Current"
+      : isUnlocked ? "Visit" : "Unlock";
+    const costs = getSubbiomeUnlockCosts(subbiome);
+    elements.biomeDetailCosts.innerHTML = renderCostRows(costs);
+    elements.biomeDetailCostSection.hidden = costs.length === 0;
+    const spawnRows = (BLOCKS_BY_SUBBIOME[subbiome.id] || []).map(block =>
       '<li><span>' + block.name + '</span><strong>' + block.spawnRate + '%</strong></li>'
     ).join("");
     elements.biomeDetailSpawn.innerHTML = spawnRows;
@@ -1066,7 +1100,29 @@ function openBiomeUnlockConfirmation(biomeId) {
   if (!biome || unlockedBiomeIds.has(biomeId) || !costs.length) return;
   if (!canUnlockBiome(biome, prestigeLevel)) { showToast("warning", biome.name + " requires Prestige " + biome.requiredPrestige + "."); return; }
   pendingBiomeUnlockId = biomeId;
+  pendingSubbiomeUnlockId = null;
   elements.biomeUnlockTitle.textContent = "Unlock " + biome.name + "?";
+  elements.biomeUnlockCosts.innerHTML = costs.map(cost => {
+    const item = inventoryItems.find(entry => entry.id === cost.itemId);
+    const owned = getInventoryCount(inventoryState, cost.itemId);
+    return '<div class="biome-unlock-cost-row' + (owned < cost.amount ? ' is-insufficient' : '') + '">' +
+      '<img src="' + (item?.image || "") + '" alt="' + (item?.name || cost.itemId) + '">' +
+      '<span>' + (item?.name || cost.itemId) + '</span><strong>' + cost.amount + '</strong>' +
+      '<small>Owned: ' + owned + '</small></div>';
+  }).join("");
+  elements.biomeUnlockConfirm.disabled = !costs.every(cost => getInventoryCount(inventoryState, cost.itemId) >= cost.amount);
+  elements.biomeUnlockOverlay.hidden = false;
+  elements.biomeUnlockOverlay.setAttribute("aria-hidden", "false");
+  elements.biomeUnlockConfirm.focus();
+}
+
+function openSubbiomeUnlockConfirmation(subbiomeId) {
+  const subbiome = getSubbiomeById(subbiomeId);
+  const costs = getSubbiomeUnlockCosts(subbiome);
+  if (!subbiome || subbiome.planned || unlockedSubbiomeIds.has(subbiomeId) || !costs.length) return;
+  pendingBiomeUnlockId = null;
+  pendingSubbiomeUnlockId = subbiomeId;
+  elements.biomeUnlockTitle.textContent = "Unlock " + subbiome.name + "?";
   elements.biomeUnlockCosts.innerHTML = costs.map(cost => {
     const item = inventoryItems.find(entry => entry.id === cost.itemId);
     const owned = getInventoryCount(inventoryState, cost.itemId);
@@ -1085,9 +1141,32 @@ function closeBiomeUnlockConfirmation() {
   elements.biomeUnlockOverlay.hidden = true;
   elements.biomeUnlockOverlay.setAttribute("aria-hidden", "true");
   pendingBiomeUnlockId = null;
+  pendingSubbiomeUnlockId = null;
 }
 
 function confirmBiomeUnlock() {
+  if (pendingSubbiomeUnlockId) {
+    const subbiome = getSubbiomeById(pendingSubbiomeUnlockId);
+    if (!subbiome || subbiome.planned || unlockedSubbiomeIds.has(subbiome.id)) {
+      closeBiomeUnlockConfirmation();
+      return;
+    }
+    const costs = getSubbiomeUnlockCosts(subbiome);
+    if (!costs.length || !costs.every(cost => getInventoryCount(inventoryState, cost.itemId) >= cost.amount)) {
+      openSubbiomeUnlockConfirmation(subbiome.id);
+      return;
+    }
+    const nextCounts = { ...inventoryState.counts };
+    for (const cost of costs) nextCounts[cost.itemId] = (nextCounts[cost.itemId] || 0) - cost.amount;
+    inventoryState = { ...inventoryState, counts: nextCounts };
+    unlockedSubbiomeIds.add(subbiome.id);
+    closeBiomeUnlockConfirmation();
+    renderInventoryCounts();
+    if (activePanels.has("inventory")) renderInventory();
+    renderMap();
+    elements.helper.textContent = subbiome.name + " unlocked.";
+    return;
+  }
   const biome = getBiomeById(pendingBiomeUnlockId);
   if (!biome || unlockedBiomeIds.has(biome.id)) { closeBiomeUnlockConfirmation(); return; }
   const costs = getBiomeUnlockCosts(biome);
@@ -1226,6 +1305,8 @@ function performPrestige() {
   lastFurnaceTickAt = Date.now();
   const biomeProgress = createPrestigeBiomeReset();
   currentBiomeId = biomeProgress.currentBiomeId;
+  currentSubbiomeId = null;
+  unlockedSubbiomeIds.clear();
   unlockedBiomeIds.clear();
   biomeProgress.unlockedBiomeIds.forEach(id => unlockedBiomeIds.add(id));
   state = createInitialState(Math.random, currentBiomeId);
@@ -1239,6 +1320,7 @@ function performPrestige() {
   activeCraftCategory = "item";
   pendingDuplicateItemId = null;
   pendingBiomeUnlockId = null;
+  pendingSubbiomeUnlockId = null;
   elements.worldItems.replaceChildren();
   closePrestigeConfirmation();
   closeDuplicateConfirmation();
@@ -1352,6 +1434,8 @@ function closeResetDataConfirmation() {
 function resetGameProgress() {
   state = createInitialState(Math.random, "plains");
   currentBiomeId = "plains";
+  currentSubbiomeId = null;
+  unlockedSubbiomeIds.clear();
   prestigeLevel = 0;
   skillTreePoints = 0;
   unlockedBiomeIds.clear();
@@ -1531,7 +1615,7 @@ elements.artifactHotbarSlots.addEventListener("pointerdown", event => {
 
 elements.button.addEventListener("click", () => {
   const damage=getBlockDamage(equippedToolId,state.block);
-  const result=mineBlock(state,damage,Math.random,currentBiomeId,equippedToolId,{ protectLiquidSources: gameSettings.protectLiquidSources });
+  const result=mineBlock(state,damage,Math.random,currentBiomeId,equippedToolId,{ protectLiquidSources: gameSettings.protectLiquidSources, subBiomeId: currentSubbiomeId });
   if (result.blockedByLiquid) {
     showToast("warning", "Water source protected. Disable Preserve Liquid Sources in More to mine this block.");
     return;
@@ -1831,6 +1915,23 @@ document.querySelectorAll("[data-map-act]").forEach(button => {
 });
 
 elements.biomeList.addEventListener("click", (event) => {
+  const subbiomeActionButton = event.target.closest("[data-subbiome-action]");
+  if (subbiomeActionButton && !subbiomeActionButton.disabled) {
+    const subbiome = getSubbiomeById(subbiomeActionButton.dataset.subbiomeAction);
+    if (!subbiome || subbiome.planned) return;
+    if (unlockedSubbiomeIds.has(subbiome.id)) {
+      currentBiomeId = subbiome.biomeId;
+      currentSubbiomeId = subbiome.id;
+      state = createInitialState(Math.random, currentBiomeId, currentSubbiomeId);
+      elements.helper.textContent = "Entered " + subbiome.name + " sub-biome.";
+      closeActivePanel();
+      render();
+      renderMap();
+    } else {
+      openSubbiomeUnlockConfirmation(subbiome.id);
+    }
+    return;
+  }
   const subbiomeInfoButton = event.target.closest("[data-subbiome-info]");
   if (subbiomeInfoButton) {
     openBiomeDetails(null, subbiomeInfoButton.dataset.subbiomeInfo);
@@ -1854,13 +1955,16 @@ elements.biomeList.addEventListener("click", (event) => {
   if (visitButton && !visitButton.disabled) {
     const biome = getBiomeById(visitButton.dataset.biomeVisit);
     if (!biome) return;
-    const action = getBiomeAction({ ...biome, unlocked: unlockedBiomeIds.has(biome.id) }, currentBiomeId);
+    const action = currentSubbiomeId && currentBiomeId === biome.id
+      ? "Visit"
+      : getBiomeAction({ ...biome, unlocked: unlockedBiomeIds.has(biome.id) }, currentBiomeId);
     if (action === "Unlock") {
       openBiomeUnlockConfirmation(biome.id);
       return;
     }
     if (action === "Visit") {
       currentBiomeId = biome.id;
+      currentSubbiomeId = null;
       state = createInitialState(Math.random, currentBiomeId);
       elements.helper.textContent = "Entered " + biome.name + ". A new block appeared!";
       closeActivePanel();
