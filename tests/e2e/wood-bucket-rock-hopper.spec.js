@@ -24,13 +24,21 @@ const baseSave = (overrides = {}) => ({
 });
 
 test("Wood Bucket collects 1–4 Water and starts a persistent ten-second cooldown", async ({ page }) => {
-  await page.addInitScript(save => {
+  await page.addInitScript(({ save, fixedNow }) => {
     Math.random = () => 0.5;
+    const NativeDate = Date;
+    window.Date = class FrozenDate extends NativeDate {
+      constructor(...args) { super(...(args.length ? args : [fixedNow])); }
+      static now() { return fixedNow; }
+    };
     localStorage.setItem("terra-beyond-game-save", JSON.stringify(save));
-  }, baseSave({
-    inventoryCounts: { wood_bucket: 1 },
-    equipment: { tool: [null, null, null], sword: [null, null, null], artifact: [null, null, null, null, null, "wood_bucket"] },
-  }));
+  }, {
+    save: baseSave({
+      inventoryCounts: { wood_bucket: 1 },
+      equipment: { tool: [null, null, null], sword: [null, null, null], artifact: [null, null, null, null, null, "wood_bucket"] },
+    }),
+    fixedNow: Date.now(),
+  });
   await page.goto("/");
   const bucket = page.locator('[data-artifact-use="wood_bucket"]');
   await expect(bucket).toBeVisible();
