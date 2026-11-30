@@ -10,10 +10,13 @@ async function grantGrass(page) {
 
 test("Info mode opens item details from an item click without question-mark buttons", async ({ page }) => {
   await grantGrass(page);
+  const modeButton = page.locator("#inventory-click-mode");
   await expect(page.locator(".item-info-button")).toHaveCount(0);
-  await page.locator('#inventory-click-mode').click();
-  await expect(page.locator('#inventory-click-mode')).toHaveText("Click Mode: Info");
-  await expect(page.locator('#inventory-click-mode')).toHaveText("Click Mode: Info");
+  await expect(modeButton).toHaveCount(1);
+  await expect(modeButton).toHaveText("[Click Mode: Drop]");
+  await modeButton.click();
+  await expect(modeButton).toHaveText("[Click Mode: Info]");
+  await expect(modeButton).toHaveAttribute("aria-pressed", "true");
   await page.locator('.inventory-slot[data-item-id="item_grass"] .inventory-item-button').click();
   await expect(page.locator("#item-detail-overlay")).toBeVisible();
   await expect(page.locator("#detail-item-name")).toHaveText("Grass");
@@ -23,7 +26,8 @@ test("Info mode opens item details from an item click without question-mark butt
 test("one click ejects an item and the ejected item can be dragged back", async ({ page }) => {
   await grantGrass(page);
   const grassSlot = page.locator('.inventory-slot[data-item-id="item_grass"]');
-  await expect(page.locator('#inventory-click-mode')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('#inventory-click-mode')).toHaveText("[Click Mode: Drop]");
+  await expect(page.locator('#inventory-click-mode')).toHaveAttribute("aria-pressed", "false");
   await grassSlot.locator(".inventory-item-button").click();
 
   await expect(grassSlot.locator(".item-count")).toHaveText("0");
@@ -48,6 +52,7 @@ test("Info mode can inspect an item the player does not own", async ({ page }) =
   const woodScrap = page.locator('.inventory-slot[data-item-id="wood_scrap"] .inventory-item-button');
   await expect(woodScrap).toBeDisabled();
   await page.locator('#inventory-click-mode').click();
+  await expect(page.locator('#inventory-click-mode')).toHaveText("[Click Mode: Info]");
   await expect(woodScrap).toBeEnabled();
   await woodScrap.click();
   await expect(page.locator("#item-detail-overlay")).toBeVisible();
@@ -56,5 +61,7 @@ test("Info mode can inspect an item the player does not own", async ({ page }) =
   await page.keyboard.press("Escape");
   await expect(page.locator("#item-detail-overlay")).toBeHidden();
   await page.locator('#inventory-click-mode').click();
+  await expect(page.locator('#inventory-click-mode')).toHaveText("[Click Mode: Drop]");
+  await expect(page.locator('#inventory-click-mode')).toHaveAttribute("aria-pressed", "false");
   await expect(woodScrap).toBeDisabled();
 });
