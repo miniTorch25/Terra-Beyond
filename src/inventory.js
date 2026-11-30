@@ -46,11 +46,11 @@ export const JUNGLE_INVENTORY = Object.freeze({
       Object.freeze({ ...item("manganese","Manganese","jungle"), image:"./sprites/manganese.png" }),
     ],
     [
-      Object.freeze({ ...item("cupronickel_ingot","Cupronickel Ingot","jungle"), image:"./sprites/cupronickel_ingot.png" }),
-      Object.freeze({ ...item("invar_plate","Invar Plate","jungle"), image:"./sprites/invar_plate.png" }),
       Object.freeze({ ...item("nickel_ingot","Nickel Ingot","jungle"), image:"./sprites/nickel_ingot.png" }),
       Object.freeze({ ...item("nickel_rod","Nickel Rod","jungle"), image:"./sprites/nickel_rod.png" }),
       Object.freeze({ ...item("titanium_bar","Titanium Bar","jungle"), image:"./sprites/titanium_bar.png" }),
+      Object.freeze({ ...item("cupronickel_ingot","Cupronickel Ingot","jungle"), image:"./sprites/cupronickel_ingot.png" }),
+      Object.freeze({ ...item("invar_plate","Invar Plate","jungle"), image:"./sprites/invar_plate.png" }),
     ]
   ),
   tool: craftedOnly([
