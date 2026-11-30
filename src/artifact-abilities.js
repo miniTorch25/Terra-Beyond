@@ -1,5 +1,6 @@
 export const PICKING_GLOVES_MAX_USES = 5;
 export const PICKING_GLOVES_COOLDOWN_MS = 60_000;
+export const WOOD_BUCKET_MAX_USES = 5;
 export const WOOD_BUCKET_COOLDOWN_MS = 10_000;
 
 function isRecord(value) { return value !== null && typeof value === "object" && !Array.isArray(value); }
@@ -7,7 +8,7 @@ function isRecord(value) { return value !== null && typeof value === "object" &&
 export function createArtifactAbilityState() {
   return {
     picking_gloves: { usesRemaining: PICKING_GLOVES_MAX_USES, cooldownEndsAt: null },
-    wood_bucket: { cooldownEndsAt: null },
+    wood_bucket: { usesRemaining: WOOD_BUCKET_MAX_USES, cooldownEndsAt: null },
   };
 }
 
@@ -25,9 +26,18 @@ export function restoreArtifactAbilityState(saved, now = Date.now()) {
   }
 
   const bucket = isRecord(saved) && isRecord(saved.wood_bucket) ? saved.wood_bucket : null;
-  const restoredBucket = bucket && Number.isFinite(bucket.cooldownEndsAt) && bucket.cooldownEndsAt > now
-    ? { cooldownEndsAt: Math.floor(bucket.cooldownEndsAt) }
-    : { cooldownEndsAt: null };
+  let restoredBucket = fallback.wood_bucket;
+  if (bucket && Number.isInteger(bucket.usesRemaining)
+    && bucket.usesRemaining >= 0 && bucket.usesRemaining <= WOOD_BUCKET_MAX_USES) {
+    if (bucket.usesRemaining > 0) {
+      restoredBucket = { usesRemaining: bucket.usesRemaining, cooldownEndsAt: null };
+    } else if (Number.isFinite(bucket.cooldownEndsAt) && bucket.cooldownEndsAt > now) {
+      restoredBucket = { usesRemaining: 0, cooldownEndsAt: Math.floor(bucket.cooldownEndsAt) };
+    }
+  } else if (bucket && Number.isFinite(bucket.cooldownEndsAt) && bucket.cooldownEndsAt > now) {
+    // Migrate legacy saves that stored only a per-use cooldown.
+    restoredBucket = { usesRemaining: 0, cooldownEndsAt: Math.floor(bucket.cooldownEndsAt) };
+  }
 
   return { picking_gloves: restoredGloves, wood_bucket: restoredBucket };
 }
@@ -52,17 +62,32 @@ export function consumePickingGlovesUse(state, now = Date.now()) {
 export function getWoodBucketStatus(state, now = Date.now()) {
   const bucket = restoreArtifactAbilityState(state, now).wood_bucket;
   const cooldownRemainingMs = bucket.cooldownEndsAt === null ? 0 : Math.max(0, bucket.cooldownEndsAt - now);
-  return { onCooldown: cooldownRemainingMs > 0, cooldownRemainingMs, cooldownSeconds: Math.ceil(cooldownRemainingMs / 1000) };
+  return {
+    usesRemaining: bucket.usesRemaining,
+    maxUses: WOOD_BUCKET_MAX_USES,
+    onCooldown: bucket.usesRemaining === 0 && cooldownRemainingMs > 0,
+    cooldownRemainingMs,
+    cooldownSeconds: Math.ceil(cooldownRemainingMs / 1000),
+  };
 }
 
 export function consumeWoodBucketUse(state, now = Date.now()) {
-  if (getWoodBucketStatus(state, now).onCooldown) {
-    return { success: false, state: restoreArtifactAbilityState(state, now) };
+  const currentState = restoreArtifactAbilityState(state, now);
+  const status = getWoodBucketStatus(currentState, now);
+  if (status.onCooldown || status.usesRemaining < 1) {
+    return { success: false, state: currentState };
   }
-  return { success: true, state: {
-    ...restoreArtifactAbilityState(state, now),
-    wood_bucket: { cooldownEndsAt: now + WOOD_BUCKET_COOLDOWN_MS },
-  } };
+  const usesRemaining = status.usesRemaining - 1;
+  return {
+    success: true,
+    state: {
+      ...currentState,
+      wood_bucket: {
+        usesRemaining,
+        cooldownEndsAt: usesRemaining === 0 ? now + WOOD_BUCKET_COOLDOWN_MS : null,
+      },
+    },
+  };
 }
 
 export function refreshArtifactAbilityState(state, now = Date.now()) {
@@ -73,6 +98,7 @@ export function refreshArtifactAbilityState(state, now = Date.now()) {
     && currentGloves.usesRemaining === normalized.picking_gloves.usesRemaining
     && currentGloves.cooldownEndsAt === normalized.picking_gloves.cooldownEndsAt;
   const bucketMatch = currentBucket
+    && currentBucket.usesRemaining === normalized.wood_bucket.usesRemaining
     && currentBucket.cooldownEndsAt === normalized.wood_bucket.cooldownEndsAt;
   return glovesMatch && bucketMatch ? state : normalized;
 }
