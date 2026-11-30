@@ -1,7 +1,8 @@
 import { createInitialState, mineBlock, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=river-subbiome-20261130";
-import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=artifact-origin-picking-gloves-20261130";
+import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=wood-bucket-rock-hopper-20261130";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget } from "./inventory-state.js?v=magnet-stack-tolerance-20261129";
-import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS } from "./world-item-physics.js?v=magnet-stack-tolerance-20261129";
+import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPickupIds } from "./world-item-physics.js?v=wood-bucket-rock-hopper-20261130";
+import { sortArtifactInventoryItems } from "./artifact-inventory.js";
 import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, getSubbiomeUnlockCosts } from "./biomes.js?v=biome-unlock-costs-20261130";
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
 import { canUnlockBiome, getPrestigeEligibility, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=prestige-reset-biomes-20261130";
@@ -9,10 +10,10 @@ import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageSta
 import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, craftRecipe } from "./workbench.js?v=artifact-sprite-relocation-20261130";
 import { renderRecipeCard } from "./workbench-ui.js?v=bulk-crafting-20261130";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, isEquippableItem, isEquipmentSlotUnlocked } from "./equipment.js";
-import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, refreshArtifactAbilityState } from "./artifact-abilities.js?v=picking-gloves-use-cooldown-20261130";
+import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, refreshArtifactAbilityState } from "./artifact-abilities.js?v=wood-bucket-rock-hopper-20261130";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
-import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=picking-gloves-charge-ui-20261130";
-import { useOmnidrawSyringe, coolPlacedWater } from "./liquid-system.js?v=river-subbiome-20261130";
+import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=wood-bucket-rock-hopper-20261130";
+import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater } from "./liquid-system.js?v=wood-bucket-rock-hopper-20261130";
 import { pushToast, removeToast, TOAST_DURATION, getCraftFailureAdvice } from "./toast-state.js";
 import { loadSettings, saveSettings } from "./settings.js?v=hide-locked-biome-items-recipes-20261130";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=panel-layout-defaults-20261130";
@@ -385,10 +386,12 @@ function updateWorldItemTimers() {
     if (entry.expiresAt <= now) inventoryState = expireInventoryItem(inventoryState, entry.instanceId, now);
   }
   let cooledAnyWater = false;
+  const transformedWorldItemIds = [];
   inventoryState = { ...inventoryState, detached: inventoryState.detached.map(entry => {
     const cooled = coolPlacedWater(entry, now, currentBiomeId);
     if (cooled !== entry) {
       cooledAnyWater = true;
+      transformedWorldItemIds.push(entry.instanceId);
       const node = elements.worldItems.querySelector('[data-world-item-id="' + entry.instanceId + '"]');
       const item = inventoryItems.find(candidate => candidate.id === cooled.itemId);
       if (node && item) {
@@ -400,8 +403,29 @@ function updateWorldItemTimers() {
     }
     return cooled;
   }) };
-  if (cooledAnyWater) {
-    showToast("notice", "Water has frozen into Cold Water.");
+
+  let collectedByRockHopper = false;
+  if (equipmentState.artifact.includes("rock_hopper")) {
+    const pickupIds = getRockHopperPickupIds(inventoryState.detached, now, {
+      transformedIds: transformedWorldItemIds,
+      excludedIds: activeWorldDrag ? [activeWorldDrag.instanceId] : [],
+    });
+    for (const instanceId of pickupIds) {
+      const entry = inventoryState.detached.find(candidate => candidate.instanceId === instanceId);
+      if (!entry) continue;
+      inventoryState = returnInventoryItem(inventoryState, instanceId);
+      elements.worldItems.querySelector('[data-world-item-id="' + instanceId + '"]')?.remove();
+      if (gameSettings.showDropNotifications) showDropLog({ itemId: entry.itemId, amount: entry.stackCount ?? 1 });
+      collectedByRockHopper = true;
+    }
+  }
+
+  if (cooledAnyWater) showToast("notice", "Water has frozen into Cold Water.");
+  if (cooledAnyWater || collectedByRockHopper) {
+    if (collectedByRockHopper) {
+      renderInventoryCounts();
+      if (!elements.inventory.hidden) renderInventory();
+    }
     persistGameProgress();
   }
 
@@ -625,8 +649,12 @@ function renderInventory() {
   }
 
   if (activeCategory === "artifact") {
-    const visibleArtifacts = INVENTORY_ITEMS.filter(item => item.category === "artifact" &&
-      (!gameSettings.hideLockedBiomeItems || unlockedBiomeIds.has(item.biomeId) || gameSettings.alwaysShowArtifacts));
+    const visibleArtifacts = sortArtifactInventoryItems(
+      INVENTORY_ITEMS.filter(item => item.category === "artifact" &&
+        (!gameSettings.hideLockedBiomeItems || unlockedBiomeIds.has(item.biomeId) || gameSettings.alwaysShowArtifacts)),
+      RECIPES.artifact,
+      BIOMES.map(biome => biome.id),
+    );
     const rows = chunkItems(visibleArtifacts, 9).map(row =>
       '<div class="item-row">' + row.map(item => {
         const equipped = (equipmentState.artifact || []).includes(item.id);
@@ -712,6 +740,21 @@ function handleArtifactHotbarUse(slotIndex, itemId) {
     }
     elements.helper.textContent = "Drag Picking Gloves onto a block to break it instantly.";
     showToast("warning", "Drag Picking Gloves onto a block to break it instantly.");
+    return;
+  }
+  if (itemId === "wood_bucket") {
+    const status = getWoodBucketStatus(artifactAbilityState);
+    if (status.onCooldown) {
+      showToast("warning", "Wood Bucket recharges in " + status.cooldownSeconds + " seconds.");
+      return;
+    }
+    elements.helper.textContent = "Drag Wood Bucket onto a liquid source to collect 1–4 Water or Cold Water.";
+    showToast("warning", "Drag Wood Bucket onto a liquid source to collect 1–4 Water or Cold Water.");
+    return;
+  }
+  if (itemId === "rock_hopper") {
+    elements.helper.textContent = "Rock Hopper automatically collects world drops before they disappear and when they transform.";
+    showToast("warning", "Rock Hopper is a passive Artifact. Keep it equipped in any Artifact slot.");
     return;
   }
   const useEvent = new CustomEvent("terra:artifact-use", {
@@ -1651,6 +1694,43 @@ function finishArtifactDrag(event, cancelled = false) {
     return;
   }
 
+  if (drag.itemId === "wood_bucket") {
+    if (!overPuddle) {
+      showToast("warning", "Drag Wood Bucket onto an active liquid source.");
+      elements.helper.textContent = "Use Wood Bucket on an active Water or Cold Water source.";
+      return;
+    }
+    const status = getWoodBucketStatus(artifactAbilityState);
+    if (status.onCooldown) {
+      showToast("warning", "Wood Bucket recharges in " + status.cooldownSeconds + " seconds.");
+      renderArtifactHotbarSlots();
+      return;
+    }
+    const result = useWoodBucket(state, Math.random);
+    if (!result.success) {
+      showToast("warning", "There is no active liquid source to collect.");
+      elements.helper.textContent = "No extractable liquid source. Wood Bucket remains available.";
+      return;
+    }
+    const cooldown = consumeWoodBucketUse(artifactAbilityState);
+    if (!cooldown.success) {
+      artifactAbilityState = cooldown.state;
+      renderArtifactHotbarSlots();
+      return;
+    }
+    artifactAbilityState = cooldown.state;
+    state = result.state;
+    inventoryState = addInventoryItem(inventoryState, result.itemId, result.amount);
+    const liquidName = result.itemId === "cold_water" ? "Cold Water" : "Water";
+    elements.helper.textContent = "Wood Bucket collected " + result.amount + " " + liquidName + ".";
+    if (gameSettings.showDropNotifications) showDropLog({ itemId: result.itemId, amount: result.amount });
+    render();
+    renderInventoryCounts();
+    if (!elements.inventory.hidden) renderInventory();
+    persistGameProgress();
+    return;
+  }
+
   if (!overPuddle && !overSpikeTrap) {
     showToast("warning", "Drag Omnidraw Syringe onto an active liquid source or a Spike Trap Block.");
     elements.helper.textContent = "Use Omnidraw Syringe on a water source or a Jungle Spike Trap Block.";
@@ -1687,9 +1767,10 @@ elements.artifactHotbarSlots.addEventListener("pointerdown", event => {
   const button = event.target.closest("[data-artifact-use]");
   if (!button || button.disabled) return;
   const itemId = button.dataset.artifactUse;
-  if (!["omnidraw_syringe", "picking_gloves"].includes(itemId)) return;
+  if (!["omnidraw_syringe", "picking_gloves", "wood_bucket"].includes(itemId)) return;
   if (getInventoryCount(inventoryState, itemId) < 1) return;
   if (itemId === "picking_gloves" && getPickingGlovesStatus(artifactAbilityState).onCooldown) return;
+  if (itemId === "wood_bucket" && getWoodBucketStatus(artifactAbilityState).onCooldown) return;
   event.preventDefault();
   const item = inventoryItems.find(entry => entry.id === itemId);
   const ghost = document.createElement("div");

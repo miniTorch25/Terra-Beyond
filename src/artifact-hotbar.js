@@ -1,4 +1,4 @@
-import { getPickingGlovesStatus } from "./artifact-abilities.js?v=picking-gloves-use-cooldown-20261130";
+import { getPickingGlovesStatus, getWoodBucketStatus } from "./artifact-abilities.js?v=wood-bucket-rock-hopper-20261130";
 
 const SLOT_COUNT = 6;
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({
@@ -36,15 +36,17 @@ export function renderArtifactHotbar(equipmentState, inventoryItems, artifactAbi
       '<span class="artifact-hotbar-index">' + (index + 1) + '</span><span class="artifact-hotbar-empty" aria-hidden="true">+</span></button>';
 
     const uses = item.id === "picking_gloves" ? getPickingGlovesStatus(artifactAbilityState, now) : null;
-    const cooling = Boolean(uses?.onCooldown);
-    const stateLabel = uses ? ', ' + uses.usesRemaining + ' of ' + uses.maxUses + ' uses remaining' +
-      (cooling ? ', cooldown ' + uses.cooldownSeconds + ' seconds' : '') : '';
+    const bucket = item.id === "wood_bucket" ? getWoodBucketStatus(artifactAbilityState, now) : null;
+    const cooldown = uses || bucket;
+    const cooling = Boolean(cooldown?.onCooldown);
+    const stateLabel = uses ? ', ' + uses.usesRemaining + ' of ' + uses.maxUses + ' uses remaining' : '';
+    const cooldownLabel = cooling ? ', cooldown ' + cooldown.cooldownSeconds + ' seconds' : '';
     return '<button type="button" class="artifact-hotbar-slot is-filled' + (cooling ? ' is-cooldown' : '') + '" data-artifact-use="' + escapeHtml(item.id) +
-      '" data-slot-index="' + index + '"' + (cooling ? ' disabled' : '') + ' aria-label="Use Artifact slot ' + (index + 1) + ': ' + escapeHtml(item.name) + escapeHtml(stateLabel) +
-      '" title="' + escapeHtml(item.name) + (uses ? ' · ' + uses.usesRemaining + '/' + uses.maxUses : '') + '">' +
+      '" data-slot-index="' + index + '"' + (cooling ? ' disabled' : '') + ' aria-label="Use Artifact slot ' + (index + 1) + ': ' + escapeHtml(item.name) + escapeHtml(stateLabel + cooldownLabel) +
+      '" title="' + escapeHtml(item.name) + (uses ? ' · ' + uses.usesRemaining + '/' + uses.maxUses : '') + cooldownLabel + '">' +
       '<span class="artifact-hotbar-index">' + (index + 1) + '</span><img src="' + escapeHtml(item.image) + '" alt="' + escapeHtml(item.name) + '">' +
       (uses ? '<span class="artifact-hotbar-count" aria-hidden="true">' + uses.usesRemaining + '/' + uses.maxUses + '</span>' : '') +
-      (cooling ? '<span class="artifact-hotbar-cooldown" aria-live="off" aria-hidden="true">' + uses.cooldownSeconds + '</span>' : '') +
+      (cooling ? '<span class="artifact-hotbar-cooldown" aria-live="off" aria-hidden="true">' + cooldown.cooldownSeconds + '</span>' : '') +
       '</button>';
   }).join("");
 }

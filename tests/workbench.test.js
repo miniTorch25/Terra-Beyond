@@ -334,3 +334,36 @@ test("Picking Gloves recipe cannot craft with one or more missing materials", ()
  assert.equal(input.counts.item_grass, 128);
  assert.equal(input.counts.emerald, 7);
 });
+
+
+test("Wood Bucket and Rock Hopper are unique Plains Artifact recipes with the specified costs", () => {
+ const recipes = Object.fromEntries(RECIPES.artifact.map(recipe => [recipe.id, recipe]));
+ assert.equal(recipes.wood_bucket.biomeId, "plains");
+ assert.equal(recipes.wood_bucket.itemId, "wood_bucket");
+ assert.equal(recipes.wood_bucket.image, "./sprites/artifact/wood_bucket.png");
+ assert.deepEqual(recipes.wood_bucket.materials, { wood_scrap: 28, item_grass: 8 });
+ assert.equal(recipes.wood_bucket.unique, true);
+ assert.equal(recipes.rock_hopper.biomeId, "plains");
+ assert.equal(recipes.rock_hopper.itemId, "rock_hopper");
+ assert.equal(recipes.rock_hopper.image, "./sprites/artifact/rock_hopper.png");
+ assert.deepEqual(recipes.rock_hopper.materials, { wood_scrap: 32, cobble_rock: 10 });
+ assert.equal(recipes.rock_hopper.unique, true);
+});
+
+test("Plains Artifact recipes are presented from easier to harder and craft correctly", () => {
+ const materialsByRecipe = {
+  wood_bucket: { wood_scrap: 28, item_grass: 8 },
+  rock_hopper: { wood_scrap: 32, cobble_rock: 10 },
+ };
+ const available = getVisibleRecipes("artifact", new Set(["plains"]), unlocked());
+ assert.deepEqual(available.map(recipe => recipe.id), ["wood_bucket","rock_hopper","picking_gloves"]);
+ for (const [id, materials] of Object.entries(materialsByRecipe)) {
+  const input = invWith(materials);
+  const result = craftRecipe(unlocked(), input, id, new Set(["plains"]));
+  assert.equal(result.success, true, id);
+  for (const materialId of Object.keys(materials)) assert.equal(result.inventoryState.counts[materialId], 0);
+  assert.equal(result.inventoryState.counts[id], 1);
+  assert.ok(result.workbenchState.craftedRecipes.has(id));
+ }
+});
+

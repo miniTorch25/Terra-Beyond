@@ -46,6 +46,22 @@ export function useOmnidrawSyringe(state, itemId, random = Math.random) {
   };
 }
 
+export function useWoodBucket(state, random = Math.random) {
+  if (typeof random !== "function") throw new TypeError("Random source must be a function.");
+  if (state?.waterPuddle !== true) {
+    return { success: false, state: state ? { ...state } : state, itemId: null, amount: 0 };
+  }
+  const roll = Math.max(0, Math.min(0.999999999, Number(random()) || 0));
+  const amount = Math.floor(roll * 4) + 1;
+  const liquidItemId = state.waterPuddleType === "cold_water" ? "cold_water" : "water";
+  return {
+    success: true,
+    state: { ...state, waterPuddle: false, waterPuddleType: null },
+    itemId: liquidItemId,
+    amount,
+  };
+}
+
 export const WATER_COOLING_TIME = 10_000;
 
 export function coolPlacedWater(entry, now, biomeId) {

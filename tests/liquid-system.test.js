@@ -73,3 +73,28 @@ test("Omnidraw Syringe extracts Liquid Poison and Raw Iron from a Jungle Spike T
   assert.equal(result.state.block.id, "spike_trap_block");
   assert.equal(result.state.waterPuddle, false);
 });
+
+
+test("Wood Bucket extracts one to four units from Water or Cold Water sources", async () => {
+  const { useWoodBucket } = await import("../src/liquid-system.js");
+  for (const [roll, expected] of [[0,1],[0.25,2],[0.5,3],[0.999,4]]) {
+    const result = useWoodBucket({ waterPuddle: true, waterPuddleType: "water" }, () => roll);
+    assert.equal(result.success, true);
+    assert.equal(result.itemId, "water");
+    assert.equal(result.amount, expected);
+    assert.equal(result.state.waterPuddle, false);
+  }
+  const cold = useWoodBucket({ waterPuddle: true, waterPuddleType: "cold_water" }, () => 0.75);
+  assert.equal(cold.itemId, "cold_water");
+  assert.equal(cold.amount, 4);
+});
+
+test("Wood Bucket does not consume or change an absent liquid source", async () => {
+  const { useWoodBucket } = await import("../src/liquid-system.js");
+  const source = { waterPuddle: false, waterPuddleType: null };
+  const result = useWoodBucket(source, () => 0.5);
+  assert.equal(result.success, false);
+  assert.deepEqual(result.state, source);
+  assert.equal(result.amount, 0);
+});
+

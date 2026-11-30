@@ -365,10 +365,12 @@ test("Picking Gloves uses and cooldown survive saving and loading", () => {
   const restored = loadGameProgress(storage, INVENTORY_ITEMS, 31_000);
   assert.deepEqual(restored.artifactAbilityState, {
     picking_gloves: { usesRemaining: 0, cooldownEndsAt: 61_000 },
+    wood_bucket: { cooldownEndsAt: null },
   });
   const recharged = loadGameProgress(storage, INVENTORY_ITEMS, 61_000);
   assert.deepEqual(recharged.artifactAbilityState, {
     picking_gloves: { usesRemaining: 5, cooldownEndsAt: null },
+    wood_bucket: { cooldownEndsAt: null },
   });
 });
 
@@ -381,5 +383,23 @@ test("legacy saves without Artifact ability state receive five Picking Gloves us
   const restored = loadGameProgress(storage, INVENTORY_ITEMS, 1000);
   assert.deepEqual(restored.artifactAbilityState, {
     picking_gloves: { usesRemaining: 5, cooldownEndsAt: null },
+    wood_bucket: { cooldownEndsAt: null },
   });
 });
+
+
+test("Wood Bucket cooldown survives save and load", () => {
+  const storage = createStorage();
+  const progress = createProgress({
+    artifactAbilityState: {
+      picking_gloves: { usesRemaining: 5, cooldownEndsAt: null },
+      wood_bucket: { cooldownEndsAt: 20_000 },
+    },
+  });
+  assert.equal(saveGameProgress(storage, progress), true);
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS, 10_000);
+  assert.deepEqual(restored.artifactAbilityState.wood_bucket, { cooldownEndsAt: 20_000 });
+  const ready = loadGameProgress(storage, INVENTORY_ITEMS, 20_000);
+  assert.deepEqual(ready.artifactAbilityState.wood_bucket, { cooldownEndsAt: null });
+});
+

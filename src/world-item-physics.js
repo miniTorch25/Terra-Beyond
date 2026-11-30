@@ -1,6 +1,22 @@
 export const WORLD_ITEM_MERGE_RADIUS = 58;
 export const WORLD_ITEM_MAGNET_RANGE = 220;
 export const WORLD_ITEM_MAGNET_SPEED = 42;
+export const ROCK_HOPPER_PICKUP_WINDOW_MS = 10_000;
+
+export function getRockHopperPickupIds(entries, now = Date.now(), {
+  transformedIds = [],
+  excludedIds = [],
+} = {}) {
+  const transformed = new Set(transformedIds);
+  const excluded = new Set(excludedIds);
+  return entries
+    .filter(entry => !excluded.has(entry.instanceId) && (
+      transformed.has(entry.instanceId) ||
+      (Number.isFinite(entry.expiresAt) && entry.expiresAt > now
+        && entry.expiresAt - now <= ROCK_HOPPER_PICKUP_WINDOW_MS)
+    ))
+    .map(entry => entry.instanceId);
+}
 
 export function moveWorldItemsTowardMatching(entries, positions, deltaSeconds, {
   range = WORLD_ITEM_MAGNET_RANGE,

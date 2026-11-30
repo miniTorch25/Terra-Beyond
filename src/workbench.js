@@ -32,6 +32,8 @@ const tools = [
 {id:"titanium_pick",biomeId:"jungle",itemId:"titanium_pick",name:"Titanium Pick",category:"tool",image:"./sprites/titanium_pick.png",materials:{deepslate_item:14,titanium_bar:16,manganese:8},requirements:{},unique:true,flavorText:"A high-strength titanium pick forged for the hardest Jungle blocks."}
 ].map(freezeRecipe);
 const artifacts = [
+{id:"wood_bucket",biomeId:"plains",itemId:"wood_bucket",name:"Wood Bucket",category:"artifact",image:"./sprites/artifact/wood_bucket.png",materials:{wood_scrap:28,item_grass:8},requirements:{},unique:true,flavorText:"A simple wooden bucket that collects 1–4 units of liquid and recharges after 10 seconds."},
+{id:"rock_hopper",biomeId:"plains",itemId:"rock_hopper",name:"Rock Hopper",category:"artifact",image:"./sprites/artifact/rock_hopper.png",materials:{wood_scrap:32,cobble_rock:10},requirements:{},unique:true,flavorText:"An automatic collector that retrieves world drops before they disappear and immediately gathers transformed drops."},
 {id:"picking_gloves",biomeId:"plains",itemId:"picking_gloves",name:"Picking Gloves",category:"artifact",image:"./sprites/artifact/picking_gloves.png",materials:{item_grass:128,wood_scrap:16,cobble_rock:4,emerald:8},requirements:{},unique:true,flavorText:"A sturdy pair of gloves that can instantly break a block. Holds five uses before recharging."},
 {id:"omnidraw_syringe",biomeId:"deep_caverns",itemId:"omnidraw_syringe",name:"Omnidraw Syringe",category:"artifact",image:"./sprites/artifact/omnidraw_syringe.png",materials:{lead_bar:25,iron_bar:25,lapis_cube:16,tungsten_bar:50,diamond:9},requirements:{},unique:true,flavorText:"A precision extraction artifact built to draw liquid from natural sources."}
 ].map(freezeRecipe);

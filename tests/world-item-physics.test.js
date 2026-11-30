@@ -57,3 +57,19 @@ test("magnet does not move anything for zero or invalid elapsed time", () => {
   assert.deepEqual(moveWorldItemsTowardMatching(items.slice(0, 2), positions, 0), {});
   assert.deepEqual(moveWorldItemsTowardMatching(items.slice(0, 2), positions, Number.NaN), {});
 });
+
+
+test("Rock Hopper collects items in their final ten seconds and transformed items immediately", async () => {
+  const { getRockHopperPickupIds, ROCK_HOPPER_PICKUP_WINDOW_MS } = await import("../src/world-item-physics.js");
+  const now = 50_000;
+  const entries = [
+    { instanceId: 1, itemId: "wood_scrap", expiresAt: now + 1 },
+    { instanceId: 2, itemId: "grass", expiresAt: now + ROCK_HOPPER_PICKUP_WINDOW_MS },
+    { instanceId: 3, itemId: "stone", expiresAt: now + ROCK_HOPPER_PICKUP_WINDOW_MS + 1 },
+    { instanceId: 4, itemId: "water", expiresAt: now + 30_000 },
+    { instanceId: 5, itemId: "coal", expiresAt: now - 1 },
+  ];
+  assert.deepEqual(getRockHopperPickupIds(entries, now, { transformedIds: [4] }), [1,2,4]);
+  assert.deepEqual(getRockHopperPickupIds(entries, now, { transformedIds: [4], excludedIds: [1] }), [2,4]);
+});
+
