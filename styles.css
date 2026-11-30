@@ -1456,8 +1456,9 @@ body[data-biome] .map-biome-row[data-biome-row="jungle"] .biome-visit-button.is-
   background: transparent;
 }
 .inventory-controls > .inventory-tabs { margin-bottom: 8px; }
-.inventory-action-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-.inventory-action-tabs .inventory-tab { min-height: 34px; }
+.inventory-mode-control { display: flex; justify-content: center; margin-top: 8px; }
+.inventory-mode-toggle { width: 100%; min-height: 38px; font-size: 12px; letter-spacing: .2px; cursor: pointer; }
+.inventory-mode-toggle:focus-visible { outline: 2px solid #c9ed9c; outline-offset: 2px; }
 
 
 
