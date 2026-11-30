@@ -12,6 +12,27 @@ test("Inventory category tabs stay visible while the inventory panel scrolls", a
   const heading = panel.locator(".inventory-heading");
   await expect(panel).toBeVisible();
   const categories = ["item", "liquid", "tool", "sword", "artifact", "skill_tree"];
+
+  for (const width of [320, 360, 390, 430]) {
+    await page.setViewportSize({ width, height: 640 });
+    const geometry = await tabs.evaluate(node => {
+      const buttons = [...node.querySelectorAll(".inventory-tab")];
+      const rects = buttons.map(button => button.getBoundingClientRect());
+      const container = node.getBoundingClientRect();
+      return {
+        tops: rects.map(rect => rect.top),
+        lastRight: rects.at(-1).right,
+        containerRight: container.right,
+        buttonCount: buttons.length,
+        skillTreeWhiteSpace: getComputedStyle(buttons.at(-1)).whiteSpace,
+      };
+    });
+    expect(geometry.buttonCount).toBe(6);
+    expect(Math.max(...geometry.tops) - Math.min(...geometry.tops)).toBeLessThanOrEqual(1);
+    expect(geometry.lastRight).toBeLessThanOrEqual(geometry.containerRight + 1);
+    expect(geometry.skillTreeWhiteSpace).toBe("nowrap");
+  }
+  await page.setViewportSize({ width: 390, height: 640 });
   for (const category of categories) await expect(tabs.locator('[data-category="' + category + '"]')).toBeVisible();
   await expect(await tabs.locator(".inventory-tab").allTextContents()).toEqual(["Item ✓", "Liquid", "Tool", "Sword", "Artifact", "Skill Tree"]);
   await expect(modeButton).toBeVisible();
