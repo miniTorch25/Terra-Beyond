@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#18251f">
   <title>Terra Beyond — Block Mining Prototype</title>
-  <link rel="stylesheet" href="./styles.css?v=inventory-nine-slots-biome-details-20261130">
+  <link rel="stylesheet" href="./styles.css?v=inventory-drop-info-modes-20261130">
   <link rel="stylesheet" href="./artifact-hotbar.css?v=biome-unlock-equipment-hotbar-v2-20261129">
 <link rel="stylesheet" href="./workbench.css?v=craft-quantity-controls-20261130">
 </head>
@@ -72,11 +72,17 @@
       <h2 id="inventory-title">Inventory</h2>
       <div class="inventory-heading-actions"><button class="ui-half-toggle" type="button" data-ui-half="inventory" aria-label="Split Inventory to half screen" aria-pressed="false">↕</button><button class="ui-position-toggle" type="button" data-ui-position="inventory" aria-label="Move Inventory to top half" disabled>↑</button><button class="inventory-close" id="inventory-close" type="button" aria-label="Close inventory">×</button></div>
     </div>
-    <div class="inventory-tabs" role="tablist" aria-label="Inventory categories">
-      <button class="inventory-tab is-active" type="button" role="tab" aria-selected="true" data-category="item">Item <span class="tab-check" aria-hidden="true">✓</span></button>
-      <button class="inventory-tab" type="button" role="tab" aria-selected="false" data-category="tool">Tool</button>
-      <button class="inventory-tab" type="button" role="tab" aria-selected="false" data-category="sword">Sword</button>
-      <button class="inventory-tab" type="button" role="tab" aria-selected="false" data-category="artifact">Artifact</button>
+    <div class="inventory-controls">
+      <div class="inventory-tabs" role="tablist" aria-label="Inventory categories">
+        <button class="inventory-tab is-active" type="button" role="tab" aria-selected="true" data-category="item">Item <span class="tab-check" aria-hidden="true">✓</span></button>
+        <button class="inventory-tab" type="button" role="tab" aria-selected="false" data-category="tool">Tool</button>
+        <button class="inventory-tab" type="button" role="tab" aria-selected="false" data-category="sword">Sword</button>
+        <button class="inventory-tab" type="button" role="tab" aria-selected="false" data-category="artifact">Artifact</button>
+      </div>
+      <div class="inventory-action-tabs" role="group" aria-label="Inventory actions">
+        <button class="inventory-tab inventory-action-tab is-active" type="button" data-inventory-action="drop" aria-pressed="true">Drop</button>
+        <button class="inventory-tab inventory-action-tab" type="button" data-inventory-action="info" aria-pressed="false">Info</button>
+      </div>
     </div>
     <div class="inventory-content" id="inventory-content"></div>
   </section>
@@ -308,6 +314,6 @@
     <button class="menu-button" id="more-open" type="button" data-nav-target="more" aria-label="Open More" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⚙</span><span>More</span></button>
     <button class="menu-button" id="map-open" type="button" data-nav-target="map" aria-label="Open Map" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⌖</span><span>Map</span></button>
   </nav>
-  <script type="module" src="./src/main.js?v=desert-origin-image-20261130"></script>
+  <script type="module" src="./src/main.js?v=inventory-drop-info-modes-20261130"></script>
 </body>
 </html>
