@@ -1,4 +1,4 @@
-import { getWaterPuddleType } from "./liquid-system.js?v=river-subbiome-20261130";
+import { getWaterPuddleType, getLiquidSourcePercent } from "./liquid-system.js?v=liquid-source-percentages-20261130";
 
 export const PLAYER_DAMAGE = 1;
 
@@ -118,7 +118,14 @@ export function randomBlock(random = Math.random, biomeId = "plains", subBiomeId
 
 function createBlockState(block, random, biomeId, subBiomeId = null) {
   const waterPuddleType = getWaterPuddleType(block, biomeId, random, subBiomeId);
-  return { block, hp: block.maxHp, waterPuddle: waterPuddleType !== null, waterPuddleType };
+  const waterPuddle = waterPuddleType !== null;
+  return {
+    block,
+    hp: block.maxHp,
+    waterPuddle,
+    waterPuddleType,
+    waterSourcePercent: waterPuddle ? (getLiquidSourcePercent(biomeId, subBiomeId) ?? 0) : 0,
+  };
 }
 
 export function createInitialState(random = Math.random, biomeId = "plains", subBiomeId = null) {
@@ -136,7 +143,7 @@ export function mineBlock(state, damage = PLAYER_DAMAGE, random = Math.random, b
 
   // A spawned water source belongs to the current block. Protect it before applying any damage.
   const protectLiquidSources = options?.protectLiquidSources === true;
-  if (protectLiquidSources && state.waterPuddle === true) {
+  if (protectLiquidSources && state.waterPuddle === true && state.waterSourcePercent !== 101) {
     return { state: { ...state }, broken: false, drops: [], blockedByLiquid: true };
   }
 
