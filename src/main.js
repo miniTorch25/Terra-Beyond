@@ -194,6 +194,7 @@ let selectedCraftQuantity="1";
 let equipmentState=createEquipmentState();
 let artifactAbilityState=createArtifactAbilityState();
 let equippedToolId=null;
+let destroyedBlockCounts = {};
 const restoredGameProgress = loadGameProgress(localStorage, inventoryItems);
 if (restoredGameProgress) {
   state = restoredGameProgress.state;
@@ -215,7 +216,6 @@ if (restoredGameProgress) {
   equipmentState = restoredGameProgress.equipmentState;
   artifactAbilityState = restoredGameProgress.artifactAbilityState || createArtifactAbilityState();
 }
-let destroyedBlockCounts = restoredGameProgress?.destroyedBlockCounts || {};
 let isRestoringGameBackup = false;
 let gameSettings = loadSettings(localStorage);
 let panelLayouts = loadPanelLayouts(localStorage);
