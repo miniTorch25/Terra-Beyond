@@ -1,5 +1,18 @@
 import { test, expect } from "@playwright/test";
 
+async function selectBackupAndConfirm(page, file) {
+  const fileChooserPromise = page.waitForEvent("filechooser");
+  await page.locator("#restore-game-backup").click();
+  const fileChooser = await fileChooserPromise;
+  const dialogPromise = page.waitForEvent("dialog");
+  const selectingFile = fileChooser.setFiles(file);
+  const dialog = await dialogPromise;
+  const message = dialog.message();
+  await dialog.accept();
+  await selectingFile;
+  return message;
+}
+
 function createPanelLayouts() {
   const layout = (position) => ({
     half: true,
@@ -47,18 +60,12 @@ test("Backup page restores a selected JSON backup and reloads saved progress", a
   await page.locator("#more-open").click();
   await page.locator("#more-option-backup").click();
 
-  const fileChooserPromise = page.waitForEvent("filechooser");
-  await page.locator("#restore-game-backup").click();
-  const fileChooser = await fileChooserPromise;
-  const dialogPromise = page.waitForEvent("dialog");
-  await fileChooser.setFiles({
+  const dialogMessage = await selectBackupAndConfirm(page, {
     name: "terra-beyond-backup.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(backup)),
   });
-  const dialog = await dialogPromise;
-  expect(dialog.message()).toContain("Restore this backup");
-  await dialog.accept();
+  expect(dialogMessage).toContain("Restore this backup");
 
   await expect(page.locator("#hp-current")).toHaveText(String(backupHp));
   await page.locator("#more-open").click();
@@ -74,17 +81,12 @@ test("Backup restore rejects invalid JSON without changing current progress", as
   await page.locator("#more-open").click();
   await page.locator("#more-option-backup").click();
 
-  const fileChooserPromise = page.waitForEvent("filechooser");
-  await page.locator("#restore-game-backup").click();
-  const fileChooser = await fileChooserPromise;
-  const dialogPromise = page.waitForEvent("dialog");
-  await fileChooser.setFiles({
+  const dialogMessage = await selectBackupAndConfirm(page, {
     name: "broken-backup.json",
     mimeType: "application/json",
     buffer: Buffer.from("{broken"),
   });
-  const dialog = await dialogPromise;
-  await dialog.accept();
+  expect(dialogMessage).toContain("Restore this backup");
 
   await expect(page.locator("#backup-save-status")).toContainText("not valid JSON");
   await expect(page.locator("#hp-current")).toHaveText(currentHp);
