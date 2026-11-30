@@ -5,7 +5,8 @@ async function openGrassDetails(page, withPrototype = true) {
   await page.goto("/");
   if (withPrototype) for (let hit = 0; hit < 5; hit += 1) await page.locator("#mine-button").click();
   await page.locator("#inventory-open").click();
-  await page.locator('[data-item-info="item_grass"]').click();
+  await page.locator('[data-inventory-action="info"]').click();
+  await page.locator('[data-item-id="item_grass"] .inventory-item-button').click();
 }
 
 test("IC balance stays above the bottom navigation and clear of panel header controls", async ({ page }) => {
@@ -28,7 +29,7 @@ test("duplicate confirmation charges 1 IC and grants 20 copies", async ({ page }
   await expect(page.locator("#ic-balance")).toHaveText("99M");
   await expect(page.locator("#duplicate-confirm-overlay")).toBeHidden();
   await expect(page.locator("#item-detail-overlay")).toBeHidden();
-  await page.locator('[data-item-info="item_grass"]').click();
+  await page.locator('[data-item-id="item_grass"] .inventory-item-button').click();
   await expect(page.locator("#detail-item-count")).toHaveText("21");
 });
 
@@ -44,11 +45,12 @@ test("Duplicate is hidden for Tool and Sword item details", async ({ page }) => 
   await page.goto("/");
   await page.locator("#inventory-open").click();
   await page.locator('[data-category="tool"]').click();
-  await page.locator('[data-item-info="sharp_stone"]').click();
+  await page.locator('[data-inventory-action="info"]').click();
+  await page.locator('[data-item-id="sharp_stone"] .inventory-item-button').click();
   await expect(page.locator("#detail-duplicate-button")).toBeHidden();
   await page.locator("#item-detail-overlay").click({ position: { x: 5, y: 5 } });
   await page.locator('[data-category="sword"]').click();
-  await page.locator('[data-item-info="stone_dagger"]').click();
+  await page.locator('[data-item-id="stone_dagger"] .inventory-item-button').click();
   await expect(page.locator("#detail-duplicate-button")).toBeHidden();
 });
 
