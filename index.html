@@ -191,6 +191,8 @@
         <label class="setting-row" for="setting-liquid-protection"><span><strong>Preserve Liquid Sources</strong><small>Prevent mining blocks that contain a water source, so it cannot be lost accidentally.</small></span><input id="setting-liquid-protection" type="checkbox" data-game-setting="protectLiquidSources" checked></label>
         <label class="setting-row" for="setting-item-magnet"><span><strong>Item Magnet</strong><small>Slowly pull nearby matching dropped items toward each other. Items still merge automatically when close enough.</small></span><input id="setting-item-magnet" type="checkbox" data-game-setting="magnetizeWorldItems"></label>
         <label class="setting-row" for="setting-always-show-artifacts"><span><strong>Always Show Artifacts</strong><small>Show Artifact items in Inventory even when their source biome has not been unlocked.</small></span><input id="setting-always-show-artifacts" type="checkbox" data-game-setting="alwaysShowArtifacts" checked></label>
+        <label class="setting-row" for="setting-hide-locked-biome-items"><span><strong>Hide Locked Biome Items</strong><small>Hide items from biomes you have not unlocked yet. Turn this off to preview items from locked biomes in Inventory.</small></span><input id="setting-hide-locked-biome-items" type="checkbox" data-game-setting="hideLockedBiomeItems" checked></label>
+        <label class="setting-row" for="setting-hide-locked-biome-recipe"><span><strong>Hide Locked Biome Recipe</strong><small>Hide Crafting Table recipes from biomes you have not unlocked yet. Turn this off to preview locked recipes.</small></span><input id="setting-hide-locked-biome-recipe" type="checkbox" data-game-setting="hideLockedBiomeRecipe" checked></label>
         <label class="setting-row" for="setting-hide-upcoming-biomes"><span><strong>Hide Upcoming Biomes</strong><small>Show only the next locked biome in the Map until it is unlocked. Previously unlocked biomes remain visible.</small></span><input id="setting-hide-upcoming-biomes" type="checkbox" data-game-setting="hideUpcomingBiomes" checked></label>
         <label class="setting-row" for="setting-show-crafted-recipe"><span><strong>Show Crafted Recipe</strong><small>Show tool and artifact recipes you have already crafted on the Crafting Table.</small></span><input id="setting-show-crafted-recipe" type="checkbox" data-game-setting="showCraftedRecipe"></label>
         <button class="more-secondary-button" id="reset-panel-layouts" type="button">Restore Default Panel Layouts</button>
@@ -294,6 +296,6 @@
     <button class="menu-button" id="more-open" type="button" data-nav-target="more" aria-label="Open More" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⚙</span><span>More</span></button>
     <button class="menu-button" id="map-open" type="button" data-nav-target="map" aria-label="Open Map" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⌖</span><span>Map</span></button>
   </nav>
-  <script type="module" src="./src/main.js?v=panel-layout-defaults-20261130"></script>
+  <script type="module" src="./src/main.js?v=hide-locked-biome-items-recipes-20261130"></script>
 </body>
 </html>
