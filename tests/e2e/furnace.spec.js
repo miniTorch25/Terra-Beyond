@@ -73,10 +73,13 @@ test("Inventory Drop mode items can be dragged into Furnace slots and smelt afte
   await expect(ore).toBeVisible();
   await ore.dragTo(page.locator('#furnace-inputs [data-furnace-slot="input"][data-slot-index="0"]'));
 
-  await page.locator('[data-item-id="wood_scrap"] .inventory-item-button').click();
-  const fuel = page.locator(".world-item").last();
-  await expect(fuel).toBeVisible();
-  await fuel.dragTo(page.locator('#furnace-fuels [data-furnace-slot="fuel"][data-slot-index="0"]'));
+  for (let fuelCount = 0; fuelCount < 10; fuelCount += 1) {
+    await page.locator('[data-item-id="wood_scrap"] .inventory-item-button').click();
+    const fuel = page.locator(".world-item").last();
+    await expect(fuel).toBeVisible();
+    await fuel.dragTo(page.locator('#furnace-fuels [data-furnace-slot="fuel"][data-slot-index="0"]'));
+  }
+  await expect(page.locator('#furnace-fuels [data-furnace-slot="fuel"][data-slot-index="0"]')).toContainText("×10");
 
   await expect(page.locator('#furnace-inputs [data-furnace-slot="input"][data-slot-index="0"]')).toContainText("×1");
   await page.clock.fastForward(20000);
