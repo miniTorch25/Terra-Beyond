@@ -71,7 +71,7 @@ test("Natural item details show the origin block spawn chance", async ({ page })
   await page.goto("/");
   for (let i = 0; i < 5; i += 1) await page.locator("#mine-button").click();
   await page.locator("#inventory-open").click();
-  await page.locator('[data-inventory-action="info"]').click();
+  await page.locator('#inventory-click-mode').click();
   await page.locator('[data-item-id="item_grass"] .inventory-item-button').click();
   await expect(page.locator("#item-detail-origin .origin-name")).toHaveText("Grass · Spawn Chance: 40%");
 });
