@@ -460,3 +460,50 @@ test("older save data without destroyed block counts starts encyclopedia discove
   assert.equal(restored.destroyedBlockCounts.grass, 0);
   assert.equal(restored.destroyedBlockCounts.diamond_ore, 0);
 });
+
+
+test("Encyclopedia discoveries are saved separately from lifetime destroyed block counts", () => {
+  const storage = createStorage();
+  const progress = createProgress({
+    prestigeLevel: 1,
+    destroyedBlockCounts: { grass: 8, jungle_log: 4 },
+    discoveredBlockIds: new Set(["jungle_log"]),
+  });
+  assert.equal(saveGameProgress(storage, progress), true);
+  const raw = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  assert.deepEqual(raw.discoveredBlockIds, ["jungle_log"]);
+  assert.equal(raw.destroyedBlockCounts.grass, 8);
+  assert.equal(raw.destroyedBlockCounts.jungle_log, 4);
+
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS);
+  assert.deepEqual([...restored.discoveredBlockIds], ["jungle_log"]);
+  assert.equal(restored.destroyedBlockCounts.grass, 8);
+  assert.equal(restored.destroyedBlockCounts.jungle_log, 4);
+});
+
+test("Prestige can clear Encyclopedia discoveries without clearing destroyed counts", () => {
+  const storage = createStorage();
+  const progress = createProgress({
+    prestigeLevel: 1,
+    destroyedBlockCounts: { grass: 8, emerald_ore: 3 },
+    discoveredBlockIds: new Set(),
+  });
+  saveGameProgress(storage, progress);
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS);
+  assert.deepEqual([...restored.discoveredBlockIds], []);
+  assert.equal(restored.destroyedBlockCounts.grass, 8);
+  assert.equal(restored.destroyedBlockCounts.emerald_ore, 3);
+});
+
+test("legacy saves migrate positive destroyed block counts into Encyclopedia discoveries", () => {
+  const storage = createStorage();
+  saveGameProgress(storage, createProgress({
+    destroyedBlockCounts: { grass: 2, emerald_ore: 1 },
+  }));
+  const legacy = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  delete legacy.discoveredBlockIds;
+  storage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(legacy));
+
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS);
+  assert.deepEqual([...restored.discoveredBlockIds], ["grass", "emerald_ore"]);
+});
