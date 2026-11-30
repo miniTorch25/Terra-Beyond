@@ -524,9 +524,11 @@ function renderInventory() {
     }
   });
 
-  const clickModeLabel = "Click Mode: " + (selectedInventoryAction === "drop" ? "Drop" : "Info");
-  elements.inventoryClickModeButton.textContent = clickModeLabel;
+  const clickModeValue = selectedInventoryAction === "drop" ? "Drop" : "Info";
+  const clickModeLabel = "Click Mode: " + clickModeValue;
+  elements.inventoryClickModeButton.textContent = "[" + clickModeLabel + "]";
   elements.inventoryClickModeButton.setAttribute("aria-label", clickModeLabel);
+  elements.inventoryClickModeButton.setAttribute("aria-pressed", String(selectedInventoryAction === "info"));
   elements.inventoryClickModeButton.dataset.clickMode = selectedInventoryAction;
 
   const renderSections = (sections) => Object.entries(sections).map(([sectionName, items]) => {
