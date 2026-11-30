@@ -10,3 +10,8 @@ test("crafting failures advise gathering missing resources", () => {
 test("already-owned unique items get a specific crafting explanation", () => {
   assert.equal(getCraftFailureAdvice("already-owned"), "You already own this unique item.");
 });
+
+
+test("locked-biome crafting failures explain the unlock requirement", () => {
+  assert.equal(getCraftFailureAdvice("biome-locked"), "Unlock this biome before crafting its recipes.");
+});
