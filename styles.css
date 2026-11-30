@@ -1465,3 +1465,16 @@ body[data-biome="jungle"] .inventory-section + .inventory-section { border-top-c
 body[data-biome] .map-biome-row[data-biome-row="jungle"] .biome-visit-button { border-color:#a4e4c3;background:#478c6d;color:#f0fff7; }
 body[data-biome] .map-biome-row[data-biome-row="jungle"] .biome-visit-button.is-current { border-color:#b8ecd2;background:#316f59;color:#eafff4; }
 body[data-biome] .map-biome-row[data-biome-row="jungle"] .biome-visit-button.is-locked { border-color:#527e68;background:#264f3e;color:#aacdb8; }
+
+/* Keep Inventory category tabs visible beneath the sticky panel controls. */
+.navigation-panel > .inventory-tabs {
+  position: sticky;
+  top: 48px;
+  z-index: 17;
+  margin-top: -8px;
+  margin-bottom: 8px;
+  padding: 8px 0;
+  background: linear-gradient(160deg, rgba(29, 46, 35, .99), rgba(16, 26, 20, .99));
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(180, 200, 180, .18);
+}
