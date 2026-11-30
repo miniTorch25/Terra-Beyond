@@ -13,7 +13,7 @@ import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, isE
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, refreshArtifactAbilityState } from "./artifact-abilities.js?v=liquid-source-percentages-20261130";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=liquid-source-percentages-20261130";
-import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater } from "./liquid-system.js?v=liquid-source-percentages-20261130";
+import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight } from "./liquid-system.js?v=liquid-source-dynamic-size-20261130";
 import { pushToast, removeToast, TOAST_DURATION, getCraftFailureAdvice } from "./toast-state.js";
 import { loadSettings, saveSettings } from "./settings.js?v=liquid-source-appearance-controls-20261130";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=panel-layout-defaults-20261130";
@@ -590,7 +590,7 @@ function render() {
     ? "Mining disabled. A liquid source is protected on this block."
     : "Mine " + block.name + ". " + hp + " of " + block.maxHp + " HP remaining.");
   elements.waterPuddle.hidden = !hasLiquidSource;
-  elements.waterPuddle.style.setProperty("--liquid-source-height", gameSettings.liquidSourceHeight + "%");
+  elements.waterPuddle.style.setProperty("--liquid-source-height", getLiquidSourceDisplayHeight(gameSettings.liquidSourceHeight, Number.isFinite(state.waterSourcePercent) ? state.waterSourcePercent : 0) + "%");
   elements.waterPuddle.style.setProperty("--liquid-source-offset", gameSettings.liquidSourceOffset + "%");
   elements.waterPuddle.dataset.liquidType = state.waterPuddleType || "water";
   elements.waterPuddle.classList.toggle("is-cold", state.waterPuddleType === "cold_water");
@@ -1442,7 +1442,7 @@ function renderGameSettings() {
     const output = document.querySelector('[data-setting-output="' + settingName + '"]');
     if (output) output.textContent = (value > 0 && settingName === "liquidSourceOffset" ? "+" : "") + value + "%";
   });
-  elements.waterPuddle.style.setProperty("--liquid-source-height", gameSettings.liquidSourceHeight + "%");
+  elements.waterPuddle.style.setProperty("--liquid-source-height", getLiquidSourceDisplayHeight(gameSettings.liquidSourceHeight, Number.isFinite(state.waterSourcePercent) ? state.waterSourcePercent : 0) + "%");
   elements.waterPuddle.style.setProperty("--liquid-source-offset", gameSettings.liquidSourceOffset + "%");
 }
 
@@ -1922,7 +1922,7 @@ document.querySelectorAll("[data-game-setting-range]").forEach(input => {
   const preview = () => {
     const value = Number(input.value);
     if (output) output.textContent = (value > 0 && settingName === "liquidSourceOffset" ? "+" : "") + value + "%";
-    if (settingName === "liquidSourceHeight") elements.waterPuddle.style.setProperty("--liquid-source-height", value + "%");
+    if (settingName === "liquidSourceHeight") elements.waterPuddle.style.setProperty("--liquid-source-height", getLiquidSourceDisplayHeight(value, Number.isFinite(state.waterSourcePercent) ? state.waterSourcePercent : 0) + "%");
     if (settingName === "liquidSourceOffset") elements.waterPuddle.style.setProperty("--liquid-source-offset", value + "%");
   };
   input.addEventListener("input", preview);
