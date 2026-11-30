@@ -34,11 +34,11 @@ function normalizeDestroyedBlockCounts(value) {
   ]));
 }
 
-function normalizeDiscoveredBlockIds(value, counts) {
+function normalizeDiscoveredBlockIds(value, counts, prestigeLevel = 0) {
   const provided = value instanceof Set ? [...value] : Array.isArray(value) ? value : null;
-  const source = provided ?? Object.entries(counts)
+  const source = provided ?? (prestigeLevel >= 1 ? [] : Object.entries(counts)
     .filter(([, count]) => validCount(count) && count > 0)
-    .map(([id]) => id);
+    .map(([id]) => id));
   return [...new Set(source.filter(id => typeof id === "string" && blockById.has(id)))];
 }
 
@@ -84,7 +84,7 @@ export function createGameSave({
     prestigeLevel,
     skillTreePoints,
     destroyedBlockCounts: normalizedDestroyedBlockCounts,
-    discoveredBlockIds: normalizeDiscoveredBlockIds(discoveredBlockIds, normalizedDestroyedBlockCounts),
+    discoveredBlockIds: normalizeDiscoveredBlockIds(discoveredBlockIds, normalizedDestroyedBlockCounts, prestigeLevel),
     artifactAbilityState: restoreArtifactAbilityState(artifactAbilityState, 0),
     unlockedStations: [...workbenchState.unlockedStations],
     craftedRecipes: [...workbenchState.craftedRecipes],
@@ -241,7 +241,8 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
   }
 
   const destroyedBlockCounts = normalizeDestroyedBlockCounts(saved.destroyedBlockCounts);
-  const discoveredBlockIds = new Set(normalizeDiscoveredBlockIds(saved.discoveredBlockIds, destroyedBlockCounts));
+  const savedPrestigeLevel = validCount(saved.prestigeLevel) ? saved.prestigeLevel : 0;
+  const discoveredBlockIds = new Set(normalizeDiscoveredBlockIds(saved.discoveredBlockIds, destroyedBlockCounts, savedPrestigeLevel));
 
   const isRiverBlock = currentSubbiomeId === "plains_river" && BLOCKS_BY_SUBBIOME.plains_river.some(entry => entry.id === selectedBlock.id);
   const hasSavedWaterSource = saved.waterPuddle === true && (
