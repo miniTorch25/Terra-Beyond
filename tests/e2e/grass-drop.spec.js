@@ -77,7 +77,7 @@ test("Natural item details show the origin block spawn chance", async ({ page })
   await expect(page.locator("#item-detail-origin .origin-name")).toHaveText("Grass · Spawn Chance: 40%");
 });
 
-test("water source appears as a wide pool filling the bottom of the mining stage", async ({ page }) => {
+test("water source display height scales with remaining liquid and stays anchored to the bottom of the mining stage", async ({ page }) => {
   await page.addInitScript(() => {
     const rolls = [0.1, 0.1];
     Math.random = () => rolls.length ? rolls.shift() : 0.5;
@@ -86,6 +86,7 @@ test("water source appears as a wide pool filling the bottom of the mining stage
   const stage = page.locator(".block-stage");
   const water = page.locator("#water-puddle");
   await expect(water).toBeVisible();
+  await expect(water).toHaveCSS("--liquid-source-height", "4.8%");
   const dimensions = await water.evaluate(element => {
     const waterRect = element.getBoundingClientRect();
     const stageRect = element.parentElement.getBoundingClientRect();
@@ -96,7 +97,8 @@ test("water source appears as a wide pool filling the bottom of the mining stage
     };
   });
   expect(dimensions.widthRatio).toBeGreaterThan(0.98);
-  expect(dimensions.heightRatio).toBeGreaterThan(0.45);
+  expect(dimensions.heightRatio).toBeGreaterThan(0.04);
+  expect(dimensions.heightRatio).toBeLessThan(0.06);
   expect(dimensions.bottomGap).toBeLessThanOrEqual(2);
   await expect(stage).toBeVisible();
 });
