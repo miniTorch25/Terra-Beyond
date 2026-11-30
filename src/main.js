@@ -37,7 +37,7 @@ const elements = {
   worldItems: document.querySelector("#world-items"),
   inventoryContent: document.querySelector("#inventory-content"),
   inventoryTabs: [...document.querySelectorAll(".inventory-tabs .inventory-tab")],
-  inventoryActionTabs: [...document.querySelectorAll("[data-inventory-action]")],
+  inventoryClickModeButton: document.querySelector("#inventory-click-mode"),
   detailOverlay: document.querySelector("#item-detail-overlay"),
   detailCard: document.querySelector("#item-detail-card"),
   biomeDetailOverlay: document.querySelector("#biome-detail-overlay"),
@@ -524,11 +524,10 @@ function renderInventory() {
     }
   });
 
-  elements.inventoryActionTabs.forEach((button) => {
-    const selected = button.dataset.inventoryAction === selectedInventoryAction;
-    button.classList.toggle("is-active", selected);
-    button.setAttribute("aria-pressed", String(selected));
-  });
+  const clickModeLabel = "Click Mode: " + (selectedInventoryAction === "drop" ? "Drop" : "Info");
+  elements.inventoryClickModeButton.textContent = clickModeLabel;
+  elements.inventoryClickModeButton.setAttribute("aria-label", clickModeLabel);
+  elements.inventoryClickModeButton.dataset.clickMode = selectedInventoryAction;
 
   const renderSections = (sections) => Object.entries(sections).map(([sectionName, items]) => {
     const rows = chunkItems(items, 9).map((row) => {
@@ -1493,11 +1492,9 @@ elements.inventoryTabs.forEach((tab) => {
     renderInventory();
   });
 });
-elements.inventoryActionTabs.forEach((button) => {
-  button.addEventListener("click", () => {
-    selectedInventoryAction = button.dataset.inventoryAction === "info" ? "info" : "drop";
-    renderInventory();
-  });
+elements.inventoryClickModeButton.addEventListener("click", () => {
+  selectedInventoryAction = selectedInventoryAction === "drop" ? "info" : "drop";
+  renderInventory();
 });
 elements.detailDuplicate.addEventListener("click", () => openDuplicateConfirmation(elements.detailDuplicate.dataset.itemId));
 elements.detailEquip.addEventListener("click",()=>handleEquipItem(elements.detailEquip.dataset.itemId));
