@@ -6,13 +6,17 @@ test("Inventory category tabs stay visible while the inventory panel scrolls", a
   await page.locator("#inventory-open").click();
 
   const panel = page.locator("#inventory-panel");
+  const controls = page.locator(".inventory-controls");
   const tabs = page.locator(".inventory-tabs");
+  const actions = page.locator(".inventory-action-tabs");
   const heading = panel.locator(".inventory-heading");
   await expect(panel).toBeVisible();
   await expect(tabs.locator('[data-category="item"]')).toBeVisible();
   await expect(tabs.locator('[data-category="tool"]')).toBeVisible();
   await expect(tabs.locator('[data-category="sword"]')).toBeVisible();
   await expect(tabs.locator('[data-category="artifact"]')).toBeVisible();
+  await expect(actions.locator('[data-inventory-action="drop"]')).toBeVisible();
+  await expect(actions.locator('[data-inventory-action="info"]')).toBeVisible();
 
   // Add scrollable content so the test does not depend on which biomes are unlocked.
   await page.locator("#inventory-content").evaluate((content) => {
@@ -24,18 +28,28 @@ test("Inventory category tabs stay visible while the inventory panel scrolls", a
 
   await panel.evaluate((element) => { element.scrollTop = 260; });
   await expect.poll(() => panel.evaluate((element) => element.scrollTop)).toBe(260);
-  const firstTabBox = await tabs.boundingBox();
+  const firstControlsBox = await controls.boundingBox();
   const firstHeadingBox = await heading.boundingBox();
-  expect(firstTabBox).not.toBeNull();
+  expect(firstControlsBox).not.toBeNull();
   expect(firstHeadingBox).not.toBeNull();
-  expect(Math.abs(firstTabBox.y - (firstHeadingBox.y + firstHeadingBox.height))).toBeLessThanOrEqual(1);
+  expect(firstControlsBox.y).toBeGreaterThanOrEqual(47);
 
   await panel.evaluate((element) => { element.scrollTop = 620; });
   await expect.poll(() => panel.evaluate((element) => element.scrollTop)).toBe(620);
-  const secondTabBox = await tabs.boundingBox();
-  expect(secondTabBox).not.toBeNull();
-  expect(Math.abs(secondTabBox.y - firstTabBox.y)).toBeLessThanOrEqual(1);
+  const secondControlsBox = await controls.boundingBox();
+  expect(secondControlsBox).not.toBeNull();
+  expect(Math.abs(secondControlsBox.y - firstControlsBox.y)).toBeLessThanOrEqual(1);
+  const stickyBackground = await controls.evaluate(node => ({
+    backgroundImage: getComputedStyle(node).backgroundImage,
+    backgroundColor: getComputedStyle(node).backgroundColor,
+    borderBottomWidth: getComputedStyle(node).borderBottomWidth,
+  }));
+  expect(stickyBackground.backgroundImage).toBe("none");
+  expect(stickyBackground.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+  expect(stickyBackground.borderBottomWidth).toBe("0px");
 
   await tabs.locator('[data-category="tool"]').click();
   await expect(tabs.locator('[data-category="tool"]')).toHaveAttribute("aria-selected", "true");
+  await expect(actions.locator('[data-inventory-action="drop"]')).toBeVisible();
+  await expect(actions.locator('[data-inventory-action="info"]')).toBeVisible();
 });
