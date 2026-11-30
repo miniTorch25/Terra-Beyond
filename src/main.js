@@ -36,7 +36,8 @@ const elements = {
   inventoryClose: document.querySelector("#inventory-close"),
   worldItems: document.querySelector("#world-items"),
   inventoryContent: document.querySelector("#inventory-content"),
-  inventoryTabs: [...document.querySelectorAll(".inventory-tab")],
+  inventoryTabs: [...document.querySelectorAll(".inventory-tabs .inventory-tab")],
+  inventoryActionTabs: [...document.querySelectorAll("[data-inventory-action]")],
   detailOverlay: document.querySelector("#item-detail-overlay"),
   detailCard: document.querySelector("#item-detail-card"),
   biomeDetailOverlay: document.querySelector("#biome-detail-overlay"),
@@ -109,6 +110,7 @@ const elements = {
 
 let state = createInitialState(Math.random, "plains");
 let activeCategory = "item";
+let selectedInventoryAction = "drop";
 let activePanels = new Set();
 let currentBiomeId = "plains";
 const expandedBiomeDrawers = new Set();
@@ -406,7 +408,7 @@ function renderInventoryCounts() {
     const counter = slot.querySelector(".item-count");
     if (counter) counter.textContent = formatItemCount(count);
     const dropButton = slot.querySelector(".inventory-item-button");
-    if (dropButton) dropButton.disabled = count < 1;
+    if (dropButton) dropButton.disabled = selectedInventoryAction === "drop" && count < 1;
     const equippedSlots = equipmentState[getEquipmentSlot(inventoryItems.find(item=>item.id===slot.dataset.itemId))] || [];
     const equipped = equippedSlots.includes(slot.dataset.itemId);
     slot.classList.toggle("is-equipped", equipped);
@@ -431,6 +433,18 @@ function ejectInventoryItem(itemId, slot) {
     return;
   }
   inventoryState = result.state;
+
+  const droppedItem = inventoryItems.find(item => item.id === itemId);
+  const equipmentSlot = getEquipmentSlot(droppedItem);
+  if (equipmentSlot && equipmentState[equipmentSlot]?.includes(itemId)) {
+    equipmentState = {
+      ...equipmentState,
+      [equipmentSlot]: equipmentState[equipmentSlot].map(equippedId => equippedId === itemId ? null : equippedId),
+    };
+    renderEquipmentHotbarSlots();
+    renderDamageStats();
+    if (activePanels.has("gear")) renderGear();
+  }
 
   const rect = slot.getBoundingClientRect();
   const angle = Math.random() * Math.PI * 2;
@@ -510,17 +524,22 @@ function renderInventory() {
     }
   });
 
+  elements.inventoryActionTabs.forEach((button) => {
+    const selected = button.dataset.inventoryAction === selectedInventoryAction;
+    button.classList.toggle("is-active", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
+
   const renderSections = (sections) => Object.entries(sections).map(([sectionName, items]) => {
     const rows = chunkItems(items, 9).map((row) => {
       const slots = row.map((item) =>
         '<div class="inventory-slot' + ((equipmentState[getEquipmentSlot(item)] || []).includes(item.id) ? ' is-equipped' : '') + '" data-item-id="' + item.id + '">' +
         '<button class="inventory-item-button" type="button" data-item-id="' + item.id +
-        '" aria-label="Drop ' + item.name + '" title="Click to drop ' + item.name + '"' +
-        (getInventoryCount(inventoryState, item.id) < 1 ? ' disabled' : '') + '>' +
+        '" data-item-tag="' + sectionName + '" aria-label="' + (selectedInventoryAction === "info" ? "View " + item.name + " details" : "Drop " + item.name) +
+        '" title="' + (selectedInventoryAction === "info" ? "View " + item.name + " details" : "Click to drop " + item.name) + '"' +
+        (selectedInventoryAction === "drop" && getInventoryCount(inventoryState, item.id) < 1 ? ' disabled' : '') + '>' +
         '<img src="' + item.image + '" alt="" loading="lazy"></button>' +
         ((equipmentState[getEquipmentSlot(item)] || []).includes(item.id) ? '<span class="equipped-marker" aria-label="Equipped">E</span>' : '') +
-        '<button class="item-info-button" type="button" data-item-info="' + item.id +
-        '" data-item-tag="' + sectionName + '" aria-label="View ' + item.name + ' details" title="Item information">?</button>' +
         (item.unique ? '' : '<span class="item-count">' + formatItemCount(getInventoryCount(inventoryState, item.id)) + '</span>') + '</div>'
       ).join("");
       return '<div class="item-row">' + slots + '</div>';
@@ -528,20 +547,6 @@ function renderInventory() {
     return '<section class="inventory-section"><h3>' + sectionName + '</h3>' +
       (rows || '<p class="empty-inventory">No items yet</p>') + '</section>';
   }).join("");
-
-  const liquidMarkup = activeCategory === "item"
-    ? '<section class="inventory-section liquid-inventory"><h3>Liquid</h3><div class="item-row">' +
-      LIQUID_INVENTORY.map((item) =>
-        '<div class="inventory-slot" data-item-id="' + item.id + '">' +
-        '<button class="inventory-item-button" type="button" data-item-id="' + item.id +
-        '" aria-label="Drop ' + item.name + '" title="Click to drop ' + item.name + '"' +
-        (getInventoryCount(inventoryState, item.id) < 1 ? ' disabled' : '') + '>' +
-        '<img src="' + item.image + '" alt="" loading="lazy"></button>' +
-        '<button class="item-info-button" type="button" data-item-info="' + item.id +
-        '" data-item-tag="Liquid" aria-label="View ' + item.name + ' details" title="Item information">?</button>' +
-        '<span class="item-count">' + formatItemCount(getInventoryCount(inventoryState, item.id)) + '</span></div>'
-      ).join("") + '</div></section>'
-    : "";
 
   const showLockedArtifacts = activeCategory === "artifact" && gameSettings.alwaysShowArtifacts;
   const drawers = [{id:"plains",name:"Plains",sections:plainsSections},{id:"tundra",name:"Tundra",sections:tundraSections},{id:"cave",name:"Cave",sections:caveSections},{id:"deep_caverns",name:"Deep Caverns",sections:deepCavernsSections},{id:"desert",name:"Desert",sections:desertSections},{id:"jungle",name:"Jungle",sections:jungleSections}].filter(biome =>
@@ -553,9 +558,8 @@ function renderInventory() {
   const visibleLiquidMarkup = activeCategory === "item" && visibleLiquids.length
     ? '<section class="inventory-section liquid-inventory"><h3>Liquid</h3><div class="item-row">' + visibleLiquids.map(item=>
         '<div class="inventory-slot" data-item-id="' + item.id + '">' +
-        '<button class="inventory-item-button" type="button" data-item-id="' + item.id + '" aria-label="Drop ' + item.name + '" title="Click to drop ' + item.name + '"' +
-        (getInventoryCount(inventoryState,item.id)<1?' disabled':'') + '><img src="' + item.image + '" alt="" loading="lazy"></button>' +
-        '<button class="item-info-button" type="button" data-item-info="' + item.id + '" data-item-tag="Liquid" aria-label="View ' + item.name + ' details" title="Item information">?</button>' +
+        '<button class="inventory-item-button" type="button" data-item-id="' + item.id + '" data-item-tag="Liquid" aria-label="' + (selectedInventoryAction === "info" ? "View " + item.name + " details" : "Drop " + item.name) + '" title="' + (selectedInventoryAction === "info" ? "View " + item.name + " details" : "Click to drop " + item.name) + '"' +
+        (selectedInventoryAction === "drop" && getInventoryCount(inventoryState,item.id)<1 ? ' disabled':'') + '><img src="' + item.image + '" alt="" loading="lazy"></button>' +
         '<span class="item-count">' + formatItemCount(getInventoryCount(inventoryState,item.id)) + '</span></div>').join("") + '</div></section>'
     : "";
   elements.inventoryContent.innerHTML = drawers.map(biome=>{
@@ -1495,6 +1499,12 @@ elements.inventoryTabs.forEach((tab) => {
     renderInventory();
   });
 });
+elements.inventoryActionTabs.forEach((button) => {
+  button.addEventListener("click", () => {
+    selectedInventoryAction = button.dataset.inventoryAction === "info" ? "info" : "drop";
+    renderInventory();
+  });
+});
 elements.detailDuplicate.addEventListener("click", () => openDuplicateConfirmation(elements.detailDuplicate.dataset.itemId));
 elements.detailEquip.addEventListener("click",()=>handleEquipItem(elements.detailEquip.dataset.itemId));
 elements.duplicateConfirm.addEventListener("click", confirmDuplicate);
@@ -1503,19 +1513,20 @@ elements.duplicateOverlay.addEventListener("click", (event) => {
   if (event.target === elements.duplicateOverlay) closeDuplicateConfirmation();
 });
 elements.inventoryContent.addEventListener("click", (event) => {
-  const infoButton = event.target.closest(".item-info-button");
-  if (infoButton) {
-    openItemDetails(infoButton.dataset.itemInfo, infoButton.dataset.itemTag);
+  const itemButton = event.target.closest(".inventory-item-button");
+  if (!itemButton || itemButton.disabled) return;
+  const item = inventoryItems.find(entry => entry.id === itemButton.dataset.itemId);
+  if (!item) return;
+  if (suppressEquipClickItemId === item.id) { suppressEquipClickItemId = null; return; }
+  if (selectedInventoryAction === "info") {
+    openItemDetails(item.id, itemButton.dataset.itemTag);
     return;
   }
-  const itemButton = event.target.closest(".inventory-item-button");
-  if (itemButton && !itemButton.disabled) {
-    const item = inventoryItems.find(entry=>entry.id===itemButton.dataset.itemId);
-    if (suppressEquipClickItemId === item?.id) { suppressEquipClickItemId = null; return; }
-    if (activeWorkbenchPage === "furnace" && workbenchState.unlockedStations.has("furnace")) { handleFurnaceInventorySelection(itemButton.dataset.itemId); return; }
-    if(isEquippableItem(item)){handleEquipItem(item.id);return;}
-    ejectInventoryItem(itemButton.dataset.itemId, itemButton.closest(".inventory-slot"));
+  if (activeWorkbenchPage === "furnace" && workbenchState.unlockedStations.has("furnace")) {
+    handleFurnaceInventorySelection(item.id);
+    return;
   }
+  ejectInventoryItem(item.id, itemButton.closest(".inventory-slot"));
 });
 document.addEventListener("click", event => {
   const halfButton = event.target.closest("[data-ui-half]");
