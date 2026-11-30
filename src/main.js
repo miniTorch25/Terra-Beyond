@@ -258,6 +258,15 @@ function swapPanelHalf(panelName) {
   const effectiveLayouts = getEffectivePanelLayouts(panelLayouts, activePanels);
   layout.position = effectiveLayouts[panelName].position === "top" ? "bottom" : "top";
   layout.positionCustomized = true;
+  const partnerName = panelName === "inventory"
+    ? INVENTORY_SPLIT_PARTNERS.find(name => activePanels.has(name))
+    : INVENTORY_SPLIT_PARTNERS.includes(panelName) && activePanels.has("inventory")
+      ? "inventory"
+      : null;
+  if (partnerName) {
+    panelLayouts[partnerName].position = layout.position === "top" ? "bottom" : "top";
+    panelLayouts[partnerName].positionCustomized = true;
+  }
   savePanelLayouts();
   applyAllPanelLayouts();
 }
