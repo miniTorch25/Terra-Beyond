@@ -124,3 +124,17 @@ test("Top and bottom panels receive equal space above the bottom navigation", as
   expect(measurements.splitPoint).toBeCloseTo(measurements.menuTop / 2, 0);
   expect(measurements.bottomHeight).toBeCloseTo(measurements.menuTop / 2, 0);
 });
+
+
+test("Inventory pairs above Workbench and More by default", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#inventory-open").click();
+  await page.locator("#craft-open").click();
+  await expect(page.locator("#inventory-panel")).toHaveClass(/is-top/);
+  await expect(page.locator("#craft-panel")).toHaveClass(/is-bottom/);
+
+  await page.locator("#craft-open").click();
+  await page.locator("#more-open").click();
+  await expect(page.locator("#inventory-panel")).toHaveClass(/is-top/);
+  await expect(page.locator("#more-panel")).toHaveClass(/is-bottom/);
+});
