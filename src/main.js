@@ -15,9 +15,10 @@ import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=liquid-source-percentages-20261130";
 import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater } from "./liquid-system.js?v=liquid-source-percentages-20261130";
 import { pushToast, removeToast, TOAST_DURATION, getCraftFailureAdvice } from "./toast-state.js";
-import { loadSettings, saveSettings } from "./settings.js?v=hide-locked-biome-items-recipes-20261130";
+import { loadSettings, saveSettings } from "./settings.js?v=preserve-liquid-sources-default-20261130";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=panel-layout-defaults-20261130";
 import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=liquid-source-percentages-20261130";
+import { restoreGameBackup } from "./backup.js?v=restore-game-backup-20261130";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=jungle-biome-20261130";
 import { ALLOY_SMELTER_RECIPES, ALLOY_QUEUE_SLOTS, createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter } from "./alloy-smelter.js?v=single-petrol-can-20261130";
 
@@ -1508,6 +1509,32 @@ function downloadGameBackup() {
   }
 }
 
+async function restoreGameBackupFile(file) {
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) {
+    elements.backupSaveStatus.textContent = "Backup file is too large. Choose a JSON file smaller than 5 MB.";
+    elements.backupSaveStatus.dataset.state = "error";
+    return;
+  }
+  if (!window.confirm("Restore this backup? It will replace the current game progress, settings, and panel layouts.")) {
+    elements.backupSaveStatus.textContent = "Backup restore cancelled. Your current data was not changed.";
+    elements.backupSaveStatus.dataset.state = "empty";
+    return;
+  }
+  try {
+    const contents = await file.text();
+    restoreGameBackup(localStorage, contents, inventoryItems);
+    elements.backupSaveStatus.textContent = "Backup restored successfully. Reloading Terra Beyond…";
+    elements.backupSaveStatus.dataset.state = "saved";
+    window.setTimeout(() => window.location.reload(), 350);
+  } catch (error) {
+    elements.backupSaveStatus.textContent = error instanceof Error
+      ? error.message
+      : "Backup could not be restored. Your current data was not changed.";
+    elements.backupSaveStatus.dataset.state = "error";
+  }
+}
+
 function openResetDataConfirmation() {
   elements.resetDataOverlay.hidden = false;
   elements.resetDataOverlay.setAttribute("aria-hidden", "false");
@@ -1850,6 +1877,14 @@ elements.moreMenu.addEventListener("click", event => {
 elements.moreBack.addEventListener("click", () => setMorePage("menu"));
 document.querySelector("#save-game-now").addEventListener("click", saveGameNow);
 document.querySelector("#download-game-backup").addEventListener("click", downloadGameBackup);
+document.querySelector("#restore-game-backup").addEventListener("click", () => {
+  document.querySelector("#restore-game-backup-file").click();
+});
+document.querySelector("#restore-game-backup-file").addEventListener("change", async event => {
+  const input = event.currentTarget;
+  await restoreGameBackupFile(input.files?.[0]);
+  input.value = "";
+});
 function returnToWorkbenchList(){
   activeWorkbenchPage="craft";
   workbenchView="list";
