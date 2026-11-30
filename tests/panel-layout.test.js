@@ -32,7 +32,7 @@ test("Inventory and Alloy Smelter default to the lower half when opened alone", 
 
 test("Inventory defaults to the top and each supported companion defaults to the bottom", () => {
   const layouts = createDefaultPanelLayouts();
-  for (const partner of ["furnace", "alloy_smelter", "gear"]) {
+  for (const partner of ["craft", "furnace", "alloy_smelter", "gear", "more"]) {
     const effective = getEffectivePanelLayouts(layouts, new Set(["inventory", partner]));
     assert.equal(effective.inventory.half, true);
     assert.equal(effective.inventory.position, "top");
