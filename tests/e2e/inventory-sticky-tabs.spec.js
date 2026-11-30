@@ -7,7 +7,7 @@ test("Inventory category tabs stay visible while the inventory panel scrolls", a
 
   const panel = page.locator("#inventory-panel");
   const tabs = page.locator(".inventory-tabs");
-  const heading = page.locator(".inventory-heading");
+  const heading = panel.locator(".inventory-heading");
   await expect(panel).toBeVisible();
   await expect(tabs.locator('[data-category="item"]')).toBeVisible();
   await expect(tabs.locator('[data-category="tool"]')).toBeVisible();
