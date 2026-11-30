@@ -60,7 +60,7 @@ test("Inventory and Furnace can remain open together in separate halves", async 
 
 test("Inventory Drop mode items can be dragged into Furnace slots and smelt after 20 seconds", async ({ page }) => {
   await page.clock.install();
-  await page.clock.pauseAt(new Date("2026-01-01T00:00:00.000Z"));
+  await page.clock.pauseAt(new Date(Date.now() + 1_000));
   await seedUnlockedFurnace(page);
   await page.goto("/");
   await page.locator("#craft-open").click();
