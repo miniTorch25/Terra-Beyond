@@ -1,0 +1,85 @@
+import { test, expect } from "@playwright/test";
+
+function createPanelLayouts() {
+  const layout = (position) => ({
+    half: true,
+    position,
+    halfCustomized: false,
+    positionCustomized: false,
+  });
+  return {
+    inventory: layout("bottom"),
+    craft: layout("top"),
+    furnace: layout("bottom"),
+    alloy_smelter: layout("bottom"),
+    gear: layout("top"),
+    more: layout("bottom"),
+  };
+}
+
+test("Backup page restores a selected JSON backup and reloads saved progress", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.3; });
+  await page.goto("/");
+  await page.locator("#mine-button").click();
+  const backupHp = Number(await page.locator("#hp-current").textContent());
+
+  const backup = await page.evaluate((savedHp) => {
+    const gameProgress = JSON.parse(localStorage.getItem("terra-beyond-game-save"));
+    return {
+      format: "terra-beyond-backup",
+      version: 1,
+      createdAt: new Date().toISOString(),
+      gameProgress: { ...gameProgress, blockHp: savedHp },
+      settings: { protectLiquidSources: false },
+      panelLayouts: {
+        inventory: { half: true, position: "bottom", halfCustomized: false, positionCustomized: false },
+        craft: { half: true, position: "top", halfCustomized: false, positionCustomized: false },
+        furnace: { half: true, position: "bottom", halfCustomized: false, positionCustomized: false },
+        alloy_smelter: { half: true, position: "bottom", halfCustomized: false, positionCustomized: false },
+        gear: { half: true, position: "top", halfCustomized: false, positionCustomized: false },
+        more: { half: true, position: "bottom", halfCustomized: false, positionCustomized: false },
+      },
+    };
+  }, backupHp);
+
+  await page.locator("#mine-button").click();
+  await expect(page.locator("#hp-current")).not.toHaveText(String(backupHp));
+  await page.locator("#more-open").click();
+  await page.locator("#more-option-backup").click();
+
+  const dialogPromise = page.waitForEvent("dialog");
+  await page.locator("#restore-game-backup-file").setInputFiles({
+    name: "terra-beyond-backup.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(backup)),
+  });
+  const dialog = await dialogPromise;
+  expect(dialog.message()).toContain("Restore this backup");
+  await dialog.accept();
+
+  await expect(page.locator("#hp-current")).toHaveText(String(backupHp));
+  await page.locator("#more-open").click();
+  await page.locator("#more-option-settings").click();
+  await expect(page.locator("#setting-liquid-protection")).not.toBeChecked();
+});
+
+test("Backup restore rejects invalid JSON without changing current progress", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.3; });
+  await page.goto("/");
+  await page.locator("#mine-button").click();
+  const currentHp = await page.locator("#hp-current").textContent();
+  await page.locator("#more-open").click();
+  await page.locator("#more-option-backup").click();
+
+  const dialogPromise = page.waitForEvent("dialog");
+  await page.locator("#restore-game-backup-file").setInputFiles({
+    name: "broken-backup.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("{broken"),
+  });
+  const dialog = await dialogPromise;
+  await dialog.accept();
+
+  await expect(page.locator("#backup-save-status")).toContainText("not valid JSON");
+  await expect(page.locator("#hp-current")).toHaveText(currentHp);
+});
