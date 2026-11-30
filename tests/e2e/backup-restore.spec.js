@@ -67,6 +67,11 @@ test("Backup page restores a selected JSON backup and reloads saved progress", a
   });
   expect(dialogMessage).toContain("Restore this backup");
 
+  await expect.poll(() => page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem("terra-beyond-game-save") || "null");
+    return saved?.blockHp ?? null;
+  })).toBe(backupHp);
+  await page.reload();
   await expect(page.locator("#hp-current")).toHaveText(String(backupHp));
   await page.locator("#more-open").click();
   await page.locator("#more-option-settings").click();
