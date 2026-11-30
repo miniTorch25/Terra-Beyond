@@ -1672,17 +1672,20 @@ function finishWorldDrag(event, cancelled = false) {
 }
 
 elements.inventoryContent.addEventListener("pointerdown", event => {
-  if (
-    !activePanels.has("inventory") ||
-    !activePanels.has("gear") ||
-    equipmentDrag ||
-    selectedInventoryAction !== "drag" ||
-    activeCategory === "item"
-  ) return;
+  const dragRejection = !activePanels.has("inventory") ? "inventory-closed"
+    : !activePanels.has("gear") ? "gear-closed"
+      : equipmentDrag ? "drag-already-active"
+        : selectedInventoryAction !== "drag" ? "mode-" + selectedInventoryAction
+          : activeCategory === "item" ? "item-category" : null;
+  if (dragRejection) { document.body.dataset.inventoryDragGuard = dragRejection; return; }
   const button = event.target.closest(".inventory-item-button");
-  if (!button || button.disabled) return;
+  if (!button || button.disabled) { document.body.dataset.inventoryDragGuard = "no-item-button"; return; }
   const item = inventoryItems.find(entry => entry.id === button.dataset.itemId);
-  if (!isEquippableItem(item) || item.category !== activeCategory || !canUseInventoryAction(item, "drag")) return;
+  if (!isEquippableItem(item) || item.category !== activeCategory || !canUseInventoryAction(item, "drag")) {
+    document.body.dataset.inventoryDragGuard = "item-" + (item?.category || "missing") + "-active-" + activeCategory + "-owned-" + String(item ? getInventoryCount(inventoryState, item.id) : "n/a");
+    return;
+  }
+  document.body.dataset.inventoryDragGuard = "started";
   event.preventDefault();
   if (button.setPointerCapture) button.setPointerCapture(event.pointerId);
   const ghost = document.createElement("div");
