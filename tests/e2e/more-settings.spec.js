@@ -163,3 +163,84 @@ test("Backup page manually saves progress and downloads a JSON backup", async ({
   expect(download.suggestedFilename()).toMatch(/^terra-beyond-backup-.*\.json$/);
   await expect(page.locator("#backup-save-status")).toContainText("Backup download started");
 });
+
+
+test("Hide Locked Biome Items is enabled by default and reveals locked inventories when disabled", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("terra-beyond-game-save", JSON.stringify({
+      version:1,savedAt:Date.now(),currentBiomeId:"plains",unlockedBiomeIds:["plains"],
+      blockId:"grass",blockHp:5,inventoryCounts:{},detachedItems:[],nextWorldItemId:1,catalystBalance:100,
+      unlockedStations:[],craftedRecipes:[],equipment:{},
+      furnaceState:{inputs:[],fuels:[],progressSeconds:0,fuelRemainingSeconds:0}
+    }));
+  });
+  await page.goto("/");
+  await page.locator("#inventory-open").click();
+  const tundra = page.locator('[data-biome-drawer="tundra"]');
+  await expect(tundra).toHaveCount(0);
+
+  await page.locator("#more-open").click();
+  await page.locator("#more-option-settings").click();
+  const hideItems = page.locator("#setting-hide-locked-biome-items");
+  await expect(hideItems).toBeChecked();
+  await expect(page.locator("#setting-hide-locked-biome-recipe")).toBeChecked();
+  await hideItems.uncheck();
+  await page.locator("#more-open").click();
+
+  await expect(tundra).toBeVisible();
+  await expect(tundra).toHaveAttribute("data-locked", "true");
+  await expect(tundra).toContainText("LOCKED");
+  await expect(page.locator('[data-biome-drawer="jungle"] .inventory-slot[data-item-id="peat"]')).toBeVisible();
+
+  await page.reload();
+  await page.locator("#inventory-open").click();
+  await expect(page.locator('[data-biome-drawer="tundra"]')).toBeVisible();
+  await page.locator("#more-open").click();
+  await page.locator("#more-option-settings").click();
+  await expect(page.locator("#setting-hide-locked-biome-items")).not.toBeChecked();
+  await expect(page.locator("#setting-hide-locked-biome-recipe")).toBeChecked();
+});
+
+test("Hide Locked Biome Recipe previews locked recipes but does not allow crafting them", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("terra-beyond-game-save", JSON.stringify({
+      version:1,savedAt:Date.now(),currentBiomeId:"plains",unlockedBiomeIds:["plains"],
+      blockId:"grass",blockHp:5,inventoryCounts:{ice_shard:12,spruce_wood:6,item_grass:12},detachedItems:[],nextWorldItemId:1,catalystBalance:100,
+      unlockedStations:["crafting_table"],craftedRecipes:[],equipment:{},
+      furnaceState:{inputs:[],fuels:[],progressSeconds:0,fuelRemainingSeconds:0}
+    }));
+  });
+  await page.goto("/");
+  await page.locator("#more-open").click();
+  await page.locator("#more-option-settings").click();
+  const hideRecipes = page.locator("#setting-hide-locked-biome-recipe");
+  await expect(hideRecipes).toBeChecked();
+  await expect(page.locator("#setting-hide-locked-biome-items")).toBeChecked();
+  await page.locator("#more-open").click();
+
+  await page.locator("#craft-open").click();
+  await page.locator('#craft-panel [data-station="crafting_table"]').click();
+  await page.locator('[data-craft-category="tool"]').click();
+  const lockedRecipe = page.locator('.recipe-card[data-recipe="ice_pick"]');
+  await expect(lockedRecipe).toHaveCount(0);
+
+  await page.locator("#craft-open").click();
+  await page.locator("#more-open").click();
+  await page.locator("#more-option-settings").click();
+  await hideRecipes.uncheck();
+  await expect(page.locator("#setting-hide-locked-biome-items")).toBeChecked();
+  await page.locator("#more-open").click();
+
+  await page.locator("#craft-open").click();
+  await page.locator('#craft-panel [data-station="crafting_table"]').click();
+  await page.locator('[data-craft-category="tool"]').click();
+  await expect(lockedRecipe).toBeVisible();
+  await expect(lockedRecipe).toBeDisabled();
+  await expect(lockedRecipe).toContainText("Biome locked");
+
+  await page.reload();
+  await page.locator("#more-open").click();
+  await page.locator("#more-option-settings").click();
+  await expect(page.locator("#setting-hide-locked-biome-recipe")).not.toBeChecked();
+  await expect(page.locator("#setting-hide-locked-biome-items")).toBeChecked();
+});
