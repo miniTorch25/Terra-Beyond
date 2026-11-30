@@ -449,6 +449,16 @@ function returnWorldItem(instanceId, node) {
 }
 
 function ejectInventoryItem(itemId, slot) {
+  const item = inventoryItems.find(entry => entry.id === itemId);
+  if (
+    activeCategory !== "item" ||
+    selectedInventoryAction !== "drop" ||
+    !item ||
+    (item.category || "item") !== "item"
+  ) {
+    showToast("danger", "Drop mode is only available in the Item category.");
+    return;
+  }
   const result = takeInventoryItem(inventoryState, itemId);
   if (!result.detachedItem) {
     showToast("warning", "The ground is full. Pick up dropped items before dropping more.");
@@ -798,7 +808,7 @@ function handleWorldItemToFurnace(instanceId, slotType, slotIndex, node) {
 function handleCraftRecipe(id, quantity = 1){const r=craftRecipe(workbenchState,inventoryState,id,unlockedBiomeIds,quantity);if(!r.success){elements.helper.textContent="Cannot craft this recipe: "+r.reason+".";showToast("warning",getCraftFailureAdvice(r.reason));return;}workbenchState=r.workbenchState;inventoryState=r.inventoryState;renderWorkbench();renderInventoryCounts();if(!elements.inventory.hidden)renderInventory();elements.helper.textContent="Crafted "+r.item.name+" ×"+r.quantity+". It is now in your Inventory.";}
 function handleAutoEquipItem(id) {
   const item = inventoryItems.find(entry => entry.id === id);
-  if (!item || activeCategory === "item" || item.category !== activeCategory || !getInventoryActions(activeCategory).includes("equip")) {
+  if (!item || activeCategory === "item" || item.category !== activeCategory || selectedInventoryAction !== "equip" || !getInventoryActions(activeCategory).includes("equip")) {
     showToast("danger", "Equip mode is only available in the Tool, Sword, and Artifact categories.");
     return;
   }
@@ -1672,20 +1682,17 @@ function finishWorldDrag(event, cancelled = false) {
 }
 
 elements.inventoryContent.addEventListener("pointerdown", event => {
-  const dragRejection = !activePanels.has("inventory") ? "inventory-closed"
-    : !activePanels.has("gear") ? "gear-closed"
-      : equipmentDrag ? "drag-already-active"
-        : selectedInventoryAction !== "drag" ? "mode-" + selectedInventoryAction
-          : activeCategory === "item" ? "item-category" : null;
-  if (dragRejection) { document.body.dataset.inventoryDragGuard = dragRejection; return; }
+  if (
+    !activePanels.has("inventory") ||
+    !activePanels.has("gear") ||
+    equipmentDrag ||
+    selectedInventoryAction !== "drag" ||
+    activeCategory === "item"
+  ) return;
   const button = event.target.closest(".inventory-item-button");
-  if (!button || button.disabled) { document.body.dataset.inventoryDragGuard = "no-item-button"; return; }
+  if (!button || button.disabled) return;
   const item = inventoryItems.find(entry => entry.id === button.dataset.itemId);
-  if (!isEquippableItem(item) || item.category !== activeCategory || !canUseInventoryAction(item, "drag")) {
-    document.body.dataset.inventoryDragGuard = "item-" + (item?.category || "missing") + "-active-" + activeCategory + "-owned-" + String(item ? getInventoryCount(inventoryState, item.id) : "n/a");
-    return;
-  }
-  document.body.dataset.inventoryDragGuard = "started";
+  if (!isEquippableItem(item) || item.category !== activeCategory || !canUseInventoryAction(item, "drag")) return;
   event.preventDefault();
   if (button.setPointerCapture) button.setPointerCapture(event.pointerId);
   const ghost = document.createElement("div");
