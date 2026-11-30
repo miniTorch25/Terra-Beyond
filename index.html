@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#18251f">
   <title>Terra Beyond — Block Mining Prototype</title>
-  <link rel="stylesheet" href="./styles.css?v=inventory-nine-slots-biome-details-20261130">
+  <link rel="stylesheet" href="./styles.css?v=inventory-single-click-mode-20261130">
   <link rel="stylesheet" href="./artifact-hotbar.css?v=biome-unlock-equipment-hotbar-v2-20261129">
 <link rel="stylesheet" href="./workbench.css?v=craft-quantity-controls-20261130">
 </head>
@@ -72,11 +72,16 @@
       <h2 id="inventory-title">Inventory</h2>
       <div class="inventory-heading-actions"><button class="ui-half-toggle" type="button" data-ui-half="inventory" aria-label="Split Inventory to half screen" aria-pressed="false">↕</button><button class="ui-position-toggle" type="button" data-ui-position="inventory" aria-label="Move Inventory to top half" disabled>↑</button><button class="inventory-close" id="inventory-close" type="button" aria-label="Close inventory">×</button></div>
     </div>
-    <div class="inventory-tabs" role="tablist" aria-label="Inventory categories">
-      <button class="inventory-tab is-active" type="button" role="tab" aria-selected="true" data-category="item">Item <span class="tab-check" aria-hidden="true">✓</span></button>
-      <button class="inventory-tab" type="button" role="tab" aria-selected="false" data-category="tool">Tool</button>
-      <button class="inventory-tab" type="button" role="tab" aria-selected="false" data-category="sword">Sword</button>
-      <button class="inventory-tab" type="button" role="tab" aria-selected="false" data-category="artifact">Artifact</button>
+    <div class="inventory-controls">
+      <div class="inventory-tabs" role="tablist" aria-label="Inventory categories">
+        <button class="inventory-tab is-active" type="button" role="tab" aria-selected="true" data-category="item">Item <span class="tab-check" aria-hidden="true">✓</span></button>
+        <button class="inventory-tab" type="button" role="tab" aria-selected="false" data-category="tool">Tool</button>
+        <button class="inventory-tab" type="button" role="tab" aria-selected="false" data-category="sword">Sword</button>
+        <button class="inventory-tab" type="button" role="tab" aria-selected="false" data-category="artifact">Artifact</button>
+      </div>
+      <div class="inventory-mode-control">
+        <button class="inventory-tab inventory-mode-toggle" id="inventory-click-mode" type="button" aria-label="Click Mode: Drop" aria-pressed="false">[Click Mode: Drop]</button>
+      </div>
     </div>
     <div class="inventory-content" id="inventory-content"></div>
   </section>
@@ -115,7 +120,7 @@
       <div class="furnace-progress-area"><div class="furnace-progress-track" id="furnace-progress-track" role="progressbar" aria-label="Smelting progress" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0"><span id="furnace-progress-fill"></span></div><span id="furnace-progress-label">0 / 20s</span></div>
       <div class="furnace-group furnace-fuel-group"><h4>Fuel</h4><div class="furnace-fuels" id="furnace-fuels"></div></div>
       <div class="furnace-fuel-area"><div class="furnace-fuel-track" id="furnace-fuel-track" role="progressbar" aria-label="Current fuel time" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"><span id="furnace-fuel-fill"></span></div><span id="furnace-fuel-label">Fuel: 0s</span></div>
-      <p class="furnace-selection-hint" id="furnace-selection-hint" aria-live="polite">Select an item in Inventory to load it.</p>
+      <p class="furnace-selection-hint" id="furnace-selection-hint" aria-live="polite">Drop an item in Inventory, then drag it into a Furnace slot.</p>
     </section>
   </section>
   <section class="simple-panel navigation-panel workbench-panel alloy-smelter-panel" id="alloy_smelter-panel" data-nav-panel="alloy_smelter" aria-labelledby="alloy-smelter-title" aria-hidden="true" hidden>
@@ -308,6 +313,6 @@
     <button class="menu-button" id="more-open" type="button" data-nav-target="more" aria-label="Open More" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⚙</span><span>More</span></button>
     <button class="menu-button" id="map-open" type="button" data-nav-target="map" aria-label="Open Map" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⌖</span><span>Map</span></button>
   </nav>
-  <script type="module" src="./src/main.js?v=desert-origin-image-20261130"></script>
+  <script type="module" src="./src/main.js?v=inventory-single-click-mode-20261130"></script>
 </body>
 </html>

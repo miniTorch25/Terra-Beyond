@@ -8,9 +8,16 @@ async function grantGrass(page) {
   await expect(page.locator('.inventory-slot[data-item-id="item_grass"] .item-count')).toHaveText("1");
 }
 
-test("item information opens only from the question-mark button", async ({ page }) => {
+test("Info mode opens item details from an item click without question-mark buttons", async ({ page }) => {
   await grantGrass(page);
-  await page.locator('[data-item-info="item_grass"]').click();
+  const modeButton = page.locator("#inventory-click-mode");
+  await expect(page.locator(".item-info-button")).toHaveCount(0);
+  await expect(modeButton).toHaveCount(1);
+  await expect(modeButton).toHaveText("[Click Mode: Drop]");
+  await modeButton.click();
+  await expect(modeButton).toHaveText("[Click Mode: Info]");
+  await expect(modeButton).toHaveAttribute("aria-pressed", "true");
+  await page.locator('.inventory-slot[data-item-id="item_grass"] .inventory-item-button').click();
   await expect(page.locator("#item-detail-overlay")).toBeVisible();
   await expect(page.locator("#detail-item-name")).toHaveText("Grass");
   await expect(page.locator(".world-item")).toHaveCount(0);
@@ -19,6 +26,8 @@ test("item information opens only from the question-mark button", async ({ page 
 test("one click ejects an item and the ejected item can be dragged back", async ({ page }) => {
   await grantGrass(page);
   const grassSlot = page.locator('.inventory-slot[data-item-id="item_grass"]');
+  await expect(page.locator('#inventory-click-mode')).toHaveText("[Click Mode: Drop]");
+  await expect(page.locator('#inventory-click-mode')).toHaveAttribute("aria-pressed", "false");
   await grassSlot.locator(".inventory-item-button").click();
 
   await expect(grassSlot.locator(".item-count")).toHaveText("0");
@@ -35,4 +44,24 @@ test("one click ejects an item and the ejected item can be dragged back", async 
 
   await expect(grassSlot.locator(".item-count")).toHaveText("1");
   await expect(page.locator(".world-item")).toHaveCount(0);
+});
+
+test("Info mode can inspect an item the player does not own", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#inventory-open").click();
+  const woodScrap = page.locator('.inventory-slot[data-item-id="wood_scrap"] .inventory-item-button');
+  await expect(woodScrap).toBeDisabled();
+  await page.locator('#inventory-click-mode').click();
+  await expect(page.locator('#inventory-click-mode')).toHaveText("[Click Mode: Info]");
+  await expect(woodScrap).toBeEnabled();
+  await woodScrap.click();
+  await expect(page.locator("#item-detail-overlay")).toBeVisible();
+  await expect(page.locator("#detail-item-name")).toHaveText("Wood Scrap");
+  await expect(page.locator("#detail-item-count").locator("..")).toContainText("0");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#item-detail-overlay")).toBeHidden();
+  await page.locator('#inventory-click-mode').click();
+  await expect(page.locator('#inventory-click-mode')).toHaveText("[Click Mode: Drop]");
+  await expect(page.locator('#inventory-click-mode')).toHaveAttribute("aria-pressed", "false");
+  await expect(woodScrap).toBeDisabled();
 });

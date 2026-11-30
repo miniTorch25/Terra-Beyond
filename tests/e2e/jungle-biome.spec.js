@@ -66,18 +66,18 @@ test("Jungle inventory shows the registered assets and weapon progression", asyn
   const drawer = page.locator('[data-biome-drawer="jungle"]');
   await expect(drawer).toBeVisible();
   for (const id of ["jungle_wood", "poison_spike", "peat", "raw_nickel", "jade", "raw_titanium", "manganese"]) {
-    await expect(drawer.locator('[data-item-info="' + id + '"]')).toHaveCount(1);
+    await expect(drawer.locator('[data-item-id="' + id + '"] .inventory-item-button')).toHaveCount(1);
   }
   const naturalImages = drawer.locator(".inventory-slot img");
   await expect.poll(() => naturalImages.evaluateAll(images => images.every(image => image.complete && image.naturalWidth > 0))).toBe(true);
 
   await page.locator('[data-category="tool"]').click();
   for (const id of ["nickel_alloy_pick", "jade_pick", "titanium_pick"]) {
-    await expect(drawer.locator('[data-item-info="' + id + '"]')).toHaveCount(1);
+    await expect(drawer.locator('[data-item-id="' + id + '"] .inventory-item-button')).toHaveCount(1);
   }
   await page.locator('[data-category="sword"]').click();
   for (const id of ["nickel_sword", "jade_sword", "titanium_sword"]) {
-    await expect(drawer.locator('[data-item-info="' + id + '"]')).toHaveCount(1);
+    await expect(drawer.locator('[data-item-id="' + id + '"] .inventory-item-button')).toHaveCount(1);
   }
 });
 

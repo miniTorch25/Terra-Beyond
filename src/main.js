@@ -36,7 +36,8 @@ const elements = {
   inventoryClose: document.querySelector("#inventory-close"),
   worldItems: document.querySelector("#world-items"),
   inventoryContent: document.querySelector("#inventory-content"),
-  inventoryTabs: [...document.querySelectorAll(".inventory-tab")],
+  inventoryTabs: [...document.querySelectorAll(".inventory-tabs .inventory-tab")],
+  inventoryClickModeButton: document.querySelector("#inventory-click-mode"),
   detailOverlay: document.querySelector("#item-detail-overlay"),
   detailCard: document.querySelector("#item-detail-card"),
   biomeDetailOverlay: document.querySelector("#biome-detail-overlay"),
@@ -109,6 +110,7 @@ const elements = {
 
 let state = createInitialState(Math.random, "plains");
 let activeCategory = "item";
+let selectedInventoryAction = "drop";
 let activePanels = new Set();
 let currentBiomeId = "plains";
 const expandedBiomeDrawers = new Set();
@@ -133,7 +135,7 @@ const WORKBENCH_PAGE_KEY = "terra-beyond-last-workbench-page";
 const WORKBENCH_OPEN_KEY = "terra-beyond-workbench-open";
 const WORKBENCH_PANEL_NAMES = ["craft", "furnace", "alloy_smelter"];
 let activeWorkbenchPage = ["craft","crafting_table","furnace","alloy_smelter"].includes(localStorage.getItem(WORKBENCH_PAGE_KEY)) ? localStorage.getItem(WORKBENCH_PAGE_KEY) : "craft";
-let selectedFurnaceItemId=null; let lastFurnaceTickAt=Date.now();
+let lastFurnaceTickAt=Date.now();
 let activeCraftCategory="item";
 let selectedCraftQuantity="1";
 let equipmentState=createEquipmentState();
@@ -406,7 +408,7 @@ function renderInventoryCounts() {
     const counter = slot.querySelector(".item-count");
     if (counter) counter.textContent = formatItemCount(count);
     const dropButton = slot.querySelector(".inventory-item-button");
-    if (dropButton) dropButton.disabled = count < 1;
+    if (dropButton) dropButton.disabled = selectedInventoryAction === "drop" && count < 1;
     const equippedSlots = equipmentState[getEquipmentSlot(inventoryItems.find(item=>item.id===slot.dataset.itemId))] || [];
     const equipped = equippedSlots.includes(slot.dataset.itemId);
     slot.classList.toggle("is-equipped", equipped);
@@ -431,6 +433,18 @@ function ejectInventoryItem(itemId, slot) {
     return;
   }
   inventoryState = result.state;
+
+  const droppedItem = inventoryItems.find(item => item.id === itemId);
+  const equipmentSlot = getEquipmentSlot(droppedItem);
+  if (equipmentSlot && equipmentState[equipmentSlot]?.includes(itemId)) {
+    equipmentState = {
+      ...equipmentState,
+      [equipmentSlot]: equipmentState[equipmentSlot].map(equippedId => equippedId === itemId ? null : equippedId),
+    };
+    renderEquipmentHotbarSlots();
+    renderDamageStats();
+    if (activePanels.has("gear")) renderGear();
+  }
 
   const rect = slot.getBoundingClientRect();
   const angle = Math.random() * Math.PI * 2;
@@ -510,17 +524,23 @@ function renderInventory() {
     }
   });
 
+  const clickModeValue = selectedInventoryAction === "drop" ? "Drop" : "Info";
+  const clickModeLabel = "Click Mode: " + clickModeValue;
+  elements.inventoryClickModeButton.textContent = "[" + clickModeLabel + "]";
+  elements.inventoryClickModeButton.setAttribute("aria-label", clickModeLabel);
+  elements.inventoryClickModeButton.setAttribute("aria-pressed", String(selectedInventoryAction === "info"));
+  elements.inventoryClickModeButton.dataset.clickMode = selectedInventoryAction;
+
   const renderSections = (sections) => Object.entries(sections).map(([sectionName, items]) => {
     const rows = chunkItems(items, 9).map((row) => {
       const slots = row.map((item) =>
         '<div class="inventory-slot' + ((equipmentState[getEquipmentSlot(item)] || []).includes(item.id) ? ' is-equipped' : '') + '" data-item-id="' + item.id + '">' +
         '<button class="inventory-item-button" type="button" data-item-id="' + item.id +
-        '" aria-label="Drop ' + item.name + '" title="Click to drop ' + item.name + '"' +
-        (getInventoryCount(inventoryState, item.id) < 1 ? ' disabled' : '') + '>' +
+        '" data-item-tag="' + sectionName + '" aria-label="' + (selectedInventoryAction === "info" ? "View " + item.name + " details" : "Drop " + item.name) +
+        '" title="' + (selectedInventoryAction === "info" ? "View " + item.name + " details" : "Click to drop " + item.name) + '"' +
+        (selectedInventoryAction === "drop" && getInventoryCount(inventoryState, item.id) < 1 ? ' disabled' : '') + '>' +
         '<img src="' + item.image + '" alt="" loading="lazy"></button>' +
         ((equipmentState[getEquipmentSlot(item)] || []).includes(item.id) ? '<span class="equipped-marker" aria-label="Equipped">E</span>' : '') +
-        '<button class="item-info-button" type="button" data-item-info="' + item.id +
-        '" data-item-tag="' + sectionName + '" aria-label="View ' + item.name + ' details" title="Item information">?</button>' +
         (item.unique ? '' : '<span class="item-count">' + formatItemCount(getInventoryCount(inventoryState, item.id)) + '</span>') + '</div>'
       ).join("");
       return '<div class="item-row">' + slots + '</div>';
@@ -528,20 +548,6 @@ function renderInventory() {
     return '<section class="inventory-section"><h3>' + sectionName + '</h3>' +
       (rows || '<p class="empty-inventory">No items yet</p>') + '</section>';
   }).join("");
-
-  const liquidMarkup = activeCategory === "item"
-    ? '<section class="inventory-section liquid-inventory"><h3>Liquid</h3><div class="item-row">' +
-      LIQUID_INVENTORY.map((item) =>
-        '<div class="inventory-slot" data-item-id="' + item.id + '">' +
-        '<button class="inventory-item-button" type="button" data-item-id="' + item.id +
-        '" aria-label="Drop ' + item.name + '" title="Click to drop ' + item.name + '"' +
-        (getInventoryCount(inventoryState, item.id) < 1 ? ' disabled' : '') + '>' +
-        '<img src="' + item.image + '" alt="" loading="lazy"></button>' +
-        '<button class="item-info-button" type="button" data-item-info="' + item.id +
-        '" data-item-tag="Liquid" aria-label="View ' + item.name + ' details" title="Item information">?</button>' +
-        '<span class="item-count">' + formatItemCount(getInventoryCount(inventoryState, item.id)) + '</span></div>'
-      ).join("") + '</div></section>'
-    : "";
 
   const showLockedArtifacts = activeCategory === "artifact" && gameSettings.alwaysShowArtifacts;
   const drawers = [{id:"plains",name:"Plains",sections:plainsSections},{id:"tundra",name:"Tundra",sections:tundraSections},{id:"cave",name:"Cave",sections:caveSections},{id:"deep_caverns",name:"Deep Caverns",sections:deepCavernsSections},{id:"desert",name:"Desert",sections:desertSections},{id:"jungle",name:"Jungle",sections:jungleSections}].filter(biome =>
@@ -553,9 +559,8 @@ function renderInventory() {
   const visibleLiquidMarkup = activeCategory === "item" && visibleLiquids.length
     ? '<section class="inventory-section liquid-inventory"><h3>Liquid</h3><div class="item-row">' + visibleLiquids.map(item=>
         '<div class="inventory-slot" data-item-id="' + item.id + '">' +
-        '<button class="inventory-item-button" type="button" data-item-id="' + item.id + '" aria-label="Drop ' + item.name + '" title="Click to drop ' + item.name + '"' +
-        (getInventoryCount(inventoryState,item.id)<1?' disabled':'') + '><img src="' + item.image + '" alt="" loading="lazy"></button>' +
-        '<button class="item-info-button" type="button" data-item-info="' + item.id + '" data-item-tag="Liquid" aria-label="View ' + item.name + ' details" title="Item information">?</button>' +
+        '<button class="inventory-item-button" type="button" data-item-id="' + item.id + '" data-item-tag="Liquid" aria-label="' + (selectedInventoryAction === "info" ? "View " + item.name + " details" : "Drop " + item.name) + '" title="' + (selectedInventoryAction === "info" ? "View " + item.name + " details" : "Click to drop " + item.name) + '"' +
+        (selectedInventoryAction === "drop" && getInventoryCount(inventoryState,item.id)<1 ? ' disabled':'') + '><img src="' + item.image + '" alt="" loading="lazy"></button>' +
         '<span class="item-count">' + formatItemCount(getInventoryCount(inventoryState,item.id)) + '</span></div>').join("") + '</div></section>'
     : "";
   elements.inventoryContent.innerHTML = drawers.map(biome=>{
@@ -605,7 +610,7 @@ function renderFurnace() {
   elements.furnaceInputs.innerHTML = renderSlots("input", furnaceState.inputs, FURNACE_INPUT_SLOTS, 2); elements.furnaceFuels.innerHTML = renderSlots("fuel", furnaceState.fuels, FURNACE_FUEL_SLOTS);
   const progress = Math.max(0, Math.min(FURNACE_CYCLE_SECONDS, furnaceState.progressSeconds)); elements.furnaceProgressFill.style.width = (progress / FURNACE_CYCLE_SECONDS * 100) + "%"; elements.furnaceProgressTrack.setAttribute("aria-valuenow", String(progress)); elements.furnaceProgressLabel.textContent = progress + " / " + FURNACE_CYCLE_SECONDS + "s";
   const activeFuel = furnaceState.fuels[0]; const fuelMaximum = activeFuel ? FURNACE_FUEL_DURATIONS[activeFuel.itemId] : 0; const fuelRemaining = Math.max(0, furnaceState.fuelRemainingSeconds); elements.furnaceFuelFill.style.width = (fuelMaximum ? fuelRemaining / fuelMaximum * 100 : 0) + "%"; elements.furnaceFuelTrack.setAttribute("aria-valuemax", String(fuelMaximum || 1)); elements.furnaceFuelTrack.setAttribute("aria-valuenow", String(fuelRemaining)); elements.furnaceFuelLabel.textContent = "Fuel: " + fuelRemaining + "s";
-  const selected = inventoryItems.find(item => item.id === selectedFurnaceItemId); elements.furnaceSelectionHint.textContent = selected ? "Selected " + selected.name + ". Choose an unlocked slot to insert it." : "Select an item in Inventory to load it. Select an occupied slot to return its contents.";
+  elements.furnaceSelectionHint.textContent = "Drop an item in Inventory, then drag it into a Furnace slot. Select an occupied slot to return its contents.";
 }
 
 function renderWorkbench(){
@@ -739,22 +744,17 @@ function handleWorkbenchStation(id){
   }
   showWorkbenchPage("crafting_table");
 }
-function handleFurnaceInventorySelection(itemId) { if (!isFurnaceInputItem(itemId) && !isFurnaceFuelItem(itemId)) { showToast("warning", "This item cannot be used as Furnace fuel or smelting material."); return; } selectedFurnaceItemId = itemId; showWorkbenchPage("furnace"); renderWorkbench(); }
 function handleFurnaceSlot(slotType, slotIndex) {
-  if (selectedFurnaceItemId) {
-    const amount = Math.min(20, getInventoryCount(inventoryState, selectedFurnaceItemId));
-    const result = insertFurnaceItem(furnaceState, inventoryState, selectedFurnaceItemId, slotType, slotIndex, amount);
-    if (!result.success) {
-      const message = result.reason === "locked-slot" ? "This Furnace input slot is locked." : result.reason === "slot-occupied" ? "This slot already contains a different item." : result.reason === "invalid-item" ? "This item is not valid for this slot." : result.reason === "invalid-amount" ? "Choose a valid item amount." : "You no longer have this item in your Inventory.";
-      showToast("warning", message); return;
-    }
-    furnaceState = result.furnaceState; inventoryState = result.inventoryState; selectedFurnaceItemId = null;
-  } else {
-    const result = removeFurnaceSlotItem(furnaceState, inventoryState, slotType, slotIndex);
-    if (!result.success) { if (result.reason === "fuel-burning") showToast("warning", "Wait until the active fuel finishes burning before removing it."); return; }
-    furnaceState = result.furnaceState; inventoryState = result.inventoryState;
+  const result = removeFurnaceSlotItem(furnaceState, inventoryState, slotType, slotIndex);
+  if (!result.success) {
+    if (result.reason === "fuel-burning") showToast("warning", "Wait until the active fuel finishes burning before removing it.");
+    return;
   }
-  renderFurnace(); renderInventoryCounts(); persistGameProgress();
+  furnaceState = result.furnaceState;
+  inventoryState = result.inventoryState;
+  renderFurnace();
+  renderInventoryCounts();
+  persistGameProgress();
 }
 function handleWorldItemToFurnace(instanceId, slotType, slotIndex, node) {
   if (!workbenchState.unlockedStations.has("furnace")) return false;
@@ -1113,7 +1113,6 @@ function performPrestige() {
   inventoryState = createInventoryState(inventoryItems);
   equipmentState = createEquipmentState();
   equippedToolId = null;
-  selectedFurnaceItemId = null;
   furnaceState = createFurnaceState();
   alloySmelterState = createAlloySmelterState();
   workbenchState = { ...workbenchState, craftedRecipes: new Set() };
@@ -1240,7 +1239,7 @@ function resetGameProgress() {
   BIOMES.filter(biome => biome.unlocked).forEach(biome => unlockedBiomeIds.add(biome.id));
   inventoryState = createInventoryState(inventoryItems);
   catalystBalance = STARTING_IC;
-  workbenchState = createWorkbenchState(); workbenchState.unlockedStations.add("alloy_smelter"); workbenchView="list"; furnaceState = createFurnaceState(); alloySmelterState = createAlloySmelterState(); activeWorkbenchPage = "craft"; localStorage.setItem(WORKBENCH_PAGE_KEY, "craft"); selectedFurnaceItemId = null; lastFurnaceTickAt = Date.now();
+  workbenchState = createWorkbenchState(); workbenchState.unlockedStations.add("alloy_smelter"); workbenchView="list"; furnaceState = createFurnaceState(); alloySmelterState = createAlloySmelterState(); activeWorkbenchPage = "craft"; localStorage.setItem(WORKBENCH_PAGE_KEY, "craft"); lastFurnaceTickAt = Date.now();
   equipmentState = createEquipmentState();
   equippedToolId = null;
   activeCategory = "item";
@@ -1495,6 +1494,10 @@ elements.inventoryTabs.forEach((tab) => {
     renderInventory();
   });
 });
+elements.inventoryClickModeButton.addEventListener("click", () => {
+  selectedInventoryAction = selectedInventoryAction === "drop" ? "info" : "drop";
+  renderInventory();
+});
 elements.detailDuplicate.addEventListener("click", () => openDuplicateConfirmation(elements.detailDuplicate.dataset.itemId));
 elements.detailEquip.addEventListener("click",()=>handleEquipItem(elements.detailEquip.dataset.itemId));
 elements.duplicateConfirm.addEventListener("click", confirmDuplicate);
@@ -1503,19 +1506,16 @@ elements.duplicateOverlay.addEventListener("click", (event) => {
   if (event.target === elements.duplicateOverlay) closeDuplicateConfirmation();
 });
 elements.inventoryContent.addEventListener("click", (event) => {
-  const infoButton = event.target.closest(".item-info-button");
-  if (infoButton) {
-    openItemDetails(infoButton.dataset.itemInfo, infoButton.dataset.itemTag);
+  const itemButton = event.target.closest(".inventory-item-button");
+  if (!itemButton || itemButton.disabled) return;
+  const item = inventoryItems.find(entry => entry.id === itemButton.dataset.itemId);
+  if (!item) return;
+  if (suppressEquipClickItemId === item.id) { suppressEquipClickItemId = null; return; }
+  if (selectedInventoryAction === "info") {
+    openItemDetails(item.id, itemButton.dataset.itemTag);
     return;
   }
-  const itemButton = event.target.closest(".inventory-item-button");
-  if (itemButton && !itemButton.disabled) {
-    const item = inventoryItems.find(entry=>entry.id===itemButton.dataset.itemId);
-    if (suppressEquipClickItemId === item?.id) { suppressEquipClickItemId = null; return; }
-    if (activeWorkbenchPage === "furnace" && workbenchState.unlockedStations.has("furnace")) { handleFurnaceInventorySelection(itemButton.dataset.itemId); return; }
-    if(isEquippableItem(item)){handleEquipItem(item.id);return;}
-    ejectInventoryItem(itemButton.dataset.itemId, itemButton.closest(".inventory-slot"));
-  }
+  ejectInventoryItem(item.id, itemButton.closest(".inventory-slot"));
 });
 document.addEventListener("click", event => {
   const halfButton = event.target.closest("[data-ui-half]");
