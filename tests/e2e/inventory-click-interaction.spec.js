@@ -164,3 +164,20 @@ test("Drag mode requires Gear and installs an item only in its matching chosen s
   await expect(target.locator("img")).toHaveAttribute("alt", "Sapphire Dagger");
   await expect(page.locator(".world-item")).toHaveCount(0);
 });
+
+
+test("Artifact Equip mode installs an owned artifact in the first empty artifact slot", async ({ page }) => {
+  await loadEquipmentInventory(page, { omnidraw_syringe: 1 });
+  await page.locator("#inventory-open").click();
+  await page.locator('[data-category="artifact"]').click();
+
+  const mode = page.locator("#inventory-click-mode");
+  await expect(mode).toHaveText("[Click Mode: Info]");
+  await mode.click();
+  await expect(mode).toHaveText("[Click Mode: Equip]");
+  await page.locator('.inventory-slot[data-item-id="omnidraw_syringe"] .inventory-item-button').click();
+
+  const artifactSlot = page.locator('#player-equipment [data-equipment-slot="artifact"][data-slot-index="0"]');
+  await expect(artifactSlot.locator("img")).toHaveAttribute("alt", "Omnidraw Syringe");
+  await expect(page.locator(".world-item")).toHaveCount(0);
+});
