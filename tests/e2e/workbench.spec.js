@@ -200,3 +200,38 @@ test("Craft quantity controls are available only for Item recipes", async ({page
  await expect(quantityControls).toBeVisible();
  await expect(quantityControls.locator('[data-craft-quantity="25"]')).toHaveAttribute("aria-pressed","true");
 });
+
+
+test("Picking Gloves recipe appears in Artifact and crafts from the exact Plains materials", async ({page})=>{
+ await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
+  version:1,savedAt:Date.now(),currentBiomeId:"plains",unlockedBiomeIds:["plains"],
+  blockId:"grass",blockHp:15,
+  inventoryCounts:{item_grass:128,wood_scrap:16,cobble_rock:4,emerald:8},
+  detachedItems:[],nextWorldItemId:1,catalystBalance:100,
+  unlockedStations:["crafting_table"],craftedRecipes:[],equipment:{},
+  furnaceState:{inputs:[],fuels:[],progressSeconds:0,fuelRemainingSeconds:0}
+ })));
+ await page.goto("/");
+ await page.locator("#craft-open").click();
+ await page.locator('#craft-panel [data-station="crafting_table"]').click();
+ await page.locator('[data-craft-category="artifact"]').click();
+
+ const recipe=page.locator('.recipe-card[data-recipe="picking_gloves"]');
+ await expect(recipe).toBeVisible();
+ await expect(recipe).toContainText("128");
+ await expect(recipe).toContainText("16");
+ await expect(recipe).toContainText("4");
+ await expect(recipe).toContainText("8");
+ await recipe.click();
+ await expect(page.locator("#helper-text")).toContainText("Crafted Picking Gloves ×1");
+
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("terra-beyond-game-save")));
+ for(const id of ["item_grass","wood_scrap","cobble_rock","emerald"]) expect(saved.inventoryCounts[id]).toBe(0);
+ expect(saved.inventoryCounts.picking_gloves).toBe(1);
+ expect(saved.craftedRecipes).toContain("picking_gloves");
+
+ await page.locator("#inventory-open").click();
+ await page.locator('[data-category="artifact"]').click();
+ await page.locator('.inventory-slot[data-item-id="picking_gloves"] .inventory-item-button').click();
+ await expect(page.locator("#item-detail-origin .origin-name")).toHaveText("Plains");
+});

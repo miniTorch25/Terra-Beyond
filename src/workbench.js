@@ -32,6 +32,7 @@ const tools = [
 {id:"titanium_pick",biomeId:"jungle",itemId:"titanium_pick",name:"Titanium Pick",category:"tool",image:"./sprites/titanium_pick.png",materials:{deepslate_item:14,titanium_bar:16,manganese:8},requirements:{},unique:true,flavorText:"A high-strength titanium pick forged for the hardest Jungle blocks."}
 ].map(freezeRecipe);
 const artifacts = [
+{id:"picking_gloves",biomeId:"plains",itemId:"picking_gloves",name:"Picking Gloves",category:"artifact",image:"./sprites/artifact/picking_gloves.png",materials:{item_grass:128,wood_scrap:16,cobble_rock:4,emerald:8},requirements:{},unique:true,flavorText:"A sturdy pair of gloves that can instantly break a block. Holds five uses before recharging."},
 {id:"omnidraw_syringe",biomeId:"deep_caverns",itemId:"omnidraw_syringe",name:"Omnidraw Syringe",category:"artifact",image:"./sprites/artifact/omnidraw_syringe.png",materials:{lead_bar:25,iron_bar:25,lapis_cube:16,tungsten_bar:50,diamond:9},requirements:{},unique:true,flavorText:"A precision extraction artifact built to draw liquid from natural sources."}
 ].map(freezeRecipe);
 export const RECIPES=Object.freeze({item:Object.freeze(items),tool:Object.freeze(tools),artifact:Object.freeze(artifacts)});

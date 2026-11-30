@@ -292,3 +292,45 @@ test("recipe cards expose a disabled batch count for unavailable recipes",async(
  assert.ok(html.includes("is-unavailable"));
  assert.ok(html.includes("disabled"));
 });
+
+
+test("Picking Gloves is a unique Plains Artifact recipe with the requested materials", () => {
+ const recipe = RECIPES.artifact.find(entry => entry.id === "picking_gloves");
+ assert.ok(recipe);
+ assert.equal(recipe.biomeId, "plains");
+ assert.equal(recipe.itemId, "picking_gloves");
+ assert.equal(recipe.category, "artifact");
+ assert.equal(recipe.image, "./sprites/artifact/picking_gloves.png");
+ assert.deepEqual(recipe.materials, {
+  item_grass: 128,
+  wood_scrap: 16,
+  cobble_rock: 4,
+  emerald: 8,
+ });
+ assert.deepEqual(recipe.requirements, {});
+ assert.equal(recipe.unique, true);
+});
+
+test("Picking Gloves crafts once in the Artifact category and consumes all four materials", () => {
+ const recipeList = getVisibleRecipes("artifact", new Set(["plains"]), unlocked());
+ assert.deepEqual(recipeList.map(recipe => recipe.id), ["picking_gloves"]);
+
+ const materials = { item_grass: 128, wood_scrap: 16, cobble_rock: 4, emerald: 8 };
+ const input = invWith(materials);
+ const crafted = craftRecipe(unlocked(), input, "picking_gloves", new Set(["plains"]));
+ assert.equal(crafted.success, true);
+ for (const id of Object.keys(materials)) assert.equal(crafted.inventoryState.counts[id], 0, id);
+ assert.equal(crafted.inventoryState.counts.picking_gloves, 1);
+ assert.ok(crafted.workbenchState.craftedRecipes.has("picking_gloves"));
+ assert.ok(!getVisibleRecipes("artifact", new Set(["plains"]), crafted.workbenchState).some(recipe => recipe.id === "picking_gloves"));
+});
+
+test("Picking Gloves recipe cannot craft with one or more missing materials", () => {
+ const input = invWith({ item_grass: 128, wood_scrap: 16, cobble_rock: 4, emerald: 7 });
+ const result = craftRecipe(unlocked(), input, "picking_gloves", new Set(["plains"]));
+ assert.equal(result.success, false);
+ assert.equal(result.reason, "missing-materials");
+ assert.equal(result.inventoryState, input);
+ assert.equal(input.counts.item_grass, 128);
+ assert.equal(input.counts.emerald, 7);
+});
