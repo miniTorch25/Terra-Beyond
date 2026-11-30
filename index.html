@@ -215,8 +215,9 @@
         <div class="backup-action-list">
           <button class="more-secondary-button" id="save-game-now" type="button">Save Game Now</button>
           <button class="more-secondary-button" id="download-game-backup" type="button">Download Backup (.json)</button>
-          <button class="more-secondary-button" id="restore-game-backup" type="button">Restore Backup (.json)</button>
-          <input id="restore-game-backup-file" class="backup-file-input" type="file" accept=".json,application/json" aria-label="Choose a Terra Beyond backup file" aria-hidden="true" tabindex="-1">
+          <label class="more-secondary-button backup-file-label" id="restore-game-backup">Restore Backup (.json)
+            <input id="restore-game-backup-file" class="backup-file-input" type="file" accept=".json,application/json">
+          </label>
         </div>
         <p class="backup-footnote">The backup includes game progress, gameplay settings, and panel layout preferences.</p>
         <p class="backup-footnote">Restoring replaces the current progress, settings, and panel layouts. Download a backup of your current game first if you may need it later. The game reloads after a successful restore.</p>
