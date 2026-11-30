@@ -332,6 +332,7 @@ test("Half-screen navigation panels leave the bottom shortcut bar unobstructed",
   await expect(page.locator("#inventory-panel")).toHaveClass(/is-bottom/);
 
   const panel = page.locator("#inventory-panel");
+  await expect.poll(() => panel.evaluate((node) => node.getBoundingClientRect().top)).toBeGreaterThan(377);
   const geometry = await panel.evaluate((node) => ({
     top: node.getBoundingClientRect().top,
     bottom: node.getBoundingClientRect().bottom,
