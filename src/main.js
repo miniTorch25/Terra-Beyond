@@ -67,6 +67,7 @@ const elements = {
   detailOrigin: document.querySelector("#item-detail-origin"),
   detailTag: document.querySelector("#detail-item-tag"),
   detailCount: document.querySelector("#detail-item-count"),
+  detailBlockHealth: document.querySelector("#detail-item-block-health"), detailBlockHealthValue: document.querySelector("#detail-item-block-health-value"),
   detailDuplicate: document.querySelector("#detail-duplicate-button"),
   detailEquip: document.querySelector("#detail-equip-button"), playerEquipment: document.querySelector("#player-equipment"), abilityLog: document.querySelector("#ability-log"),
   playerBaseDamage: document.querySelector("#player-base-damage"), playerBlockDamage: document.querySelector("#player-block-damage"), playerMobDamage: document.querySelector("#player-mob-damage"),
@@ -181,7 +182,6 @@ workbenchState.unlockedStations.add("alloy_smelter");
 let workbenchView="list";
 let activeMorePage = "menu";
 let encyclopediaView = "menu";
-let selectedEncyclopediaBlockId = null;
 let furnaceState=createFurnaceState();
 let alloySmelterState=createAlloySmelterState();
 const WORKBENCH_PAGE_KEY = "terra-beyond-last-workbench-page";
@@ -1287,11 +1287,16 @@ function openItemDetails(id, fallbackTag) {
   elements.detailName.textContent = item.name;
   elements.detailDescription.textContent = item.description;
   elements.detailDescription.hidden = !item.description;
+  elements.detailBlockHealth.hidden = true;
   elements.detailAbilities.textContent = (item.abilities || []).join(" · ");
   elements.detailAbilities.closest(".detail-abilities").hidden = !(item.abilities || []).length;
+  elements.detailDamage.querySelector(".detail-label").textContent = "Damage Stats";
   const damageStats = ["tool", "sword"].includes(item.category) ? getNonZeroDamageStats(item.id) : [];
   elements.detailDamage.hidden = damageStats.length === 0;
   elements.detailDamageList.innerHTML = damageStats.map(({ label, value }) => "<li><span>" + label + "</span><strong>" + formatDamage(value) + "</strong></li>").join("");
+  elements.detailTag.closest(".detail-row").querySelector(".detail-label").textContent = "Special Tag";
+  elements.detailCount.closest(".detail-row").querySelector(".detail-label").textContent = "Quantity";
+  elements.detailOrigin.querySelector(".detail-label").textContent = "Origin";
   elements.detailTag.textContent = item.tag;
   elements.detailCount.textContent = String(getInventoryCount(inventoryState, item.id));
   elements.detailCount.closest(".detail-row").hidden = ["tool", "sword", "artifact"].includes(item.category);
@@ -1310,6 +1315,48 @@ function openItemDetails(id, fallbackTag) {
   } else {
     elements.detailOrigin.hidden = true;
   }
+  elements.detailOverlay.hidden = false;
+  elements.detailOverlay.setAttribute("aria-hidden", "false");
+  elements.detailCard.focus();
+}
+
+function openBlockEncyclopediaDetails(block) {
+  if (!block || getDestroyedBlockCount(block.id) < 1) return;
+  const destroyedCount = getDestroyedBlockCount(block.id);
+  const foundIn = BIOMES.filter(biome => (BLOCKS_BY_BIOME[biome.id] || []).some(entry => entry.id === block.id));
+  const drops = getBlockDrops(block);
+
+  elements.detailImage.src = block.image;
+  elements.detailImage.alt = block.name;
+  elements.detailName.textContent = block.name;
+  elements.detailDescription.textContent = "A breakable block found in " + foundIn.map(biome => biome.name).join(", ") + ".";
+  elements.detailDescription.hidden = false;
+  elements.detailBlockHealthValue.textContent = block.maxHp.toLocaleString("en-US");
+  elements.detailBlockHealth.hidden = false;
+  elements.detailAbilities.hidden = true;
+
+  elements.detailDamage.querySelector(".detail-label").textContent = "Drops";
+  elements.detailDamage.hidden = drops.length === 0;
+  elements.detailDamageList.innerHTML = drops.map(drop => {
+    const item = inventoryItems.find(entry => entry.id === drop.itemId);
+    return "<li><span>" + (item?.name || drop.itemId) + "</span><strong>×" + drop.amount.toLocaleString("en-US") + "</strong></li>";
+  }).join("");
+
+  elements.detailOrigin.hidden = true;
+  elements.detailOrigin.querySelector(".detail-label").textContent = "Found In";
+  const originImage = elements.detailOrigin.querySelector("img");
+  originImage.hidden = true;
+  originImage.removeAttribute("src");
+  elements.detailOrigin.querySelector(".origin-name").textContent = foundIn.map(biome => biome.name).join(", ");
+
+  elements.detailTag.closest(".detail-row").querySelector(".detail-label").textContent = "Type";
+  elements.detailTag.textContent = "Block";
+  elements.detailCount.closest(".detail-row").querySelector(".detail-label").textContent = "Blocks Destroyed";
+  elements.detailCount.textContent = destroyedCount.toLocaleString("en-US");
+  elements.detailCount.closest(".detail-row").hidden = false;
+  elements.detailDuplicate.hidden = true;
+  elements.detailEquip.hidden = true;
+
   elements.detailOverlay.hidden = false;
   elements.detailOverlay.setAttribute("aria-hidden", "false");
   elements.detailCard.focus();
@@ -1476,75 +1523,53 @@ function recordDestroyedBlock(block) {
 }
 
 function renderBlockEncyclopedia() {
-  const content = document.querySelector("#block-encyclopedia-content");
-  if (!content) return;
   const blockList = document.querySelector("#block-encyclopedia-list");
-  const blockDetail = document.querySelector("#block-encyclopedia-detail");
-  const candidateBlock = selectedEncyclopediaBlockId
-    ? Object.values(BLOCKS_BY_BIOME).flat().find(block => block.id === selectedEncyclopediaBlockId)
-    : null;
-  const selectedBlock = candidateBlock && getDestroyedBlockCount(candidateBlock.id) > 0 ? candidateBlock : null;
+  if (!blockList) return;
+  const openBiomeIds = new Set([...blockList.querySelectorAll("details[open]")].map(drawer => drawer.dataset.encyclopediaBiome));
 
-  if (!selectedBlock) {
-    if (selectedEncyclopediaBlockId && candidateBlock) selectedEncyclopediaBlockId = null;
-    const openBiomeIds = new Set([...blockList.querySelectorAll("details[open]")].map(drawer => drawer.dataset.encyclopediaBiome));
-    blockList.hidden = false;
-    blockDetail.hidden = true;
-    const drawers = BIOMES
-      .filter(biome => Array.isArray(BLOCKS_BY_BIOME[biome.id]) && BLOCKS_BY_BIOME[biome.id].length)
-      .map(biome => {
-        const blocks = BLOCKS_BY_BIOME[biome.id];
-        const locked = !unlockedBiomeIds.has(biome.id);
-        const cards = blocks.map(block => {
-          const destroyedCount = getDestroyedBlockCount(block.id);
-          const discovered = destroyedCount > 0;
-          return '<button class="encyclopedia-block-card' + (discovered ? '' : ' is-undiscovered') +
-            '" type="button" data-encyclopedia-block="' + block.id + '"' +
-            (discovered ? ' aria-label="View ' + block.name + ' details"' : ' aria-label="Undiscovered block" disabled') + '>' +
+  const drawers = BIOMES
+    .filter(biome => Array.isArray(BLOCKS_BY_BIOME[biome.id]) && BLOCKS_BY_BIOME[biome.id].length)
+    .map(biome => {
+      const blocks = BLOCKS_BY_BIOME[biome.id];
+      const locked = !unlockedBiomeIds.has(biome.id);
+      const rows = chunkItems(blocks, 9).map(row => '<div class="item-row">' + row.map(block => {
+        const destroyedCount = getDestroyedBlockCount(block.id);
+        const discovered = destroyedCount > 0;
+        return '<div class="inventory-slot encyclopedia-block-slot" data-block-id="' + block.id + '">' +
+          '<button class="inventory-item-button" type="button" data-encyclopedia-block="' + block.id + '"' +
             (discovered
-              ? '<img src="' + block.image + '" alt="" loading="lazy"><span>' + block.name + '</span>'
-              : '<span class="encyclopedia-block-unknown" aria-hidden="true">?</span><span>?</span>') +
-          '</button>';
-        }).join("");
-        const open = openBiomeIds.size ? openBiomeIds.has(biome.id) : biome.id === "plains";
-        return '<details class="biome-drawer encyclopedia-biome-drawer" data-encyclopedia-biome="' + biome.id + '"' + (open ? " open" : "") + '>' +
-          '<summary><span>' + biome.name + '</span>' +
-          (locked ? '<span class="biome-lock-badge">LOCKED</span>' : '') +
-          '<span class="drawer-arrow" aria-hidden="true">⌄</span></summary>' +
-          '<div class="biome-content"><div class="encyclopedia-block-grid">' + cards + '</div></div></details>';
-      }).join("");
-    blockList.innerHTML = drawers || '<p class="empty-inventory">No blocks are available yet.</p>';
-    return;
-  }
+              ? ' aria-label="View ' + block.name + ' details" title="' + block.name + '"'
+              : ' aria-label="Undiscovered block" title="Undiscovered block" disabled') + '>' +
+            (discovered
+              ? '<img src="' + block.image + '" alt="" loading="lazy">'
+              : '<span class="encyclopedia-block-unknown" aria-hidden="true">?</span>') +
+          '</button>' +
+          (discovered ? '<span class="item-count" title="Blocks destroyed">' + formatItemCount(destroyedCount) + '</span>' : '') +
+        '</div>';
+      }).join("") + '</div>').join("");
+      const open = openBiomeIds.size ? openBiomeIds.has(biome.id) : expandedInventoryItemDrawers.has(biome.id);
+      return '<details class="biome-drawer" data-encyclopedia-biome="' + biome.id + '"' + (open ? " open" : "") + '>' +
+        '<summary><span>' + biome.name + '</span>' +
+        (locked ? '<span class="biome-lock-badge">LOCKED</span>' : '') +
+        '<span class="drawer-arrow" aria-hidden="true">⌄</span></summary>' +
+        '<div class="biome-content"><section class="inventory-section"><h3>Blocks</h3>' +
+        (rows || '<p class="empty-inventory">No blocks available yet</p>') +
+        '</section></div></details>';
+    }).join("");
 
-  blockList.hidden = true;
-  blockDetail.hidden = false;
-  const destroyedCount = getDestroyedBlockCount(selectedBlock.id);
-  const foundIn = BIOMES.filter(biome => (BLOCKS_BY_BIOME[biome.id] || []).some(block => block.id === selectedBlock.id));
-  const drops = getBlockDrops(selectedBlock);
-  const dropRows = drops.map(drop => {
-    const item = inventoryItems.find(entry => entry.id === drop.itemId);
-    const name = item?.name || drop.itemId;
-    const image = item?.image || "";
-    return '<div class="encyclopedia-drop-row">' +
-      (image ? '<img src="' + image + '" alt="" loading="lazy">' : '') +
-      '<span>' + name + '</span><strong>×' + drop.amount + '</strong></div>';
-  }).join("");
-  blockDetail.innerHTML =
-    '<div class="encyclopedia-detail-hero"><img src="' + selectedBlock.image + '" alt="' + selectedBlock.name + '">' +
-      '<div><h3>' + selectedBlock.name + '</h3><p>Block</p></div></div>' +
-    '<section class="encyclopedia-detail-section"><h4>Health</h4><div class="encyclopedia-stat"><span>Maximum HP</span><strong>' + selectedBlock.maxHp.toLocaleString("en-US") + '</strong></div></section>' +
-    '<section class="encyclopedia-detail-section"><h4>Discovery</h4><div class="encyclopedia-stat encyclopedia-destroyed-count"><span>Blocks Destroyed</span><strong>' + destroyedCount.toLocaleString("en-US") + '</strong></div></section>' +
-    '<section class="encyclopedia-detail-section"><h4>Drops</h4>' +
-      (dropRows || '<p class="empty-inventory">No drops recorded.</p>') + '</section>' +
-    '<section class="encyclopedia-detail-section"><h4>Found In</h4><div class="encyclopedia-biome-tags">' +
-      foundIn.map(biome => '<span>' + biome.name + '</span>').join("") +
-      '</div></section>';
+  blockList.innerHTML = drawers || '<p class="empty-inventory">No blocks are available yet.</p>';
+  blockList.querySelectorAll("[data-encyclopedia-biome]").forEach(drawer => {
+    drawer.addEventListener("toggle", () => {
+      const biomeId = drawer.dataset.encyclopediaBiome;
+      if (drawer.open) expandedInventoryItemDrawers.add(biomeId);
+      else expandedInventoryItemDrawers.delete(biomeId);
+      saveExpandedInventoryItemDrawers();
+    });
+  });
 }
 
 function setEncyclopediaView(view = "menu") {
   encyclopediaView = ["menu", "blocks", "creatures"].includes(view) ? view : "menu";
-  selectedEncyclopediaBlockId = null;
   const options = document.querySelector("#encyclopedia-options");
   const blocks = document.querySelector("#block-encyclopedia-content");
   const creatures = document.querySelector("#creature-encyclopedia-content");
@@ -2005,23 +2030,15 @@ document.querySelector("#encyclopedia-options")?.addEventListener("click", event
 });
 document.querySelector("#block-encyclopedia-list")?.addEventListener("click", event => {
   const blockButton = event.target.closest("[data-encyclopedia-block]");
-  if (!blockButton) return;
-  selectedEncyclopediaBlockId = blockButton.dataset.encyclopediaBlock;
-  renderBlockEncyclopedia();
-  elements.moreTitle.textContent = "Block Details";
-  elements.morePanel.scrollTop = 0;
+  if (!blockButton || blockButton.disabled) return;
+  const block = Object.values(BLOCKS_BY_BIOME).flat().find(entry => entry.id === blockButton.dataset.encyclopediaBlock);
+  if (!block || getDestroyedBlockCount(block.id) < 1) return;
+  openBlockEncyclopediaDetails(block);
 });
 elements.moreBack.addEventListener("click", () => {
   if (activeMorePage === "encyclopedia") {
-    if (encyclopediaView === "blocks" && selectedEncyclopediaBlockId) {
-      selectedEncyclopediaBlockId = null;
-      renderBlockEncyclopedia();
-      elements.moreTitle.textContent = "Block Encyclopedia";
-    } else if (encyclopediaView !== "menu") {
-      setEncyclopediaView("menu");
-    } else {
-      setMorePage("menu");
-    }
+    if (encyclopediaView !== "menu") setEncyclopediaView("menu");
+    else setMorePage("menu");
     return;
   }
   setMorePage("menu");
