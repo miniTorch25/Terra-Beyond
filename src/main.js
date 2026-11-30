@@ -1,5 +1,5 @@
 import { createInitialState, mineBlock, BLOCKS_BY_BIOME } from "./game.js?v=jungle-biome-20261130";
-import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=single-petrol-can-20261130";
+import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=liquid-inventory-category-20261130";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget } from "./inventory-state.js?v=magnet-stack-tolerance-20261129";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS } from "./world-item-physics.js?v=magnet-stack-tolerance-20261129";
 import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById } from "./biomes.js?v=subbiomes-and-details-20261130";
@@ -38,6 +38,7 @@ const elements = {
   inventoryContent: document.querySelector("#inventory-content"),
   inventoryTabs: [...document.querySelectorAll(".inventory-tabs .inventory-tab")],
   inventoryClickModeButton: document.querySelector("#inventory-click-mode"),
+  inventoryModeControl: document.querySelector(".inventory-mode-control"),
   detailOverlay: document.querySelector("#item-detail-overlay"),
   detailCard: document.querySelector("#item-detail-card"),
   biomeDetailOverlay: document.querySelector("#biome-detail-overlay"),
@@ -112,7 +113,7 @@ let state = createInitialState(Math.random, "plains");
 let activeCategory = "item";
 let selectedInventoryAction = "drop";
 function getInventoryActions(category = activeCategory) {
-  return category === "item" ? ["drop", "info"] : ["tool", "sword", "artifact"].includes(category) ? ["info", "equip", "drag"] : ["info"];
+  return ["item", "liquid"].includes(category) ? ["drop", "info"] : ["tool", "sword", "artifact"].includes(category) ? ["info", "equip", "drag"] : [];
 }
 function getInventoryActionTitle(action) {
   return ({ drop: "Drop", info: "Info", equip: "Equip", drag: "Drag" })[action] || "Info";
@@ -136,6 +137,27 @@ function renderInventoryItemButton(item, itemTag) {
 let activePanels = new Set();
 let currentBiomeId = "plains";
 const expandedBiomeDrawers = new Set();
+const INVENTORY_DRAWER_IDS = Object.freeze(["plains", "tundra", "cave", "deep_caverns", "desert", "jungle"]);
+const INVENTORY_ITEM_DRAWERS_STORAGE_KEY = "terra-beyond-inventory-item-drawers";
+function loadExpandedInventoryItemDrawers() {
+  try {
+    const stored = localStorage.getItem(INVENTORY_ITEM_DRAWERS_STORAGE_KEY);
+    if (stored === null) return new Set(INVENTORY_DRAWER_IDS);
+    const parsed = JSON.parse(stored);
+    if (!Array.isArray(parsed)) return new Set(INVENTORY_DRAWER_IDS);
+    return new Set(INVENTORY_DRAWER_IDS.filter(id => parsed.includes(id)));
+  } catch {
+    return new Set(INVENTORY_DRAWER_IDS);
+  }
+}
+const expandedInventoryItemDrawers = loadExpandedInventoryItemDrawers();
+function saveExpandedInventoryItemDrawers() {
+  try {
+    localStorage.setItem(INVENTORY_ITEM_DRAWERS_STORAGE_KEY, JSON.stringify([...expandedInventoryItemDrawers]));
+  } catch {
+    // Keep the current session usable when browser storage is unavailable.
+  }
+}
 const unlockedBiomeIds = new Set(BIOMES.filter((biome) => biome.unlocked).map((biome) => biome.id));
 const inventoryItems = INVENTORY_ITEMS;
 let inventoryState = createInventoryState(inventoryItems);
@@ -450,13 +472,14 @@ function returnWorldItem(instanceId, node) {
 
 function ejectInventoryItem(itemId, slot) {
   const item = inventoryItems.find(entry => entry.id === itemId);
+  const itemCategory = item?.category || "item";
   if (
-    activeCategory !== "item" ||
+    !["item", "liquid"].includes(activeCategory) ||
+    activeCategory !== itemCategory ||
     selectedInventoryAction !== "drop" ||
-    !item ||
-    (item.category || "item") !== "item"
+    !item
   ) {
-    showToast("danger", "Drop mode is only available in the Item category.");
+    showToast("danger", "Drop mode is only available in the Item and Liquid categories.");
     return;
   }
   const result = takeInventoryItem(inventoryState, itemId);
@@ -536,13 +559,7 @@ function render() {
 
 function renderInventory() {
   const allowedActions = getInventoryActions();
-  if (!allowedActions.includes(selectedInventoryAction)) selectedInventoryAction = allowedActions[0];
-  const plainsSections = PLAINS_INVENTORY[activeCategory];
-  const tundraSections = TUNDRA_INVENTORY[activeCategory];
-  const caveSections = CAVE_INVENTORY[activeCategory];
-  const deepCavernsSections = DEEP_CAVERNS_INVENTORY[activeCategory];
-  const desertSections = DESERT_INVENTORY[activeCategory];
-  const jungleSections = JUNGLE_INVENTORY[activeCategory];
+  if (!allowedActions.includes(selectedInventoryAction)) selectedInventoryAction = allowedActions[0] || "info";
   elements.inventoryTabs.forEach((tab) => {
     const selected = tab.dataset.category === activeCategory;
     tab.classList.toggle("is-active", selected);
@@ -558,12 +575,41 @@ function renderInventory() {
     }
   });
 
-  const clickModeLabel = "Click Mode: " + getInventoryActionTitle(selectedInventoryAction);
-  elements.inventoryClickModeButton.textContent = "[" + clickModeLabel + "]";
-  elements.inventoryClickModeButton.setAttribute("aria-label", clickModeLabel);
-  elements.inventoryClickModeButton.setAttribute("aria-pressed", String(selectedInventoryAction !== allowedActions[0]));
-  elements.inventoryClickModeButton.dataset.clickMode = selectedInventoryAction;
+  const hideClickMode = activeCategory === "skill_tree";
+  elements.inventoryModeControl.hidden = hideClickMode;
+  if (!hideClickMode) {
+    const clickModeLabel = "Click Mode: " + getInventoryActionTitle(selectedInventoryAction);
+    elements.inventoryClickModeButton.textContent = "[" + clickModeLabel + "]";
+    elements.inventoryClickModeButton.setAttribute("aria-label", clickModeLabel);
+    elements.inventoryClickModeButton.setAttribute("aria-pressed", String(selectedInventoryAction !== allowedActions[0]));
+    elements.inventoryClickModeButton.dataset.clickMode = selectedInventoryAction;
+  }
 
+  if (activeCategory === "skill_tree") {
+    elements.inventoryContent.innerHTML = '<section class="inventory-coming-soon" role="status"><strong>Coming Soon</strong></section>';
+    return;
+  }
+
+  const visibleLiquids = LIQUID_INVENTORY.filter(item => !gameSettings.hideLockedBiomeItems || unlockedBiomeIds.has(item.biomeId));
+  if (activeCategory === "liquid") {
+    const rows = chunkItems(visibleLiquids, 9).map(row =>
+      '<div class="item-row">' + row.map(item =>
+        '<div class="inventory-slot" data-item-id="' + item.id + '">' +
+        renderInventoryItemButton(item, "Liquid") +
+        '<span class="item-count">' + formatItemCount(getInventoryCount(inventoryState, item.id)) + '</span></div>'
+      ).join("") + '</div>'
+    ).join("");
+    elements.inventoryContent.innerHTML = '<section class="inventory-section liquid-inventory"><h3>Liquid</h3>' +
+      (rows || '<p class="empty-inventory">No liquids available yet</p>') + '</section>';
+    return;
+  }
+
+  const plainsSections = PLAINS_INVENTORY[activeCategory];
+  const tundraSections = TUNDRA_INVENTORY[activeCategory];
+  const caveSections = CAVE_INVENTORY[activeCategory];
+  const deepCavernsSections = DEEP_CAVERNS_INVENTORY[activeCategory];
+  const desertSections = DESERT_INVENTORY[activeCategory];
+  const jungleSections = JUNGLE_INVENTORY[activeCategory];
   const renderSections = (sections) => Object.entries(sections).map(([sectionName, items]) => {
     const rows = chunkItems(items, 9).map((row) => {
       const slots = row.map((item) =>
@@ -579,25 +625,37 @@ function renderInventory() {
   }).join("");
 
   const showLockedArtifacts = activeCategory === "artifact" && gameSettings.alwaysShowArtifacts;
-  const drawers = [{id:"plains",name:"Plains",sections:plainsSections},{id:"tundra",name:"Tundra",sections:tundraSections},{id:"cave",name:"Cave",sections:caveSections},{id:"deep_caverns",name:"Deep Caverns",sections:deepCavernsSections},{id:"desert",name:"Desert",sections:desertSections},{id:"jungle",name:"Jungle",sections:jungleSections}].filter(biome =>
+  const drawers = [
+    {id:"plains",name:"Plains",sections:plainsSections},
+    {id:"tundra",name:"Tundra",sections:tundraSections},
+    {id:"cave",name:"Cave",sections:caveSections},
+    {id:"deep_caverns",name:"Deep Caverns",sections:deepCavernsSections},
+    {id:"desert",name:"Desert",sections:desertSections},
+    {id:"jungle",name:"Jungle",sections:jungleSections}
+  ].filter(biome =>
     gameSettings.hideLockedBiomeItems === false ||
     unlockedBiomeIds.has(biome.id) ||
     (showLockedArtifacts && Object.values(biome.sections || {}).some(items => items.some(item => item.category === "artifact")))
   );
-  const visibleLiquids = LIQUID_INVENTORY.filter(item=>!gameSettings.hideLockedBiomeItems||unlockedBiomeIds.has(item.biomeId));
-  const visibleLiquidMarkup = activeCategory === "item" && visibleLiquids.length
-    ? '<section class="inventory-section liquid-inventory"><h3>Liquid</h3><div class="item-row">' + visibleLiquids.map(item=>
-        '<div class="inventory-slot" data-item-id="' + item.id + '">' +
-        renderInventoryItemButton(item, "Liquid") +
-        '<span class="item-count">' + formatItemCount(getInventoryCount(inventoryState,item.id)) + '</span></div>').join("") + '</div></section>'
-    : "";
-  elements.inventoryContent.innerHTML = drawers.map(biome=>{
+
+  elements.inventoryContent.innerHTML = drawers.map(biome => {
     const locked = !unlockedBiomeIds.has(biome.id);
-    return '<details class="biome-drawer' + (locked ? ' is-locked' : '') + '" data-biome-drawer="' + biome.id + '" data-locked="' + String(locked) + '" open><summary><span>' + biome.name + '</span>' +
+    const open = activeCategory !== "item" || expandedInventoryItemDrawers.has(biome.id);
+    return '<details class="biome-drawer' + (locked ? ' is-locked' : '') + '" data-inventory-drawer="' + biome.id + '" data-locked="' + String(locked) + '"' + (open ? ' open' : '') + '><summary><span>' + biome.name + '</span>' +
       (locked ? '<span class="biome-lock-badge">LOCKED</span>' : '') +
       '<span class="drawer-arrow" aria-hidden="true">⌄</span></summary>' +
       '<div class="biome-content">' + renderSections(biome.sections) + '</div></details>';
-  }).join("") + visibleLiquidMarkup;
+  }).join("");
+
+  elements.inventoryContent.querySelectorAll("[data-inventory-drawer]").forEach(drawer => {
+    drawer.addEventListener("toggle", () => {
+      if (activeCategory !== "item") return;
+      const biomeId = drawer.dataset.inventoryDrawer;
+      if (drawer.open) expandedInventoryItemDrawers.add(biomeId);
+      else expandedInventoryItemDrawers.delete(biomeId);
+      saveExpandedInventoryItemDrawers();
+    });
+  });
 }
 
 function renderArtifactHotbarSlots() {
@@ -1305,6 +1363,9 @@ function resetGameProgress() {
   activeCategory = "item";
   activeCraftCategory = "item";
   expandedBiomeDrawers.clear();
+  expandedInventoryItemDrawers.clear();
+  INVENTORY_DRAWER_IDS.forEach(id => expandedInventoryItemDrawers.add(id));
+  localStorage.removeItem(INVENTORY_ITEM_DRAWERS_STORAGE_KEY);
   pendingDuplicateItemId = null;
   elements.worldItems.replaceChildren();
   closeResetDataConfirmation();
@@ -1554,7 +1615,7 @@ elements.inventoryTabs.forEach((tab) => {
     if (nextCategory !== activeCategory) {
       finishEquipmentDrag(null, true);
       activeCategory = nextCategory;
-      selectedInventoryAction = activeCategory === "item" ? "drop" : "info";
+      selectedInventoryAction = ["item", "liquid"].includes(activeCategory) ? "drop" : "info";
     }
     renderInventory();
   });
@@ -1588,8 +1649,8 @@ elements.inventoryContent.addEventListener("click", (event) => {
     return;
   }
   if (selectedInventoryAction === "drop") {
-    if (itemCategory !== "item") {
-      showToast("danger", "Drop mode is only available in the Item category.");
+    if (!["item", "liquid"].includes(itemCategory)) {
+      showToast("danger", "Drop mode is only available in the Item and Liquid categories.");
       return;
     }
     ejectInventoryItem(item.id, itemButton.closest(".inventory-slot"));

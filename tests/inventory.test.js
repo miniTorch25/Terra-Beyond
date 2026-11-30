@@ -12,8 +12,8 @@ import {
   chunkItems, formatItemCount, getItemDetails, INVENTORY_ITEMS,
 } from "../src/inventory.js";
 
-test("inventory has the four requested categories", () => {
-  assert.deepEqual(INVENTORY_CATEGORIES.map(({ id }) => id), ["item", "tool", "sword", "artifact"]);
+test("inventory categories use the requested six-category order", () => {
+  assert.deepEqual(INVENTORY_CATEGORIES.map(({ id }) => id), ["item", "liquid", "tool", "sword", "artifact", "skill_tree"]);
 });
 
 test("Plains contains only its four original items", () => {
@@ -33,6 +33,7 @@ test("Tundra contains Sapphire with its other biome items and tools", () => {
 
 test("liquids are shared globally instead of being biome-specific", () => {
   assert.deepEqual(LIQUID_INVENTORY.map(({ id }) => id), ["water", "cold_water", "petrol_can", "liquid_poison"]);
+  assert.ok(LIQUID_INVENTORY.every(({ category }) => category === "liquid"));
   assert.equal(INVENTORY_ITEMS.some(({ id }) => id === "fuel"), false);
   assert.equal(getItemDetails("petrol_can").name, "Petrol Can");
   assert.match(getItemDetails("petrol_can").description, /Furnace and Alloy Smelter/);

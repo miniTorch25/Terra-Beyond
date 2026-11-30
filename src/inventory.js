@@ -1,8 +1,12 @@
 import { BLOCKS_BY_BIOME } from "./game.js";
 
 export const INVENTORY_CATEGORIES = Object.freeze([
-  Object.freeze({ id: "item", label: "Item" }), Object.freeze({ id: "tool", label: "Tool" }),
-  Object.freeze({ id: "sword", label: "Sword" }), Object.freeze({ id: "artifact", label: "Artifact" }),
+  Object.freeze({ id: "item", label: "Item" }),
+  Object.freeze({ id: "liquid", label: "Liquid" }),
+  Object.freeze({ id: "tool", label: "Tool" }),
+  Object.freeze({ id: "sword", label: "Sword" }),
+  Object.freeze({ id: "artifact", label: "Artifact" }),
+  Object.freeze({ id: "skill_tree", label: "Skill Tree" }),
 ]);
 const item = (id, name, biome) => Object.freeze({ id, name, biomeId: biome, image: `./sprites/item/${biome}/${id}.png`, count: 0, unique: false });
 const tool = (id, name, biome, abilities = []) => Object.freeze({ id, name, biomeId: biome, category: "tool", image: `./sprites/tool/${biome}/${id}.png`, count: 0, unique: true, abilities: Object.freeze(abilities) });
@@ -83,10 +87,10 @@ export const DEEP_CAVERNS_INVENTORY = Object.freeze({
   })]),
 });
 export const LIQUID_INVENTORY = Object.freeze([
-  Object.freeze({id:"water",name:"Water",biomeId:"plains",image:"./sprites/liquid/water.png",count:0,biome:"Plains",tag:"Liquid",unique:false}),
-  Object.freeze({id:"cold_water",name:"Cold Water",biomeId:"tundra",image:"./sprites/liquid/cold_water.png",count:0,biome:"Tundra",tag:"Liquid",unique:false}),
-  Object.freeze({id:"petrol_can",name:"Petrol Can",biomeId:"jungle",image:"./sprites/liquid/petrol_can.png",count:0,biome:"Jungle",tag:"Liquid",unique:false}),
-  Object.freeze({id:"liquid_poison",name:"Liquid Poison",biomeId:"jungle",image:"./sprites/liquid_poison.png",count:0,biome:"Jungle",tag:"Liquid",unique:false}),
+  Object.freeze({id:"water",name:"Water",biomeId:"plains",category:"liquid",image:"./sprites/liquid/water.png",count:0,biome:"Plains",tag:"Liquid",unique:false}),
+  Object.freeze({id:"cold_water",name:"Cold Water",biomeId:"tundra",category:"liquid",image:"./sprites/liquid/cold_water.png",count:0,biome:"Tundra",tag:"Liquid",unique:false}),
+  Object.freeze({id:"petrol_can",name:"Petrol Can",biomeId:"jungle",category:"liquid",image:"./sprites/liquid/petrol_can.png",count:0,biome:"Jungle",tag:"Liquid",unique:false}),
+  Object.freeze({id:"liquid_poison",name:"Liquid Poison",biomeId:"jungle",category:"liquid",image:"./sprites/liquid_poison.png",count:0,biome:"Jungle",tag:"Liquid",unique:false}),
 ]);
 export const INVENTORY_ITEMS = Object.freeze([
   ...PLAINS_INVENTORY.item.Natural,...PLAINS_INVENTORY.item.Crafted,...PLAINS_INVENTORY.tool.Crafted,...PLAINS_INVENTORY.sword.Crafted,...PLAINS_INVENTORY.artifact.Crafted,

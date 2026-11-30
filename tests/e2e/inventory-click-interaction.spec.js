@@ -182,3 +182,37 @@ test("Artifact Equip mode installs an owned artifact in the first empty artifact
   await expect(artifactSlot.locator("img")).toHaveAttribute("alt", "Omnidraw Syringe");
   await expect(page.locator(".world-item")).toHaveCount(0);
 });
+
+
+test("Liquid has one shared category with Drop and Info click modes", async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem("terra-beyond-game-save", JSON.stringify({
+    version: 1, savedAt: Date.now(), currentBiomeId: "jungle",
+    unlockedBiomeIds: ["plains", "tundra", "cave", "deep_caverns", "desert", "jungle"],
+    blockId: "jungle_log", blockHp: 20,
+    inventoryCounts: { water: 2, cold_water: 1, petrol_can: 1, liquid_poison: 1 },
+    detachedItems: [], nextWorldItemId: 1, catalystBalance: 100,
+    unlockedStations: [], craftedRecipes: [], equipment: {},
+    furnaceState: { inputs: [], fuels: [], progressSeconds: 0, fuelRemainingSeconds: 0 }
+  })));
+  await page.goto("/");
+  await page.locator("#inventory-open").click();
+  await page.locator('[data-category="liquid"]').click();
+
+  await expect(page.locator("#inventory-content [data-biome-drawer]")).toHaveCount(0);
+  await expect(page.locator("#inventory-content .liquid-inventory")).toBeVisible();
+  await expect(page.locator("#inventory-content .inventory-slot")).toHaveCount(4);
+  const mode = page.locator("#inventory-click-mode");
+  await expect(mode).toHaveText("[Click Mode: Drop]");
+  await mode.click();
+  await expect(mode).toHaveText("[Click Mode: Info]");
+  await page.locator('.inventory-slot[data-item-id="water"] .inventory-item-button').click();
+  await expect(page.locator("#item-detail-overlay")).toBeVisible();
+  await expect(page.locator("#detail-item-name")).toHaveText("Water");
+  await expect(page.locator("#detail-item-tag")).toHaveText("Liquid");
+  await page.keyboard.press("Escape");
+  await mode.click();
+  await expect(mode).toHaveText("[Click Mode: Drop]");
+  await page.locator('.inventory-slot[data-item-id="water"] .inventory-item-button').click();
+  await expect(page.locator('.inventory-slot[data-item-id="water"] .item-count')).toHaveText("1");
+  await expect(page.locator('.world-item[aria-label*="Water"]')).toHaveCount(1);
+});
