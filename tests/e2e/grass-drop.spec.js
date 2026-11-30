@@ -54,11 +54,12 @@ test("Inventory hides locked biome drawers and Cold Water", async ({ page }) => 
   await expect(page.locator('.liquid-inventory .inventory-slot[data-item-id="water"]')).toBeVisible();
   await expect(page.locator('[data-item-id="cold_water"]')).toHaveCount(0);
 });
-test("Biome information lists each block spawn chance on its own line", async ({ page }) => {
+test("Biome detail overlay lists each block spawn chance on its own line", async ({ page }) => {
   await page.goto("/");
   await page.locator("#map-open").click();
   await page.locator('[data-biome-info="plains"]').click();
-  const info = page.locator('[data-biome-row="plains"] .biome-spawn-chances');
+  await expect(page.locator("#biome-detail-overlay")).toBeVisible();
+  const info = page.locator("#biome-detail-spawn");
   await expect(info.locator("li")).toHaveCount(4);
   await expect(info).toContainText("Grass");
   await expect(info).toContainText("40%");

@@ -132,8 +132,8 @@ footer { padding: 22px 0 0; color: #718775; font-size: 10px; text-align: center;
 .inventory-item-button:disabled { cursor: default; opacity: .35; }
 .item-info-button {
   position: absolute; z-index: 2; top: 2px; right: 2px; display: grid; place-items: center;
-  width: 21.4px; height: 21.4px; padding: 0; border: 1px solid #9ab77a; border-radius: 4px;
-  background: #17251f; color: #e4f2d7; font-size: 13.5px; font-weight: 900; line-height: 1; cursor: pointer;
+  width: 28.5px; height: 28.5px; padding: 0; border: 1px solid #9ab77a; border-radius: 50%;
+  background: #17251f; color: #e4f2d7; font-size: 18px; font-weight: 900; line-height: 1; cursor: pointer;
   touch-action: manipulation;
 }
 .item-info-button:focus-visible, .inventory-item-button:focus-visible { outline: 2px solid #c9ed9c; outline-offset: -2px; }
@@ -1528,6 +1528,7 @@ body[data-biome] .map-biome-row[data-biome-row="jungle"] .biome-visit-button.is-
 .map-biome-row.is-planned .map-subbiome-drawer { border-color:#777; background:#333; }
 .map-biome-row.is-planned .map-subbiome-title { color:#ddd; }
 @media(max-width:420px) {
+  .item-info-button { width:21.4px; height:21.4px; border-radius:4px; font-size:13.5px; }
   .map-subbiome-drawer { padding:8px; }
   .map-subbiome-row strong { font-size:11px; }
   .biome-detail-card { padding:16px; }
