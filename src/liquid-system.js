@@ -109,7 +109,7 @@ export function useOmnidrawSyringe(state, itemId, random = Math.random) {
       remainingPercent: 0,
       blockConsumed: true,
       drops: [
-        { itemId: "liquid_poison", amount: 1 },
+        { itemId: "liquid_poison", amount: Math.floor(Math.max(0, Math.min(0.999999999, Number(random()) || 0)) * 5) + 1 },
         { itemId: "raw_iron", amount: 1 },
       ],
     };
