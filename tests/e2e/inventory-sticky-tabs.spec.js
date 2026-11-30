@@ -16,7 +16,7 @@ test("Inventory category tabs stay visible while the inventory panel scrolls", a
   await expect(tabs.locator('[data-category="sword"]')).toBeVisible();
   await expect(tabs.locator('[data-category="artifact"]')).toBeVisible();
   await expect(modeButton).toBeVisible();
-  await expect(modeButton).toHaveText("Click Mode: Drop");
+  await expect(modeButton).toHaveText("[Click Mode: Drop]");
 
   // Add scrollable content so the test does not depend on which biomes are unlocked.
   await page.locator("#inventory-content").evaluate((content) => {
@@ -52,7 +52,7 @@ test("Inventory category tabs stay visible while the inventory panel scrolls", a
   await expect(tabs.locator('[data-category="tool"]')).toHaveAttribute("aria-selected", "true");
   await expect(modeButton).toBeVisible();
   await modeButton.click();
-  await expect(modeButton).toHaveText("Click Mode: Info");
+  await expect(modeButton).toHaveText("[Click Mode: Info]");
   await modeButton.click();
-  await expect(modeButton).toHaveText("Click Mode: Drop");
+  await expect(modeButton).toHaveText("[Click Mode: Drop]");
 });
