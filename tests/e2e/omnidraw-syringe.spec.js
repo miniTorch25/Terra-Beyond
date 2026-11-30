@@ -53,6 +53,7 @@ test("Omnidraw Syringe remains owned and equipped after extracting Cold Water", 
   await expect(puddle).toBeHidden();
   await expect(page.locator("#helper-text")).toContainText("5 Cold Water");
   await page.locator("#inventory-open").click();
+  await page.locator('[data-category="liquid"]').click();
   await expect(page.locator('.liquid-inventory [data-item-id="cold_water"] .item-count')).toHaveText("5");
   await expect(page.locator('[data-artifact-use="omnidraw_syringe"]')).toHaveCount(1);
   await expect(page.locator("#artifact-hotbar")).toBeVisible();

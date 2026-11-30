@@ -641,15 +641,16 @@ function renderInventory() {
   elements.inventoryContent.innerHTML = drawers.map(biome => {
     const locked = !unlockedBiomeIds.has(biome.id);
     const open = activeCategory !== "item" || expandedInventoryItemDrawers.has(biome.id);
-    return '<details class="biome-drawer' + (locked ? ' is-locked' : '') + '" data-inventory-drawer="' + biome.id + '" data-locked="' + String(locked) + '"' + (open ? ' open' : '') + '><summary><span>' + biome.name + '</span>' +
+    return '<details class="biome-drawer' + (locked ? ' is-locked' : '') + '" data-biome-drawer="' + biome.id + '" data-inventory-drawer="' + biome.id + '" data-locked="' + String(locked) + '"' + (open ? ' open' : '') + '><summary><span>' + biome.name + '</span>' +
       (locked ? '<span class="biome-lock-badge">LOCKED</span>' : '') +
       '<span class="drawer-arrow" aria-hidden="true">⌄</span></summary>' +
       '<div class="biome-content">' + renderSections(biome.sections) + '</div></details>';
   }).join("");
 
+  const persistItemDrawerState = activeCategory === "item";
   elements.inventoryContent.querySelectorAll("[data-inventory-drawer]").forEach(drawer => {
     drawer.addEventListener("toggle", () => {
-      if (activeCategory !== "item") return;
+      if (!persistItemDrawerState) return;
       const biomeId = drawer.dataset.inventoryDrawer;
       if (drawer.open) expandedInventoryItemDrawers.add(biomeId);
       else expandedInventoryItemDrawers.delete(biomeId);
