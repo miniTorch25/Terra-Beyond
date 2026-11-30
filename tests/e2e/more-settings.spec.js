@@ -245,3 +245,44 @@ test("Hide Locked Biome Recipe previews locked recipes but does not allow crafti
   await expect(page.locator("#setting-hide-locked-biome-recipe")).not.toBeChecked();
   await expect(page.locator("#setting-hide-locked-biome-items")).toBeChecked();
 });
+
+
+test("Liquid Source background size and vertical position adjust by percentage and persist", async ({ page }) => {
+  await page.addInitScript(() => {
+    const rolls = [0, 0, 0.5];
+    Math.random = () => rolls.length ? rolls.shift() : 0.5;
+  });
+  await page.goto("/");
+  const puddle = page.locator(".water-puddle");
+  await expect(puddle).toBeVisible();
+  await expect(puddle).toHaveCSS("height", /139\.2px|48%/);
+
+  await page.locator("#more-open").click();
+  await page.locator("#more-option-settings").click();
+
+  const height = page.locator("#setting-liquid-source-height");
+  const offset = page.locator("#setting-liquid-source-offset");
+  await expect(height).toHaveValue("48");
+  await expect(offset).toHaveValue("0");
+
+  await height.fill("72");
+  await expect(page.locator("#setting-liquid-source-height-value")).toHaveText("72%");
+  await expect(puddle).toHaveCSS("height", /208\.8px/);
+
+  await offset.fill("15");
+  await expect(page.locator("#setting-liquid-source-offset-value")).toHaveText("+15%");
+  await expect(puddle).toHaveCSS("bottom", /43\.5px/);
+
+  await offset.fill("-12");
+  await expect(page.locator("#setting-liquid-source-offset-value")).toHaveText("-12%");
+  await expect(puddle).toHaveCSS("bottom", /-34\.8px/);
+
+  await page.locator("#more-open").click();
+  await page.reload();
+  await page.locator("#more-open").click();
+  await page.locator("#more-option-settings").click();
+  await expect(height).toHaveValue("72");
+  await expect(offset).toHaveValue("-12");
+  await expect(puddle).toHaveCSS("height", /208\.8px/);
+  await expect(puddle).toHaveCSS("bottom", /-34\.8px/);
+});
