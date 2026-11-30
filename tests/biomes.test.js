@@ -16,11 +16,11 @@ test("unlocked non-current biomes are marked Visit", () => {
   assert.equal(getBiomeAction(biome, "plains"), "Visit");
 });
 
-test("Tundra unlock costs 250 Grass, 125 Wood Scrap, 75 Cobble Rock, and 16 Emerald", () => {
+test("Tundra unlock costs 100 Grass, 75 Wood Scrap, 50 Cobble Rock, and 16 Emerald", () => {
   assert.deepEqual(getBiomeById("tundra").unlockCost, [
-    { itemId: "item_grass", amount: 250 },
-    { itemId: "wood_scrap", amount: 125 },
-    { itemId: "cobble_rock", amount: 75 },
+    { itemId: "item_grass", amount: 100 },
+    { itemId: "wood_scrap", amount: 75 },
+    { itemId: "cobble_rock", amount: 50 },
     { itemId: "emerald", amount: 16 },
   ]);
   assert.equal(getBiomeAction(getBiomeById("tundra"), "plains"), "Unlock");
@@ -31,8 +31,8 @@ test("locked biomes with a configured cost show that cost", () => {
   assert.equal(getBiomeAction(biome, "plains"), "250 Coins");
 });
 
-test("Desert unlocks with the existing material cost and requires Prestige 1", () => {
-  assert.deepEqual(getBiomeById("desert").unlockCost,[{itemId:"gold_bar",amount:75},{itemId:"tungsten_bar",amount:40},{itemId:"diamond",amount:24}]);
+test("Desert unlocks with the updated material cost and still requires Prestige 1", () => {
+  assert.deepEqual(getBiomeById("desert").unlockCost,[{itemId:"deepslate_item",amount:64},{itemId:"lapis_cube",amount:75},{itemId:"gold_bar",amount:50},{itemId:"tungsten_bar",amount:25},{itemId:"diamond",amount:8}]);
   assert.equal(getBiomeById("desert").requiredPrestige, 1);
   assert.equal(getBiomeAction(getBiomeById("desert"),"deep_caverns"),"Unlock");
 });
@@ -58,21 +58,22 @@ test("invalid biome values are rejected", () => {
   assert.throws(() => getBiomeAction(null, "plains"), TypeError);
 });
 
-test("Cave unlock costs 250 Sweet Berry, 100 Ice Shard, and 32 Sapphire", () => {
+test("Cave unlock costs 75 Sweet Berry, 75 Snowball, 75 Ice Shard, and 24 Sapphire", () => {
   assert.deepEqual(getBiomeById("cave").unlockCost, [
-    { itemId: "sweet_berry", amount: 250 },
-    { itemId: "ice_shard", amount: 100 },
-    { itemId: "sapphire", amount: 32 },
+    { itemId: "sweet_berry", amount: 75 },
+    { itemId: "snowball", amount: 75 },
+    { itemId: "ice_shard", amount: 75 },
+    { itemId: "sapphire", amount: 24 },
   ]);
   assert.equal(getBiomeAction(getBiomeById("cave"), "tundra"), "Unlock");
 });
 
-test("Deep Caverns unlock costs 100 Coal, 75 Copper Bar, 25 Iron Bar, and 16 Lead Bar", () => {
+test("Deep Caverns unlock costs 50 Coal, Copper Bar, Iron Bar, and Lead Bar each", () => {
   assert.deepEqual(getBiomeById("deep_caverns").unlockCost, [
-    { itemId: "coal", amount: 100 },
-    { itemId: "copper_bar", amount: 75 },
-    { itemId: "iron_bar", amount: 25 },
-    { itemId: "lead_bar", amount: 16 },
+    { itemId: "coal", amount: 50 },
+    { itemId: "copper_bar", amount: 50 },
+    { itemId: "iron_bar", amount: 50 },
+    { itemId: "lead_bar", amount: 50 },
   ]);
   assert.equal(getBiomeAction(getBiomeById("deep_caverns"), "cave"), "Unlock");
 });
@@ -123,8 +124,8 @@ test("Jungle unlocks after Prestige 1 for Cactus, Ancient Inscription and Topaz"
   assert.equal(jungle.requiredPrestige, 1);
   assert.deepEqual(jungle.unlockCost, [
     { itemId: "item_cactus", amount: 100 },
-    { itemId: "ancient_inscription", amount: 40 },
-    { itemId: "topaz", amount: 24 },
+    { itemId: "ancient_inscription", amount: 50 },
+    { itemId: "topaz", amount: 16 },
   ]);
   assert.equal(getBiomeAction(jungle, "desert"), "Unlock");
 });

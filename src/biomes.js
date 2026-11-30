@@ -14,9 +14,9 @@ export const BIOMES = Object.freeze([
     description: "A cold northern biome covered in snow and ice. Spruce trees, frozen water, berries, and sapphire deposits are found here.",
     unlocked: false,
     unlockCost: Object.freeze([
-      Object.freeze({ itemId: "item_grass", amount: 250 }),
-      Object.freeze({ itemId: "wood_scrap", amount: 125 }),
-      Object.freeze({ itemId: "cobble_rock", amount: 75 }),
+      Object.freeze({ itemId: "item_grass", amount: 100 }),
+      Object.freeze({ itemId: "wood_scrap", amount: 75 }),
+      Object.freeze({ itemId: "cobble_rock", amount: 50 }),
       Object.freeze({ itemId: "emerald", amount: 16 }),
     ]),
   }),
@@ -27,9 +27,10 @@ export const BIOMES = Object.freeze([
     description: "A deep underground biome filled with stone and increasingly rare mineral deposits, from Coal and Copper to Iron and Lead.",
     unlocked: false,
     unlockCost: Object.freeze([
-      Object.freeze({ itemId: "sweet_berry", amount: 250 }),
-      Object.freeze({ itemId: "ice_shard", amount: 100 }),
-      Object.freeze({ itemId: "sapphire", amount: 32 }),
+      Object.freeze({ itemId: "sweet_berry", amount: 75 }),
+      Object.freeze({ itemId: "snowball", amount: 75 }),
+      Object.freeze({ itemId: "ice_shard", amount: 75 }),
+      Object.freeze({ itemId: "sapphire", amount: 24 }),
     ]),
   }),
   Object.freeze({
@@ -39,13 +40,13 @@ export const BIOMES = Object.freeze([
     description: "A remote underground layer of dense Deepslate and increasingly rare Lapis, Gold, Tungsten, and Diamond deposits.",
     unlocked: false,
     unlockCost: Object.freeze([
-      Object.freeze({ itemId: "coal", amount: 100 }),
-      Object.freeze({ itemId: "copper_bar", amount: 75 }),
-      Object.freeze({ itemId: "iron_bar", amount: 25 }),
-      Object.freeze({ itemId: "lead_bar", amount: 16 }),
+      Object.freeze({ itemId: "coal", amount: 50 }),
+      Object.freeze({ itemId: "copper_bar", amount: 50 }),
+      Object.freeze({ itemId: "iron_bar", amount: 50 }),
+      Object.freeze({ itemId: "lead_bar", amount: 50 }),
     ]),
   }),
-  Object.freeze({ id:"desert", act:1, name:"Desert", description:"A sun-scorched expanse of shifting sand, ancient ruins, hardy cacti, and precious Topaz deposits.", unlocked:false, requiredPrestige:1, unlockCost:Object.freeze([Object.freeze({itemId:"gold_bar",amount:75}),Object.freeze({itemId:"tungsten_bar",amount:40}),Object.freeze({itemId:"diamond",amount:24})]) }),
+  Object.freeze({ id:"desert", act:1, name:"Desert", description:"A sun-scorched expanse of shifting sand, ancient ruins, hardy cacti, and precious Topaz deposits.", unlocked:false, requiredPrestige:1, unlockCost:Object.freeze([Object.freeze({itemId:"deepslate_item",amount:64}),Object.freeze({itemId:"lapis_cube",amount:75}),Object.freeze({itemId:"gold_bar",amount:50}),Object.freeze({itemId:"tungsten_bar",amount:25}),Object.freeze({itemId:"diamond",amount:8})]) }),
   Object.freeze({
     id: "jungle",
     act: 1,
@@ -55,8 +56,8 @@ export const BIOMES = Object.freeze([
     requiredPrestige: 1,
     unlockCost: Object.freeze([
       Object.freeze({ itemId: "item_cactus", amount: 100 }),
-      Object.freeze({ itemId: "ancient_inscription", amount: 40 }),
-      Object.freeze({ itemId: "topaz", amount: 24 }),
+      Object.freeze({ itemId: "ancient_inscription", amount: 50 }),
+      Object.freeze({ itemId: "topaz", amount: 16 }),
     ]),
   }),
   Object.freeze({
