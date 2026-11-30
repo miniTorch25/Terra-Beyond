@@ -39,7 +39,7 @@ test("invalid stored settings fall back to defaults", () => {
 test("saveSettings persists only supported boolean settings", () => {
   const storage = createStorage();
   const saved = saveSettings(storage, { showMiningFeedback: false, unknownOption: true });
-  assert.deepEqual(saved, { showMiningFeedback: false, showDropNotifications: true, showDamageOverlay: true, protectLiquidSources: false, magnetizeWorldItems: false, alwaysShowArtifacts: true, hideLockedBiomeItems: true, hideLockedBiomeRecipe: true, hideUpcomingBiomes: true, showCraftedRecipe: false });
+  assert.deepEqual(saved, { showMiningFeedback: false, showDropNotifications: true, showDamageOverlay: true, protectLiquidSources: false, liquidSourceHeight: 48, liquidSourceOffset: 0, magnetizeWorldItems: false, alwaysShowArtifacts: true, hideLockedBiomeItems: true, hideLockedBiomeRecipe: true, hideUpcomingBiomes: true, showCraftedRecipe: false });
   assert.deepEqual(loadSettings(storage), saved);
 });
 
