@@ -60,7 +60,7 @@ test("Always Show Artifacts reveals locked-biome artifacts and persists", async 
   await expect(page.locator("#setting-always-show-artifacts")).toBeChecked();
   await page.locator("#setting-always-show-artifacts").uncheck();
   await page.locator("#more-open").click();
-  await page.locator("#inventory-open").click();
+  // Inventory remains open underneath More in the default split layout.
   await page.locator('[data-category="artifact"]').click();
   await expect(page.locator('[data-biome-drawer="deep_caverns"]')).toHaveCount(0);
 
