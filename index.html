@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#18251f">
   <title>Terra Beyond — Block Mining Prototype</title>
-  <link rel="stylesheet" href="./styles.css?v=backup-restore-label-filepicker-20261130">
+  <link rel="stylesheet" href="./styles.css?v=liquid-source-appearance-controls-20261130">
   <link rel="stylesheet" href="./artifact-hotbar.css?v=picking-gloves-charge-ui-20261130">
 <link rel="stylesheet" href="./workbench.css?v=craft-quantity-by-category-20261130">
 </head>
@@ -197,6 +197,16 @@
         <label class="setting-row" for="setting-drop-notifications"><span><strong>Drop Notifications</strong><small>Show an item notification when a block is mined.</small></span><input id="setting-drop-notifications" type="checkbox" data-game-setting="showDropNotifications" checked></label>
         <label class="setting-row" for="setting-damage-overlay"><span><strong>Block Damage Overlay</strong><small>Show cracks on a block as its HP decreases.</small></span><input id="setting-damage-overlay" type="checkbox" data-game-setting="showDamageOverlay" checked></label>
         <label class="setting-row" for="setting-liquid-protection"><span><strong>Preserve Liquid Sources</strong><small>Prevent mining blocks that contain a liquid source, so it cannot be lost accidentally.</small></span><input id="setting-liquid-protection" type="checkbox" data-game-setting="protectLiquidSources"></label>
+        <div class="setting-range-group" aria-label="Liquid source appearance">
+          <label class="setting-range-row" for="setting-liquid-source-height">
+            <span><strong>Liquid Source Size</strong><small>Change the height of the liquid background inside the block area.</small></span>
+            <span class="setting-range-control"><output id="setting-liquid-source-height-value" for="setting-liquid-source-height" data-setting-output="liquidSourceHeight">48%</output><input id="setting-liquid-source-height" type="range" min="5" max="100" step="1" value="48" data-game-setting-range="liquidSourceHeight"></span>
+          </label>
+          <label class="setting-range-row" for="setting-liquid-source-offset">
+            <span><strong>Liquid Source Vertical Position</strong><small>Positive values move it up; negative values move it down.</small></span>
+            <span class="setting-range-control"><output id="setting-liquid-source-offset-value" for="setting-liquid-source-offset" data-setting-output="liquidSourceOffset">0%</output><input id="setting-liquid-source-offset" type="range" min="-50" max="50" step="1" value="0" data-game-setting-range="liquidSourceOffset"></span>
+          </label>
+        </div>
         <label class="setting-row" for="setting-item-magnet"><span><strong>Item Magnet</strong><small>Slowly pull nearby matching dropped items toward each other. Items still merge automatically when close enough.</small></span><input id="setting-item-magnet" type="checkbox" data-game-setting="magnetizeWorldItems"></label>
         <label class="setting-row" for="setting-always-show-artifacts"><span><strong>Always Show Artifacts</strong><small>Show Artifact items in Inventory even when their source biome has not been unlocked.</small></span><input id="setting-always-show-artifacts" type="checkbox" data-game-setting="alwaysShowArtifacts" checked></label>
         <label class="setting-row" for="setting-hide-locked-biome-items"><span><strong>Hide Locked Biome Items</strong><small>Hide items from biomes you have not unlocked yet. Turn this off to preview locked inventories. Always Show Artifacts can still reveal artifacts from locked biomes.</small></span><input id="setting-hide-locked-biome-items" type="checkbox" data-game-setting="hideLockedBiomeItems" checked></label>
@@ -320,6 +330,6 @@
     <button class="menu-button" id="more-open" type="button" data-nav-target="more" aria-label="Open More" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⚙</span><span>More</span></button>
     <button class="menu-button" id="map-open" type="button" data-nav-target="map" aria-label="Open Map" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⌖</span><span>Map</span></button>
   </nav>
-  <script type="module" src="./src/main.js?v=liquid-source-percentages-20261130"></script>
+  <script type="module" src="./src/main.js?v=liquid-source-appearance-controls-20261130"></script>
 </body>
 </html>
