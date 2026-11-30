@@ -34,6 +34,14 @@ function normalizeDestroyedBlockCounts(value) {
   ]));
 }
 
+function normalizeDiscoveredBlockIds(value, counts) {
+  const provided = value instanceof Set ? [...value] : Array.isArray(value) ? value : null;
+  const source = provided ?? Object.entries(counts)
+    .filter(([, count]) => validCount(count) && count > 0)
+    .map(([id]) => id);
+  return [...new Set(source.filter(id => typeof id === "string" && blockById.has(id)))];
+}
+
 export function createGameSave({
   state,
   currentBiomeId,
@@ -50,8 +58,10 @@ export function createGameSave({
   skillTreePoints = 0,
   artifactAbilityState = createArtifactAbilityState(),
   destroyedBlockCounts = {},
+  discoveredBlockIds = null,
   savedAt = Date.now(),
 }) {
+  const normalizedDestroyedBlockCounts = normalizeDestroyedBlockCounts(destroyedBlockCounts);
   return {
     version: GAME_SAVE_VERSION,
     savedAt,
@@ -73,7 +83,8 @@ export function createGameSave({
     catalystBalance,
     prestigeLevel,
     skillTreePoints,
-    destroyedBlockCounts: normalizeDestroyedBlockCounts(destroyedBlockCounts),
+    destroyedBlockCounts: normalizedDestroyedBlockCounts,
+    discoveredBlockIds: normalizeDiscoveredBlockIds(discoveredBlockIds, normalizedDestroyedBlockCounts),
     artifactAbilityState: restoreArtifactAbilityState(artifactAbilityState, 0),
     unlockedStations: [...workbenchState.unlockedStations],
     craftedRecipes: [...workbenchState.craftedRecipes],
@@ -229,6 +240,9 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     }
   }
 
+  const destroyedBlockCounts = normalizeDestroyedBlockCounts(saved.destroyedBlockCounts);
+  const discoveredBlockIds = new Set(normalizeDiscoveredBlockIds(saved.discoveredBlockIds, destroyedBlockCounts));
+
   const isRiverBlock = currentSubbiomeId === "plains_river" && BLOCKS_BY_SUBBIOME.plains_river.some(entry => entry.id === selectedBlock.id);
   const hasSavedWaterSource = saved.waterPuddle === true && (
     isRiverBlock ||
@@ -255,7 +269,8 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     catalystBalance: validCount(saved.catalystBalance) ? saved.catalystBalance : STARTING_IC,
     prestigeLevel: validCount(saved.prestigeLevel) ? saved.prestigeLevel : 0,
     skillTreePoints: validCount(saved.skillTreePoints) ? saved.skillTreePoints : 0,
-    destroyedBlockCounts: normalizeDestroyedBlockCounts(saved.destroyedBlockCounts),
+    destroyedBlockCounts,
+    discoveredBlockIds,
     artifactAbilityState: restoreArtifactAbilityState(saved.artifactAbilityState, now),
     workbenchState,
     furnaceState: restoreFurnaceState(saved.furnaceState),
