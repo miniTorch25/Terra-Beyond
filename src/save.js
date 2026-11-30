@@ -1,11 +1,11 @@
 import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=river-subbiome-20261130";
 import { BIOMES, SUBBIOMES } from "./biomes.js";
 import { EQUIPMENT_SLOT_COUNTS, createEquipmentState, getEquipmentSlot, isEquipmentSlotUnlocked } from "./equipment.js";
-import { RECIPES, createWorkbenchState } from "./workbench.js";
+import { RECIPES, createWorkbenchState } from "./workbench.js?v=wood-bucket-rock-hopper-20261130";
 import { createFurnaceState, restoreFurnaceState, serializeFurnaceState } from "./furnace.js";
 import { createAlloySmelterState, restoreAlloySmelterState, serializeAlloySmelterState } from "./alloy-smelter.js";
 import { STARTING_IC } from "./economy.js";
-import { createArtifactAbilityState, restoreArtifactAbilityState } from "./artifact-abilities.js";
+import { createArtifactAbilityState, restoreArtifactAbilityState } from "./artifact-abilities.js?v=wood-bucket-rock-hopper-20261130";
 
 export const GAME_SAVE_VERSION = 1;
 export const GAME_SAVE_STORAGE_KEY = "terra-beyond-game-save";
