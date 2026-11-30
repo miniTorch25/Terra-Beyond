@@ -186,3 +186,57 @@ test("Map hides biomes beyond the next locked biome by default and reveals them 
   await page.locator("#more-option-settings").click();
   await expect(page.locator("#setting-hide-upcoming-biomes")).not.toBeChecked();
 });
+
+
+test("Prestige resets Encyclopedia discovery while preserving block counts and rewards new discoveries", async ({ page }) => {
+  const save = {
+    ...seedProgress(["plains", "tundra", "cave", "deep_caverns", "desert", "jungle"]),
+    currentBiomeId: "jungle",
+    blockId: "jungle_log",
+    blockHp: 1215,
+    prestigeLevel: 0,
+    skillTreePoints: 0,
+    destroyedBlockCounts: { grass: 7, jungle_log: 4 },
+    discoveredBlockIds: ["grass", "jungle_log"],
+  };
+  await page.addInitScript((initialSave) => {
+    Math.random = () => 0;
+    localStorage.setItem("terra-beyond-game-save", JSON.stringify(initialSave));
+  }, save);
+  await page.goto("/");
+
+  await page.locator("#map-open").click();
+  await page.locator('[data-map-mode="prestige"]').click();
+  await page.locator("[data-prestige-open]").click();
+  await page.locator("#prestige-confirm-button").click();
+
+  let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
+  expect(saved.prestigeLevel).toBe(1);
+  expect(saved.skillTreePoints).toBe(5);
+  expect(saved.discoveredBlockIds).toEqual([]);
+  expect(saved.destroyedBlockCounts.grass).toBe(7);
+  expect(saved.destroyedBlockCounts.jungle_log).toBe(4);
+
+  await page.locator("#more-open").click();
+  await page.locator("#more-option-encyclopedia").click();
+  await page.locator('[data-encyclopedia-view="blocks"]').click();
+  const grassSlot = page.locator('[data-block-id="grass"]');
+  await expect(grassSlot.locator(".inventory-item-button")).toBeDisabled();
+  await expect(grassSlot.locator(".encyclopedia-block-unknown")).toHaveText("?");
+  await expect(grassSlot.locator(".item-count")).toHaveText("7");
+
+  for (let hit = 0; hit < 5; hit += 1) await page.locator("#mine-button").click();
+
+  await expect(grassSlot.locator(".inventory-item-button")).toBeEnabled();
+  await expect(grassSlot.locator(".item-count")).toHaveText("8");
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
+  expect(saved.skillTreePoints).toBe(6);
+  expect(saved.destroyedBlockCounts.grass).toBe(8);
+  expect(saved.discoveredBlockIds).toContain("grass");
+
+  await page.reload();
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
+  expect(saved.skillTreePoints).toBe(6);
+  expect(saved.destroyedBlockCounts.grass).toBe(8);
+  expect(saved.discoveredBlockIds).toContain("grass");
+});
