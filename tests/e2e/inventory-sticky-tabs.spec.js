@@ -51,6 +51,17 @@ test("Inventory category tabs stay visible while the inventory panel scrolls", a
   await tabs.locator('[data-category="tool"]').click();
   await expect(tabs.locator('[data-category="tool"]')).toHaveAttribute("aria-selected", "true");
   await expect(modeButton).toBeVisible();
+  await expect(modeButton).toHaveText("[Click Mode: Info]");
+  await expect(modeButton).toHaveAttribute("data-click-mode", "info");
+  await modeButton.click();
+  await expect(modeButton).toHaveText("[Click Mode: Equip]");
+  await modeButton.click();
+  await expect(modeButton).toHaveText("[Click Mode: Drag]");
+  await modeButton.click();
+  await expect(modeButton).toHaveText("[Click Mode: Info]");
+
+  await tabs.locator('[data-category="item"]').click();
+  await expect(modeButton).toHaveText("[Click Mode: Drop]");
   await modeButton.click();
   await expect(modeButton).toHaveText("[Click Mode: Info]");
   await modeButton.click();
