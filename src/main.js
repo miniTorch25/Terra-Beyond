@@ -2048,8 +2048,23 @@ elements.craftQuantityControls?.addEventListener("click",event=>{
   renderWorkbench();
 });
 elements.workbenchRecipes.addEventListener("click",e=>{const b=e.target.closest("[data-recipe]");if(b&&!b.disabled)handleCraftRecipe(b.dataset.recipe,Number(b.dataset.craftAmount));});
+function toggleWorkbenchNavigation() {
+  const activeWorkbenchPanel = WORKBENCH_PANEL_NAMES.find(panelName => activePanels.has(panelName));
+  if (activeWorkbenchPanel) {
+    setActivePanel(activeWorkbenchPanel);
+    return;
+  }
+  restoreLastWorkbenchPage();
+}
+
 elements.navButtons.forEach((button) => {
-  button.addEventListener("click", () => setActivePanel(button.dataset.navTarget));
+  button.addEventListener("click", () => {
+    if (button.dataset.navTarget === "craft") {
+      toggleWorkbenchNavigation();
+      return;
+    }
+    setActivePanel(button.dataset.navTarget);
+  });
 });
 elements.moreMenu.addEventListener("click", event => {
   const option = event.target.closest("[data-more-page]");

@@ -235,3 +235,55 @@ test("Picking Gloves recipe appears in Artifact and crafts from the exact Plains
  await page.locator('.inventory-slot[data-item-id="picking_gloves"] .inventory-item-button').click();
  await expect(page.locator("#item-detail-origin .origin-name")).toHaveText("Plains");
 });
+
+test("Workbench navigation closes and reopens the last active station", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("terra-beyond-game-save", JSON.stringify({
+    version: 1,
+    savedAt: Date.now(),
+    currentBiomeId: "cave",
+    unlockedBiomeIds: ["plains", "cave"],
+    blockId: "stone_block",
+    blockHp: 15,
+    inventoryCounts: { wood_scrap: 10, cobble_rock: 2, stone_item: 10, coal: 1 },
+    detachedItems: [],
+    nextWorldItemId: 1,
+    catalystBalance: 100,
+    unlockedStations: ["crafting_table", "furnace"],
+    craftedRecipes: [],
+    equipment: {},
+    furnaceState: { inputs: [], fuels: [], progressSeconds: 0, fuelRemainingSeconds: 0 }
+  })));
+
+  await page.goto("/");
+  await page.locator("#craft-open").click();
+
+  await page.locator('#craft-panel [data-station="crafting_table"]').click();
+  await expect(page.locator("#workbench-crafting")).toBeVisible();
+  await page.locator("#craft-open").click();
+  await expect(page.locator("#craft-panel")).toBeHidden();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("terra-beyond-last-workbench-page"))).toBe("crafting_table");
+  await page.locator("#craft-open").click();
+  await expect(page.locator("#workbench-crafting")).toBeVisible();
+
+  await page.locator("#crafting-table-back").click();
+  await page.locator('#craft-panel [data-station="furnace"]').click();
+  await expect(page.locator("#furnace-panel")).toBeVisible();
+  await page.locator("#craft-open").click();
+  await expect(page.locator("#furnace-panel")).toBeHidden();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("terra-beyond-last-workbench-page"))).toBe("furnace");
+  await page.locator("#craft-open").click();
+  await expect(page.locator("#furnace-panel")).toBeVisible();
+
+  await page.locator('#furnace-panel [data-workbench-back]').click();
+  await page.locator('#craft-panel [data-station="alloy_smelter"]').click();
+  await expect(page.locator("#alloy_smelter-panel")).toBeVisible();
+  await page.locator("#craft-open").click();
+  await expect(page.locator("#alloy_smelter-panel")).toBeHidden();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("terra-beyond-last-workbench-page"))).toBe("alloy_smelter");
+
+  await page.reload();
+  await expect(page.locator("#alloy_smelter-panel")).toBeHidden();
+  await page.locator("#craft-open").click();
+  await expect(page.locator("#alloy_smelter-panel")).toBeVisible();
+});
+
