@@ -181,7 +181,7 @@ test("Jungle inventory registers natural resources, refined materials, picks and
   assert.deepEqual(JUNGLE_INVENTORY.item.Natural.map(item => item.id),
     ["jungle_wood","poison_spike","peat","raw_nickel","jade","raw_titanium","manganese"]);
   assert.deepEqual(JUNGLE_INVENTORY.item.Crafted.map(item => item.id),
-    ["cupronickel_ingot","invar_plate","nickel_ingot","nickel_rod","titanium_bar"]);
+    ["nickel_ingot","nickel_rod","titanium_bar","cupronickel_ingot","invar_plate"]);
   assert.deepEqual(JUNGLE_INVENTORY.tool.Crafted.map(item => item.id),
     ["nickel_alloy_pick","jade_pick","titanium_pick"]);
   assert.deepEqual(JUNGLE_INVENTORY.sword.Crafted.map(item => item.id),
@@ -191,4 +191,10 @@ test("Jungle inventory registers natural resources, refined materials, picks and
     .every(item => item.image.startsWith("./sprites/")));
   assert.equal(getItemDetails("peat").origin.image, "./sprites/peat_block.png");
   assert.equal(getItemDetails("jade").origin.image, "./sprites/jade_ore.png");
+});
+
+
+test("Inventory rows can fit nine items, including a final partial row",()=>{
+ const items=Array.from({length:10},(_,index)=>({id:"item_"+index}));
+ assert.deepEqual(chunkItems(items,9).map(row=>row.length),[9,1]);
 });

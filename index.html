@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#18251f">
   <title>Terra Beyond — Block Mining Prototype</title>
-  <link rel="stylesheet" href="./styles.css?v=hide-locked-biome-previews-20261130">
+  <link rel="stylesheet" href="./styles.css?v=inventory-nine-slots-biome-details-20261130">
   <link rel="stylesheet" href="./artifact-hotbar.css?v=biome-unlock-equipment-hotbar-v2-20261129">
-<link rel="stylesheet" href="./workbench.css?v=20261128-separate-pages">
+<link rel="stylesheet" href="./workbench.css?v=craft-quantity-controls-20261130">
 </head>
 <body>
   <button class="ic-balance" type="button" aria-label="Infinity Catalyst balance. Tap to show the full amount" aria-pressed="false"><span class="ic-symbol">✧</span><span id="ic-balance">100M</span><small>IC</small></button>
@@ -106,7 +106,7 @@
       <button class="workbench-station is-unlocked" type="button" data-station="alloy_smelter"><span class="station-icon">⚗</span><strong>3. Alloy Smelter</strong><span class="station-status" hidden></span><span class="station-cost" hidden></span></button>
     </div>
     <p class="workbench-empty" id="crafting-table-locked">Unlock the Crafting Table to access crafting recipes.</p>
-    <section class="workbench-crafting" id="workbench-crafting" hidden><div class="workbench-section-heading"><h3>Crafting Recipes</h3><span id="equipped-tool-label">No tool equipped</span></div><div class="workbench-tabs" role="tablist" aria-label="Crafting categories"><button type="button" class="workbench-tab is-active" data-craft-category="item" aria-selected="true">Item</button><button type="button" class="workbench-tab" data-craft-category="tool" aria-selected="false">Tool</button><button type="button" class="workbench-tab" data-craft-category="artifact" aria-selected="false">Artifact</button></div><div class="workbench-recipes" id="workbench-recipes"></div></section>
+    <section class="workbench-crafting" id="workbench-crafting" hidden><div class="workbench-section-heading"><h3>Crafting Recipes</h3><span id="equipped-tool-label">No tool equipped</span></div><div class="workbench-tabs" role="tablist" aria-label="Crafting categories"><button type="button" class="workbench-tab is-active" data-craft-category="item" aria-selected="true">Item</button><button type="button" class="workbench-tab" data-craft-category="tool" aria-selected="false">Tool</button><button type="button" class="workbench-tab" data-craft-category="artifact" aria-selected="false">Artifact</button></div><div class="craft-quantity-controls" id="craft-quantity-controls" role="group" aria-label="Crafting quantity"><button type="button" data-craft-quantity="1" aria-pressed="true">x1</button><button type="button" data-craft-quantity="5" aria-pressed="false">x5</button><button type="button" data-craft-quantity="25" aria-pressed="false">x25</button><button type="button" data-craft-quantity="100" aria-pressed="false">x100</button><button type="button" data-craft-quantity="max" aria-pressed="false">xMax</button></div><div class="workbench-recipes" id="workbench-recipes"></div></section>
   </section>
   <section class="simple-panel navigation-panel workbench-panel" id="furnace-panel" data-nav-panel="furnace" aria-labelledby="furnace-title" aria-hidden="true" hidden>
     <div class="inventory-heading"><h2 id="furnace-title">Furnace</h2><div class="inventory-heading-actions"><button class="station-back" type="button" data-workbench-back>← Back</button><button class="inventory-close" type="button" data-panel-close aria-label="Close Furnace">×</button><button class="ui-half-toggle" type="button" data-ui-half="furnace" aria-label="Split Furnace to half screen" aria-pressed="false">↕</button><button class="ui-position-toggle" type="button" data-ui-position="furnace" aria-label="Move Furnace to top half" disabled>↑</button></div></div>
@@ -273,6 +273,18 @@
       <div class="detail-row"><span class="detail-label">Special Tag</span><strong id="detail-item-tag"></strong></div>
       <div class="detail-row"><span class="detail-label">Quantity</span><strong id="detail-item-count"></strong></div>
       <button class="equip-item-button" id="detail-equip-button" type="button" hidden>Equip</button><button class="duplicate-button" id="detail-duplicate-button" type="button">Duplicate</button>
+    </article>
+  </section>
+  <section class="item-detail-overlay biome-detail-overlay" id="biome-detail-overlay" aria-hidden="true" hidden>
+    <article class="item-detail-card biome-detail-card" id="biome-detail-card" role="dialog" aria-modal="true" aria-labelledby="biome-detail-name" tabindex="-1">
+      <div class="detail-item-heading"><span class="biome-detail-symbol" aria-hidden="true">!</span><h2 id="biome-detail-name"></h2></div>
+      <p class="detail-item-description" id="biome-detail-description"></p>
+      <div class="detail-row" id="biome-detail-status-row"><span class="detail-label">Status</span><strong id="biome-detail-status"></strong></div>
+      <section class="biome-detail-section" id="biome-detail-cost-section"><span class="detail-label">Unlock Requirements</span><div id="biome-detail-costs"></div></section>
+      <div class="detail-row" id="biome-detail-prestige-row"><span class="detail-label">Required Prestige</span><strong id="biome-detail-prestige"></strong></div>
+      <section class="biome-detail-section" id="biome-detail-spawn-section"><span class="detail-label">Block Spawn Chance</span><ul class="biome-detail-spawn-list" id="biome-detail-spawn"></ul></section>
+      <p class="biome-detail-coming-soon" id="biome-detail-coming-soon" hidden>Coming Soon. This sub-biome is a preview only and cannot be unlocked or visited yet.</p>
+      <button class="biome-detail-close" id="biome-detail-close" type="button">Close</button>
     </article>
   </section>
   <section class="duplicate-confirm-overlay" id="duplicate-confirm-overlay" aria-hidden="true" hidden>

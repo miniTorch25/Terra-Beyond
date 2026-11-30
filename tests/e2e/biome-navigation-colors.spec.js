@@ -96,7 +96,7 @@ test("Map background still follows the active biome theme", async ({ page }) => 
 });
 
 
-test("Map biome information frames and ! buttons use their biome colors across world themes", async ({ page }) => {
+test("Map biome rows and ! buttons keep their biome colors across world themes", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("terra-beyond-settings", JSON.stringify({ hideUpcomingBiomes: false }));
   });
@@ -110,13 +110,13 @@ test("Map biome information frames and ! buttons use their biome colors across w
     for (const biome of ["plains", "tundra", "cave", "deep_caverns", "desert", "jungle"]) {
       const row = page.locator('[data-biome-row="' + biome + '"]');
       const infoToggle = row.locator(".biome-info-toggle");
-      if (await infoToggle.getAttribute("aria-expanded") !== "true") await infoToggle.click();
       biomeStates.push(await row.evaluate((node) => ({
         frameBorder: getComputedStyle(node).borderTopColor,
-        infoBackground: getComputedStyle(node.querySelector(".map-biome-info")).backgroundColor,
-        infoBorder: getComputedStyle(node.querySelector(".map-biome-info")).borderTopColor,
         infoButtonBackground: getComputedStyle(node.querySelector(".biome-info-toggle")).backgroundColor,
       })));
+      await infoToggle.click();
+      await expect(page.locator("#biome-detail-overlay")).toBeVisible();
+      await page.locator("#biome-detail-close").click();
     }
     snapshots.push(biomeStates);
   }

@@ -118,7 +118,7 @@ footer { padding: 22px 0 0; color: #718775; font-size: 10px; text-align: center;
 .inventory-section { padding: 10px 0 5px; }
 .inventory-section + .inventory-section { border-top: 1px solid #354b39; }
 .inventory-section h3 { margin: 0 0 9px; color: #a9c39e; font-size: 11px; font-weight: 850; letter-spacing: 1px; text-transform: uppercase; }
-.item-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; margin-bottom: 7px; }
+.item-row { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 3px; margin-bottom: 6px; }
 .inventory-slot {
   position: relative; display: grid; place-items: center; aspect-ratio: 1; min-width: 0; overflow: hidden;
   border: 1px solid #506650; border-radius: 8px; background: linear-gradient(145deg, #344936, #233528);
@@ -153,8 +153,8 @@ footer { padding: 22px 0 0; color: #718775; font-size: 10px; text-align: center;
   .rules-panel { padding: 14px 12px; gap: 8px; }
   .rule-item { font-size: 11px; }
   .inventory-panel { padding-top: 14px; }
-  .item-row { gap: 5px; }
-  .biome-content { padding-right: 8px; padding-left: 8px; }
+  .item-row { gap: 2px; }
+  .biome-content { padding-right: 6px; padding-left: 6px; }
 }
 
 .item-detail-overlay {
@@ -1486,4 +1486,50 @@ body[data-biome] .map-biome-row[data-biome-row="jungle"] .biome-visit-button.is-
 .biome-lock-badge {
   margin-left: auto; padding: 2px 6px; border: 1px solid #677762; border-radius: 5px;
   color: #b6c2ae; font-size: 9px; font-weight: 800; letter-spacing: .6px;
+}
+
+
+/* Biome sub-biome drawers and full-screen information. */
+.map-biome-actions { gap: 6px; }
+.biome-drawer-toggle {
+  display: grid; width: 34px; height: 36px; flex: 0 0 34px; place-items: center;
+  border: 1px solid #66845c; border-radius: 7px; background: #263a2b; color: #d7edc8;
+  font-size: 18px; font-weight: 900; cursor: pointer;
+}
+.biome-drawer-toggle:focus-visible,.subbiome-info-toggle:focus-visible { outline: 2px solid #c9ed9c; outline-offset: 2px; }
+.map-subbiome-drawer { padding: 10px 12px 12px; border-top: 1px solid #405744; background: #17251d; }
+.map-subbiome-drawer[hidden] { display: none; }
+.map-subbiome-title { margin: 0 0 8px; color: #a9bda6; font-size: 10px; font-weight: 900; letter-spacing: .8px; text-transform: uppercase; }
+.map-subbiome-row { display: flex; min-height: 42px; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0; border-top: 1px solid #334237; }
+.map-subbiome-row:first-of-type { border-top: 0; }
+.map-subbiome-row strong { min-width: 0; color: #d0d0d0; font-size: 12px; }
+.subbiome-actions { display: flex; align-items: center; gap: 7px; }
+.subbiome-info-toggle,.subbiome-unlock-button {
+  min-height: 30px; border: 1px solid #777; border-radius: 6px; background: #444; color: #ddd;
+  font-size: 10px; font-weight: 850;
+}
+.subbiome-info-toggle { width: 30px; padding: 0; font-size: 15px; }
+.subbiome-unlock-button { min-width: 72px; padding: 0 9px; }
+.subbiome-unlock-button:disabled { cursor: not-allowed; opacity: 1; }
+.biome-detail-symbol { display:grid; width:58px; height:58px; flex:0 0 58px; place-items:center; border:1px solid #71816f; border-radius:10px; background:#3b463d; color:#f1f1f1; font-size:28px; font-weight:950; }
+.biome-detail-card { display:flex; flex-direction:column; gap:10px; }
+.biome-detail-card .detail-item-heading { margin-bottom:2px; }
+.biome-detail-section { padding:11px 0; border-top:1px solid #405744; }
+.biome-detail-section[hidden] { display:none; }
+.biome-detail-cost-row { display:grid; grid-template-columns:30px minmax(0,1fr) auto; align-items:center; gap:8px; padding:6px 0; color:#edf4ec; font-size:12px; }
+.biome-detail-cost-row img { width:28px; height:28px; object-fit:contain; image-rendering:pixelated; }
+.biome-detail-cost-row small { grid-column:2 / 4; color:#9fb39b; font-size:10px; }
+.biome-detail-cost-row.is-insufficient small { color:#e39a93; }
+.biome-detail-spawn-list { display:grid; grid-template-columns:1fr 1fr; gap:6px 12px; margin:8px 0 0; padding:0; list-style:none; }
+.biome-detail-spawn-list li { display:flex; justify-content:space-between; gap:8px; color:#c5d3c1; font-size:11px; }
+.biome-detail-spawn-list strong { color:#edf4ec; }
+.biome-detail-coming-soon { margin:0; padding:12px; border:1px solid #777; border-radius:8px; background:#383838; color:#e2e2e2; font-size:12px; line-height:1.5; }
+.biome-detail-close { min-height:38px; margin-top:4px; border:1px solid #71816f; border-radius:8px; background:#2b4030; color:#edf4ec; font-weight:850; cursor:pointer; }
+.map-biome-row.is-planned .map-subbiome-drawer { border-color:#777; background:#333; }
+.map-biome-row.is-planned .map-subbiome-title { color:#ddd; }
+@media(max-width:420px) {
+  .item-info-button { width:21.4px; height:21.4px; border-radius:4px; font-size:13.5px; }
+  .map-subbiome-drawer { padding:8px; }
+  .map-subbiome-row strong { font-size:11px; }
+  .biome-detail-card { padding:16px; }
 }
