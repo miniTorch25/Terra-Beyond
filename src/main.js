@@ -1708,6 +1708,7 @@ function resetGameProgress() {
   BIOMES.filter(biome => biome.unlocked).forEach(biome => unlockedBiomeIds.add(biome.id));
   inventoryState = createInventoryState(inventoryItems);
   destroyedBlockCounts = {};
+  discoveredBlockIds.clear();
   catalystBalance = STARTING_IC;
   workbenchState = createWorkbenchState(); workbenchState.unlockedStations.add("alloy_smelter"); workbenchView="list"; furnaceState = createFurnaceState(); alloySmelterState = createAlloySmelterState(); activeWorkbenchPage = "craft"; localStorage.setItem(WORKBENCH_PAGE_KEY, "craft"); lastFurnaceTickAt = Date.now();
   equipmentState = createEquipmentState();
