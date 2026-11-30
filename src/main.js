@@ -2,12 +2,12 @@ import { createInitialState, mineBlock, BLOCKS_BY_BIOME } from "./game.js?v=jung
 import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=desert-origin-image-20261130";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget } from "./inventory-state.js?v=magnet-stack-tolerance-20261129";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS } from "./world-item-physics.js?v=magnet-stack-tolerance-20261129";
-import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBiomes } from "./biomes.js?v=jungle-biome-20261130";
+import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById } from "./biomes.js?v=subbiomes-and-details-20261130";
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
 import { canUnlockBiome, getPrestigeEligibility, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=prestige-reset-biomes-20261130";
 import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=jungle-biome-20261130";
-import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, unlockCraftingTable, unlockFurnace, craftRecipe } from "./workbench.js?v=hide-locked-biome-recipes-20261130";
-import { renderRecipeCard } from "./workbench-ui.js?v=locked-biome-recipe-preview-20261130";
+import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, craftRecipe } from "./workbench.js?v=bulk-crafting-20261130";
+import { renderRecipeCard } from "./workbench-ui.js?v=bulk-crafting-20261130";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, isEquippableItem } from "./equipment.js";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=biome-unlock-equipment-hotbar-20261129";
@@ -39,6 +39,20 @@ const elements = {
   inventoryTabs: [...document.querySelectorAll(".inventory-tab")],
   detailOverlay: document.querySelector("#item-detail-overlay"),
   detailCard: document.querySelector("#item-detail-card"),
+  biomeDetailOverlay: document.querySelector("#biome-detail-overlay"),
+  biomeDetailCard: document.querySelector("#biome-detail-card"),
+  biomeDetailName: document.querySelector("#biome-detail-name"),
+  biomeDetailDescription: document.querySelector("#biome-detail-description"),
+  biomeDetailStatusRow: document.querySelector("#biome-detail-status-row"),
+  biomeDetailStatus: document.querySelector("#biome-detail-status"),
+  biomeDetailCostSection: document.querySelector("#biome-detail-cost-section"),
+  biomeDetailCosts: document.querySelector("#biome-detail-costs"),
+  biomeDetailPrestigeRow: document.querySelector("#biome-detail-prestige-row"),
+  biomeDetailPrestige: document.querySelector("#biome-detail-prestige"),
+  biomeDetailSpawnSection: document.querySelector("#biome-detail-spawn-section"),
+  biomeDetailSpawn: document.querySelector("#biome-detail-spawn"),
+  biomeDetailComingSoon: document.querySelector("#biome-detail-coming-soon"),
+  biomeDetailClose: document.querySelector("#biome-detail-close"),
   detailImage: document.querySelector("#detail-item-image"),
   detailName: document.querySelector("#detail-item-name"),
   detailDescription: document.querySelector("#detail-item-description"),
@@ -75,7 +89,7 @@ const elements = {
   moreTitle: document.querySelector("#more-title"),
   moreBack: document.querySelector("#more-back"),
   backupSaveStatus: document.querySelector("#backup-save-status"),
-  baseDamage:document.querySelector("#base-damage"),blockDamage:document.querySelector("#block-damage"),mobDamage:document.querySelector("#mob-damage"),workbenchCrafting:document.querySelector("#workbench-crafting"),workbenchRecipes:document.querySelector("#workbench-recipes"),workbenchTabs:[...document.querySelectorAll(".workbench-tab")],equippedToolLabel:document.querySelector("#equipped-tool-label"),
+  baseDamage:document.querySelector("#base-damage"),blockDamage:document.querySelector("#block-damage"),mobDamage:document.querySelector("#mob-damage"),workbenchCrafting:document.querySelector("#workbench-crafting"),workbenchRecipes:document.querySelector("#workbench-recipes"),workbenchTabs:[...document.querySelectorAll(".workbench-tab")],craftQuantityControls:document.querySelector("#craft-quantity-controls"),equippedToolLabel:document.querySelector("#equipped-tool-label"),
   resetDataOverlay: document.querySelector("#reset-data-overlay"),
   resetDataCancel: document.querySelector("#reset-data-cancel"),
   resetDataConfirm: document.querySelector("#reset-data-confirm"),
@@ -97,7 +111,7 @@ let state = createInitialState(Math.random, "plains");
 let activeCategory = "item";
 let activePanels = new Set();
 let currentBiomeId = "plains";
-const expandedBiomeInfo = new Set();
+const expandedBiomeDrawers = new Set();
 const unlockedBiomeIds = new Set(BIOMES.filter((biome) => biome.unlocked).map((biome) => biome.id));
 const inventoryItems = INVENTORY_ITEMS;
 let inventoryState = createInventoryState(inventoryItems);
@@ -121,6 +135,7 @@ const WORKBENCH_PANEL_NAMES = ["craft", "furnace", "alloy_smelter"];
 let activeWorkbenchPage = ["craft","crafting_table","furnace","alloy_smelter"].includes(localStorage.getItem(WORKBENCH_PAGE_KEY)) ? localStorage.getItem(WORKBENCH_PAGE_KEY) : "craft";
 let selectedFurnaceItemId=null; let lastFurnaceTickAt=Date.now();
 let activeCraftCategory="item";
+let selectedCraftQuantity="1";
 let equipmentState=createEquipmentState();
 let equippedToolId=null;
 const restoredGameProgress = loadGameProgress(localStorage, inventoryItems);
@@ -496,7 +511,7 @@ function renderInventory() {
   });
 
   const renderSections = (sections) => Object.entries(sections).map(([sectionName, items]) => {
-    const rows = chunkItems(items, 6).map((row) => {
+    const rows = chunkItems(items, 9).map((row) => {
       const slots = row.map((item) =>
         '<div class="inventory-slot' + ((equipmentState[getEquipmentSlot(item)] || []).includes(item.id) ? ' is-equipped' : '') + '" data-item-id="' + item.id + '">' +
         '<button class="inventory-item-button" type="button" data-item-id="' + item.id +
@@ -534,7 +549,7 @@ function renderInventory() {
     unlockedBiomeIds.has(biome.id) ||
     (showLockedArtifacts && Object.values(biome.sections || {}).some(items => items.some(item => item.category === "artifact")))
   );
-  const visibleLiquids = LIQUID_INVENTORY.filter(item=>unlockedBiomeIds.has(item.biomeId));
+  const visibleLiquids = LIQUID_INVENTORY.filter(item=>!gameSettings.hideLockedBiomeItems||unlockedBiomeIds.has(item.biomeId));
   const visibleLiquidMarkup = activeCategory === "item" && visibleLiquids.length
     ? '<section class="inventory-section liquid-inventory"><h3>Liquid</h3><div class="item-row">' + visibleLiquids.map(item=>
         '<div class="inventory-slot" data-item-id="' + item.id + '">' +
@@ -630,17 +645,30 @@ function renderWorkbench(){
   const equippedTool=getEquippedItem(equipmentState.tool[0],inventoryItems),equippedSword=getEquippedItem(equipmentState.sword[0],inventoryItems);
   elements.equippedToolLabel.textContent="Tool: "+(equippedTool?.name||"None")+" · Sword: "+(equippedSword?.name||"None");
   elements.workbenchTabs.forEach(t=>{const active=t.dataset.craftCategory===activeCraftCategory;t.classList.toggle("is-active",active);t.setAttribute("aria-selected",String(active));});
+  elements.craftQuantityControls?.querySelectorAll("[data-craft-quantity]").forEach(button=>{
+    const active=button.dataset.craftQuantity===selectedCraftQuantity;
+    button.classList.toggle("is-active",active);
+    button.setAttribute("aria-pressed",String(active));
+  });
   if(tableUnlocked){
     const recipes=getVisibleRecipes(activeCraftCategory,unlockedBiomeIds,workbenchState,gameSettings.showCraftedRecipe,gameSettings.hideLockedBiomeRecipe);
     if(!recipes.length) elements.workbenchRecipes.innerHTML='<p class="workbench-empty">'+(activeCraftCategory==="tool"?"All tools have been crafted.":"No craftable items in this category yet.")+'</p>';
     else {
       const icon=(id,n)=>{const item=inventoryItems.find(x=>x.id===id);return '<span class="recipe-ingredient" title="'+(item?.name||id)+' ×'+n+'"><img src="'+(item?.image||"")+'" alt="'+(item?.name||id)+'"><small>×'+n+'</small></span>';};
       elements.workbenchRecipes.innerHTML=recipes.map(recipe=>{
-        const owned=getInventoryCount(inventoryState,recipe.itemId),wasCrafted=workbenchState.craftedRecipes?.has(recipe.id),biomeLocked=!unlockedBiomeIds.has(recipe.biomeId||"plains"),hasMaterials=Object.entries(recipe.materials).every(([id,n])=>getInventoryCount(inventoryState,id)>=n),hasRequirements=Object.entries(recipe.requirements).every(([id,n])=>getInventoryCount(inventoryState,id)>=n),can=!biomeLocked&&!wasCrafted&&hasMaterials&&hasRequirements&&(!recipe.unique||owned<1);
+        const owned=getInventoryCount(inventoryState,recipe.itemId);
+        const wasCrafted=Boolean(recipe.unique&&workbenchState.craftedRecipes?.has(recipe.id));
+        const alreadyOwned=Boolean(recipe.unique&&(wasCrafted||owned>0));
+        const biomeLocked=!unlockedBiomeIds.has(recipe.biomeId||"plains");
+        const hasMaterials=Object.entries(recipe.materials).every(([id,n])=>getInventoryCount(inventoryState,id)>=n);
+        const hasRequirements=Object.entries(recipe.requirements).every(([id,n])=>getInventoryCount(inventoryState,id)>=n);
+        const maxCraftable=getMaxCraftableCount(workbenchState,inventoryState,recipe.id,unlockedBiomeIds);
+        const requestedAmount=selectedCraftQuantity==="max"?maxCraftable:Number(selectedCraftQuantity);
+        const can=requestedAmount>0&&maxCraftable>=requestedAmount;
         const materials=Object.entries(recipe.materials).map(([id,n])=>icon(id,n)).join("")||'<span class="recipe-none">None</span>';
         const requirements=Object.entries(recipe.requirements).map(([id,n])=>icon(id,n)).join("")||'<span class="recipe-none">None</span>';
-        const status=wasCrafted||owned?"Already crafted":biomeLocked?"Biome locked":!hasRequirements?"Missing requirements":!hasMaterials?"Missing materials":"Ready to craft";
-        return renderRecipeCard(recipe,inventoryItems,{can,status,materials,requirements});
+        const status=alreadyOwned?"Already crafted":biomeLocked?"Biome locked":!hasRequirements?"Missing requirements":!hasMaterials?"Missing materials":!can?"Not enough materials":"Ready to craft";
+        return renderRecipeCard(recipe,inventoryItems,{can,status,materials,requirements,craftAmount:requestedAmount});
       }).join("");
     }
   }
@@ -749,7 +777,7 @@ function handleWorldItemToFurnace(instanceId, slotType, slotIndex, node) {
   renderFurnace(); renderInventoryCounts(); persistGameProgress();
   return true;
 }
-function handleCraftRecipe(id){const r=craftRecipe(workbenchState,inventoryState,id,unlockedBiomeIds);if(!r.success){elements.helper.textContent="Cannot craft this recipe: "+r.reason+".";showToast("warning",getCraftFailureAdvice(r.reason));return;}workbenchState=r.workbenchState;inventoryState=r.inventoryState;renderWorkbench();renderInventoryCounts();if(!elements.inventory.hidden)renderInventory();elements.helper.textContent="Crafted "+r.item.name+". It is now in your Inventory."; }
+function handleCraftRecipe(id, quantity = 1){const r=craftRecipe(workbenchState,inventoryState,id,unlockedBiomeIds,quantity);if(!r.success){elements.helper.textContent="Cannot craft this recipe: "+r.reason+".";showToast("warning",getCraftFailureAdvice(r.reason));return;}workbenchState=r.workbenchState;inventoryState=r.inventoryState;renderWorkbench();renderInventoryCounts();if(!elements.inventory.hidden)renderInventory();elements.helper.textContent="Crafted "+r.item.name+" ×"+r.quantity+". It is now in your Inventory.";}
 function handleEquipItem(id, slotIndex = 0) {
   const result = equipItem(equipmentState, id, inventoryState, inventoryItems, slotIndex);
   if (!result.success) {
@@ -842,18 +870,75 @@ function renderMap() {
     const isLocked = action === "Lock" || (!unlocked && !costs.length && action !== "Current") || prestigeLocked;
     const buttonLabel = action === "Visit" ? "Visit" : action === "Current" ? "Current" : action === "Lock" ? "Lock" : action;
     const buttonContent = biome.planned ? "Coming Soon" : prestigeLocked ? "Prestige " + biome.requiredPrestige + " Required" : action === "Unlock" ? "Unlock" : buttonLabel;
-    const prestigeHint = !unlocked && biome.requiredPrestige ? '<p class="biome-prestige-requirement">Requires Prestige ' + biome.requiredPrestige + '</p>' : '';
-    const infoOpen = expandedBiomeInfo.has(biome.id);
-    const spawnRows = (BLOCKS_BY_BIOME[biome.id] || []).map(block=>'<li><span>' + block.name + '</span><strong>' + block.spawnRate + '%</strong></li>').join("");
+    const subbiomes = getSubbiomes(biome.id, gameSettings.hideUpcomingBiomes);
+    const drawerOpen = expandedBiomeDrawers.has(biome.id);
+    const subbiomeRows = subbiomes.map(subbiome =>
+      '<div class="map-subbiome-row" data-subbiome-row="' + subbiome.id + '">' +
+        '<strong>' + subbiome.name + '</strong>' +
+        '<div class="subbiome-actions">' +
+          '<button class="subbiome-info-toggle" type="button" data-subbiome-info="' + subbiome.id + '" aria-label="View ' + subbiome.name + ' information">!</button>' +
+          '<button class="subbiome-unlock-button" type="button" disabled aria-disabled="true">Unlock</button>' +
+        '</div>' +
+      '</div>'
+    ).join("");
     return '<article class="map-biome-row' + (biome.planned ? ' is-planned' : '') + '" data-biome-row="' + biome.id + '">' +
       '<div class="map-biome-heading"><h3>' + biome.name + '</h3>' +
       '<div class="map-biome-actions">' +
-      '<button class="biome-info-toggle' + (infoOpen ? ' is-open' : '') + '" type="button" data-biome-info="' + biome.id + '" aria-expanded="' + String(infoOpen) + '" aria-label="' + (infoOpen ? 'Hide' : 'Show') + ' ' + biome.name + ' information">!</button>' +
+      '<button class="biome-info-toggle" type="button" data-biome-info="' + biome.id + '" aria-label="View ' + biome.name + ' information">!</button>' +
       '<button class="biome-visit-button' + (isCurrent ? ' is-current' : isLocked ? ' is-locked' : '') + '" type="button" data-biome-visit="' + biome.id + '" data-biome-color="' + biome.id + '"' + (isCurrent || isLocked ? ' disabled' : '') + '>' + buttonContent + '</button>' +
+      (subbiomes.length ? '<button class="biome-drawer-toggle" type="button" data-biome-drawer-toggle="' + biome.id + '" aria-expanded="' + String(drawerOpen) + '" aria-label="' + (drawerOpen ? 'Hide' : 'Show') + ' ' + biome.name + ' sub-biomes">' + (drawerOpen ? '^' : '⌄') + '</button>' : '') +
       '</div></div>' +
-      '<div class="map-biome-info"' + (infoOpen ? '' : ' hidden') + '><p>' + biome.description + '</p>' + prestigeHint + (spawnRows ? '<div class="biome-spawn-chances"><h4>Block Spawn Chance</h4><ul>' + spawnRows + '</ul></div>' : '') + '</div>' +
+      (subbiomes.length ? '<div class="map-subbiome-drawer"' + (drawerOpen ? '' : ' hidden') + '><h4 class="map-subbiome-title">Subbiome</h4>' + subbiomeRows + '</div>' : '') +
       '</article>';
   }).join("") : '<section class="map-coming-soon"><strong>Act ' + activeMapAct + '</strong><span>Coming Soon...</span><p>New biomes and journeys will be added in a future update.</p></section>';
+}
+
+
+function openBiomeDetails(biomeId, subbiomeId = null) {
+  const subbiome = subbiomeId ? getSubbiomeById(subbiomeId) : null;
+  const biome = subbiome ? null : getBiomeById(biomeId);
+  if (!biome && !subbiome) return;
+  elements.biomeDetailName.textContent = subbiome ? subbiome.name : biome.name;
+  elements.biomeDetailDescription.textContent = subbiome ? subbiome.description : biome.description;
+  elements.biomeDetailComingSoon.hidden = !subbiome;
+  elements.biomeDetailStatusRow.hidden = Boolean(subbiome);
+  elements.biomeDetailCostSection.hidden = Boolean(subbiome);
+  elements.biomeDetailPrestigeRow.hidden = Boolean(subbiome) || !biome.requiredPrestige;
+  elements.biomeDetailSpawnSection.hidden = Boolean(subbiome);
+  if (biome) {
+    const unlocked = unlockedBiomeIds.has(biome.id);
+    const action = getBiomeAction({ ...biome, unlocked }, currentBiomeId);
+    const status = biome.planned ? "Coming Soon" : !unlocked && !canUnlockBiome(biome, prestigeLevel) ? "Prestige " + biome.requiredPrestige + " Required" : action;
+    elements.biomeDetailStatus.textContent = status;
+    const costs = getBiomeUnlockCosts(biome);
+    elements.biomeDetailCosts.innerHTML = costs.map(cost => {
+      const item = inventoryItems.find(entry => entry.id === cost.itemId);
+      const owned = getInventoryCount(inventoryState, cost.itemId);
+      return '<div class="biome-detail-cost-row' + (owned < cost.amount ? ' is-insufficient' : '') + '">' +
+        '<img src="' + (item?.image || "") + '" alt="' + (item?.name || cost.itemId) + '">' +
+        '<span>' + (item?.name || cost.itemId) + '</span><strong>×' + cost.amount + '</strong>' +
+        '<small>Owned: ' + owned + '</small></div>';
+    }).join("") || '<p class="empty-inventory">No unlock cost configured.</p>';
+    elements.biomeDetailCostSection.hidden = costs.length === 0;
+    elements.biomeDetailPrestige.textContent = String(biome.requiredPrestige || 0);
+    const spawnRows = (BLOCKS_BY_BIOME[biome.id] || []).map(block =>
+      '<li><span>' + block.name + '</span><strong>' + block.spawnRate + '%</strong></li>'
+    ).join("");
+    elements.biomeDetailSpawn.innerHTML = spawnRows;
+    elements.biomeDetailSpawnSection.hidden = !spawnRows;
+  } else {
+    elements.biomeDetailStatus.textContent = "Coming Soon";
+    elements.biomeDetailCosts.replaceChildren();
+    elements.biomeDetailSpawn.replaceChildren();
+  }
+  elements.biomeDetailOverlay.hidden = false;
+  elements.biomeDetailOverlay.setAttribute("aria-hidden", "false");
+  elements.biomeDetailCard.focus();
+}
+
+function closeBiomeDetails() {
+  elements.biomeDetailOverlay.hidden = true;
+  elements.biomeDetailOverlay.setAttribute("aria-hidden", "true");
 }
 
 function openBiomeUnlockConfirmation(biomeId) {
@@ -1160,7 +1245,7 @@ function resetGameProgress() {
   equippedToolId = null;
   activeCategory = "item";
   activeCraftCategory = "item";
-  expandedBiomeInfo.clear();
+  expandedBiomeDrawers.clear();
   pendingDuplicateItemId = null;
   elements.worldItems.replaceChildren();
   closeResetDataConfirmation();
@@ -1202,7 +1287,7 @@ function setActivePanel(panelName) {
   if (panelName === "map") {
     if (wasOpen) activePanels.clear();
     else { activePanels.clear(); activePanels.add("map"); }
-    expandedBiomeInfo.clear();
+    expandedBiomeDrawers.clear();
   } else if (wasOpen) {
     activePanels.delete(panelName);
   } else if (pairsWithInventory) {
@@ -1222,6 +1307,7 @@ function setActivePanel(panelName) {
     activePanels.add(panelName);
   }
   if (!activePanels.has("inventory")) closeItemDetails();
+  if (!activePanels.has("map")) closeBiomeDetails();
   const workbenchIsOpen = WORKBENCH_PANEL_NAMES.some(name => activePanels.has(name));
   localStorage.setItem(WORKBENCH_OPEN_KEY, workbenchIsOpen ? "true" : "false");
   elements.navPanels.forEach(panel => {
@@ -1242,9 +1328,10 @@ function setActivePanel(panelName) {
 }
 
 function closeActivePanel() {
-  if (activePanels.has("map")) expandedBiomeInfo.clear();
+  if (activePanels.has("map")) expandedBiomeDrawers.clear();
   setMorePage("menu");
   closeItemDetails();
+  closeBiomeDetails();
   activePanels.clear();
   localStorage.setItem(WORKBENCH_OPEN_KEY, "false");
   elements.navPanels.forEach(panel => { panel.hidden = true; panel.setAttribute("aria-hidden", "true"); });
@@ -1349,7 +1436,15 @@ elements.button.addEventListener("click", () => {
 document.addEventListener("click",event=>{const button=event.target.closest("[data-station]");if(button&&!button.disabled)handleWorkbenchStation(button.dataset.station);}); elements.furnaceWorkspace.addEventListener("click",event=>{const slot=event.target.closest("[data-furnace-slot]");if(slot&&!slot.disabled)handleFurnaceSlot(slot.dataset.furnaceSlot,Number(slot.dataset.slotIndex));});
 elements.alloyRecipes.addEventListener("click", event => { const button = event.target.closest("[data-alloy-recipe]"); if (button && !button.disabled) handleAlloyRecipe(button.dataset.alloyRecipe); });
 elements.alloyQueue.addEventListener("click", event => { const slot = event.target.closest("[data-alloy-cancel]"); if (slot && !slot.disabled) handleAlloyQueueCancel(Number(slot.dataset.alloyCancel)); });
-elements.alloyCancelAll.addEventListener("click", handleAlloyCancelAll);elements.workbenchTabs.forEach(t=>t.addEventListener("click",()=>{activeCraftCategory=t.dataset.craftCategory;renderWorkbench();}));elements.workbenchRecipes.addEventListener("click",e=>{const b=e.target.closest("[data-recipe]");if(b&&!b.disabled)handleCraftRecipe(b.dataset.recipe);});
+elements.alloyCancelAll.addEventListener("click", handleAlloyCancelAll);
+elements.workbenchTabs.forEach(t=>t.addEventListener("click",()=>{activeCraftCategory=t.dataset.craftCategory;renderWorkbench();}));
+elements.craftQuantityControls?.addEventListener("click",event=>{
+  const button=event.target.closest("[data-craft-quantity]");
+  if(!button)return;
+  selectedCraftQuantity=button.dataset.craftQuantity;
+  renderWorkbench();
+});
+elements.workbenchRecipes.addEventListener("click",e=>{const b=e.target.closest("[data-recipe]");if(b&&!b.disabled)handleCraftRecipe(b.dataset.recipe,Number(b.dataset.craftAmount));});
 elements.navButtons.forEach((button) => {
   button.addEventListener("click", () => setActivePanel(button.dataset.navTarget));
 });
@@ -1540,6 +1635,11 @@ elements.detailOverlay.addEventListener("click", (event) => {
   if (event.target === elements.detailOverlay) closeItemDetails();
 });
 elements.detailCard.addEventListener("click", (event) => event.stopPropagation());
+elements.biomeDetailClose.addEventListener("click", closeBiomeDetails);
+elements.biomeDetailOverlay.addEventListener("click", event => {
+  if (event.target === elements.biomeDetailOverlay) closeBiomeDetails();
+});
+elements.biomeDetailCard.addEventListener("click", event => event.stopPropagation());
 
 elements.map.addEventListener("click", (event) => {
   const prestigeButton = event.target.closest("[data-prestige-open]");
@@ -1560,17 +1660,27 @@ document.querySelectorAll("[data-map-act]").forEach(button => {
 });
 
 elements.biomeList.addEventListener("click", (event) => {
+  const subbiomeInfoButton = event.target.closest("[data-subbiome-info]");
+  if (subbiomeInfoButton) {
+    openBiomeDetails(null, subbiomeInfoButton.dataset.subbiomeInfo);
+    return;
+  }
   const infoButton = event.target.closest("[data-biome-info]");
   if (infoButton) {
-    const biomeId = infoButton.dataset.biomeInfo;
-    if (expandedBiomeInfo.has(biomeId)) expandedBiomeInfo.delete(biomeId);
-    else expandedBiomeInfo.add(biomeId);
+    openBiomeDetails(infoButton.dataset.biomeInfo);
+    return;
+  }
+  const drawerButton = event.target.closest("[data-biome-drawer-toggle]");
+  if (drawerButton) {
+    const biomeId = drawerButton.dataset.biomeDrawerToggle;
+    if (expandedBiomeDrawers.has(biomeId)) expandedBiomeDrawers.delete(biomeId);
+    else expandedBiomeDrawers.add(biomeId);
     renderMap();
-    elements.biomeList.querySelector('[data-biome-info="' + biomeId + '"]')?.focus();
+    elements.biomeList.querySelector('[data-biome-drawer-toggle="' + biomeId + '"]')?.focus();
     return;
   }
   const visitButton = event.target.closest("[data-biome-visit]");
-  if (visitButton) {
+  if (visitButton && !visitButton.disabled) {
     const biome = getBiomeById(visitButton.dataset.biomeVisit);
     if (!biome) return;
     const action = getBiomeAction({ ...biome, unlocked: unlockedBiomeIds.has(biome.id) }, currentBiomeId);
@@ -1594,6 +1704,7 @@ document.addEventListener("keydown", (event) => {
   else if (event.key === "Escape" && !elements.resetDataOverlay.hidden) closeResetDataConfirmation();
   else if (event.key === "Escape" && !elements.biomeUnlockOverlay.hidden) closeBiomeUnlockConfirmation();
   else if (event.key === "Escape" && !elements.duplicateOverlay.hidden) closeDuplicateConfirmation();
+  else if (event.key === "Escape" && !elements.biomeDetailOverlay.hidden) closeBiomeDetails();
   else if (event.key === "Escape" && !elements.detailOverlay.hidden) closeItemDetails();
   else if (event.key === "Escape" && activePanels.size > 0) closeActivePanel();
 });

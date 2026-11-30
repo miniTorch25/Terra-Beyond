@@ -205,6 +205,21 @@ export const BIOMES = Object.freeze([
   }),
 ]);
 
+export const SUBBIOMES = Object.freeze([
+  Object.freeze({ id: "plains_river", biomeId: "plains", name: "River", description: "A planned Plains sub-biome. Its environment, unlock requirements, and gameplay will be added in a future update.", planned: true }),
+  Object.freeze({ id: "plains_forest", biomeId: "plains", name: "Forest", description: "A planned Plains sub-biome. Its environment, unlock requirements, and gameplay will be added in a future update.", planned: true }),
+  Object.freeze({ id: "plains_flower_field", biomeId: "plains", name: "Flower Field", description: "A planned Plains sub-biome. Its environment, unlock requirements, and gameplay will be added in a future update.", planned: true }),
+]);
+
+export function getSubbiomes(biomeId, hideUpcomingBiomes = true) {
+  if (hideUpcomingBiomes) return [];
+  return SUBBIOMES.filter(subbiome => subbiome.biomeId === biomeId);
+}
+
+export function getSubbiomeById(id) {
+  return SUBBIOMES.find(subbiome => subbiome.id === id) || null;
+}
+
 export function getBiomeUnlockCosts(biome) {
   if (!biome || biome.unlockCost == null || biome.unlockCost === "") return [];
   const costs = Array.isArray(biome.unlockCost) ? biome.unlockCost : [biome.unlockCost];

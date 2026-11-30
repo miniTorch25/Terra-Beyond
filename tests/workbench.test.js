@@ -1,4 +1,4 @@
-import test from"node:test";import assert from"node:assert/strict";import{createWorkbenchState,CRAFTING_TABLE_COST,FURNACE_COST,RECIPES,getUncraftedToolRecipes,getVisibleRecipes,unlockCraftingTable,unlockFurnace,craftRecipe}from"../src/workbench.js";import{createInventoryState,addInventoryItem}from"../src/inventory-state.js";import{INVENTORY_ITEMS}from"../src/inventory.js";
+import test from"node:test";import assert from"node:assert/strict";import{createWorkbenchState,CRAFTING_TABLE_COST,FURNACE_COST,RECIPES,getUncraftedToolRecipes,getVisibleRecipes,getMaxCraftableCount,unlockCraftingTable,unlockFurnace,craftRecipe}from"../src/workbench.js";import{createInventoryState,addInventoryItem}from"../src/inventory-state.js";import{INVENTORY_ITEMS}from"../src/inventory.js";
 const unlocked=()=>{const w=createWorkbenchState();w.unlockedStations.add("crafting_table");return w;};const invWith=o=>{let s=createInventoryState(INVENTORY_ITEMS);for(const[k,n]of Object.entries(o))s=addInventoryItem(s,k,n);return s;};
 test("Crafting Table costs 10 Wood Scrap and 2 Cobble Rock",()=>{assert.deepEqual(CRAFTING_TABLE_COST,{wood_scrap:10,cobble_rock:2});const r=unlockCraftingTable(createWorkbenchState(),invWith({wood_scrap:10,cobble_rock:2}));assert.equal(r.success,true);assert.equal(r.inventoryState.counts.wood_scrap,0);assert.equal(r.inventoryState.counts.cobble_rock,0);});
 test("Furnace remains locked pending Cave Biome",()=>assert.equal(createWorkbenchState().unlockedStations.has("furnace"),false));
@@ -201,4 +201,94 @@ test("crafting a previewed recipe is still blocked until its biome is unlocked",
   assert.equal(blocked.inventoryState.counts.ice_shard, 12);
   const allowed = craftRecipe(wb, inv, "ice_pick", new Set(["plains", "tundra"]));
   assert.equal(allowed.success, true);
+});
+
+
+test("Crafting Table item recipes match the requested order and material costs",()=>{
+ const expected=[
+  ["copper_bar",{raw_copper:4,coal:5}],
+  ["iron_bar",{raw_iron:4,coal:6}],
+  ["lead_bar",{raw_lead:4,coal:7}],
+  ["gold_bar",{raw_gold:4,coal:8}],
+  ["tungsten_bar",{raw_tungsten:4,coal:8}],
+  ["nickel_ingot",{raw_nickel:4,peat:4}],
+  ["nickel_rod",{nickel_ingot:2}],
+  ["titanium_bar",{raw_titanium:4,peat:4}],
+  ["cupronickel_ingot",{raw_copper:2,nickel_rod:2,petrol_can:2}],
+  ["invar_plate",{raw_iron:2,nickel_ingot:2,petrol_can:2}],
+ ];
+ assert.deepEqual(RECIPES.item.map(recipe=>recipe.id),expected.map(([id])=>id));
+ for(const [id,materials] of expected){
+  const recipe=RECIPES.item.find(entry=>entry.id===id);
+  assert.deepEqual(recipe.materials,materials,id);
+  assert.equal(recipe.unique,false,id);
+ }
+});
+
+test("bulk crafting consumes all materials and adds the requested output amount atomically",()=>{
+ const input=invWith({raw_copper:100,coal:60});
+ assert.equal(getMaxCraftableCount(unlocked(),input,"copper_bar"),12);
+ const result=craftRecipe(unlocked(),input,"copper_bar",null,5);
+ assert.equal(result.success,true);
+ assert.equal(result.quantity,5);
+ assert.equal(result.inventoryState.counts.raw_copper,80);
+ assert.equal(result.inventoryState.counts.coal,35);
+ assert.equal(result.inventoryState.counts.copper_bar,5);
+});
+
+test("maximum craftable quantity uses the most limiting material",()=>{
+ const input=invWith({raw_copper:100,coal:60});
+ assert.equal(getMaxCraftableCount(unlocked(),input,"copper_bar"),12);
+ assert.equal(getMaxCraftableCount(unlocked(),invWith({raw_copper:100,coal:9}),"copper_bar"),1);
+ assert.equal(getMaxCraftableCount(unlocked(),invWith({raw_copper:100}),"copper_bar"),0);
+});
+
+test("bulk crafting refuses insufficient materials without changing inventory",()=>{
+ const input=invWith({raw_copper:100,coal:60});
+ const result=craftRecipe(unlocked(),input,"copper_bar",null,13);
+ assert.equal(result.success,false);
+ assert.equal(result.reason,"missing-materials");
+ assert.equal(result.inventoryState,input);
+});
+
+test("recipe requirements remain present and are not consumed by crafting",()=>{
+ const state=invWith({wood_scrap:4,cobble_rock:6,item_grass:3,oak_pick:1});
+ const result=craftRecipe(unlocked(),state,"rock_pick");
+ assert.equal(result.success,true);
+ assert.equal(result.inventoryState.counts.oak_pick,1);
+ assert.equal(result.inventoryState.counts.wood_scrap,0);
+ assert.equal(result.inventoryState.counts.cobble_rock,0);
+ assert.equal(result.inventoryState.counts.item_grass,0);
+});
+
+test("unique recipes cannot be crafted in batches",()=>{
+ const result=craftRecipe(unlocked(),invWith({cobble_rock:10}),"sharp_stone",null,2);
+ assert.equal(result.success,false);
+ assert.equal(result.reason,"invalid-quantity");
+ assert.equal(result.inventoryState.counts.cobble_rock,10);
+ assert.equal(getMaxCraftableCount(unlocked(),invWith({cobble_rock:10}),"sharp_stone"),1);
+});
+
+test("repeatable Nickel Rod can be crafted multiple times",()=>{
+ const result=craftRecipe(unlocked(),invWith({nickel_ingot:10}),"nickel_rod",new Set(["plains","jungle"]),5);
+ assert.equal(result.success,true);
+ assert.equal(result.inventoryState.counts.nickel_ingot,0);
+ assert.equal(result.inventoryState.counts.nickel_rod,5);
+ assert.equal(result.workbenchState.craftedRecipes.has("nickel_rod"),false);
+});
+
+test("invalid craft quantities are rejected",()=>{
+ for(const quantity of [0,-1,1.5,NaN,Infinity]){
+  assert.equal(craftRecipe(unlocked(),invWith({cobble_rock:20}),"nickel_rod",null,quantity).reason,"invalid-quantity");
+ }
+});
+
+test("recipe cards expose a disabled batch count for unavailable recipes",async()=>{
+ const {renderRecipeCard}=await import("../src/workbench-ui.js");
+ const recipe={id:"test",name:"Test",image:"./sprites/test.png",flavorText:"Details",materials:{wood_scrap:1},requirements:{}};
+ const html=renderRecipeCard(recipe,[],{can:false,status:"Missing materials",materials:"",requirements:"",craftAmount:25});
+ assert.ok(html.includes('data-craft-amount="25"'));
+ assert.ok(html.includes("x25"));
+ assert.ok(html.includes("is-unavailable"));
+ assert.ok(html.includes("disabled"));
 });

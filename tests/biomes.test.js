@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBiomes } from "../src/biomes.js";
+import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById } from "../src/biomes.js";
 
 test("map includes Plains and Tundra with descriptive text", () => {
   assert.deepEqual(BIOMES.map(({ id }) => id), ["plains", "tundra", "cave", "deep_caverns", "desert", "jungle", "ocean", "lava_fields", "nether", "twilight_forest", "wasteland", "aether", "dwarven_mines", "the_end", "dragon_rift", "moon", "mars", "neptune", "death_star", "primal_earth", "sun", "cosmos"]);
@@ -127,4 +127,21 @@ test("Jungle unlocks after Prestige 1 for Cactus, Ancient Inscription and Topaz"
     { itemId: "topaz", amount: 24 },
   ]);
   assert.equal(getBiomeAction(jungle, "desert"), "Unlock");
+});
+
+
+test("Plains sub-biomes remain hidden until Hide Upcoming Biomes is disabled",()=>{
+ assert.deepEqual(getSubbiomes("plains"),[]);
+ assert.deepEqual(getSubbiomes("plains",true),[]);
+ assert.deepEqual(getSubbiomes("plains",false).map(entry=>entry.name),["River","Forest","Flower Field"]);
+ assert.deepEqual(getSubbiomes("tundra",false),[]);
+});
+
+test("every planned sub-biome is preview-only and cannot be unlocked or visited",()=>{
+ const subbiomes=getSubbiomes("plains",false);
+ assert.ok(subbiomes.every(entry=>entry.planned===true));
+ assert.ok(subbiomes.every(entry=>entry.unlockCost===undefined));
+ assert.ok(subbiomes.every(entry=>entry.unlocked===undefined));
+ for(const entry of subbiomes)assert.equal(getSubbiomeById(entry.id),entry);
+ assert.equal(getSubbiomeById("missing"),null);
 });

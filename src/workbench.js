@@ -1,6 +1,15 @@
 const freezeRecipe = (recipe) => Object.freeze({ ...recipe, materials: Object.freeze({ ...recipe.materials }), requirements: Object.freeze({ ...recipe.requirements }) });
 const items = [
-{id:"nickel_rod",biomeId:"jungle",itemId:"nickel_rod",name:"Nickel Rod",category:"item",image:"./sprites/nickel_rod.png",materials:{nickel_ingot:2},requirements:{},unique:false,flavorText:"A shaped nickel rod prepared for stronger alloy equipment."}
+{id:"copper_bar",biomeId:"cave",itemId:"copper_bar",name:"Copper Bar",category:"item",image:"./sprites/item/cave/copper_bar.png",materials:{raw_copper:4,coal:5},requirements:{},unique:false,flavorText:"Copper refined through a resource-intensive Crafting Table process."},
+{id:"iron_bar",biomeId:"cave",itemId:"iron_bar",name:"Iron Bar",category:"item",image:"./sprites/item/cave/iron_bar.png",materials:{raw_iron:4,coal:6},requirements:{},unique:false,flavorText:"Iron refined through a resource-intensive Crafting Table process."},
+{id:"lead_bar",biomeId:"cave",itemId:"lead_bar",name:"Lead Bar",category:"item",image:"./sprites/item/cave/lead_bar.png",materials:{raw_lead:4,coal:7},requirements:{},unique:false,flavorText:"Lead refined through a resource-intensive Crafting Table process."},
+{id:"gold_bar",biomeId:"deep_caverns",itemId:"gold_bar",name:"Gold Bar",category:"item",image:"./sprites/item/deep_caverns/gold_bar.png",materials:{raw_gold:4,coal:8},requirements:{},unique:false,flavorText:"Gold refined through a resource-intensive Crafting Table process."},
+{id:"tungsten_bar",biomeId:"deep_caverns",itemId:"tungsten_bar",name:"Tungsten Bar",category:"item",image:"./sprites/item/deep_caverns/tungsten_bar.png",materials:{raw_tungsten:4,coal:8},requirements:{},unique:false,flavorText:"Tungsten refined through a resource-intensive Crafting Table process."},
+{id:"nickel_ingot",biomeId:"jungle",itemId:"nickel_ingot",name:"Nickel Ingot",category:"item",image:"./sprites/nickel_ingot.png",materials:{raw_nickel:4,peat:4},requirements:{},unique:false,flavorText:"Nickel refined with dense peat fuel."},
+{id:"nickel_rod",biomeId:"jungle",itemId:"nickel_rod",name:"Nickel Rod",category:"item",image:"./sprites/nickel_rod.png",materials:{nickel_ingot:2},requirements:{},unique:false,flavorText:"A shaped nickel rod prepared for stronger alloy equipment."},
+{id:"titanium_bar",biomeId:"jungle",itemId:"titanium_bar",name:"Titanium Bar",category:"item",image:"./sprites/titanium_bar.png",materials:{raw_titanium:4,peat:4},requirements:{},unique:false,flavorText:"Titanium refined with dense peat fuel."},
+{id:"cupronickel_ingot",biomeId:"jungle",itemId:"cupronickel_ingot",name:"Cupronickel Ingot",category:"item",image:"./sprites/cupronickel_ingot.png",materials:{raw_copper:2,nickel_rod:2,petrol_can:2},requirements:{},unique:false,flavorText:"A copper-nickel alloy made with portable liquid fuel."},
+{id:"invar_plate",biomeId:"jungle",itemId:"invar_plate",name:"Invar Plate",category:"item",image:"./sprites/invar_plate.png",materials:{raw_iron:2,nickel_ingot:2,petrol_can:2},requirements:{},unique:false,flavorText:"A durable iron-nickel plate produced with portable liquid fuel."}
 ].map(freezeRecipe);
 const tools = [
 {id:"sharp_stone",biomeId:"plains",itemId:"sharp_stone",name:"Sharp Stone",category:"tool",image:"./sprites/tool/plains/sharp_stone.png",materials:{cobble_rock:2},requirements:{},unique:true,flavorText:"Use a stone to chip away at another stone to obtain: a sharper stone."},
@@ -38,4 +47,60 @@ export function unlockFurnace(wb,inv){
   const counts={...inv.counts};for(const[id,n]of Object.entries(FURNACE_COST))counts[id]-=n;
   return{success:true,workbenchState:{...wb,unlockedStations:new Set([...wb.unlockedStations,"furnace"])},inventoryState:{...inv,counts}};
 }
-export function craftRecipe(wb,inv,id,unlockedBiomeIds=null){if(!wb.unlockedStations.has("crafting_table"))return{success:false,reason:"station-locked",workbenchState:wb,inventoryState:inv};const r=Object.values(RECIPES).flat().find(x=>x.id===id);if(!r)return{success:false,reason:"unknown-recipe",workbenchState:wb,inventoryState:inv};const unlocked=unlockedBiomeIds==null?null:unlockedBiomeIds instanceof Set?unlockedBiomeIds:new Set(unlockedBiomeIds||[]);if(unlocked&&!unlocked.has(r.biomeId||"plains"))return{success:false,reason:"biome-locked",workbenchState:wb,inventoryState:inv};if(r.unique&&((inv.counts[r.itemId]??0)>0||wb.craftedRecipes?.has(r.id)))return{success:false,reason:"already-owned",workbenchState:wb,inventoryState:inv};for(const[k,n]of Object.entries(r.requirements))if((inv.counts[k]??0)<n)return{success:false,reason:"missing-requirements",workbenchState:wb,inventoryState:inv};for(const[k,n]of Object.entries(r.materials))if((inv.counts[k]??0)<n)return{success:false,reason:"missing-materials",workbenchState:wb,inventoryState:inv};const counts={...inv.counts};for(const[k,n]of Object.entries(r.materials))counts[k]-=n;counts[r.itemId]=r.unique?1:(counts[r.itemId]??0)+1;return{success:true,recipe:r,item:{name:r.name,category:r.category},itemId:r.itemId,workbenchState:{...wb,craftedRecipes:new Set([...wb.craftedRecipes,r.id])},inventoryState:{...inv,counts}};}
+export function getMaxCraftableCount(wb, inv, id, unlockedBiomeIds = null) {
+  if (!wb?.unlockedStations?.has("crafting_table")) return 0;
+  const recipe = Object.values(RECIPES).flat().find(entry => entry.id === id);
+  if (!recipe) return 0;
+  const unlocked = unlockedBiomeIds == null
+    ? null
+    : unlockedBiomeIds instanceof Set
+      ? unlockedBiomeIds
+      : new Set(unlockedBiomeIds || []);
+  if (unlocked && !unlocked.has(recipe.biomeId || "plains")) return 0;
+  if (recipe.unique && ((inv.counts[recipe.itemId] ?? 0) > 0 || wb.craftedRecipes?.has(recipe.id))) return 0;
+  for (const [itemId, amount] of Object.entries(recipe.requirements)) {
+    if ((inv.counts[itemId] ?? 0) < amount) return 0;
+  }
+  const materialEntries = Object.entries(recipe.materials);
+  if (!materialEntries.length) return 0;
+  const maxFromMaterials = Math.min(...materialEntries.map(([itemId, amount]) => {
+    if (!Number.isFinite(amount) || amount <= 0) return 0;
+    return Math.floor((inv.counts[itemId] ?? 0) / amount);
+  }));
+  return Math.max(0, Number.isFinite(maxFromMaterials) ? maxFromMaterials : 0);
+}
+
+export function craftRecipe(wb, inv, id, unlockedBiomeIds = null, quantity = 1) {
+  const failure = reason => ({ success: false, reason, workbenchState: wb, inventoryState: inv });
+  if (!Number.isSafeInteger(quantity) || quantity < 1) return failure("invalid-quantity");
+  if (!wb?.unlockedStations?.has("crafting_table")) return failure("station-locked");
+  const recipe = Object.values(RECIPES).flat().find(entry => entry.id === id);
+  if (!recipe) return failure("unknown-recipe");
+  const unlocked = unlockedBiomeIds == null
+    ? null
+    : unlockedBiomeIds instanceof Set
+      ? unlockedBiomeIds
+      : new Set(unlockedBiomeIds || []);
+  if (unlocked && !unlocked.has(recipe.biomeId || "plains")) return failure("biome-locked");
+  if (recipe.unique && (quantity !== 1 || (inv.counts[recipe.itemId] ?? 0) > 0 || wb.craftedRecipes?.has(recipe.id))) {
+    return failure(quantity === 1 ? "already-owned" : "invalid-quantity");
+  }
+  for (const [itemId, amount] of Object.entries(recipe.requirements)) {
+    if ((inv.counts[itemId] ?? 0) < amount) return failure("missing-requirements");
+  }
+  for (const [itemId, amount] of Object.entries(recipe.materials)) {
+    if ((inv.counts[itemId] ?? 0) < amount * quantity) return failure("missing-materials");
+  }
+  const counts = { ...inv.counts };
+  for (const [itemId, amount] of Object.entries(recipe.materials)) counts[itemId] -= amount * quantity;
+  counts[recipe.itemId] = recipe.unique ? 1 : (counts[recipe.itemId] ?? 0) + quantity;
+  return {
+    success: true,
+    recipe,
+    item: { name: recipe.name, category: recipe.category },
+    itemId: recipe.itemId,
+    quantity,
+    workbenchState: { ...wb, craftedRecipes: recipe.unique ? new Set([...wb.craftedRecipes, recipe.id]) : wb.craftedRecipes },
+    inventoryState: { ...inv, counts },
+  };
+}

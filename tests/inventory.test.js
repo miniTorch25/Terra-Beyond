@@ -192,3 +192,9 @@ test("Jungle inventory registers natural resources, refined materials, picks and
   assert.equal(getItemDetails("peat").origin.image, "./sprites/peat_block.png");
   assert.equal(getItemDetails("jade").origin.image, "./sprites/jade_ore.png");
 });
+
+
+test("Inventory rows can fit nine items, including a final partial row",()=>{
+ const items=Array.from({length:10},(_,index)=>({id:"item_"+index}));
+ assert.deepEqual(chunkItems(items,9).map(row=>row.length),[9,1]);
+});
