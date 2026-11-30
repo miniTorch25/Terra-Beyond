@@ -138,3 +138,19 @@ test("Inventory pairs above Workbench and More by default", async ({ page }) => 
   await expect(page.locator("#inventory-panel")).toHaveClass(/is-top/);
   await expect(page.locator("#more-panel")).toHaveClass(/is-bottom/);
 });
+
+
+test("Opening another page while Inventory is paired replaces the old companion", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#inventory-open").click();
+  await page.locator("#gear-open").click();
+  await expect(page.locator("#inventory-panel")).toBeVisible();
+  await expect(page.locator("#gear-panel")).toBeVisible();
+
+  await page.locator("#more-open").click();
+  await expect(page.locator("#inventory-panel")).toBeVisible();
+  await expect(page.locator("#more-panel")).toBeVisible();
+  await expect(page.locator("#gear-panel")).toBeHidden();
+  await expect(page.locator("#inventory-panel")).toHaveClass(/is-top/);
+  await expect(page.locator("#more-panel")).toHaveClass(/is-bottom/);
+});
