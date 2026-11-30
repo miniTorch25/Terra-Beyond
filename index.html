@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#18251f">
   <title>Terra Beyond — Block Mining Prototype</title>
-  <link rel="stylesheet" href="./styles.css?v=inventory-drop-info-modes-20261130">
+  <link rel="stylesheet" href="./styles.css?v=inventory-single-click-mode-20261130">
   <link rel="stylesheet" href="./artifact-hotbar.css?v=biome-unlock-equipment-hotbar-v2-20261129">
 <link rel="stylesheet" href="./workbench.css?v=craft-quantity-controls-20261130">
 </head>
@@ -79,9 +79,8 @@
         <button class="inventory-tab" type="button" role="tab" aria-selected="false" data-category="sword">Sword</button>
         <button class="inventory-tab" type="button" role="tab" aria-selected="false" data-category="artifact">Artifact</button>
       </div>
-      <div class="inventory-action-tabs" role="group" aria-label="Inventory actions">
-        <button class="inventory-tab inventory-action-tab is-active" type="button" data-inventory-action="drop" aria-pressed="true">Drop</button>
-        <button class="inventory-tab inventory-action-tab" type="button" data-inventory-action="info" aria-pressed="false">Info</button>
+      <div class="inventory-mode-control">
+        <button class="inventory-tab inventory-mode-toggle" id="inventory-click-mode" type="button" aria-label="Click Mode: Drop">Click Mode: Drop</button>
       </div>
     </div>
     <div class="inventory-content" id="inventory-content"></div>
@@ -314,6 +313,6 @@
     <button class="menu-button" id="more-open" type="button" data-nav-target="more" aria-label="Open More" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⚙</span><span>More</span></button>
     <button class="menu-button" id="map-open" type="button" data-nav-target="map" aria-label="Open Map" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⌖</span><span>Map</span></button>
   </nav>
-  <script type="module" src="./src/main.js?v=inventory-drop-info-modes-20261130"></script>
+  <script type="module" src="./src/main.js?v=inventory-single-click-mode-20261130"></script>
 </body>
 </html>
