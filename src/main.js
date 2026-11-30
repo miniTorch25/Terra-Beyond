@@ -1,21 +1,22 @@
 import { createInitialState, mineBlock, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=river-subbiome-20261130";
-import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=liquid-inventory-category-20261130";
+import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=artifact-origin-picking-gloves-20261130";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget } from "./inventory-state.js?v=magnet-stack-tolerance-20261129";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS } from "./world-item-physics.js?v=magnet-stack-tolerance-20261129";
 import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, getSubbiomeUnlockCosts } from "./biomes.js?v=biome-unlock-costs-20261130";
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
 import { canUnlockBiome, getPrestigeEligibility, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=prestige-reset-biomes-20261130";
 import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=jungle-biome-20261130";
-import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, craftRecipe } from "./workbench.js?v=petrol-can-descriptions-20261130";
+import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, craftRecipe } from "./workbench.js?v=artifact-sprite-relocation-20261130";
 import { renderRecipeCard } from "./workbench-ui.js?v=bulk-crafting-20261130";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, isEquippableItem, isEquipmentSlotUnlocked } from "./equipment.js";
+import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, refreshArtifactAbilityState } from "./artifact-abilities.js?v=picking-gloves-use-cooldown-20261130";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
-import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=biome-unlock-equipment-hotbar-20261129";
+import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=picking-gloves-charge-ui-20261130";
 import { useOmnidrawSyringe, coolPlacedWater } from "./liquid-system.js?v=river-subbiome-20261130";
 import { pushToast, removeToast, TOAST_DURATION, getCraftFailureAdvice } from "./toast-state.js";
 import { loadSettings, saveSettings } from "./settings.js?v=hide-locked-biome-items-recipes-20261130";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=panel-layout-defaults-20261130";
-import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=river-subbiome-20261130";
+import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=picking-gloves-cooldown-save-20261130";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=jungle-biome-20261130";
 import { ALLOY_SMELTER_RECIPES, ALLOY_QUEUE_SLOTS, createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter } from "./alloy-smelter.js?v=single-petrol-can-20261130";
 
@@ -186,6 +187,7 @@ let lastFurnaceTickAt=Date.now();
 let activeCraftCategory="item";
 let selectedCraftQuantity="1";
 let equipmentState=createEquipmentState();
+let artifactAbilityState=createArtifactAbilityState();
 let equippedToolId=null;
 const restoredGameProgress = loadGameProgress(localStorage, inventoryItems);
 if (restoredGameProgress) {
@@ -205,12 +207,13 @@ if (restoredGameProgress) {
   furnaceState = restoredGameProgress.furnaceState || createFurnaceState();
   alloySmelterState = restoredGameProgress.alloySmelterState || createAlloySmelterState();
   equipmentState = restoredGameProgress.equipmentState;
+  artifactAbilityState = restoredGameProgress.artifactAbilityState || createArtifactAbilityState();
 }
 let gameSettings = loadSettings(localStorage);
 let panelLayouts = loadPanelLayouts(localStorage);
 function persistGameProgress() {
   return saveGameProgress(localStorage, {
-    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, skillTreePoints, workbenchState, furnaceState, alloySmelterState, equipmentState,
+    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, skillTreePoints, workbenchState, furnaceState, alloySmelterState, equipmentState, artifactAbilityState,
   });
 }
 
@@ -450,6 +453,14 @@ function updateWorldItemTimers() {
   }
 }
 window.setInterval(updateWorldItemTimers, 250);
+window.setInterval(() => {
+  const refreshed = refreshArtifactAbilityState(artifactAbilityState, Date.now());
+  if (refreshed !== artifactAbilityState) {
+    artifactAbilityState = refreshed;
+    persistGameProgress();
+  }
+  renderArtifactHotbarSlots();
+}, 1000);
 window.setInterval(() => { const now=Date.now(),elapsed=Math.floor((now-lastFurnaceTickAt)/1000);if(elapsed<1)return;lastFurnaceTickAt+=elapsed*1000;if(workbenchState.unlockedStations.has("furnace")){const result=advanceFurnace(furnaceState,inventoryState,elapsed);if(result.changed){furnaceState=result.furnaceState;inventoryState=result.inventoryState;if(result.completed.length)showSmeltToast(result.completed);renderInventoryCounts();if(activeWorkbenchPage==="furnace"&&activePanels.has("furnace"))renderFurnace();persistGameProgress();}}{const result=advanceAlloySmelter(alloySmelterState,inventoryState,elapsed);if(result.changed){alloySmelterState=result.alloySmelterState;inventoryState=result.inventoryState;if(result.completed.length)showSmeltToast(result.completed.map(entry=>({...entry,image:inventoryItems.find(item=>item.id===entry.itemId)?.image||""})));renderInventoryCounts();if(activeWorkbenchPage==="alloy_smelter"&&activePanels.has("alloy_smelter"))renderAlloySmelter();persistGameProgress();}}},250);
 
 function renderInventoryCounts() {
@@ -613,6 +624,23 @@ function renderInventory() {
     return;
   }
 
+  if (activeCategory === "artifact") {
+    const visibleArtifacts = INVENTORY_ITEMS.filter(item => item.category === "artifact" &&
+      (!gameSettings.hideLockedBiomeItems || unlockedBiomeIds.has(item.biomeId) || gameSettings.alwaysShowArtifacts));
+    const rows = chunkItems(visibleArtifacts, 9).map(row =>
+      '<div class="item-row">' + row.map(item => {
+        const equipped = (equipmentState.artifact || []).includes(item.id);
+        return '<div class="inventory-slot' + (equipped ? ' is-equipped' : '') + '" data-item-id="' + item.id + '">' +
+          renderInventoryItemButton(item, "Crafted") +
+          (equipped ? '<span class="equipped-marker" aria-label="Equipped">E</span>' : '') +
+          '</div>';
+      }).join("") + '</div>'
+    ).join("");
+    elements.inventoryContent.innerHTML = '<section class="inventory-section artifact-inventory"><h3>Artifact</h3>' +
+      (rows || '<p class="empty-inventory">No artifacts available yet</p>') + '</section>';
+    return;
+  }
+
   const plainsSections = PLAINS_INVENTORY[activeCategory];
   const tundraSections = TUNDRA_INVENTORY[activeCategory];
   const caveSections = CAVE_INVENTORY[activeCategory];
@@ -633,7 +661,6 @@ function renderInventory() {
       (rows || '<p class="empty-inventory">No items yet</p>') + '</section>';
   }).join("");
 
-  const showLockedArtifacts = activeCategory === "artifact" && gameSettings.alwaysShowArtifacts;
   const drawers = [
     {id:"plains",name:"Plains",sections:plainsSections},
     {id:"tundra",name:"Tundra",sections:tundraSections},
@@ -642,9 +669,7 @@ function renderInventory() {
     {id:"desert",name:"Desert",sections:desertSections},
     {id:"jungle",name:"Jungle",sections:jungleSections}
   ].filter(biome =>
-    gameSettings.hideLockedBiomeItems === false ||
-    unlockedBiomeIds.has(biome.id) ||
-    (showLockedArtifacts && Object.values(biome.sections || {}).some(items => items.some(item => item.category === "artifact")))
+    gameSettings.hideLockedBiomeItems === false || unlockedBiomeIds.has(biome.id)
   );
 
   elements.inventoryContent.innerHTML = drawers.map(biome => {
@@ -670,7 +695,7 @@ function renderInventory() {
 
 function renderArtifactHotbarSlots() {
   if (!elements.artifactHotbarSlots) return;
-  elements.artifactHotbarSlots.innerHTML = renderArtifactHotbar(equipmentState, inventoryItems);
+  elements.artifactHotbarSlots.innerHTML = renderArtifactHotbar(equipmentState, inventoryItems, artifactAbilityState);
 }
 function renderEquipmentHotbarSlots() {
   if (!elements.equipmentHotbarSlots) return;
@@ -679,6 +704,16 @@ function renderEquipmentHotbarSlots() {
 function handleArtifactHotbarUse(slotIndex, itemId) {
   const item = inventoryItems.find(entry => entry.id === itemId);
   if (!item || equipmentState.artifact[slotIndex] !== itemId) return;
+  if (itemId === "picking_gloves") {
+    const status = getPickingGlovesStatus(artifactAbilityState);
+    if (status.onCooldown) {
+      showToast("warning", "Picking Gloves recharge in " + status.cooldownSeconds + " seconds.");
+      return;
+    }
+    elements.helper.textContent = "Drag Picking Gloves onto a block to break it instantly.";
+    showToast("warning", "Drag Picking Gloves onto a block to break it instantly.");
+    return;
+  }
   const useEvent = new CustomEvent("terra:artifact-use", {
     detail: { itemId, slotIndex },
     cancelable: true,
@@ -1205,10 +1240,14 @@ function openItemDetails(id, fallbackTag) {
   elements.detailDuplicate.dataset.itemId = item.id;
   elements.detailDuplicate.hidden = ["tool", "sword", "artifact"].includes(item.category);
   updateDetailEquipButton(item.id);
-  if (item.tag === "Natural" && item.origin) {
+  if (item.origin) {
     elements.detailOrigin.hidden = false;
-    elements.detailOrigin.querySelector("img").src = item.origin.image;
-    elements.detailOrigin.querySelector("img").alt = item.origin.name;
+    const originImage = elements.detailOrigin.querySelector("img");
+    originImage.hidden = !item.origin.image;
+    if (item.origin.image) {
+      originImage.src = item.origin.image;
+      originImage.alt = item.origin.name;
+    }
     elements.detailOrigin.querySelector(".origin-name").textContent = item.origin.name + (item.origin.spawnChance === null ? "" : " · Spawn Chance: " + item.origin.spawnChance + "%");
   } else {
     elements.detailOrigin.hidden = true;
@@ -1562,9 +1601,56 @@ function finishArtifactDrag(event, cancelled = false) {
     && event.clientY >= puddleRect.top && event.clientY <= puddleRect.bottom;
   const blockStage = document.querySelector(".block-stage");
   const blockRect = blockStage?.getBoundingClientRect();
-  const overSpikeTrap = state.block?.id === "spike_trap_block" && blockRect
-    && event.clientX >= blockRect.left && event.clientX <= blockRect.right
-    && event.clientY >= blockRect.top && event.clientY <= blockRect.bottom;
+  const overBlock = Boolean(blockRect && event.clientX >= blockRect.left && event.clientX <= blockRect.right
+    && event.clientY >= blockRect.top && event.clientY <= blockRect.bottom);
+  const overSpikeTrap = state.block?.id === "spike_trap_block" && overBlock;
+
+  if (drag.itemId === "picking_gloves") {
+    if (!overBlock) {
+      showToast("warning", "Drop Picking Gloves onto the block to break it instantly.");
+      elements.helper.textContent = "Use Picking Gloves on the displayed block.";
+      return;
+    }
+    const status = getPickingGlovesStatus(artifactAbilityState);
+    if (status.onCooldown) {
+      showToast("warning", "Picking Gloves recharge in " + status.cooldownSeconds + " seconds.");
+      renderArtifactHotbarSlots();
+      return;
+    }
+    const brokenBlockName = state.block.name;
+    const result = mineBlock(state, Math.max(1, state.hp, state.block.maxHp || 0), Math.random, currentBiomeId, equippedToolId, {
+      protectLiquidSources: gameSettings.protectLiquidSources,
+      subBiomeId: currentSubbiomeId,
+    });
+    if (result.blockedByLiquid) {
+      showToast("warning", "This block contains a protected water source. No use was consumed.");
+      elements.helper.textContent = "Water source protected. Picking Gloves were not consumed.";
+      return;
+    }
+    if (!result.broken) {
+      showToast("warning", "The block could not be broken. No use was consumed.");
+      return;
+    }
+    const use = consumePickingGlovesUse(artifactAbilityState);
+    if (!use.success) {
+      artifactAbilityState = use.state;
+      renderArtifactHotbarSlots();
+      return;
+    }
+    artifactAbilityState = use.state;
+    state = result.state;
+    for (const drop of result.drops) {
+      inventoryState = addInventoryItem(inventoryState, drop.itemId, drop.amount);
+      if (gameSettings.showDropNotifications) showDropLog(drop);
+    }
+    elements.helper.textContent = "Picking Gloves instantly broke " + brokenBlockName + ".";
+    render();
+    renderInventoryCounts();
+    if (!elements.inventory.hidden) renderInventory();
+    persistGameProgress();
+    return;
+  }
+
   if (!overPuddle && !overSpikeTrap) {
     showToast("warning", "Drag Omnidraw Syringe onto an active liquid source or a Spike Trap Block.");
     elements.helper.textContent = "Use Omnidraw Syringe on a water source or a Jungle Spike Trap Block.";
@@ -1598,10 +1684,12 @@ function finishArtifactDrag(event, cancelled = false) {
 
 elements.artifactHotbarSlots.addEventListener("pointerdown", event => {
   if (artifactDrag || equipmentDrag || activeWorldDrag) return;
-  const button = event.target.closest('[data-artifact-use="omnidraw_syringe"]');
-  if (!button) return;
+  const button = event.target.closest("[data-artifact-use]");
+  if (!button || button.disabled) return;
   const itemId = button.dataset.artifactUse;
+  if (!["omnidraw_syringe", "picking_gloves"].includes(itemId)) return;
   if (getInventoryCount(inventoryState, itemId) < 1) return;
+  if (itemId === "picking_gloves" && getPickingGlovesStatus(artifactAbilityState).onCooldown) return;
   event.preventDefault();
   const item = inventoryItems.find(entry => entry.id === itemId);
   const ghost = document.createElement("div");

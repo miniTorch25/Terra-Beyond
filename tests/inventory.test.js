@@ -159,7 +159,9 @@ test("Desert natural items use their registered source block image paths", () =>
 test("Omnidraw Syringe is an enabled, described Deep Caverns Artifact",()=>{
  const syringe=DEEP_CAVERNS_INVENTORY.artifact.Crafted[0];
  assert.equal(syringe.id,"omnidraw_syringe");
- assert.equal(syringe.image,"./sprites/artifact/deep_caverns/omnidraw_syringe.png");
+ assert.equal(syringe.image,"./sprites/artifact/omnidraw_syringe.png");
+ assert.equal(syringe.origin,"Deep Caverns");
+ assert.equal(getItemDetails("omnidraw_syringe","Crafted").origin.name,"Deep Caverns");
  assert.equal(syringe.disabled,false);
  assert.ok(getItemDetails("omnidraw_syringe","Crafted").description.length > 0);
  assert.equal(getItemDetails("omnidraw_syringe","Crafted").abilities.length,1);
@@ -201,4 +203,17 @@ test("Jungle inventory registers natural resources, refined materials, picks and
 test("Inventory rows can fit nine items, including a final partial row",()=>{
  const items=Array.from({length:10},(_,index)=>({id:"item_"+index}));
  assert.deepEqual(chunkItems(items,9).map(row=>row.length),[9,1]);
+});
+
+test("Artifacts are registered together with explicit biome origins and shared sprite paths", () => {
+  const gloves = PLAINS_INVENTORY.artifact.Crafted.find(item => item.id === "picking_gloves");
+  const syringe = DEEP_CAVERNS_INVENTORY.artifact.Crafted.find(item => item.id === "omnidraw_syringe");
+  assert.ok(gloves);
+  assert.equal(gloves.origin, "Plains");
+  assert.equal(gloves.image, "./sprites/artifact/picking_gloves.png");
+  assert.equal(getItemDetails("picking_gloves", "Crafted").origin.name, "Plains");
+  assert.equal(syringe.origin, "Deep Caverns");
+  assert.equal(syringe.image, "./sprites/artifact/omnidraw_syringe.png");
+  assert.equal(getItemDetails("omnidraw_syringe", "Crafted").origin.name, "Deep Caverns");
+  assert.deepEqual(INVENTORY_ITEMS.filter(item => item.category === "artifact").map(item => item.id), ["picking_gloves", "omnidraw_syringe"]);
 });

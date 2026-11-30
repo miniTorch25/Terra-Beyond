@@ -1,3 +1,5 @@
+import { getPickingGlovesStatus } from "./artifact-abilities.js?v=picking-gloves-use-cooldown-20261130";
+
 const SLOT_COUNT = 6;
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -23,7 +25,7 @@ export function renderEquipmentHotbar(equipmentState, inventoryItems) {
   })).join("");
 }
 
-export function renderArtifactHotbar(equipmentState, inventoryItems) {
+export function renderArtifactHotbar(equipmentState, inventoryItems, artifactAbilityState = null, now = Date.now()) {
   const equipped = Array.isArray(equipmentState?.artifact) ? equipmentState.artifact : [];
   const items = Array.isArray(inventoryItems) ? inventoryItems : [];
   return Array.from({ length: SLOT_COUNT }, (_, index) => {
@@ -32,9 +34,17 @@ export function renderArtifactHotbar(equipmentState, inventoryItems) {
     if (!item) return '<button type="button" class="artifact-hotbar-slot is-empty" data-slot-index="' + index +
       '" disabled aria-label="Empty Artifact slot ' + (index + 1) + '" title="Empty Artifact slot ' + (index + 1) + '">' +
       '<span class="artifact-hotbar-index">' + (index + 1) + '</span><span class="artifact-hotbar-empty" aria-hidden="true">+</span></button>';
-    return '<button type="button" class="artifact-hotbar-slot is-filled" data-artifact-use="' + escapeHtml(item.id) +
-      '" data-slot-index="' + index + '" aria-label="Use Artifact slot ' + (index + 1) + ': ' + escapeHtml(item.name) +
-      '" title="' + escapeHtml(item.name) + '"><span class="artifact-hotbar-index">' + (index + 1) +
-      '</span><img src="' + escapeHtml(item.image) + '" alt="' + escapeHtml(item.name) + '"></button>';
+
+    const uses = item.id === "picking_gloves" ? getPickingGlovesStatus(artifactAbilityState, now) : null;
+    const cooling = Boolean(uses?.onCooldown);
+    const stateLabel = uses ? ', ' + uses.usesRemaining + ' of ' + uses.maxUses + ' uses remaining' +
+      (cooling ? ', cooldown ' + uses.cooldownSeconds + ' seconds' : '') : '';
+    return '<button type="button" class="artifact-hotbar-slot is-filled' + (cooling ? ' is-cooldown' : '') + '" data-artifact-use="' + escapeHtml(item.id) +
+      '" data-slot-index="' + index + '"' + (cooling ? ' disabled' : '') + ' aria-label="Use Artifact slot ' + (index + 1) + ': ' + escapeHtml(item.name) + escapeHtml(stateLabel) +
+      '" title="' + escapeHtml(item.name) + (uses ? ' · ' + uses.usesRemaining + '/' + uses.maxUses : '') + '">' +
+      '<span class="artifact-hotbar-index">' + (index + 1) + '</span><img src="' + escapeHtml(item.image) + '" alt="' + escapeHtml(item.name) + '">' +
+      (uses ? '<span class="artifact-hotbar-count" aria-hidden="true">' + uses.usesRemaining + '/' + uses.maxUses + '</span>' : '') +
+      (cooling ? '<span class="artifact-hotbar-cooldown" aria-live="off" aria-hidden="true">' + uses.cooldownSeconds + '</span>' : '') +
+      '</button>';
   }).join("");
 }

@@ -5,6 +5,7 @@ import { RECIPES, createWorkbenchState } from "./workbench.js";
 import { createFurnaceState, restoreFurnaceState, serializeFurnaceState } from "./furnace.js";
 import { createAlloySmelterState, restoreAlloySmelterState, serializeAlloySmelterState } from "./alloy-smelter.js";
 import { STARTING_IC } from "./economy.js";
+import { createArtifactAbilityState, restoreArtifactAbilityState } from "./artifact-abilities.js";
 
 export const GAME_SAVE_VERSION = 1;
 export const GAME_SAVE_STORAGE_KEY = "terra-beyond-game-save";
@@ -38,6 +39,7 @@ export function createGameSave({
   alloySmelterState = createAlloySmelterState(),
   prestigeLevel = 0,
   skillTreePoints = 0,
+  artifactAbilityState = createArtifactAbilityState(),
   savedAt = Date.now(),
 }) {
   return {
@@ -57,6 +59,7 @@ export function createGameSave({
     catalystBalance,
     prestigeLevel,
     skillTreePoints,
+    artifactAbilityState: restoreArtifactAbilityState(artifactAbilityState, 0),
     unlockedStations: [...workbenchState.unlockedStations],
     craftedRecipes: [...workbenchState.craftedRecipes],
     furnaceState: serializeFurnaceState(furnaceState),
@@ -232,6 +235,7 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     catalystBalance: validCount(saved.catalystBalance) ? saved.catalystBalance : STARTING_IC,
     prestigeLevel: validCount(saved.prestigeLevel) ? saved.prestigeLevel : 0,
     skillTreePoints: validCount(saved.skillTreePoints) ? saved.skillTreePoints : 0,
+    artifactAbilityState: restoreArtifactAbilityState(saved.artifactAbilityState, now),
     workbenchState,
     furnaceState: restoreFurnaceState(saved.furnaceState),
     alloySmelterState: restoreAlloySmelterState(saved.alloySmelterState),
