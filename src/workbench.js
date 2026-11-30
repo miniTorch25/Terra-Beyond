@@ -67,7 +67,8 @@ export function getMaxCraftableCount(wb, inv, id, unlockedBiomeIds = null) {
     if (!Number.isFinite(amount) || amount <= 0) return 0;
     return Math.floor((inv.counts[itemId] ?? 0) / amount);
   }));
-  return Math.max(0, Number.isFinite(maxFromMaterials) ? maxFromMaterials : 0);
+  const materialLimit = Math.max(0, Number.isFinite(maxFromMaterials) ? maxFromMaterials : 0);
+  return recipe.unique ? Math.min(1, materialLimit) : materialLimit;
 }
 
 export function craftRecipe(wb, inv, id, unlockedBiomeIds = null, quantity = 1) {
