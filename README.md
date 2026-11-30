@@ -1,27 +1,37 @@
 # Terra Beyond
 
-## Game progress saves
+## Saving, backup, and restore
 
 Terra Beyond automatically saves gameplay progress in the browser's LocalStorage and restores it when the game opens again.
 
-The save includes:
-- Current biome, current block, and remaining block HP
-- Unlocked biomes and inventory item counts
-- Items dropped into the world, including their remaining lifetime
-- Infinity Catalyst balance
-- Unlocked Workbench stations and crafted recipes
-- Equipped tools, swords, and artifacts
+The game save includes the current biome and block health, unlocked biomes, inventory, world drops and their remaining lifetime, Infinity Catalyst balance, Workbench stations and crafted recipes, equipment, Furnace and Alloy Smelter contents and progress, Prestige progress, and Artifact ability charges and cooldowns.
 
-Settings and navigation panel layouts are stored separately and are not overwritten by gameplay saves. The **Reset Game Progress** action starts a fresh Plains run and saves that reset state.
+Open **More → Backup and Delete** to:
+- Select **Save Game Now** to write the current progress to this device.
+- Select **Download Backup (.json)** to export game progress, gameplay settings, and panel layout preferences into one portable JSON file.
+- Select **Restore Backup (.json)** to import a previously downloaded Terra Beyond backup. Confirming the restore replaces the current game progress, settings, and panel layouts, then reloads the game. Invalid or unsupported files are rejected.
+- Select **Reset Game Progress** to start a fresh Plains run. This reset does not delete gameplay settings or panel layout preferences.
 
-**Storage limitation:** saves are local to the current browser and device. They are not uploaded to a cloud account or synchronized between devices. Clearing this site's browser storage or using a private browsing session can remove or prevent the save from being retained.
+**Storage limitation:** automatic saves are local to the current browser and device. They are not uploaded to a cloud account or synchronized between devices. Clearing this site's browser storage or using a private browsing session can remove or prevent the save from being retained. Keep a downloaded JSON backup somewhere safe before clearing browser data or moving to another device.
 
+## Liquid sources
 
-## Liquid source protection
+Liquid sources are attached to eligible blocks. The percentage is shown on the block while a percentage-based source remains active.
 
-Grass blocks have a 25% chance to reveal a small water source when they appear. The source is attached to that block and disappears immediately if the block is mined and replaced.
+| Biome or area | Liquid | Starting amount |
+|---|---|---:|
+| Plains | Water | 10% |
+| Plains River | Water | 25% |
+| Tundra | Cold Water | 35% |
+| Jungle | Liquid Poison from Spike Trap blocks | Direct extraction |
+| Ocean | Seawater | 101% (reserved for the planned Ocean biome) |
 
-The **Preserve Liquid Sources** option in More → Settings is enabled by default. While enabled, a block with a water source cannot be mined, preventing accidental loss. Turn the option off to mine through the block; the attached source is then lost when the block breaks. The preference is stored with the other local gameplay settings.
+For percentage-based sources, each 10% collected (or the remaining amount when less than 10% remains) is one extraction unit and yields 1–5 liquid items. The Wood Bucket collects 10% per use. The Omnidraw Syringe collects 30% per use. A 101% source is unlimited: collecting from it does not reduce its amount. Ocean's Seawater mapping is reserved data; the Ocean biome and its gameplay are not implemented yet.
+
+Jungle Spike Trap blocks are handled separately from percentage-based sources. Using either the Wood Bucket or Omnidraw Syringe consumes the Spike Trap block and yields 1–5 Liquid Poison plus 1 Raw Iron.
+
+The **Preserve Liquid Sources** option in **More → Setting** is enabled by default. When enabled, it prevents mining blocks that contain a finite percentage-based liquid source, avoiding accidental loss. Turn it off to mine those blocks; the attached source is lost when the block breaks. Unlimited 101% sources can still be mined regardless of this setting. The preference is saved locally and an explicitly saved player choice is preserved.
+
 
 
 ## Deep Caverns
