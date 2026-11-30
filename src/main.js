@@ -1877,9 +1877,6 @@ elements.moreMenu.addEventListener("click", event => {
 elements.moreBack.addEventListener("click", () => setMorePage("menu"));
 document.querySelector("#save-game-now").addEventListener("click", saveGameNow);
 document.querySelector("#download-game-backup").addEventListener("click", downloadGameBackup);
-document.querySelector("#restore-game-backup").addEventListener("click", () => {
-  document.querySelector("#restore-game-backup-file").click();
-});
 document.querySelector("#restore-game-backup-file").addEventListener("change", async event => {
   const input = event.currentTarget;
   await restoreGameBackupFile(input.files?.[0]);
