@@ -208,15 +208,18 @@
     </div>
 
     <div class="more-page" data-more-content="backup" hidden>
-      <p class="more-page-intro">Keep a copy of your progress or start a new run. Backups are downloaded as JSON files.</p>
+      <p class="more-page-intro">Save your progress on this device, export a portable JSON backup, or restore a previous backup.</p>
       <section class="more-section" aria-labelledby="backup-title">
         <div class="more-section-heading"><span class="more-section-icon" aria-hidden="true">▣</span><div><h3 id="backup-title">Save and Backup</h3><p>Save progress on this device or download a portable backup.</p></div></div>
         <p class="backup-save-status" id="backup-save-status" role="status" aria-live="polite">Checking saved game data…</p>
         <div class="backup-action-list">
           <button class="more-secondary-button" id="save-game-now" type="button">Save Game Now</button>
           <button class="more-secondary-button" id="download-game-backup" type="button">Download Backup (.json)</button>
+          <button class="more-secondary-button" id="restore-game-backup" type="button">Restore Backup (.json)</button>
+          <input id="restore-game-backup-file" type="file" accept=".json,application/json" hidden>
         </div>
         <p class="backup-footnote">The backup includes game progress, gameplay settings, and panel layout preferences.</p>
+        <p class="backup-footnote">Restoring replaces the current progress, settings, and panel layouts. Download a backup of your current game first if you may need it later. The game reloads after a successful restore.</p>
       </section>
       <section class="more-section more-danger-section" aria-labelledby="data-title">
         <div class="more-section-heading"><span class="more-section-icon" aria-hidden="true">⌫</span><div><h3 id="data-title">Delete Game Data</h3><p>Reset your current gameplay progress.</p></div></div>
