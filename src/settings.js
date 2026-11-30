@@ -5,6 +5,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   showDropNotifications: true,
   showDamageOverlay: true,
   protectLiquidSources: false,
+  liquidSourceHeight: 48,
+  liquidSourceOffset: 0,
   magnetizeWorldItems: false,
   alwaysShowArtifacts: true,
   hideLockedBiomeItems: true,
@@ -13,6 +15,11 @@ export const DEFAULT_SETTINGS = Object.freeze({
   showCraftedRecipe: false,
 });
 
+function normalizePercentage(value, fallback, minimum, maximum) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+  return Math.round(Math.min(maximum, Math.max(minimum, value)));
+}
+
 export function normalizeSettings(value) {
   const source = value && typeof value === "object" && !Array.isArray(value) ? value : {};
   return {
@@ -20,6 +27,8 @@ export function normalizeSettings(value) {
     showDropNotifications: source.showDropNotifications !== false,
     showDamageOverlay: source.showDamageOverlay !== false,
     protectLiquidSources: source.protectLiquidSources === true,
+    liquidSourceHeight: normalizePercentage(source.liquidSourceHeight, 48, 5, 100),
+    liquidSourceOffset: normalizePercentage(source.liquidSourceOffset, 0, -50, 50),
     magnetizeWorldItems: source.magnetizeWorldItems === true,
     alwaysShowArtifacts: source.alwaysShowArtifacts !== false,
     hideLockedBiomeItems: source.hideLockedBiomeItems !== false,
