@@ -5,7 +5,7 @@ async function openGrassDetails(page, withPrototype = true) {
   await page.goto("/");
   if (withPrototype) for (let hit = 0; hit < 5; hit += 1) await page.locator("#mine-button").click();
   await page.locator("#inventory-open").click();
-  await page.locator('[data-inventory-action="info"]').click();
+  await page.locator('#inventory-click-mode').click();
   await page.locator('[data-item-id="item_grass"] .inventory-item-button').click();
 }
 
@@ -45,7 +45,7 @@ test("Duplicate is hidden for Tool and Sword item details", async ({ page }) => 
   await page.goto("/");
   await page.locator("#inventory-open").click();
   await page.locator('[data-category="tool"]').click();
-  await page.locator('[data-inventory-action="info"]').click();
+  await page.locator('#inventory-click-mode').click();
   await page.locator('[data-item-id="sharp_stone"] .inventory-item-button').click();
   await expect(page.locator("#detail-duplicate-button")).toBeHidden();
   await page.locator("#item-detail-overlay").click({ position: { x: 5, y: 5 } });
