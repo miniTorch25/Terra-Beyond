@@ -1478,3 +1478,12 @@ body[data-biome] .map-biome-row[data-biome-row="jungle"] .biome-visit-button.is-
   backdrop-filter: blur(12px);
   border-bottom: 1px solid rgba(180, 200, 180, .18);
 }
+
+
+
+/* Locked biome inventories are preview-only until their biome is unlocked. */
+.biome-drawer.is-locked > summary { background: #26342a; color: #b7c4b5; }
+.biome-lock-badge {
+  margin-left: auto; padding: 2px 6px; border: 1px solid #677762; border-radius: 5px;
+  color: #b6c2ae; font-size: 9px; font-weight: 800; letter-spacing: .6px;
+}

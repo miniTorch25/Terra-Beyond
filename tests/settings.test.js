@@ -23,6 +23,8 @@ test("settings load valid saved values and safely default missing options", () =
     protectLiquidSources: false,
     magnetizeWorldItems: false,
     alwaysShowArtifacts: true,
+    hideLockedBiomeItems: true,
+    hideLockedBiomeRecipe: true,
     hideUpcomingBiomes: true,
     showCraftedRecipe: false,
   });
@@ -35,7 +37,7 @@ test("invalid stored settings fall back to defaults", () => {
 test("saveSettings persists only supported boolean settings", () => {
   const storage = createStorage();
   const saved = saveSettings(storage, { showMiningFeedback: false, unknownOption: true });
-  assert.deepEqual(saved, { showMiningFeedback: false, showDropNotifications: true, showDamageOverlay: true, protectLiquidSources: false, magnetizeWorldItems: false, alwaysShowArtifacts: true, hideUpcomingBiomes: true, showCraftedRecipe: false });
+  assert.deepEqual(saved, { showMiningFeedback: false, showDropNotifications: true, showDamageOverlay: true, protectLiquidSources: false, magnetizeWorldItems: false, alwaysShowArtifacts: true, hideLockedBiomeItems: true, hideLockedBiomeRecipe: true, hideUpcomingBiomes: true, showCraftedRecipe: false });
   assert.deepEqual(loadSettings(storage), saved);
 });
 
@@ -98,4 +100,28 @@ test("upcoming biomes are hidden by default and the preference persists when dis
   const saved = saveSettings(storage, { hideUpcomingBiomes: false });
   assert.equal(saved.hideUpcomingBiomes, false);
   assert.equal(loadSettings(storage).hideUpcomingBiomes, false);
+});
+
+
+test("locked biome items and recipes are hidden by default and persist independently", () => {
+  const storage = createStorage();
+  const defaults = loadSettings(storage);
+  assert.equal(defaults.hideLockedBiomeItems, true);
+  assert.equal(defaults.hideLockedBiomeRecipe, true);
+
+  const saved = saveSettings(storage, { hideLockedBiomeItems: false, hideLockedBiomeRecipe: false });
+  assert.equal(saved.hideLockedBiomeItems, false);
+  assert.equal(saved.hideLockedBiomeRecipe, false);
+  assert.equal(loadSettings(storage).hideLockedBiomeItems, false);
+  assert.equal(loadSettings(storage).hideLockedBiomeRecipe, false);
+
+  const changedOne = saveSettings(storage, { ...saved, hideLockedBiomeItems: true });
+  assert.equal(changedOne.hideLockedBiomeItems, true);
+  assert.equal(changedOne.hideLockedBiomeRecipe, false);
+});
+
+test("legacy settings default locked biome filters to hidden", () => {
+  const storage = createStorage({ [SETTINGS_STORAGE_KEY]: JSON.stringify({ showMiningFeedback: false }) });
+  assert.equal(loadSettings(storage).hideLockedBiomeItems, true);
+  assert.equal(loadSettings(storage).hideLockedBiomeRecipe, true);
 });

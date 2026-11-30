@@ -12,5 +12,7 @@ export function removeToast(queue, id) {
 export function getCraftFailureAdvice(reason) {
   return reason === "already-owned"
     ? "You already own this unique item."
-    : "Gather the required resources before crafting this item.";
+    : reason === "biome-locked"
+      ? "Unlock this biome before crafting its recipes."
+      : "Gather the required resources before crafting this item.";
 }

@@ -7,6 +7,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   protectLiquidSources: false,
   magnetizeWorldItems: false,
   alwaysShowArtifacts: true,
+  hideLockedBiomeItems: true,
+  hideLockedBiomeRecipe: true,
   hideUpcomingBiomes: true,
   showCraftedRecipe: false,
 });
@@ -20,6 +22,8 @@ export function normalizeSettings(value) {
     protectLiquidSources: source.protectLiquidSources === true,
     magnetizeWorldItems: source.magnetizeWorldItems === true,
     alwaysShowArtifacts: source.alwaysShowArtifacts !== false,
+    hideLockedBiomeItems: source.hideLockedBiomeItems !== false,
+    hideLockedBiomeRecipe: source.hideLockedBiomeRecipe !== false,
     hideUpcomingBiomes: source.hideUpcomingBiomes !== false,
     showCraftedRecipe: source.showCraftedRecipe === true,
   };

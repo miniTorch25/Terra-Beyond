@@ -6,14 +6,14 @@ import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBi
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
 import { canUnlockBiome, getPrestigeEligibility, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=prestige-reset-biomes-20261130";
 import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=jungle-biome-20261130";
-import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, unlockCraftingTable, unlockFurnace, craftRecipe } from "./workbench.js?v=jungle-biome-20261130";
-import { renderRecipeCard } from "./workbench-ui.js?v=show-crafted-recipe-20261130";
+import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, unlockCraftingTable, unlockFurnace, craftRecipe } from "./workbench.js?v=hide-locked-biome-recipes-20261130";
+import { renderRecipeCard } from "./workbench-ui.js?v=locked-biome-recipe-preview-20261130";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, isEquippableItem } from "./equipment.js";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=biome-unlock-equipment-hotbar-20261129";
 import { useOmnidrawSyringe, coolPlacedWater } from "./liquid-system.js?v=jungle-biome-20261130";
 import { pushToast, removeToast, TOAST_DURATION, getCraftFailureAdvice } from "./toast-state.js";
-import { loadSettings, saveSettings } from "./settings.js?v=show-crafted-recipe-20261130";
+import { loadSettings, saveSettings } from "./settings.js?v=hide-locked-biome-items-recipes-20261130";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=panel-layout-defaults-20261130";
 import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=prestige-save-20261129";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=jungle-biome-20261130";
@@ -530,7 +530,9 @@ function renderInventory() {
 
   const showLockedArtifacts = activeCategory === "artifact" && gameSettings.alwaysShowArtifacts;
   const drawers = [{id:"plains",name:"Plains",sections:plainsSections},{id:"tundra",name:"Tundra",sections:tundraSections},{id:"cave",name:"Cave",sections:caveSections},{id:"deep_caverns",name:"Deep Caverns",sections:deepCavernsSections},{id:"desert",name:"Desert",sections:desertSections},{id:"jungle",name:"Jungle",sections:jungleSections}].filter(biome =>
-    unlockedBiomeIds.has(biome.id) || (showLockedArtifacts && Object.values(biome.sections || {}).some(items => items.some(item => item.category === "artifact")))
+    gameSettings.hideLockedBiomeItems === false ||
+    unlockedBiomeIds.has(biome.id) ||
+    (showLockedArtifacts && Object.values(biome.sections || {}).some(items => items.some(item => item.category === "artifact")))
   );
   const visibleLiquids = LIQUID_INVENTORY.filter(item=>unlockedBiomeIds.has(item.biomeId));
   const visibleLiquidMarkup = activeCategory === "item" && visibleLiquids.length
@@ -541,10 +543,13 @@ function renderInventory() {
         '<button class="item-info-button" type="button" data-item-info="' + item.id + '" data-item-tag="Liquid" aria-label="View ' + item.name + ' details" title="Item information">?</button>' +
         '<span class="item-count">' + formatItemCount(getInventoryCount(inventoryState,item.id)) + '</span></div>').join("") + '</div></section>'
     : "";
-  elements.inventoryContent.innerHTML = drawers.map(biome=>
-    '<details class="biome-drawer" data-biome-drawer="' + biome.id + '" open><summary><span>' + biome.name + '</span><span class="drawer-arrow" aria-hidden="true">⌄</span></summary>' +
-    '<div class="biome-content">' + renderSections(biome.sections) + '</div></details>'
-  ).join("") + visibleLiquidMarkup;
+  elements.inventoryContent.innerHTML = drawers.map(biome=>{
+    const locked = !unlockedBiomeIds.has(biome.id);
+    return '<details class="biome-drawer' + (locked ? ' is-locked' : '') + '" data-biome-drawer="' + biome.id + '" data-locked="' + String(locked) + '" open><summary><span>' + biome.name + '</span>' +
+      (locked ? '<span class="biome-lock-badge">LOCKED</span>' : '') +
+      '<span class="drawer-arrow" aria-hidden="true">⌄</span></summary>' +
+      '<div class="biome-content">' + renderSections(biome.sections) + '</div></details>';
+  }).join("") + visibleLiquidMarkup;
 }
 
 function renderArtifactHotbarSlots() {
@@ -626,15 +631,15 @@ function renderWorkbench(){
   elements.equippedToolLabel.textContent="Tool: "+(equippedTool?.name||"None")+" · Sword: "+(equippedSword?.name||"None");
   elements.workbenchTabs.forEach(t=>{const active=t.dataset.craftCategory===activeCraftCategory;t.classList.toggle("is-active",active);t.setAttribute("aria-selected",String(active));});
   if(tableUnlocked){
-    const recipes=getVisibleRecipes(activeCraftCategory,unlockedBiomeIds,workbenchState,gameSettings.showCraftedRecipe);
+    const recipes=getVisibleRecipes(activeCraftCategory,unlockedBiomeIds,workbenchState,gameSettings.showCraftedRecipe,gameSettings.hideLockedBiomeRecipe);
     if(!recipes.length) elements.workbenchRecipes.innerHTML='<p class="workbench-empty">'+(activeCraftCategory==="tool"?"All tools have been crafted.":"No craftable items in this category yet.")+'</p>';
     else {
       const icon=(id,n)=>{const item=inventoryItems.find(x=>x.id===id);return '<span class="recipe-ingredient" title="'+(item?.name||id)+' ×'+n+'"><img src="'+(item?.image||"")+'" alt="'+(item?.name||id)+'"><small>×'+n+'</small></span>';};
       elements.workbenchRecipes.innerHTML=recipes.map(recipe=>{
-        const owned=getInventoryCount(inventoryState,recipe.itemId),wasCrafted=workbenchState.craftedRecipes?.has(recipe.id),hasMaterials=Object.entries(recipe.materials).every(([id,n])=>getInventoryCount(inventoryState,id)>=n),hasRequirements=Object.entries(recipe.requirements).every(([id,n])=>getInventoryCount(inventoryState,id)>=n),can=!wasCrafted&&hasMaterials&&hasRequirements&&(!recipe.unique||owned<1);
+        const owned=getInventoryCount(inventoryState,recipe.itemId),wasCrafted=workbenchState.craftedRecipes?.has(recipe.id),biomeLocked=!unlockedBiomeIds.has(recipe.biomeId||"plains"),hasMaterials=Object.entries(recipe.materials).every(([id,n])=>getInventoryCount(inventoryState,id)>=n),hasRequirements=Object.entries(recipe.requirements).every(([id,n])=>getInventoryCount(inventoryState,id)>=n),can=!biomeLocked&&!wasCrafted&&hasMaterials&&hasRequirements&&(!recipe.unique||owned<1);
         const materials=Object.entries(recipe.materials).map(([id,n])=>icon(id,n)).join("")||'<span class="recipe-none">None</span>';
         const requirements=Object.entries(recipe.requirements).map(([id,n])=>icon(id,n)).join("")||'<span class="recipe-none">None</span>';
-        const status=wasCrafted||owned?"Already crafted":!hasRequirements?"Missing requirements":!hasMaterials?"Missing materials":"Ready to craft";
+        const status=wasCrafted||owned?"Already crafted":biomeLocked?"Biome locked":!hasRequirements?"Missing requirements":!hasMaterials?"Missing materials":"Ready to craft";
         return renderRecipeCard(recipe,inventoryItems,{can,status,materials,requirements});
       }).join("");
     }
@@ -744,7 +749,7 @@ function handleWorldItemToFurnace(instanceId, slotType, slotIndex, node) {
   renderFurnace(); renderInventoryCounts(); persistGameProgress();
   return true;
 }
-function handleCraftRecipe(id){const r=craftRecipe(workbenchState,inventoryState,id);if(!r.success){elements.helper.textContent="Cannot craft this recipe: "+r.reason+".";showToast("warning",getCraftFailureAdvice(r.reason));return;}workbenchState=r.workbenchState;inventoryState=r.inventoryState;renderWorkbench();renderInventoryCounts();if(!elements.inventory.hidden)renderInventory();elements.helper.textContent="Crafted "+r.item.name+". It is now in your Inventory."; }
+function handleCraftRecipe(id){const r=craftRecipe(workbenchState,inventoryState,id,unlockedBiomeIds);if(!r.success){elements.helper.textContent="Cannot craft this recipe: "+r.reason+".";showToast("warning",getCraftFailureAdvice(r.reason));return;}workbenchState=r.workbenchState;inventoryState=r.inventoryState;renderWorkbench();renderInventoryCounts();if(!elements.inventory.hidden)renderInventory();elements.helper.textContent="Crafted "+r.item.name+". It is now in your Inventory."; }
 function handleEquipItem(id, slotIndex = 0) {
   const result = equipItem(equipmentState, id, inventoryState, inventoryItems, slotIndex);
   if (!result.success) {
@@ -1373,6 +1378,7 @@ document.querySelectorAll("[data-game-setting]").forEach(input => {
     renderGameSettings();
     render();
     renderMap();
+    if (!elements.inventory.hidden) renderInventory();
   });
 });
 document.querySelector("#reset-panel-layouts").addEventListener("click", restoreDefaultPanelLayouts);
