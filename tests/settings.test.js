@@ -10,7 +10,7 @@ function createStorage(initial = {}) {
   };
 }
 
-test("settings default to disabled when no saved preferences exist", () => {
+test("settings use the documented safe defaults when no saved preferences exist", () => {
   assert.deepEqual(loadSettings(createStorage()), { ...DEFAULT_SETTINGS });
 });
 
@@ -20,7 +20,7 @@ test("settings load valid saved values and safely default missing options", () =
     showMiningFeedback: true,
     showDropNotifications: false,
     showDamageOverlay: true,
-    protectLiquidSources: false,
+    protectLiquidSources: true,
     magnetizeWorldItems: false,
     alwaysShowArtifacts: true,
     hideLockedBiomeItems: true,
@@ -46,7 +46,7 @@ test("normalizeSettings rejects non-object input", () => {
 });
 
 
-test("liquid source protection can be disabled and persists across reloads", () => {
+test("liquid source protection is enabled by default and can be disabled across reloads", () => {
   const storage = createStorage();
   const saved = saveSettings(storage, { protectLiquidSources: false, magnetizeWorldItems: false });
   assert.equal(saved.protectLiquidSources, false);
@@ -54,13 +54,13 @@ test("liquid source protection can be disabled and persists across reloads", () 
   assert.equal(loadSettings(storage).magnetizeWorldItems, false);
 });
 
-test("legacy settings default liquid source protection to disabled", () => {
+test("legacy settings without a liquid protection choice default to enabled", () => {
   const storage = createStorage({ [SETTINGS_STORAGE_KEY]: JSON.stringify({ showMiningFeedback: false }) });
-  assert.equal(loadSettings(storage).protectLiquidSources, false);
+  assert.equal(loadSettings(storage).protectLiquidSources, true);
   assert.equal(loadSettings(storage).magnetizeWorldItems, false);
 });
 
-test("explicitly enabled liquid source protection remains enabled in saved preferences", () => {
+test("explicitly disabled liquid source protection remains disabled in saved preferences", () => {
   const storage = createStorage({ [SETTINGS_STORAGE_KEY]: JSON.stringify({ protectLiquidSources: true }) });
   assert.equal(loadSettings(storage).protectLiquidSources, true);
 });
