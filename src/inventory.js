@@ -121,7 +121,7 @@ export function getItemDetails(id, fallbackTag="Natural") {
  const entry=INVENTORY_ITEMS.find(candidate=>candidate.id===id); if(!entry)return null;
  const source=ORIGIN_BLOCKS[id];
  const sourceBlock=source?BLOCKS_BY_BIOME[source[0]]?.find(block=>block.id===source[1]):null;
- const origin=source?{name:source[1].replaceAll("_"," ").replace(/\b\w/g,letter=>letter.toUpperCase()),image:source[0]==="jungle"?`./sprites/${source[1]}.png`:`./sprites/block/${source[0]}/${source[1]}.png`,spawnChance:sourceBlock?.spawnRate??null}:null;
+ const origin=source?{name:source[1].replaceAll("_"," ").replace(/\b\w/g,letter=>letter.toUpperCase()),image:sourceBlock?.image??(source[0]==="jungle"?`./sprites/${source[1]}.png`:`./sprites/block/${source[0]}/${source[1]}.png`),spawnChance:sourceBlock?.spawnRate??null}:null;
  return {...entry,description:Object.hasOwn(ITEM_DESCRIPTIONS,id)?ITEM_DESCRIPTIONS[id]:entry.disabled?"":"A curious item waiting to be discovered.",tag:entry.tag||fallbackTag,origin};
 }
 const COUNT_SUFFIXES=["","k","M","B","T","Qa","Qi","Sx","Sp","Oc","No","Dc"];
