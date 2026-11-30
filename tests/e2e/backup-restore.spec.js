@@ -47,8 +47,11 @@ test("Backup page restores a selected JSON backup and reloads saved progress", a
   await page.locator("#more-open").click();
   await page.locator("#more-option-backup").click();
 
+  const fileChooserPromise = page.waitForEvent("filechooser");
+  await page.locator("#restore-game-backup").click();
+  const fileChooser = await fileChooserPromise;
   const dialogPromise = page.waitForEvent("dialog");
-  await page.locator("#restore-game-backup-file").setInputFiles({
+  await fileChooser.setFiles({
     name: "terra-beyond-backup.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(backup)),
@@ -71,8 +74,11 @@ test("Backup restore rejects invalid JSON without changing current progress", as
   await page.locator("#more-open").click();
   await page.locator("#more-option-backup").click();
 
+  const fileChooserPromise = page.waitForEvent("filechooser");
+  await page.locator("#restore-game-backup").click();
+  const fileChooser = await fileChooserPromise;
   const dialogPromise = page.waitForEvent("dialog");
-  await page.locator("#restore-game-backup-file").setInputFiles({
+  await fileChooser.setFiles({
     name: "broken-backup.json",
     mimeType: "application/json",
     buffer: Buffer.from("{broken"),
