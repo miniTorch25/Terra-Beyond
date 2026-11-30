@@ -78,13 +78,13 @@ export const BLOCKS_BY_BIOME = Object.freeze({
     Object.freeze({ id:"topaz_ore",name:"Topaz Ore",maxHp:1215,spawnRate:5,image:"./sprites/block/desert/topaz_ore.png" }),
   ]),
   jungle: Object.freeze([
-    Object.freeze({ id:"jungle_log",name:"Jungle Log",maxHp:1215,spawnRate:28,image:"./sprites/jungle_log.png" }),
-    Object.freeze({ id:"spike_trap_block",name:"Spike Trap Block",maxHp:1458,spawnRate:22,image:"./sprites/spike_trap_block.png" }),
-    Object.freeze({ id:"peat_block",name:"Peat Block",maxHp:1701,spawnRate:14,image:"./sprites/peat_block.png" }),
-    Object.freeze({ id:"nickel_ore",name:"Nickel Ore",maxHp:2187,spawnRate:11,image:"./sprites/nickel_ore.png" }),
-    Object.freeze({ id:"jade_ore",name:"Jade Ore",maxHp:2430,spawnRate:9,image:"./sprites/jade_ore.png" }),
-    Object.freeze({ id:"titanium_ore",name:"Titanium Ore",maxHp:2916,spawnRate:9,image:"./sprites/titanium_ore.png" }),
-    Object.freeze({ id:"manganese_ore",name:"Manganese Ore",maxHp:3645,spawnRate:7,image:"./sprites/manganese_ore.png" }),
+    Object.freeze({ id:"jungle_log",name:"Jungle Log",maxHp:1215,spawnRate:28,image:"./sprites/block/jungle/jungle_log.png" }),
+    Object.freeze({ id:"spike_trap_block",name:"Spike Trap Block",maxHp:1458,spawnRate:22,image:"./sprites/block/jungle/spike_trap_block.png" }),
+    Object.freeze({ id:"peat_block",name:"Peat Block",maxHp:1701,spawnRate:14,image:"./sprites/block/jungle/peat_block.png" }),
+    Object.freeze({ id:"nickel_ore",name:"Nickel Ore",maxHp:2187,spawnRate:11,image:"./sprites/block/jungle/nickel_ore.png" }),
+    Object.freeze({ id:"jade_ore",name:"Jade Ore",maxHp:2430,spawnRate:9,image:"./sprites/block/jungle/jade_ore.png" }),
+    Object.freeze({ id:"titanium_ore",name:"Titanium Ore",maxHp:2916,spawnRate:9,image:"./sprites/block/jungle/titanium_ore.png" }),
+    Object.freeze({ id:"manganese_ore",name:"Manganese Ore",maxHp:3645,spawnRate:7,image:"./sprites/block/jungle/manganese_ore.png" }),
   ]),
 });
 

@@ -1,4 +1,4 @@
-import { BLOCKS_BY_BIOME } from "./game.js";
+import { BLOCKS_BY_BIOME } from "./game.js?v=jungle-sprite-folder-layout-20261130";
 
 export const INVENTORY_CATEGORIES = Object.freeze([
   Object.freeze({ id: "item", label: "Item" }),
@@ -58,31 +58,31 @@ export const DESERT_INVENTORY = Object.freeze({
 export const JUNGLE_INVENTORY = Object.freeze({
   item: sections(
     [
-      Object.freeze({ ...item("jungle_wood","Jungle Wood","jungle"), image:"./sprites/jungle_wood.png" }),
-      Object.freeze({ ...item("poison_spike","Poison Spike","jungle"), image:"./sprites/poison_spike.png" }),
-      Object.freeze({ ...item("peat","Peat","jungle"), image:"./sprites/peat.png" }),
-      Object.freeze({ ...item("raw_nickel","Raw Nickel","jungle"), image:"./sprites/raw_nickel.png" }),
-      Object.freeze({ ...item("jade","Raw Jade","jungle"), image:"./sprites/jade.png" }),
-      Object.freeze({ ...item("raw_titanium","Raw Titanium","jungle"), image:"./sprites/raw_titanium.png" }),
-      Object.freeze({ ...item("manganese","Manganese","jungle"), image:"./sprites/manganese.png" }),
+      item("jungle_wood","Jungle Wood","jungle"),
+      item("poison_spike","Poison Spike","jungle"),
+      item("peat","Peat","jungle"),
+      item("raw_nickel","Raw Nickel","jungle"),
+      item("jade","Raw Jade","jungle"),
+      item("raw_titanium","Raw Titanium","jungle"),
+      item("manganese","Manganese","jungle"),
     ],
     [
-      Object.freeze({ ...item("nickel_ingot","Nickel Ingot","jungle"), image:"./sprites/nickel_ingot.png" }),
-      Object.freeze({ ...item("nickel_rod","Nickel Rod","jungle"), image:"./sprites/nickel_rod.png" }),
-      Object.freeze({ ...item("titanium_bar","Titanium Bar","jungle"), image:"./sprites/titanium_bar.png" }),
-      Object.freeze({ ...item("cupronickel_ingot","Cupronickel Ingot","jungle"), image:"./sprites/cupronickel_ingot.png" }),
-      Object.freeze({ ...item("invar_plate","Invar Plate","jungle"), image:"./sprites/invar_plate.png" }),
+      item("nickel_ingot","Nickel Ingot","jungle"),
+      item("nickel_rod","Nickel Rod","jungle"),
+      item("titanium_bar","Titanium Bar","jungle"),
+      item("cupronickel_ingot","Cupronickel Ingot","jungle"),
+      item("invar_plate","Invar Plate","jungle"),
     ]
   ),
   tool: craftedOnly([
-    Object.freeze({ ...tool("nickel_alloy_pick","Nickel Alloy Pick","jungle"), image:"./sprites/nickel_alloy_pick.png" }),
-    Object.freeze({ ...tool("jade_pick","Jade Pick","jungle"), image:"./sprites/jade_pick.png" }),
-    Object.freeze({ ...tool("titanium_pick","Titanium Pick","jungle"), image:"./sprites/titanium_pick.png" }),
+    tool("nickel_alloy_pick","Nickel Alloy Pick","jungle"),
+    tool("jade_pick","Jade Pick","jungle"),
+    tool("titanium_pick","Titanium Pick","jungle"),
   ]),
   sword: craftedOnly([
-    Object.freeze({ ...sword("nickel_sword","Nickel Sword","jungle"), image:"./sprites/nickel_sword.png" }),
-    Object.freeze({ ...sword("jade_sword","Jade Sword","jungle"), image:"./sprites/jade_sword.png" }),
-    Object.freeze({ ...sword("titanium_sword","Titanium Sword","jungle"), image:"./sprites/titanium_sword.png" }),
+    sword("nickel_sword","Nickel Sword","jungle"),
+    sword("jade_sword","Jade Sword","jungle"),
+    sword("titanium_sword","Titanium Sword","jungle"),
   ]),
   artifact: craftedOnly(),
 });
@@ -107,7 +107,7 @@ export const LIQUID_INVENTORY = Object.freeze([
   Object.freeze({id:"water",name:"Water",biomeId:"plains",category:"liquid",image:"./sprites/liquid/water.png",count:0,biome:"Plains",tag:"Liquid",unique:false}),
   Object.freeze({id:"cold_water",name:"Cold Water",biomeId:"tundra",category:"liquid",image:"./sprites/liquid/cold_water.png",count:0,biome:"Tundra",tag:"Liquid",unique:false}),
   Object.freeze({id:"petrol_can",name:"Petrol Can",biomeId:"jungle",category:"liquid",image:"./sprites/liquid/petrol_can.png",count:0,biome:"Jungle",tag:"Liquid",unique:false}),
-  Object.freeze({id:"liquid_poison",name:"Liquid Poison",biomeId:"jungle",category:"liquid",image:"./sprites/liquid_poison.png",count:0,biome:"Jungle",tag:"Liquid",unique:false}),
+  Object.freeze({id:"liquid_poison",name:"Liquid Poison",biomeId:"jungle",category:"liquid",image:"./sprites/liquid/liquid_poison.png",count:0,biome:"Jungle",tag:"Liquid",unique:false}),
 ]);
 export const INVENTORY_ITEMS = Object.freeze([
   ...PLAINS_INVENTORY.item.Natural,...PLAINS_INVENTORY.item.Crafted,...PLAINS_INVENTORY.tool.Crafted,...PLAINS_INVENTORY.sword.Crafted,...PLAINS_INVENTORY.artifact.Crafted,
@@ -144,7 +144,7 @@ export function getItemDetails(id, fallbackTag="Natural") {
  const entry=INVENTORY_ITEMS.find(candidate=>candidate.id===id); if(!entry)return null;
  const source=ORIGIN_BLOCKS[id];
  const sourceBlock=source?BLOCKS_BY_BIOME[source[0]]?.find(block=>block.id===source[1]):null;
- const origin=source?{name:source[1].replaceAll("_"," ").replace(/\b\w/g,letter=>letter.toUpperCase()),image:sourceBlock?.image??(source[0]==="jungle"?`./sprites/${source[1]}.png`:`./sprites/block/${source[0]}/${source[1]}.png`),spawnChance:sourceBlock?.spawnRate??null}
+ const origin=source?{name:source[1].replaceAll("_"," ").replace(/\b\w/g,letter=>letter.toUpperCase()),image:sourceBlock?.image??`./sprites/block/${source[0]}/${source[1]}.png`,spawnChance:sourceBlock?.spawnRate??null}
   :typeof entry.origin==="string"?{name:entry.origin,image:null,spawnChance:null}:null;
  return {...entry,description:Object.hasOwn(ITEM_DESCRIPTIONS,id)?ITEM_DESCRIPTIONS[id]:entry.disabled?"":"A curious item waiting to be discovered.",tag:entry.tag||fallbackTag,origin};
 }

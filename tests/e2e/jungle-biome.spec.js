@@ -1,4 +1,6 @@
 import { test, expect } from "@playwright/test";
+import { BLOCKS_BY_BIOME } from "../../src/game.js";
+import { JUNGLE_INVENTORY, LIQUID_INVENTORY } from "../../src/inventory.js";
 
 const jungleSave = (overrides = {}) => ({
   version: 1,
@@ -61,6 +63,22 @@ test("Jungle inventory shows the registered assets and weapon progression", asyn
     Math.random = () => 0;
   }, jungleSave());
   await page.goto("/");
+  const jungleInventoryImages = Object.values(JUNGLE_INVENTORY).flatMap((sections) =>
+    Object.values(sections).flat()
+  ).map((entry) => entry.image);
+  const jungleSpritePaths = [
+    ...BLOCKS_BY_BIOME.jungle.map((block) => block.image),
+    ...jungleInventoryImages,
+    ...LIQUID_INVENTORY.filter((entry) => entry.biomeId === "jungle").map((entry) => entry.image),
+  ];
+  const imageResults = await page.evaluate(async (paths) => Promise.all(paths.map((path) => new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () => resolve({ path, loaded: true });
+    image.onerror = () => resolve({ path, loaded: false });
+    image.src = path;
+  }))), jungleSpritePaths);
+  expect(imageResults.filter((image) => !image.loaded)).toEqual([]);
+
   await page.locator("#inventory-open").click();
 
   const drawer = page.locator('[data-biome-drawer="jungle"]');
