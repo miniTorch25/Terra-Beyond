@@ -179,3 +179,26 @@ test("Jungle Pick recipes use the approved materials without invented prerequisi
  const unlockedJungle = getVisibleRecipes("tool", new Set(["plains","tundra","cave","deep_caverns","desert","jungle"]), unlocked());
  assert.deepEqual(unlockedJungle.slice(-3).map(recipe => recipe.id), ["nickel_alloy_pick","jade_pick","titanium_pick"]);
 });
+
+
+test("locked-biome recipes remain hidden by default and can be previewed when the filter is disabled", () => {
+  const wb = unlocked();
+  const plains = new Set(["plains"]);
+  const hidden = getVisibleRecipes("tool", plains, wb);
+  assert.ok(!hidden.some(recipe => recipe.id === "ice_pick"));
+  const preview = getVisibleRecipes("tool", plains, wb, false, false);
+  assert.ok(preview.some(recipe => recipe.id === "ice_pick"));
+  assert.ok(preview.some(recipe => recipe.id === "titanium_pick"));
+  assert.deepEqual(preview.slice(0, 4).map(recipe => recipe.id), ["sharp_stone", "wood_pick", "rock_pick", "emerald_pick"]);
+});
+
+test("crafting a previewed recipe is still blocked until its biome is unlocked", () => {
+  const wb = unlocked();
+  const inv = invWith({ ice_shard: 12, spruce_wood: 6, item_grass: 12 });
+  const blocked = craftRecipe(wb, inv, "ice_pick", new Set(["plains"]));
+  assert.equal(blocked.success, false);
+  assert.equal(blocked.reason, "biome-locked");
+  assert.equal(blocked.inventoryState.counts.ice_shard, 12);
+  const allowed = craftRecipe(wb, inv, "ice_pick", new Set(["plains", "tundra"]));
+  assert.equal(allowed.success, true);
+});
