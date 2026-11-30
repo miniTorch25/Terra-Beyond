@@ -52,7 +52,7 @@ test("Always Show Artifacts reveals locked-biome artifacts and persists", async 
   await page.goto("/");
   await page.locator("#inventory-open").click();
   await page.locator('[data-category="artifact"]').click();
-  await expect(page.locator('[data-biome-drawer="deep_caverns"]')).toBeVisible();
+  await expect(page.locator(".artifact-inventory .inventory-slot")).toHaveCount(4);
   await expect(page.locator('.inventory-slot[data-item-id="omnidraw_syringe"]')).toBeVisible();
 
   await page.locator("#more-open").click();
@@ -62,7 +62,8 @@ test("Always Show Artifacts reveals locked-biome artifacts and persists", async 
   await page.locator("#more-open").click();
   // Inventory remains open underneath More in the default split layout.
   await page.locator('[data-category="artifact"]').click();
-  await expect(page.locator('[data-biome-drawer="deep_caverns"]')).toHaveCount(0);
+  await expect(page.locator(".artifact-inventory .inventory-slot")).toHaveCount(3);
+  await expect(page.locator('.inventory-slot[data-item-id="omnidraw_syringe"]')).toHaveCount(0);
 
   await page.locator("#more-open").click();
   await page.locator("#more-option-settings").click();
