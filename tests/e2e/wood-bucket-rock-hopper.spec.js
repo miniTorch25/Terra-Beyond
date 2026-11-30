@@ -9,6 +9,7 @@ const baseSave = (overrides = {}) => ({
   blockHp: 100,
   waterPuddle: true,
   waterPuddleType: "water",
+  waterSourcePercent: 10,
   inventoryCounts: {},
   detachedItems: [],
   nextWorldItemId: 1,
@@ -23,7 +24,7 @@ const baseSave = (overrides = {}) => ({
   ...overrides,
 });
 
-test("Wood Bucket collects 1–4 Water and starts a persistent ten-second cooldown", async ({ page }) => {
+test("Wood Bucket collects ten percent and keeps four of five uses after reload", async ({ page }) => {
   await page.addInitScript(({ save, fixedNow }) => {
     Math.random = () => 0.5;
     const NativeDate = Date;
@@ -63,14 +64,17 @@ test("Wood Bucket collects 1–4 Water and starts a persistent ten-second cooldo
   expect(dragged).toBe(true);
   await expect(page.locator("#water-puddle")).toBeHidden();
   await expect(page.locator("#helper-text")).toContainText("Wood Bucket collected 3 Water");
-  await expect(bucket).toBeDisabled();
-  await expect(bucket).toHaveClass(/is-cooldown/);
+  await expect(bucket).toBeEnabled();
+  await expect(bucket.locator(".artifact-hotbar-count")).toHaveText("4/5");
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
   expect(saved.inventoryCounts.water).toBe(3);
-  expect(saved.artifactAbilityState.wood_bucket.cooldownEndsAt).toBeGreaterThan(Date.now());
+  expect(saved.waterSourcePercent).toBe(0);
+  expect(saved.artifactAbilityState.wood_bucket.usesRemaining).toBe(4);
+  expect(saved.artifactAbilityState.wood_bucket.cooldownEndsAt).toBeNull();
   expect(saved.equipment.artifact[5]).toBe("wood_bucket");
   await page.reload();
-  await expect(page.locator('[data-artifact-use="wood_bucket"]')).toBeDisabled();
+  await expect(page.locator('[data-artifact-use="wood_bucket"]')).toBeEnabled();
+  await expect(page.locator('[data-artifact-use="wood_bucket"] .artifact-hotbar-count')).toHaveText("4/5");
 });
 
 test("Rock Hopper auto-collects a world item with ten seconds or less remaining from any Artifact slot", async ({ page }) => {

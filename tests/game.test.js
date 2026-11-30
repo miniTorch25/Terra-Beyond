@@ -112,7 +112,9 @@ test("other picks do not instantly break Ice Block",()=>{const ice=BLOCKS_BY_BIO
 
 test("Grass has a 25 percent chance to spawn a water puddle", () => {
   let calls = 0;
-  assert.equal(createInitialState(() => [0, 0.249][calls++], "plains").waterPuddle, true);
+  const wet = createInitialState(() => [0, 0.249][calls++], "plains");
+  assert.equal(wet.waterPuddle, true);
+  assert.equal(wet.waterSourcePercent, 10);
   calls = 0;
   assert.equal(createInitialState(() => [0, 0.25][calls++], "plains").waterPuddle, false);
 });
@@ -121,6 +123,7 @@ test("non-Grass blocks never spawn water puddles", () => {
   const state = createInitialState(() => 0.4, "plains");
   assert.equal(state.block.id, "oak_log");
   assert.equal(state.waterPuddle, false);
+  assert.equal(state.waterSourcePercent, 0);
 });
 
 test("breaking a block rolls the puddle chance for the newly spawned Grass block", () => {
@@ -142,6 +145,13 @@ test("liquid source protection prevents all mining damage and block destruction"
   assert.equal(result.state.waterPuddle, true);
   assert.deepEqual(result.drops, []);
   assert.equal(randomCalls, 0);
+});
+
+test("a 101-percent source can be mined when Preserve Liquid Sources is enabled", () => {
+  const sourceState = { block: BLOCKS[0], hp: 1, waterPuddle: true, waterPuddleType: "water", waterSourcePercent: 101 };
+  const result = mineBlock(sourceState, 1, () => 0.4, "plains", null, { protectLiquidSources: true });
+  assert.equal(result.broken, true);
+  assert.equal(result.blockedByLiquid, undefined);
 });
 
 test("unprotected liquid source disappears immediately when its block is destroyed", () => {
@@ -215,6 +225,7 @@ test("Tundra Ice Blocks have a 40 percent chance to spawn Cold Water pools", () 
   assert.equal(cold.block.id, "ice_block");
   assert.equal(cold.waterPuddle, true);
   assert.equal(cold.waterPuddleType, "cold_water");
+  assert.equal(cold.waterSourcePercent, 35);
 
   const boundaryRolls = [0.65, 0.4];
   index = 0;
@@ -302,6 +313,7 @@ test("every River block has a 75 percent chance to spawn ordinary Water", () => 
     assert.equal(wet.block.id, block.id);
     assert.equal(wet.waterPuddle, true);
     assert.equal(wet.waterPuddleType, "water");
+    assert.equal(wet.waterSourcePercent, 25);
 
     let dryIndex = 0;
     const dryRolls = [blockRolls[block.id], 0.75];

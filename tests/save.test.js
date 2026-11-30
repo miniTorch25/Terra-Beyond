@@ -145,13 +145,29 @@ test("Plains Water and Tundra Cold Water pool states are saved and restored", ()
   saveGameProgress(storage, progress);
   const raw = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
   assert.equal(raw.waterPuddle, true);
+  assert.equal(raw.waterSourcePercent, 10);
   assert.equal(loadGameProgress(storage, INVENTORY_ITEMS).state.waterPuddle, true);
+  assert.equal(loadGameProgress(storage, INVENTORY_ITEMS).state.waterSourcePercent, 10);
 
   const nonGrass = createProgress({ state: { block: { id: "ice_block" }, hp: 12, waterPuddle: true } });
   saveGameProgress(storage, nonGrass);
   const restoredTundra = loadGameProgress(storage, INVENTORY_ITEMS);
   assert.equal(restoredTundra.state.waterPuddle, true);
   assert.equal(restoredTundra.state.waterPuddleType, "cold_water");
+  assert.equal(restoredTundra.state.waterSourcePercent, 35);
+});
+
+test("partially collected Liquid Source percentages survive reload", () => {
+  const storage = createStorage();
+  const progress = createProgress({
+    currentBiomeId: "plains",
+    unlockedBiomeIds: new Set(["plains"]),
+    state: { block: { id: "grass" }, hp: 3, waterPuddle: true, waterPuddleType: "water", waterSourcePercent: 5 },
+  });
+  saveGameProgress(storage, progress);
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS);
+  assert.equal(restored.state.waterPuddle, true);
+  assert.equal(restored.state.waterSourcePercent, 5);
 });
 
 test("Furnace slots, fuel countdown and smelting progress survive reload", () => {
@@ -365,12 +381,12 @@ test("Picking Gloves uses and cooldown survive saving and loading", () => {
   const restored = loadGameProgress(storage, INVENTORY_ITEMS, 31_000);
   assert.deepEqual(restored.artifactAbilityState, {
     picking_gloves: { usesRemaining: 0, cooldownEndsAt: 61_000 },
-    wood_bucket: { cooldownEndsAt: null },
+    wood_bucket: { usesRemaining: 5, cooldownEndsAt: null },
   });
   const recharged = loadGameProgress(storage, INVENTORY_ITEMS, 61_000);
   assert.deepEqual(recharged.artifactAbilityState, {
     picking_gloves: { usesRemaining: 5, cooldownEndsAt: null },
-    wood_bucket: { cooldownEndsAt: null },
+    wood_bucket: { usesRemaining: 5, cooldownEndsAt: null },
   });
 });
 
@@ -383,7 +399,7 @@ test("legacy saves without Artifact ability state receive five Picking Gloves us
   const restored = loadGameProgress(storage, INVENTORY_ITEMS, 1000);
   assert.deepEqual(restored.artifactAbilityState, {
     picking_gloves: { usesRemaining: 5, cooldownEndsAt: null },
-    wood_bucket: { cooldownEndsAt: null },
+    wood_bucket: { usesRemaining: 5, cooldownEndsAt: null },
   });
 });
 
@@ -398,8 +414,8 @@ test("Wood Bucket cooldown survives save and load", () => {
   });
   assert.equal(saveGameProgress(storage, progress), true);
   const restored = loadGameProgress(storage, INVENTORY_ITEMS, 10_000);
-  assert.deepEqual(restored.artifactAbilityState.wood_bucket, { cooldownEndsAt: 20_000 });
+  assert.deepEqual(restored.artifactAbilityState.wood_bucket, { usesRemaining: 0, cooldownEndsAt: 20_000 });
   const ready = loadGameProgress(storage, INVENTORY_ITEMS, 20_000);
-  assert.deepEqual(ready.artifactAbilityState.wood_bucket, { cooldownEndsAt: null });
+  assert.deepEqual(ready.artifactAbilityState.wood_bucket, { usesRemaining: 5, cooldownEndsAt: null });
 });
 

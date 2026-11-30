@@ -30,6 +30,19 @@ test("Artifact hotbar escapes item text before placing it in accessible markup",
   assert.doesNotMatch(html, /aria-label="Use Artifact slot 1: <Relic>"/);
 });
 
+test("Wood Bucket hotbar slot displays its charges and cooldown overlay", () => {
+  const item = { id: "wood_bucket", name: "Wood Bucket", image: "./bucket.png", category: "artifact" };
+  const state = { ...createEquipmentState(), artifact: ["wood_bucket", null, null, null, null, null] };
+  const ready = renderArtifactHotbar(state, [item], { wood_bucket: { usesRemaining: 4, cooldownEndsAt: null } }, 1000);
+  assert.match(ready, /artifact-hotbar-count[^>]*>4\/5</);
+  assert.doesNotMatch(ready, /is-cooldown/);
+  const cooling = renderArtifactHotbar(state, [item], { wood_bucket: { usesRemaining: 0, cooldownEndsAt: 31_000 } }, 1000);
+  assert.match(cooling, /is-cooldown/);
+  assert.match(cooling, /artifact-hotbar-count[^>]*>0\/5</);
+  assert.match(cooling, /artifact-hotbar-cooldown[^>]*>30</);
+  assert.match(cooling, / disabled /);
+});
+
 test("Picking Gloves hotbar slot displays remaining uses and cooldown overlay", () => {
   const item = { id: "picking_gloves", name: "Picking Gloves", image: "./gloves.png", category: "artifact" };
   const state = { ...createEquipmentState(), artifact: ["picking_gloves", null, null, null, null, null] };

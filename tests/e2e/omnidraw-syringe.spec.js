@@ -9,6 +9,7 @@ const tundraSyringeSave = {
   blockHp: 30,
   waterPuddle: true,
   waterPuddleType: "cold_water",
+  waterSourcePercent: 35,
   inventoryCounts: { omnidraw_syringe: 1 },
   detachedItems: [],
   nextWorldItemId: 1,
@@ -50,21 +51,24 @@ test("Omnidraw Syringe remains owned and equipped after extracting Cold Water", 
   });
   expect(didExtract).toBe(true);
 
-  await expect(puddle).toBeHidden();
-  await expect(page.locator("#helper-text")).toContainText("5 Cold Water");
+  await expect(puddle).toBeVisible();
+  await expect(page.locator("#liquid-source-percent")).toHaveText("5%");
+  await expect(page.locator("#helper-text")).toContainText("9 Cold Water");
   await page.locator("#inventory-open").click();
   await page.locator('[data-category="liquid"]').click();
-  await expect(page.locator('.liquid-inventory [data-item-id="cold_water"] .item-count')).toHaveText("5");
+  await expect(page.locator('.liquid-inventory [data-item-id="cold_water"] .item-count')).toHaveText("9");
   await expect(page.locator('[data-artifact-use="omnidraw_syringe"]')).toHaveCount(1);
   await expect(page.locator("#artifact-hotbar")).toBeVisible();
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
-  expect(saved.inventoryCounts.cold_water).toBe(5);
+  expect(saved.inventoryCounts.cold_water).toBe(9);
+  expect(saved.waterSourcePercent).toBe(5);
   expect(saved.inventoryCounts.omnidraw_syringe).toBe(1);
   expect(saved.equipment.artifact[0]).toBe("omnidraw_syringe");
 
   await page.reload();
-  await expect(page.locator("#water-puddle")).toBeHidden();
+  await expect(page.locator("#water-puddle")).toBeVisible();
+  await expect(page.locator("#liquid-source-percent")).toHaveText("5%");
   await expect(page.locator('[data-artifact-use="omnidraw_syringe"]')).toHaveCount(1);
   const reloadedSave = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
   expect(reloadedSave.inventoryCounts.omnidraw_syringe).toBe(1);
