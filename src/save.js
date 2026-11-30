@@ -26,6 +26,14 @@ function validCount(value) {
   return Number.isSafeInteger(value) && value >= 0;
 }
 
+function normalizeDestroyedBlockCounts(value) {
+  const source = isRecord(value) ? value : {};
+  return Object.fromEntries([...blockById.keys()].map(id => [
+    id,
+    validCount(source[id]) ? source[id] : 0,
+  ]));
+}
+
 export function createGameSave({
   state,
   currentBiomeId,
@@ -41,6 +49,7 @@ export function createGameSave({
   prestigeLevel = 0,
   skillTreePoints = 0,
   artifactAbilityState = createArtifactAbilityState(),
+  destroyedBlockCounts = {},
   savedAt = Date.now(),
 }) {
   return {
@@ -64,6 +73,7 @@ export function createGameSave({
     catalystBalance,
     prestigeLevel,
     skillTreePoints,
+    destroyedBlockCounts: normalizeDestroyedBlockCounts(destroyedBlockCounts),
     artifactAbilityState: restoreArtifactAbilityState(artifactAbilityState, 0),
     unlockedStations: [...workbenchState.unlockedStations],
     craftedRecipes: [...workbenchState.craftedRecipes],
@@ -245,6 +255,7 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     catalystBalance: validCount(saved.catalystBalance) ? saved.catalystBalance : STARTING_IC,
     prestigeLevel: validCount(saved.prestigeLevel) ? saved.prestigeLevel : 0,
     skillTreePoints: validCount(saved.skillTreePoints) ? saved.skillTreePoints : 0,
+    destroyedBlockCounts: normalizeDestroyedBlockCounts(saved.destroyedBlockCounts),
     artifactAbilityState: restoreArtifactAbilityState(saved.artifactAbilityState, now),
     workbenchState,
     furnaceState: restoreFurnaceState(saved.furnaceState),
