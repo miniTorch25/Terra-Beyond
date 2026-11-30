@@ -45,7 +45,6 @@ test("Duplicate is hidden for Tool and Sword item details", async ({ page }) => 
   await page.goto("/");
   await page.locator("#inventory-open").click();
   await page.locator('[data-category="tool"]').click();
-  await page.locator('#inventory-click-mode').click();
   await page.locator('[data-item-id="sharp_stone"] .inventory-item-button').click();
   await expect(page.locator("#detail-duplicate-button")).toBeHidden();
   await page.locator("#item-detail-overlay").click({ position: { x: 5, y: 5 } });

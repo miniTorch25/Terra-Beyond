@@ -65,3 +65,120 @@ test("Info mode can inspect an item the player does not own", async ({ page }) =
   await expect(page.locator('#inventory-click-mode')).toHaveAttribute("aria-pressed", "false");
   await expect(woodScrap).toBeDisabled();
 });
+
+
+async function loadEquipmentInventory(page, inventoryCounts, equipment = {}, saveOverrides = {}) {
+  await page.addInitScript((save) => {
+    localStorage.setItem("terra-beyond-game-save", JSON.stringify(save));
+  }, {
+    version: 1,
+    savedAt: Date.now(),
+    currentBiomeId: "tundra",
+    unlockedBiomeIds: ["plains", "tundra"],
+    blockId: "berry_bush",
+    blockHp: 15,
+    waterPuddle: false,
+    inventoryCounts,
+    detachedItems: [],
+    nextWorldItemId: 1,
+    catalystBalance: 100000000,
+    unlockedStations: [],
+    craftedRecipes: [],
+    equipment: {
+      tool: [null, null, null],
+      sword: [null, null, null],
+      artifact: [null, null, null, null, null, null],
+      ...equipment,
+    },
+    ...saveOverrides,
+  });
+  await page.goto("/");
+}
+
+test("Tool Equip mode installs an owned tool in the first empty unlocked slot", async ({ page }) => {
+  await loadEquipmentInventory(page, { ice_pick: 1 });
+  await page.locator("#inventory-open").click();
+  await page.locator('[data-category="tool"]').click();
+
+  const mode = page.locator("#inventory-click-mode");
+  await expect(mode).toHaveText("[Click Mode: Info]");
+  await mode.click();
+  await expect(mode).toHaveText("[Click Mode: Equip]");
+  await page.locator('.inventory-slot[data-item-id="ice_pick"] .inventory-item-button').click();
+
+  const toolSlot = page.locator('#player-equipment [data-equipment-slot="tool"][data-slot-index="0"]');
+  await expect(toolSlot.locator("img")).toHaveAttribute("alt", "Ice Pick");
+  await expect(page.locator(".world-item")).toHaveCount(0);
+  await expect(page.locator("#item-detail-overlay")).toBeHidden();
+});
+
+test("Equip mode does not replace an occupied slot when all other slots are locked", async ({ page }) => {
+  await loadEquipmentInventory(page, { ice_pick: 1, sapphire_pick: 1 }, { tool: ["ice_pick", null, null] });
+  await page.locator("#inventory-open").click();
+  await page.locator("#gear-open").click();
+  await page.locator('[data-category="tool"]').click();
+  await page.locator("#inventory-click-mode").click();
+
+  const sapphirePick = page.locator('.inventory-slot[data-item-id="sapphire_pick"] .inventory-item-button');
+  await expect(sapphirePick).toBeEnabled();
+  await sapphirePick.click();
+
+  const toolSlot = page.locator('#player-equipment [data-equipment-slot="tool"][data-slot-index="0"]');
+  await expect(toolSlot.locator("img")).toHaveAttribute("alt", "Ice Pick");
+  await expect(page.locator("#helper-text")).toContainText("No empty unlocked tool slot");
+});
+
+test("Drag mode requires Gear and installs an item only in its matching chosen slot", async ({ page }) => {
+  await loadEquipmentInventory(page, { sapphire_dagger: 1 });
+  await page.locator("#inventory-open").click();
+  await page.locator('[data-category="sword"]').click();
+
+  const mode = page.locator("#inventory-click-mode");
+  await expect(mode).toHaveText("[Click Mode: Info]");
+  await mode.click();
+  await expect(mode).toHaveText("[Click Mode: Equip]");
+  await mode.click();
+  await expect(mode).toHaveText("[Click Mode: Drag]");
+
+  const daggerButton = page.locator('.inventory-slot[data-item-id="sapphire_dagger"] .inventory-item-button');
+  await daggerButton.click();
+  await expect(page.locator("#item-detail-overlay")).toBeHidden();
+  await expect(page.locator(".world-item")).toHaveCount(0);
+
+  await page.locator("#gear-open").click();
+  const source = await daggerButton.boundingBox();
+  await expect(page.locator("#inventory-panel")).toBeVisible();
+  await expect(page.locator("#gear-panel")).toBeVisible();
+  await expect(mode).toHaveText("[Click Mode: Drag]");
+  await expect(daggerButton).toBeEnabled();
+  await daggerButton.scrollIntoViewIfNeeded();
+  const visibleSource = await daggerButton.boundingBox();
+  const target = page.locator('#player-equipment [data-equipment-slot="sword"][data-slot-index="0"]');
+  const destination = await target.boundingBox();
+  if (!visibleSource || !destination) throw new Error("Could not measure visible Inventory and Gear equipment slots");
+  await page.mouse.move(visibleSource.x + visibleSource.width / 2, visibleSource.y + visibleSource.height / 2);
+  await page.mouse.down();
+  await expect(page.locator(".equipment-drag-ghost")).toHaveCount(1);
+  await page.mouse.move(destination.x + destination.width / 2, destination.y + destination.height / 2, { steps: 8 });
+  await page.mouse.up();
+
+  await expect(target.locator("img")).toHaveAttribute("alt", "Sapphire Dagger");
+  await expect(page.locator(".world-item")).toHaveCount(0);
+});
+
+
+test("Artifact Equip mode installs an owned artifact in the first empty artifact slot", async ({ page }) => {
+  await loadEquipmentInventory(page, { omnidraw_syringe: 1 }, {}, { currentBiomeId: "deep_caverns", unlockedBiomeIds: ["plains", "tundra", "cave", "deep_caverns"], blockId: "deepslate_block", blockHp: 135 });
+  await page.locator("#inventory-open").click();
+  await page.locator('[data-category="artifact"]').click();
+
+  const mode = page.locator("#inventory-click-mode");
+  await expect(mode).toHaveText("[Click Mode: Info]");
+  await mode.click();
+  await expect(mode).toHaveText("[Click Mode: Equip]");
+  await page.locator('.inventory-slot[data-item-id="omnidraw_syringe"] .inventory-item-button').click();
+
+  const artifactSlot = page.locator('#player-equipment [data-equipment-slot="artifact"][data-slot-index="0"]');
+  await expect(artifactSlot.locator("img")).toHaveAttribute("alt", "Omnidraw Syringe");
+  await expect(page.locator(".world-item")).toHaveCount(0);
+});
