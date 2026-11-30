@@ -1342,7 +1342,7 @@ function openBlockEncyclopediaDetails(block) {
     return "<li><span>" + (item?.name || drop.itemId) + "</span><strong>×" + drop.amount.toLocaleString("en-US") + "</strong></li>";
   }).join("");
 
-  elements.detailOrigin.hidden = true;
+  elements.detailOrigin.hidden = false;
   elements.detailOrigin.querySelector(".detail-label").textContent = "Found In";
   const originImage = elements.detailOrigin.querySelector("img");
   originImage.hidden = true;
