@@ -17,7 +17,7 @@ import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisp
 import { pushToast, removeToast, TOAST_DURATION, getCraftFailureAdvice } from "./toast-state.js";
 import { loadSettings, saveSettings } from "./settings.js?v=liquid-source-appearance-controls-20261130";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=panel-layout-defaults-20261130";
-import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=block-discovery-tracking-20261130";
+import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=encyclopedia-prestige-discovery-20261130";
 import { restoreGameBackup } from "./backup.js?v=restore-game-backup-20261130";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=jungle-biome-20261130";
 import { ALLOY_SMELTER_RECIPES, ALLOY_QUEUE_SLOTS, createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter } from "./alloy-smelter.js?v=single-petrol-can-20261130";
@@ -195,6 +195,7 @@ let equipmentState=createEquipmentState();
 let artifactAbilityState=createArtifactAbilityState();
 let equippedToolId=null;
 let destroyedBlockCounts = {};
+let discoveredBlockIds = new Set();
 const restoredGameProgress = loadGameProgress(localStorage, inventoryItems);
 if (restoredGameProgress) {
   state = restoredGameProgress.state;
@@ -206,6 +207,7 @@ if (restoredGameProgress) {
   restoredGameProgress.unlockedSubbiomeIds.forEach(id => unlockedSubbiomeIds.add(id));
   inventoryState = restoredGameProgress.inventoryState;
   destroyedBlockCounts = restoredGameProgress.destroyedBlockCounts || {};
+  discoveredBlockIds = restoredGameProgress.discoveredBlockIds || new Set();
   catalystBalance = restoredGameProgress.catalystBalance;
   prestigeLevel = restoredGameProgress.prestigeLevel;
   skillTreePoints = restoredGameProgress.skillTreePoints;
@@ -221,7 +223,7 @@ let gameSettings = loadSettings(localStorage);
 let panelLayouts = loadPanelLayouts(localStorage);
 function persistGameProgress() {
   return saveGameProgress(localStorage, {
-    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, skillTreePoints, destroyedBlockCounts, workbenchState, furnaceState, alloySmelterState, equipmentState, artifactAbilityState,
+    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, skillTreePoints, destroyedBlockCounts, discoveredBlockIds, workbenchState, furnaceState, alloySmelterState, equipmentState, artifactAbilityState,
   });
 }
 
@@ -1446,6 +1448,7 @@ function performPrestige() {
   finishWorldDrag(null, true);
   prestigeLevel += 1;
   skillTreePoints += 5;
+  discoveredBlockIds.clear();
   lastFurnaceTickAt = Date.now();
   const biomeProgress = createPrestigeBiomeReset();
   currentBiomeId = biomeProgress.currentBiomeId;
@@ -1519,6 +1522,15 @@ function recordDestroyedBlock(block) {
   if (!block?.id || !Object.values(BLOCKS_BY_BIOME).flat().some(entry => entry.id === block.id)) return;
   const current = getDestroyedBlockCount(block.id);
   destroyedBlockCounts[block.id] = Math.min(Number.MAX_SAFE_INTEGER, current + 1);
+
+  if (!discoveredBlockIds.has(block.id)) {
+    discoveredBlockIds.add(block.id);
+    if (prestigeLevel >= 1) {
+      skillTreePoints = Math.min(Number.MAX_SAFE_INTEGER, skillTreePoints + 1);
+      showToast("warning", "Encyclopedia unlocked: " + block.name + ". +1 Skill Tree Point.");
+    }
+  }
+
   if (activeMorePage === "encyclopedia" && encyclopediaView === "blocks") renderBlockEncyclopedia();
 }
 
@@ -1534,7 +1546,7 @@ function renderBlockEncyclopedia() {
       const locked = !unlockedBiomeIds.has(biome.id);
       const rows = chunkItems(blocks, 9).map(row => '<div class="item-row">' + row.map(block => {
         const destroyedCount = getDestroyedBlockCount(block.id);
-        const discovered = destroyedCount > 0;
+        const discovered = discoveredBlockIds.has(block.id);
         return '<div class="inventory-slot encyclopedia-block-slot" data-block-id="' + block.id + '">' +
           '<button class="inventory-item-button" type="button" data-encyclopedia-block="' + block.id + '"' +
             (discovered
@@ -1544,7 +1556,7 @@ function renderBlockEncyclopedia() {
               ? '<img src="' + block.image + '" alt="" loading="lazy">'
               : '<span class="encyclopedia-block-unknown" aria-hidden="true">?</span>') +
           '</button>' +
-          (discovered ? '<span class="item-count" title="Blocks destroyed">' + formatItemCount(destroyedCount) + '</span>' : '') +
+          (destroyedCount > 0 ? '<span class="item-count" title="Blocks destroyed">' + formatItemCount(destroyedCount) + '</span>' : '') +
         '</div>';
       }).join("") + '</div>').join("");
       const open = openBiomeIds.size ? openBiomeIds.has(biome.id) : expandedInventoryItemDrawers.has(biome.id);
@@ -2032,7 +2044,7 @@ document.querySelector("#block-encyclopedia-list")?.addEventListener("click", ev
   const blockButton = event.target.closest("[data-encyclopedia-block]");
   if (!blockButton || blockButton.disabled) return;
   const block = Object.values(BLOCKS_BY_BIOME).flat().find(entry => entry.id === blockButton.dataset.encyclopediaBlock);
-  if (!block || getDestroyedBlockCount(block.id) < 1) return;
+  if (!block || !discoveredBlockIds.has(block.id)) return;
   openBlockEncyclopediaDetails(block);
 });
 elements.moreBack.addEventListener("click", () => {
