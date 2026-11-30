@@ -1609,3 +1609,55 @@ body[data-biome] .map-biome-row[data-biome-row="plains"] .subbiome-unlock-button
 }
 .setting-range-control input[type="range"] { width: 100%; margin: 0; accent-color: #c9a7dc; }
 .setting-range-control input[type="range"]:focus-visible { outline: 2px solid #e3c7f1; outline-offset: 3px; }
+
+
+/* Encyclopedia */
+.encyclopedia-page { display: grid; gap: 12px; }
+.encyclopedia-biome-drawer { margin-bottom: 9px; }
+.encyclopedia-block-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 9px;
+  padding: 10px 0 2px;
+}
+.encyclopedia-block-card {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 91px;
+  padding: 9px 5px;
+  border: 1px solid #5c735b;
+  border-radius: 9px;
+  background: #202f25;
+  color: #edf4ec;
+  cursor: pointer;
+}
+.encyclopedia-block-card:active { border-color: #a6c58f; background: #2b4030; }
+.encyclopedia-block-card img { width: 42px; height: 42px; object-fit: contain; image-rendering: pixelated; }
+.encyclopedia-block-card span { max-width: 100%; color: #dcebd8; font-size: 10px; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+.encyclopedia-detail-hero {
+  display: flex; align-items: center; gap: 14px; margin-bottom: 14px; padding: 13px;
+  border: 1px solid #60785c; border-radius: 11px; background: linear-gradient(145deg,#2c4230,#1d2c22);
+}
+.encyclopedia-detail-hero img { width: 76px; height: 76px; object-fit: contain; image-rendering: pixelated; }
+.encyclopedia-detail-hero h3 { margin: 0 0 5px; color: #f1f7ed; font-size: 17px; }
+.encyclopedia-detail-hero p { margin: 0; color: #a9c1a2; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; }
+.encyclopedia-detail-section { margin: 0 0 12px; padding: 11px 12px; border: 1px solid #405a46; border-radius: 9px; background: #1a2820; }
+.encyclopedia-detail-section h4 { margin: 0 0 9px; color: #c8dfbf; font-size: 11px; letter-spacing: .7px; text-transform: uppercase; }
+.encyclopedia-stat,.encyclopedia-drop-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px;
+  color: #dce8d8; font-size: 12px;
+}
+.encyclopedia-stat strong,.encyclopedia-drop-row strong { color: #f0f7eb; font-variant-numeric: tabular-nums; }
+.encyclopedia-drop-row + .encyclopedia-drop-row { border-top: 1px solid #334638; }
+.encyclopedia-drop-row img { width: 28px; height: 28px; margin-right: auto; object-fit: contain; image-rendering: pixelated; }
+.encyclopedia-biome-tags { display: flex; flex-wrap: wrap; gap: 7px; }
+.encyclopedia-biome-tags span { padding: 6px 9px; border: 1px solid #617b5c; border-radius: 7px; background: #293b2c; color: #e1efda; font-size: 10px; font-weight: 750; }
+@media (max-width: 420px) {
+  .encyclopedia-block-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .encyclopedia-block-card { min-height: 82px; padding: 7px 3px; }
+  .encyclopedia-block-card img { width: 36px; height: 36px; }
+  .encyclopedia-block-card span { font-size: 9px; }
+}
