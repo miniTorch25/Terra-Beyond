@@ -60,7 +60,7 @@ test("legacy settings without a liquid protection choice default to enabled", ()
   assert.equal(loadSettings(storage).magnetizeWorldItems, false);
 });
 
-test("explicitly disabled liquid source protection remains disabled in saved preferences", () => {
+test("explicitly enabled liquid source protection remains enabled in saved preferences", () => {
   const storage = createStorage({ [SETTINGS_STORAGE_KEY]: JSON.stringify({ protectLiquidSources: true }) });
   assert.equal(loadSettings(storage).protectLiquidSources, true);
 });
