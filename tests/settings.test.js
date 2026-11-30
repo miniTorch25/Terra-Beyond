@@ -58,7 +58,7 @@ test("liquid source protection is disabled by default and can be enabled across 
 
 test("legacy settings without a liquid protection choice default to disabled", () => {
   const storage = createStorage({ [SETTINGS_STORAGE_KEY]: JSON.stringify({ showMiningFeedback: false }) });
-  assert.equal(loadSettings(storage).protectLiquidSources, true);
+  assert.equal(loadSettings(storage).protectLiquidSources, false);
   assert.equal(loadSettings(storage).magnetizeWorldItems, false);
 });
 
