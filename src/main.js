@@ -1,4 +1,4 @@
-import { createInitialState, mineBlock, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=liquid-source-percentages-20261130";
+import { createInitialState, mineBlock, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, getBlockDrops } from "./game.js?v=liquid-source-percentages-20261130";
 import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=liquid-source-percentages-20261130";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget } from "./inventory-state.js?v=magnet-stack-tolerance-20261129";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPickupIds } from "./world-item-physics.js?v=wood-bucket-rock-hopper-20261130";
@@ -180,6 +180,8 @@ let workbenchState=createWorkbenchState();
 workbenchState.unlockedStations.add("alloy_smelter");
 let workbenchView="list";
 let activeMorePage = "menu";
+let encyclopediaView = "menu";
+let selectedEncyclopediaBlockId = null;
 let furnaceState=createFurnaceState();
 let alloySmelterState=createAlloySmelterState();
 const WORKBENCH_PAGE_KEY = "terra-beyond-last-workbench-page";
@@ -1459,20 +1461,91 @@ function renderBackupStatus() {
   }
 }
 
+function renderBlockEncyclopedia() {
+  const content = document.querySelector("#block-encyclopedia-content");
+  if (!content) return;
+  const blockList = document.querySelector("#block-encyclopedia-list");
+  const blockDetail = document.querySelector("#block-encyclopedia-detail");
+  const selectedBlock = selectedEncyclopediaBlockId
+    ? Object.values(BLOCKS_BY_BIOME).flat().find(block => block.id === selectedEncyclopediaBlockId)
+    : null;
+
+  if (!selectedBlock) {
+    blockList.hidden = false;
+    blockDetail.hidden = true;
+    const drawers = BIOMES
+      .filter(biome => Array.isArray(BLOCKS_BY_BIOME[biome.id]) && BLOCKS_BY_BIOME[biome.id].length)
+      .map(biome => {
+        const blocks = BLOCKS_BY_BIOME[biome.id];
+        const locked = !unlockedBiomeIds.has(biome.id);
+        const cards = blocks.map(block =>
+          '<button class="encyclopedia-block-card" type="button" data-encyclopedia-block="' + block.id + '" aria-label="View ' + block.name + ' details">' +
+            '<img src="' + block.image + '" alt="" loading="lazy"><span>' + block.name + '</span>' +
+          '</button>'
+        ).join("");
+        return '<details class="biome-drawer encyclopedia-biome-drawer" data-encyclopedia-biome="' + biome.id + '"' + (biome.id === "plains" ? " open" : "") + '>' +
+          '<summary><span>' + biome.name + '</span>' +
+          (locked ? '<span class="biome-lock-badge">LOCKED</span>' : '') +
+          '<span class="drawer-arrow" aria-hidden="true">⌄</span></summary>' +
+          '<div class="biome-content"><div class="encyclopedia-block-grid">' + cards + '</div></div></details>';
+      }).join("");
+    blockList.innerHTML = drawers || '<p class="empty-inventory">No blocks are available yet.</p>';
+    return;
+  }
+
+  blockList.hidden = true;
+  blockDetail.hidden = false;
+  const foundIn = BIOMES.filter(biome => (BLOCKS_BY_BIOME[biome.id] || []).some(block => block.id === selectedBlock.id));
+  const drops = getBlockDrops(selectedBlock);
+  const dropRows = drops.map(drop => {
+    const item = inventoryItems.find(entry => entry.id === drop.itemId);
+    const name = item?.name || drop.itemId;
+    const image = item?.image || "";
+    return '<div class="encyclopedia-drop-row">' +
+      (image ? '<img src="' + image + '" alt="" loading="lazy">' : '') +
+      '<span>' + name + '</span><strong>×' + drop.amount + '</strong></div>';
+  }).join("");
+  blockDetail.innerHTML =
+    '<div class="encyclopedia-detail-hero"><img src="' + selectedBlock.image + '" alt="' + selectedBlock.name + '">' +
+      '<div><h3>' + selectedBlock.name + '</h3><p>Block</p></div></div>' +
+    '<section class="encyclopedia-detail-section"><h4>Health</h4><div class="encyclopedia-stat"><span>Maximum HP</span><strong>' + selectedBlock.maxHp.toLocaleString("en-US") + '</strong></div></section>' +
+    '<section class="encyclopedia-detail-section"><h4>Drops</h4>' +
+      (dropRows || '<p class="empty-inventory">No drops recorded.</p>') + '</section>' +
+    '<section class="encyclopedia-detail-section"><h4>Found In</h4><div class="encyclopedia-biome-tags">' +
+      foundIn.map(biome => '<span>' + biome.name + '</span>').join("") +
+      '</div></section>';
+}
+
+function setEncyclopediaView(view = "menu") {
+  encyclopediaView = ["menu", "blocks", "creatures"].includes(view) ? view : "menu";
+  selectedEncyclopediaBlockId = null;
+  const options = document.querySelector("#encyclopedia-options");
+  const blocks = document.querySelector("#block-encyclopedia-content");
+  const creatures = document.querySelector("#creature-encyclopedia-content");
+  options.hidden = encyclopediaView !== "menu";
+  blocks.hidden = encyclopediaView !== "blocks";
+  creatures.hidden = encyclopediaView !== "creatures";
+  if (encyclopediaView === "blocks") renderBlockEncyclopedia();
+  if (encyclopediaView === "menu") elements.moreTitle.textContent = "Encyclopedia";
+  if (encyclopediaView === "blocks") elements.moreTitle.textContent = "Block Encyclopedia";
+  if (encyclopediaView === "creatures") elements.moreTitle.textContent = "Creature Encyclopedia";
+  elements.moreBack.hidden = false;
+  elements.morePanel.scrollTop = 0;
+}
+
 function setMorePage(page = "menu") {
-  const pages = ["menu", "settings", "backup"];
+  const pages = ["menu", "settings", "backup", "encyclopedia"];
   activeMorePage = pages.includes(page) ? page : "menu";
-  const titles = { menu: "More", settings: "Setting", backup: "Backup and Delete" };
+  const titles = { menu: "More", settings: "Setting", backup: "Backup and Delete", encyclopedia: "Encyclopedia" };
   elements.moreTitle.textContent = titles[activeMorePage];
   elements.moreBack.hidden = activeMorePage === "menu";
   elements.moreMenu.hidden = activeMorePage !== "menu";
   document.querySelectorAll("#more-panel [data-more-content]").forEach(section => {
-    if (section.dataset.moreContent !== "menu") {
-      section.hidden = section.dataset.moreContent !== activeMorePage;
-    }
+    if (section.dataset.moreContent !== "menu") section.hidden = section.dataset.moreContent !== activeMorePage;
   });
   if (activeMorePage === "settings") renderGameSettings();
   if (activeMorePage === "backup") renderBackupStatus();
+  if (activeMorePage === "encyclopedia") setEncyclopediaView("menu");
   elements.morePanel.scrollTop = 0;
 }
 
@@ -1894,7 +1967,34 @@ elements.moreMenu.addEventListener("click", event => {
   if (!option || option.disabled) return;
   setMorePage(option.dataset.morePage);
 });
-elements.moreBack.addEventListener("click", () => setMorePage("menu"));
+document.querySelector("#encyclopedia-options")?.addEventListener("click", event => {
+  const option = event.target.closest("[data-encyclopedia-view]");
+  if (!option || option.disabled) return;
+  setEncyclopediaView(option.dataset.encyclopediaView);
+});
+document.querySelector("#block-encyclopedia-list")?.addEventListener("click", event => {
+  const blockButton = event.target.closest("[data-encyclopedia-block]");
+  if (!blockButton) return;
+  selectedEncyclopediaBlockId = blockButton.dataset.encyclopediaBlock;
+  renderBlockEncyclopedia();
+  elements.moreTitle.textContent = "Block Details";
+  elements.morePanel.scrollTop = 0;
+});
+elements.moreBack.addEventListener("click", () => {
+  if (activeMorePage === "encyclopedia") {
+    if (encyclopediaView === "blocks" && selectedEncyclopediaBlockId) {
+      selectedEncyclopediaBlockId = null;
+      renderBlockEncyclopedia();
+      elements.moreTitle.textContent = "Block Encyclopedia";
+    } else if (encyclopediaView !== "menu") {
+      setEncyclopediaView("menu");
+    } else {
+      setMorePage("menu");
+    }
+    return;
+  }
+  setMorePage("menu");
+});
 document.querySelector("#save-game-now").addEventListener("click", saveGameNow);
 document.querySelector("#download-game-backup").addEventListener("click", downloadGameBackup);
 document.querySelector("#restore-game-backup-file").addEventListener("change", async event => {
