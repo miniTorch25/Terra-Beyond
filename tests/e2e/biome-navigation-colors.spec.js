@@ -332,11 +332,13 @@ test("Half-screen navigation panels leave the bottom shortcut bar unobstructed",
   await expect(page.locator("#inventory-panel")).toHaveClass(/is-bottom/);
 
   const panel = page.locator("#inventory-panel");
-  await expect.poll(() => panel.evaluate((node) => node.getBoundingClientRect().top)).toBeGreaterThanOrEqual(422);
+  await expect.poll(() => panel.evaluate((node) => node.getBoundingClientRect().top)).toBeGreaterThan(377);
   const geometry = await panel.evaluate((node) => ({
+    top: node.getBoundingClientRect().top,
     bottom: node.getBoundingClientRect().bottom,
     menuTop: document.querySelector(".bottom-menu").getBoundingClientRect().top,
   }));
+  expect(geometry.top).toBeCloseTo(geometry.menuTop / 2, 0);
   expect(geometry.bottom).toBeLessThanOrEqual(geometry.menuTop + 1);
 });
 
@@ -384,9 +386,9 @@ test("Inventory and Gear keep their configured top and bottom halves when opened
   const inventory = page.locator('[data-nav-panel="inventory"]');
   const gear = page.locator('[data-nav-panel="gear"]');
   await expect(inventory).toHaveClass(/is-half/);
-  await expect(inventory).toHaveClass(/is-bottom/);
+  await expect(inventory).toHaveClass(/is-top/);
   await expect(gear).toHaveClass(/is-half/);
-  await expect(gear).toHaveClass(/is-top/);
+  await expect(gear).toHaveClass(/is-bottom/);
 });
 
 

@@ -14,6 +14,7 @@ import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.j
 import { useOmnidrawSyringe, coolPlacedWater } from "./liquid-system.js?v=jungle-biome-20261130";
 import { pushToast, removeToast, TOAST_DURATION, getCraftFailureAdvice } from "./toast-state.js";
 import { loadSettings, saveSettings } from "./settings.js?v=show-crafted-recipe-20261130";
+import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=panel-layout-defaults-20261130";
 import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=prestige-save-20261129";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=jungle-biome-20261130";
 import { ALLOY_SMELTER_RECIPES, ALLOY_QUEUE_SLOTS, createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter } from "./alloy-smelter.js?v=jungle-biome-20261130";
@@ -139,32 +140,13 @@ if (restoredGameProgress) {
   equipmentState = restoredGameProgress.equipmentState;
 }
 let gameSettings = loadSettings(localStorage);
-const PANEL_LAYOUT_KEY = "terra-beyond-panel-layouts";
+let panelLayouts = loadPanelLayouts(localStorage);
 function persistGameProgress() {
   return saveGameProgress(localStorage, {
     state, currentBiomeId, unlockedBiomeIds, inventoryState, catalystBalance, prestigeLevel, skillTreePoints, workbenchState, furnaceState, alloySmelterState, equipmentState,
   });
 }
-const legacyInventoryHalf = localStorage.getItem("terra-beyond-inventory-half-screen");
-const defaultPanelLayout = {
-  inventory: { half: legacyInventoryHalf === null ? true : legacyInventoryHalf === "true", position: "bottom" },
-  craft: { half: true, position: "top" },
-  furnace: { half: true, position: "bottom" },
-  alloy_smelter: { half: true, position: "top" },
-  gear: { half: true, position: "top" },
-  more: { half: true, position: "bottom" },
-};
-let panelLayouts = (() => {
-  try {
-    const saved = JSON.parse(localStorage.getItem(PANEL_LAYOUT_KEY) || "{}");
-    return Object.fromEntries(Object.entries(defaultPanelLayout).map(([name, defaults]) => [
-      name,
-      { ...defaults, ...(saved[name] && typeof saved[name] === "object" ? saved[name] : {}) },
-    ]));
-  } catch {
-    return Object.fromEntries(Object.entries(defaultPanelLayout).map(([name, layout]) => [name, { ...layout }]));
-  }
-})();
+
 let activeWorldDrag = null;
 let equipmentDrag = null;
 let artifactDrag = null;
@@ -239,9 +221,9 @@ function expandCurrencyBalance() {
 }
 elements.currencyCount.closest(".ic-balance")?.addEventListener("click", expandCurrencyBalance);
 
-function applyPanelLayout(panelName) {
+function applyPanelLayout(panelName, effectiveLayout = panelLayouts[panelName]) {
   const panel = document.querySelector('[data-nav-panel="' + panelName + '"]');
-  const layout = panelLayouts[panelName];
+  const layout = effectiveLayout;
   if (!panel || !layout || panelName === "map") return;
   panel.classList.toggle("is-half", Boolean(layout.half));
   panel.classList.toggle("is-top", layout.half && layout.position === "top");
@@ -257,22 +239,36 @@ function applyPanelLayout(panelName) {
     button.textContent = layout.position === "top" ? "↓" : "↑";
   });
 }
-function savePanelLayouts() { localStorage.setItem(PANEL_LAYOUT_KEY, JSON.stringify(panelLayouts)); }
-function applyAllPanelLayouts() { ["inventory", "craft", "furnace", "alloy_smelter", "gear", "more"].forEach(applyPanelLayout); }
+function savePanelLayouts() { saveStoredPanelLayouts(localStorage, panelLayouts); }
+function applyAllPanelLayouts() {
+  const effectiveLayouts = getEffectivePanelLayouts(panelLayouts, activePanels);
+  PANEL_NAMES.forEach(name => applyPanelLayout(name, effectiveLayouts[name]));
+}
 function setPanelHalf(panelName) {
   const layout = panelLayouts[panelName];
   if (!layout) return;
   layout.half = !layout.half;
+  layout.halfCustomized = true;
   savePanelLayouts();
-  applyPanelLayout(panelName);
+  applyAllPanelLayouts();
 }
 function swapPanelHalf(panelName) {
   const layout = panelLayouts[panelName];
   if (!layout) return;
-  layout.half = true;
-  layout.position = layout.position === "top" ? "bottom" : "top";
+  const effectiveLayouts = getEffectivePanelLayouts(panelLayouts, activePanels);
+  layout.position = effectiveLayouts[panelName].position === "top" ? "bottom" : "top";
+  layout.positionCustomized = true;
+  const partnerName = panelName === "inventory"
+    ? INVENTORY_SPLIT_PARTNERS.find(name => activePanels.has(name))
+    : INVENTORY_SPLIT_PARTNERS.includes(panelName) && activePanels.has("inventory")
+      ? "inventory"
+      : null;
+  if (partnerName) {
+    panelLayouts[partnerName].position = layout.position === "top" ? "bottom" : "top";
+    panelLayouts[partnerName].positionCustomized = true;
+  }
   savePanelLayouts();
-  applyPanelLayout(panelName);
+  applyAllPanelLayouts();
 }
 
 function updateWorldItemBadges(node, entry) {
@@ -1182,7 +1178,7 @@ function resetGameProgress() {
 }
 
 function restoreDefaultPanelLayouts() {
-  panelLayouts = Object.fromEntries(Object.entries(defaultPanelLayout).map(([name, layout]) => [name, { ...layout }]));
+  panelLayouts = createDefaultPanelLayouts();
   localStorage.removeItem("terra-beyond-inventory-half-screen");
   savePanelLayouts();
   applyAllPanelLayouts();
@@ -1195,30 +1191,27 @@ function setActivePanel(panelName) {
   // Workbench panel closed must not overwrite the last station the player used.
   if (!wasOpen && panelName==="craft") { activeWorkbenchPage="craft"; workbenchView="list"; localStorage.setItem(WORKBENCH_PAGE_KEY,"craft"); }
   else if (!wasOpen && ["furnace","alloy_smelter"].includes(panelName)) { activeWorkbenchPage=panelName; workbenchView="station"; localStorage.setItem(WORKBENCH_PAGE_KEY,panelName); }
+  const pairsWithInventory = panelName === "inventory"
+    ? INVENTORY_SPLIT_PARTNERS.some(name => activePanels.has(name))
+    : INVENTORY_SPLIT_PARTNERS.includes(panelName) && activePanels.has("inventory");
   if (panelName === "map") {
     if (wasOpen) activePanels.clear();
     else { activePanels.clear(); activePanels.add("map"); }
     expandedBiomeInfo.clear();
   } else if (wasOpen) {
     activePanels.delete(panelName);
-  } else if ((panelName === "inventory" && activePanels.has("furnace")) || (panelName === "furnace" && activePanels.has("inventory"))) {
+  } else if (pairsWithInventory) {
+    if (panelName === "inventory") {
+      const keepPartner = INVENTORY_SPLIT_PARTNERS.find(name => activePanels.has(name));
+      for (const name of [...activePanels]) {
+        if (name !== keepPartner) activePanels.delete(name);
+      }
+    } else {
+      for (const name of [...activePanels]) {
+        if (name !== "inventory") activePanels.delete(name);
+      }
+    }
     activePanels.add(panelName);
-    panelLayouts.inventory.half = true;
-    panelLayouts.inventory.position = "top";
-    panelLayouts.furnace.half = true;
-    panelLayouts.furnace.position = "bottom";
-    savePanelLayouts();
-  } else if ((panelName === "inventory" && activePanels.has("alloy_smelter")) || (panelName === "alloy_smelter" && activePanels.has("inventory"))) {
-    activePanels.add(panelName);
-    panelLayouts.inventory.half = true;
-    panelLayouts.inventory.position = "bottom";
-    panelLayouts.alloy_smelter.half = true;
-    panelLayouts.alloy_smelter.position = "top";
-    savePanelLayouts();
-  } else if ((panelName === "inventory" && activePanels.has("gear")) || (panelName === "gear" && activePanels.has("inventory"))) {
-    activePanels.add(panelName);
-    for (const name of ["inventory", "gear"]) panelLayouts[name].half = true;
-    savePanelLayouts();
   } else {
     activePanels.clear();
     activePanels.add(panelName);
