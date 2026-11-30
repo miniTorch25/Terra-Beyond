@@ -98,3 +98,16 @@ test("Wood Bucket does not consume or change an absent liquid source", async () 
   assert.equal(result.amount, 0);
 });
 
+
+test("Wood Bucket can dismantle a Spike Trap and collect one to four Liquid Poison plus Raw Iron", async () => {
+  const { useWoodBucket } = await import("../src/liquid-system.js");
+  const trap = { block: { id: "spike_trap_block" }, hp: 1458, waterPuddle: false, waterPuddleType: null };
+  const result = useWoodBucket(trap, () => 0.5);
+  assert.equal(result.success, true);
+  assert.equal(result.blockConsumed, true);
+  assert.deepEqual(result.drops, [
+    { itemId: "liquid_poison", amount: 3 },
+    { itemId: "raw_iron", amount: 1 },
+  ]);
+  assert.equal(result.state.waterPuddle, false);
+});

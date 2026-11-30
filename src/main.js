@@ -1719,11 +1719,21 @@ function finishArtifactDrag(event, cancelled = false) {
       return;
     }
     artifactAbilityState = cooldown.state;
-    state = result.state;
-    inventoryState = addInventoryItem(inventoryState, result.itemId, result.amount);
-    const liquidName = result.itemId === "cold_water" ? "Cold Water" : "Water";
-    elements.helper.textContent = "Wood Bucket collected " + result.amount + " " + liquidName + ".";
-    if (gameSettings.showDropNotifications) showDropLog({ itemId: result.itemId, amount: result.amount });
+    if (result.blockConsumed) {
+      state = createInitialState(Math.random, currentBiomeId);
+      for (const drop of result.drops) {
+        inventoryState = addInventoryItem(inventoryState, drop.itemId, drop.amount);
+        if (gameSettings.showDropNotifications) showDropLog(drop);
+      }
+      elements.helper.textContent = "Wood Bucket dismantled the Spike Trap Block and collected " +
+        result.drops[0].amount + " Liquid Poison and 1 Raw Iron.";
+    } else {
+      state = result.state;
+      inventoryState = addInventoryItem(inventoryState, result.itemId, result.amount);
+      const liquidName = result.itemId === "cold_water" ? "Cold Water" : "Water";
+      elements.helper.textContent = "Wood Bucket collected " + result.amount + " " + liquidName + ".";
+      if (gameSettings.showDropNotifications) showDropLog({ itemId: result.itemId, amount: result.amount });
+    }
     render();
     renderInventoryCounts();
     if (!elements.inventory.hidden) renderInventory();

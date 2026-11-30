@@ -48,11 +48,27 @@ export function useOmnidrawSyringe(state, itemId, random = Math.random) {
 
 export function useWoodBucket(state, random = Math.random) {
   if (typeof random !== "function") throw new TypeError("Random source must be a function.");
+  const roll = Math.max(0, Math.min(0.999999999, Number(random()) || 0));
+  const amount = Math.floor(roll * 4) + 1;
+
+  // Like the Omnidraw Syringe, the bucket can also dismantle a Jungle Spike Trap.
+  if (state?.block?.id === "spike_trap_block") {
+    return {
+      success: true,
+      state: { ...state, waterPuddle: false, waterPuddleType: null },
+      itemId: null,
+      amount: 0,
+      blockConsumed: true,
+      drops: [
+        { itemId: "liquid_poison", amount },
+        { itemId: "raw_iron", amount: 1 },
+      ],
+    };
+  }
+
   if (state?.waterPuddle !== true) {
     return { success: false, state: state ? { ...state } : state, itemId: null, amount: 0 };
   }
-  const roll = Math.max(0, Math.min(0.999999999, Number(random()) || 0));
-  const amount = Math.floor(roll * 4) + 1;
   const liquidItemId = state.waterPuddleType === "cold_water" ? "cold_water" : "water";
   return {
     success: true,
