@@ -447,6 +447,22 @@ test("destroyed block discovery counts persist across saves and ignore malformed
   assert.equal(restored.destroyedBlockCounts.oak_log, 0);
 });
 
+test("legacy saves at Prestige 1 or higher start with locked Encyclopedia images", () => {
+  const storage = createStorage();
+  saveGameProgress(storage, createProgress({
+    prestigeLevel: 1,
+    destroyedBlockCounts: { grass: 12, emerald_ore: 5 },
+  }));
+  const legacy = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  delete legacy.discoveredBlockIds;
+  storage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(legacy));
+
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS);
+  assert.deepEqual([...restored.discoveredBlockIds], []);
+  assert.equal(restored.destroyedBlockCounts.grass, 12);
+  assert.equal(restored.destroyedBlockCounts.emerald_ore, 5);
+});
+
 test("older save data without destroyed block counts starts encyclopedia discoveries at zero", () => {
   const storage = createStorage();
   const progress = createProgress();
