@@ -27,6 +27,9 @@ test("Block Encyclopedia uses the Inventory grid and item-detail presentation", 
 
   for (let hit = 0; hit < 5; hit += 1) await page.locator("#mine-button").click();
 
+  const beforePrestigeSave = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
+  expect(beforePrestigeSave.prestigeLevel).toBe(0);
+  expect(beforePrestigeSave.skillTreePoints).toBe(0);
   await expect(grassButton).toBeEnabled();
   await expect(grassButton.locator("img")).toHaveAttribute("src", "./sprites/block/plains/grass.png");
   await expect(grassSlot.locator(".item-count")).toHaveText("1");
