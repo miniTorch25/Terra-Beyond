@@ -10,7 +10,7 @@ function createStorage(initial = {}) {
   };
 }
 
-test("settings use the documented safe defaults when no saved preferences exist", () => {
+test("settings use documented defaults when no saved preferences exist", () => {
   assert.deepEqual(loadSettings(createStorage()), { ...DEFAULT_SETTINGS });
 });
 
@@ -20,7 +20,7 @@ test("settings load valid saved values and safely default missing options", () =
     showMiningFeedback: true,
     showDropNotifications: false,
     showDamageOverlay: true,
-    protectLiquidSources: true,
+    protectLiquidSources: false,
     magnetizeWorldItems: false,
     alwaysShowArtifacts: true,
     hideLockedBiomeItems: true,
@@ -46,15 +46,17 @@ test("normalizeSettings rejects non-object input", () => {
 });
 
 
-test("liquid source protection is enabled by default and can be disabled across reloads", () => {
+test("liquid source protection is disabled by default and can be enabled across reloads", () => {
   const storage = createStorage();
-  const saved = saveSettings(storage, { protectLiquidSources: false, magnetizeWorldItems: false });
-  assert.equal(saved.protectLiquidSources, false);
-  assert.equal(loadSettings(storage).protectLiquidSources, false);
+  const defaults = loadSettings(storage);
+  assert.equal(defaults.protectLiquidSources, false);
+  const saved = saveSettings(storage, { protectLiquidSources: true, magnetizeWorldItems: false });
+  assert.equal(saved.protectLiquidSources, true);
+  assert.equal(loadSettings(storage).protectLiquidSources, true);
   assert.equal(loadSettings(storage).magnetizeWorldItems, false);
 });
 
-test("legacy settings without a liquid protection choice default to enabled", () => {
+test("legacy settings without a liquid protection choice default to disabled", () => {
   const storage = createStorage({ [SETTINGS_STORAGE_KEY]: JSON.stringify({ showMiningFeedback: false }) });
   assert.equal(loadSettings(storage).protectLiquidSources, true);
   assert.equal(loadSettings(storage).magnetizeWorldItems, false);
