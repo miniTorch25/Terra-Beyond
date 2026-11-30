@@ -313,7 +313,7 @@ test("Picking Gloves is a unique Plains Artifact recipe with the requested mater
 
 test("Picking Gloves crafts once in the Artifact category and consumes all four materials", () => {
  const recipeList = getVisibleRecipes("artifact", new Set(["plains"]), unlocked());
- assert.deepEqual(recipeList.map(recipe => recipe.id), ["picking_gloves"]);
+ assert.deepEqual(recipeList.map(recipe => recipe.id), ["wood_bucket", "rock_hopper", "picking_gloves"]);
 
  const materials = { item_grass: 128, wood_scrap: 16, cobble_rock: 4, emerald: 8 };
  const input = invWith(materials);

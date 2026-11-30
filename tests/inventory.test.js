@@ -206,8 +206,19 @@ test("Inventory rows can fit nine items, including a final partial row",()=>{
 });
 
 test("Artifacts are registered together with explicit biome origins and shared sprite paths", () => {
-  const gloves = PLAINS_INVENTORY.artifact.Crafted.find(item => item.id === "picking_gloves");
+  const plainsArtifacts = PLAINS_INVENTORY.artifact.Crafted;
+  const bucket = plainsArtifacts.find(item => item.id === "wood_bucket");
+  const hopper = plainsArtifacts.find(item => item.id === "rock_hopper");
+  const gloves = plainsArtifacts.find(item => item.id === "picking_gloves");
   const syringe = DEEP_CAVERNS_INVENTORY.artifact.Crafted.find(item => item.id === "omnidraw_syringe");
+  assert.ok(bucket);
+  assert.equal(bucket.origin, "Plains");
+  assert.equal(bucket.image, "./sprites/artifact/wood_bucket.png");
+  assert.equal(getItemDetails("wood_bucket", "Crafted").origin.name, "Plains");
+  assert.ok(hopper);
+  assert.equal(hopper.origin, "Plains");
+  assert.equal(hopper.image, "./sprites/artifact/rock_hopper.png");
+  assert.equal(getItemDetails("rock_hopper", "Crafted").origin.name, "Plains");
   assert.ok(gloves);
   assert.equal(gloves.origin, "Plains");
   assert.equal(gloves.image, "./sprites/artifact/picking_gloves.png");
@@ -215,5 +226,6 @@ test("Artifacts are registered together with explicit biome origins and shared s
   assert.equal(syringe.origin, "Deep Caverns");
   assert.equal(syringe.image, "./sprites/artifact/omnidraw_syringe.png");
   assert.equal(getItemDetails("omnidraw_syringe", "Crafted").origin.name, "Deep Caverns");
-  assert.deepEqual(INVENTORY_ITEMS.filter(item => item.category === "artifact").map(item => item.id), ["picking_gloves", "omnidraw_syringe"]);
+  assert.deepEqual(INVENTORY_ITEMS.filter(item => item.category === "artifact").map(item => item.id),
+    ["wood_bucket", "rock_hopper", "picking_gloves", "omnidraw_syringe"]);
 });
