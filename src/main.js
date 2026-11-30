@@ -678,6 +678,7 @@ function renderWorkbench(){
   const equippedTool=getEquippedItem(equipmentState.tool[0],inventoryItems),equippedSword=getEquippedItem(equipmentState.sword[0],inventoryItems);
   elements.equippedToolLabel.textContent="Tool: "+(equippedTool?.name||"None")+" · Sword: "+(equippedSword?.name||"None");
   elements.workbenchTabs.forEach(t=>{const active=t.dataset.craftCategory===activeCraftCategory;t.classList.toggle("is-active",active);t.setAttribute("aria-selected",String(active));});
+  if(elements.craftQuantityControls) elements.craftQuantityControls.hidden=activeCraftCategory!=="item";
   elements.craftQuantityControls?.querySelectorAll("[data-craft-quantity]").forEach(button=>{
     const active=button.dataset.craftQuantity===selectedCraftQuantity;
     button.classList.toggle("is-active",active);
@@ -696,7 +697,7 @@ function renderWorkbench(){
         const hasMaterials=Object.entries(recipe.materials).every(([id,n])=>getInventoryCount(inventoryState,id)>=n);
         const hasRequirements=Object.entries(recipe.requirements).every(([id,n])=>getInventoryCount(inventoryState,id)>=n);
         const maxCraftable=getMaxCraftableCount(workbenchState,inventoryState,recipe.id,unlockedBiomeIds);
-        const requestedAmount=selectedCraftQuantity==="max"?maxCraftable:Number(selectedCraftQuantity);
+        const requestedAmount=activeCraftCategory==="item"?(selectedCraftQuantity==="max"?maxCraftable:Number(selectedCraftQuantity)):1;
         const can=requestedAmount>0&&maxCraftable>=requestedAmount;
         const materials=Object.entries(recipe.materials).map(([id,n])=>icon(id,n)).join("")||'<span class="recipe-none">None</span>';
         const requirements=Object.entries(recipe.requirements).map(([id,n])=>icon(id,n)).join("")||'<span class="recipe-none">None</span>';

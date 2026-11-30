@@ -112,6 +112,7 @@
 
 
 /* Craft quantity selector applies only to Crafting Table recipes. */
+.craft-quantity-controls[hidden] { display: none; }
 .craft-quantity-controls {
   position: sticky; top: 0; z-index: 18; display: grid; grid-template-columns: repeat(5,minmax(0,1fr));
   gap: 6px; margin: 0 0 10px; padding: 8px; border: 1px solid #405744; border-radius: 9px;

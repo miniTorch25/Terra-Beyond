@@ -167,3 +167,36 @@ test("Toggling the Workbench navigation button closed prevents reopening after r
   await expect(page.locator("#craft-panel")).toBeHidden();
   await expect(page.locator("#craft-open")).not.toHaveClass(/is-selected/);
 });
+
+
+test("Craft quantity controls are available only for Item recipes", async ({page})=>{
+ await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
+  version:1,savedAt:Date.now(),currentBiomeId:"deep_caverns",
+  unlockedBiomeIds:["plains","tundra","cave","deep_caverns","desert","jungle"],
+  blockId:"deepslate_block",blockHp:135,
+  inventoryCounts:{raw_copper:100,coal:100,cobble_rock:20,lead_bar:25,iron_bar:25,lapis_cube:16,tungsten_bar:50,diamond:9},
+  detachedItems:[],nextWorldItemId:1,catalystBalance:100,
+  unlockedStations:["crafting_table"],craftedRecipes:[],equipment:{},
+  furnaceState:{inputs:[],fuels:[],progressSeconds:0,fuelRemainingSeconds:0}
+ })));
+ await page.goto("/");
+ await page.locator("#craft-open").click();
+ await page.locator('#craft-panel [data-station="crafting_table"]').click();
+
+ const quantityControls=page.locator("#craft-quantity-controls");
+ await expect(quantityControls).toBeVisible();
+ await quantityControls.locator('[data-craft-quantity="25"]').click();
+ await expect(quantityControls.locator('[data-craft-quantity="25"]')).toHaveAttribute("aria-pressed","true");
+
+ await page.locator('[data-craft-category="tool"]').click();
+ await expect(quantityControls).toBeHidden();
+ await expect(page.locator("#workbench-recipes .recipe-card").first()).toHaveAttribute("data-craft-amount","1");
+
+ await page.locator('[data-craft-category="artifact"]').click();
+ await expect(quantityControls).toBeHidden();
+ await expect(page.locator('.recipe-card[data-recipe="omnidraw_syringe"]')).toHaveAttribute("data-craft-amount","1");
+
+ await page.locator('[data-craft-category="item"]').click();
+ await expect(quantityControls).toBeVisible();
+ await expect(quantityControls.locator('[data-craft-quantity="25"]')).toHaveAttribute("aria-pressed","true");
+});
