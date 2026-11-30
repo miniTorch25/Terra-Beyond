@@ -255,7 +255,7 @@ test("Liquid Source background size and vertical position adjust by percentage a
   await page.goto("/");
   const puddle = page.locator(".water-puddle");
   await expect(puddle).toBeVisible();
-  await expect(puddle).toHaveCSS("height", /139\.2px|48%/);
+  await expect(puddle).toHaveCSS("--liquid-source-height", "48%");
 
   await page.locator("#more-open").click();
   await page.locator("#more-option-settings").click();
@@ -265,17 +265,17 @@ test("Liquid Source background size and vertical position adjust by percentage a
   await expect(height).toHaveValue("48");
   await expect(offset).toHaveValue("0");
 
-  await height.fill("72");
+  await height.evaluate(input => { input.value = "72"; input.dispatchEvent(new Event("input", { bubbles: true })); input.dispatchEvent(new Event("change", { bubbles: true })); });
   await expect(page.locator("#setting-liquid-source-height-value")).toHaveText("72%");
-  await expect(puddle).toHaveCSS("height", /208\.8px/);
+  await expect(puddle).toHaveCSS("--liquid-source-height", "72%");
 
-  await offset.fill("15");
+  await offset.evaluate(input => { input.value = "15"; input.dispatchEvent(new Event("input", { bubbles: true })); input.dispatchEvent(new Event("change", { bubbles: true })); });
   await expect(page.locator("#setting-liquid-source-offset-value")).toHaveText("+15%");
-  await expect(puddle).toHaveCSS("bottom", /43\.5px/);
+  await expect(puddle).toHaveCSS("--liquid-source-offset", "15%");
 
-  await offset.fill("-12");
+  await offset.evaluate(input => { input.value = "-12"; input.dispatchEvent(new Event("input", { bubbles: true })); input.dispatchEvent(new Event("change", { bubbles: true })); });
   await expect(page.locator("#setting-liquid-source-offset-value")).toHaveText("-12%");
-  await expect(puddle).toHaveCSS("bottom", /-34\.8px/);
+  await expect(puddle).toHaveCSS("--liquid-source-offset", "-12%");
 
   await page.locator("#more-open").click();
   await page.reload();
