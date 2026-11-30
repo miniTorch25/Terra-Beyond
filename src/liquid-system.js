@@ -20,7 +20,13 @@ export function getLiquidSourceType(biomeId, subBiomeId = null) {
   return LIQUID_SOURCE_TYPES[biomeId] ?? null;
 }
 
-export function getLiquidSourceDisplayHeight(configuredHeight, sourcePercent) {\n  const height = Number.isFinite(configuredHeight) ? Math.max(0, configuredHeight) : 0;\n  const percent = Number.isFinite(sourcePercent) ? Math.max(0, Math.min(100, sourcePercent)) : 0;\n  return height * percent / 100;\n}\n\nexport function getLiquidSourcePercent(biomeId, subBiomeId = null) {
+export function getLiquidSourceDisplayHeight(configuredHeight, sourcePercent) {
+  const height = Number.isFinite(configuredHeight) ? Math.max(0, configuredHeight) : 0;
+  const percent = Number.isFinite(sourcePercent) ? Math.max(0, Math.min(100, sourcePercent)) : 0;
+  return height * percent / 100;
+}
+
+export function getLiquidSourcePercent(biomeId, subBiomeId = null) {
   if (biomeId === "jungle") return null;
   if (subBiomeId === "plains_river") return LIQUID_SOURCE_PERCENTAGES.plains_river;
   return LIQUID_SOURCE_PERCENTAGES[biomeId] ?? null;
