@@ -21,6 +21,8 @@ test("settings load valid saved values and safely default missing options", () =
     showDropNotifications: false,
     showDamageOverlay: true,
     protectLiquidSources: false,
+    liquidSourceHeight: 48,
+    liquidSourceOffset: 0,
     magnetizeWorldItems: false,
     alwaysShowArtifacts: true,
     hideLockedBiomeItems: true,
@@ -126,4 +128,24 @@ test("legacy settings default locked biome filters to hidden", () => {
   const storage = createStorage({ [SETTINGS_STORAGE_KEY]: JSON.stringify({ showMiningFeedback: false }) });
   assert.equal(loadSettings(storage).hideLockedBiomeItems, true);
   assert.equal(loadSettings(storage).hideLockedBiomeRecipe, true);
+});
+
+
+test("Liquid Source appearance settings use bounded percentage values and persist", () => {
+  const storage = createStorage();
+  const defaults = loadSettings(storage);
+  assert.equal(defaults.liquidSourceHeight, 48);
+  assert.equal(defaults.liquidSourceOffset, 0);
+
+  const saved = saveSettings(storage, { ...defaults, liquidSourceHeight: 72, liquidSourceOffset: -18 });
+  assert.equal(saved.liquidSourceHeight, 72);
+  assert.equal(saved.liquidSourceOffset, -18);
+  assert.equal(loadSettings(storage).liquidSourceHeight, 72);
+  assert.equal(loadSettings(storage).liquidSourceOffset, -18);
+
+  const normalized = normalizeSettings({ liquidSourceHeight: 140, liquidSourceOffset: -90 });
+  assert.equal(normalized.liquidSourceHeight, 100);
+  assert.equal(normalized.liquidSourceOffset, -50);
+  assert.equal(normalizeSettings({ liquidSourceHeight: "70", liquidSourceOffset: Infinity }).liquidSourceHeight, 48);
+  assert.equal(normalizeSettings({ liquidSourceHeight: "70", liquidSourceOffset: Infinity }).liquidSourceOffset, 0);
 });
