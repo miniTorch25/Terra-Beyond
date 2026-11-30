@@ -201,7 +201,9 @@ test("Prestige resets Encyclopedia discovery while preserving block counts and r
   };
   await page.addInitScript((initialSave) => {
     Math.random = () => 0;
+    if (sessionStorage.getItem("terra-beyond-encyclopedia-seeded")) return;
     localStorage.setItem("terra-beyond-game-save", JSON.stringify(initialSave));
+    sessionStorage.setItem("terra-beyond-encyclopedia-seeded", "true");
   }, save);
   await page.goto("/");
 
