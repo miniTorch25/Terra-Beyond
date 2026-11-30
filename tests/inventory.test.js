@@ -32,7 +32,10 @@ test("Tundra contains Sapphire with its other biome items and tools", () => {
 });
 
 test("liquids are shared globally instead of being biome-specific", () => {
-  assert.deepEqual(LIQUID_INVENTORY.map(({ id }) => id), ["water", "cold_water", "fuel", "petrol_can", "liquid_poison"]);
+  assert.deepEqual(LIQUID_INVENTORY.map(({ id }) => id), ["water", "cold_water", "petrol_can", "liquid_poison"]);
+  assert.equal(INVENTORY_ITEMS.some(({ id }) => id === "fuel"), false);
+  assert.equal(getItemDetails("petrol_can").name, "Petrol Can");
+  assert.match(getItemDetails("petrol_can").description, /Furnace and Alloy Smelter/);
   assert.ok(LIQUID_INVENTORY.slice(0, 2).every((entry) => entry.image.startsWith("./sprites/liquid/")));
   assert.ok(LIQUID_INVENTORY.slice(2).every((entry) => entry.image.startsWith("./sprites/")));
 });

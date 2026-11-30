@@ -55,22 +55,38 @@ test("save serialization and restoration preserve recipe queue and progress",()=
  
 test("Jungle Alloy Smelter recipes use the agreed materials, fuel and processing times", () => {
  const recipes = Object.fromEntries(ALLOY_SMELTER_RECIPES.map(recipe => [recipe.id, recipe]));
- assert.deepEqual(Object.keys(recipes), ["fuel","cupronickel_ingot","invar_plate"]);
- assert.deepEqual(recipes.fuel.materials, { coal: 1, peat: 3 });
- assert.deepEqual(recipes.fuel.fuel, {});
- assert.equal(recipes.fuel.durationSeconds, 12);
+ assert.deepEqual(Object.keys(recipes), ["petrol_can","cupronickel_ingot","invar_plate"]);
+ assert.deepEqual(recipes.petrol_can.materials, { coal: 1, peat: 3 });
+ assert.deepEqual(recipes.petrol_can.fuel, {});
+ assert.equal(recipes.petrol_can.durationSeconds, 12);
+ assert.equal(recipes.petrol_can.name, "Petrol Can");
+ assert.equal(recipes.petrol_can.itemId, "petrol_can");
  assert.deepEqual(recipes.cupronickel_ingot.materials, { raw_copper: 1, nickel_rod: 1 });
- assert.deepEqual(recipes.cupronickel_ingot.fuel, { fuel: 1 });
+ assert.deepEqual(recipes.cupronickel_ingot.fuel, { petrol_can: 1 });
  assert.equal(recipes.cupronickel_ingot.durationSeconds, 18);
  assert.deepEqual(recipes.invar_plate.materials, { raw_iron: 1, nickel_ingot: 1 });
- assert.deepEqual(recipes.invar_plate.fuel, { fuel: 1 });
+ assert.deepEqual(recipes.invar_plate.fuel, { petrol_can: 1 });
  assert.equal(recipes.invar_plate.durationSeconds, 22);
- let queued = enqueueAlloyRecipe(createAlloySmelterState(), inventory({ coal: 1, peat: 3 }), "fuel", ALLOY_SMELTER_RECIPES);
+ let queued = enqueueAlloyRecipe(createAlloySmelterState(), inventory({ coal: 1, peat: 3 }), "petrol_can", ALLOY_SMELTER_RECIPES);
  assert.equal(queued.success, true);
  let processed = advanceAlloySmelter(queued.alloySmelterState, queued.inventoryState, 12);
- assert.equal(processed.inventoryState.counts.fuel, 1);
- queued = enqueueAlloyRecipe(createAlloySmelterState(), inventory({ raw_copper: 1, nickel_rod: 1, fuel: 1 }), "cupronickel_ingot", ALLOY_SMELTER_RECIPES);
+ assert.equal(processed.inventoryState.counts.petrol_can, 1);
+ queued = enqueueAlloyRecipe(createAlloySmelterState(), inventory({ raw_copper: 1, nickel_rod: 1, petrol_can: 1 }), "cupronickel_ingot", ALLOY_SMELTER_RECIPES);
  assert.equal(queued.success, true);
  processed = advanceAlloySmelter(queued.alloySmelterState, queued.inventoryState, 18);
  assert.equal(processed.inventoryState.counts.cupronickel_ingot, 1);
+});
+
+
+test("legacy Fuel queue entries restore as Petrol Can", () => {
+ const restored = restoreAlloySmelterState({
+  queue: [{ recipe: { id: "fuel", name: "Fuel", itemId: "fuel", image: "./sprites/liquid_fuel.png", materials: { coal: 1, peat: 3 }, fuel: {}, durationSeconds: 12 }, count: 2 }],
+  activeSlotIndex: 0,
+  progressSeconds: 5,
+ });
+ assert.equal(restored.queue[0].recipe.id, "petrol_can");
+ assert.equal(restored.queue[0].recipe.name, "Petrol Can");
+ assert.equal(restored.queue[0].recipe.itemId, "petrol_can");
+ assert.equal(restored.queue[0].count, 2);
+ assert.equal(restored.progressSeconds, 5);
 });

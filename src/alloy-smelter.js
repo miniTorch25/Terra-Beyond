@@ -2,9 +2,9 @@ import { addInventoryItem, getInventoryCount } from "./inventory-state.js";
 
 export const ALLOY_QUEUE_SLOTS = Object.freeze(["A","B","C","D","E","F","G","H","I","J"]);
 export const ALLOY_SMELTER_RECIPES = Object.freeze([
-  Object.freeze({id:"fuel",name:"Fuel",itemId:"fuel",image:"./sprites/liquid_fuel.png",materials:Object.freeze({coal:1,peat:3}),fuel:Object.freeze({}),durationSeconds:12}),
-  Object.freeze({id:"cupronickel_ingot",name:"Cupronickel Ingot",itemId:"cupronickel_ingot",image:"./sprites/cupronickel_ingot.png",materials:Object.freeze({raw_copper:1,nickel_rod:1}),fuel:Object.freeze({fuel:1}),durationSeconds:18}),
-  Object.freeze({id:"invar_plate",name:"Invar Plate",itemId:"invar_plate",image:"./sprites/invar_plate.png",materials:Object.freeze({raw_iron:1,nickel_ingot:1}),fuel:Object.freeze({fuel:1}),durationSeconds:22}),
+  Object.freeze({id:"petrol_can",name:"Petrol Can",itemId:"petrol_can",image:"./sprites/liquid/petrol_can.png",materials:Object.freeze({coal:1,peat:3}),fuel:Object.freeze({}),durationSeconds:12}),
+  Object.freeze({id:"cupronickel_ingot",name:"Cupronickel Ingot",itemId:"cupronickel_ingot",image:"./sprites/cupronickel_ingot.png",materials:Object.freeze({raw_copper:1,nickel_rod:1}),fuel:Object.freeze({petrol_can:1}),durationSeconds:18}),
+  Object.freeze({id:"invar_plate",name:"Invar Plate",itemId:"invar_plate",image:"./sprites/invar_plate.png",materials:Object.freeze({raw_iron:1,nickel_ingot:1}),fuel:Object.freeze({petrol_can:1}),durationSeconds:22}),
 ]);
 
 const emptyQueue = () => Array.from({ length: ALLOY_QUEUE_SLOTS.length }, () => null);
@@ -31,7 +31,7 @@ export function restoreAlloySmelterState(saved,recipes=ALLOY_SMELTER_RECIPES){
   if(!saved||typeof saved!=="object")return createAlloySmelterState();
   const known=new Map(recipes.map(recipe=>[recipe.id,normalizeRecipe(recipe)]));
   const queue=Array.from({length:ALLOY_QUEUE_SLOTS.length},(_,i)=>{
-    const entry=saved.queue?.[i],recipe=entry?.recipe?.id?known.get(entry.recipe.id):null;
+    const entry=saved.queue?.[i],savedRecipeId=entry?.recipe?.id==="fuel"?"petrol_can":entry?.recipe?.id,recipe=savedRecipeId?known.get(savedRecipeId):null;
     return recipe&&Number.isSafeInteger(entry.count)&&entry.count>0?{recipe,count:entry.count}:null;
   });
   const savedIndex=saved.activeSlotIndex;

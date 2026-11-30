@@ -101,10 +101,13 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     ? Math.min(selectedBlock.maxHp, saved.blockHp)
     : selectedBlock.maxHp;
 
+  const savedInventoryCounts = isRecord(saved.inventoryCounts) ? saved.inventoryCounts : {};
+  const savedPetrolCanCount = Math.min(Number.MAX_SAFE_INTEGER,
+    (validCount(savedInventoryCounts.petrol_can) ? savedInventoryCounts.petrol_can : 0)
+    + (validCount(savedInventoryCounts.fuel) ? savedInventoryCounts.fuel : 0));
   const inventoryCounts = Object.fromEntries(inventoryItems.map((item) => {
-    const count = isRecord(saved.inventoryCounts) && validCount(saved.inventoryCounts[item.id])
-      ? saved.inventoryCounts[item.id]
-      : 0;
+    const savedCount = item.id === "petrol_can" ? savedPetrolCanCount : savedInventoryCounts[item.id];
+    const count = validCount(savedCount) ? savedCount : 0;
     return [item.id, item.unique ? Math.min(1, count) : count];
   }));
   const hasCraftedOmnidrawSyringe = Array.isArray(saved.craftedRecipes)
@@ -127,7 +130,7 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     for (const entry of saved.detachedItems) {
       if (detachedItems.length >= 32) break;
       if (!isRecord(entry)
-        || !knownItems.has(entry.itemId)
+        || !knownItems.has(entry.itemId === "fuel" ? "petrol_can" : entry.itemId)
         || !Number.isSafeInteger(entry.instanceId)
         || entry.instanceId < 1
         || usedIds.has(entry.instanceId)
@@ -135,13 +138,14 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
         || entry.stackCount < 1
         || !Number.isFinite(entry.expiresAt)
         || entry.expiresAt <= now) continue;
-      const item = knownItems.get(entry.itemId);
+      const itemId = entry.itemId === "fuel" ? "petrol_can" : entry.itemId;
+      const item = knownItems.get(itemId);
       detachedItems.push({
         instanceId: entry.instanceId,
-        itemId: entry.itemId,
+        itemId,
         stackCount: item.unique ? 1 : entry.stackCount,
         expiresAt: entry.expiresAt,
-        ...(entry.itemId === "water" && Number.isFinite(entry.placedAt) && entry.placedBiomeId === "tundra"
+        ...(itemId === "water" && Number.isFinite(entry.placedAt) && entry.placedBiomeId === "tundra"
           ? { placedAt: entry.placedAt, placedBiomeId: "tundra" } : {}),
       });
       usedIds.add(entry.instanceId);

@@ -272,3 +272,37 @@ test("Jungle progress, extracted liquids and Jungle Furnace fuel survive save an
   assert.equal(restored.furnaceState.progressSeconds, 12);
   assert.equal(restored.furnaceState.fuelRemainingSeconds, 5);
 });
+
+
+test("legacy Fuel inventory, world drops and Alloy Smelter queues migrate to Petrol Can", () => {
+  const storage = createStorage();
+  saveGameProgress(storage, createProgress());
+  const legacySave = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  legacySave.inventoryCounts.fuel = 3;
+  legacySave.inventoryCounts.petrol_can = 2;
+  legacySave.detachedItems = [
+    { instanceId: 12, itemId: "fuel", stackCount: 2, expiresAt: 9000 },
+  ];
+  legacySave.alloySmelterState = {
+    queue: [{
+      recipe: {
+        id: "fuel", name: "Fuel", itemId: "fuel", image: "./sprites/liquid_fuel.png",
+        materials: { coal: 1, peat: 3 }, fuel: {}, durationSeconds: 12,
+      },
+      count: 2,
+    }],
+    activeSlotIndex: 0,
+    progressSeconds: 4,
+  };
+  storage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(legacySave));
+
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS, 1000);
+  assert.equal(restored.inventoryState.counts.petrol_can, 5);
+  assert.equal(Object.hasOwn(restored.inventoryState.counts, "fuel"), false);
+  assert.deepEqual(restored.inventoryState.detached, [
+    { instanceId: 12, itemId: "petrol_can", stackCount: 2, expiresAt: 9000 },
+  ]);
+  assert.equal(restored.alloySmelterState.queue[0].recipe.id, "petrol_can");
+  assert.equal(restored.alloySmelterState.queue[0].recipe.itemId, "petrol_can");
+  assert.equal(restored.alloySmelterState.progressSeconds, 4);
+});
