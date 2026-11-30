@@ -119,12 +119,12 @@ test("Preserve Liquid Sources is off by default on a fresh install", async ({ pa
 });
 
 
-test("More opens a six-option menu and navigates to its Setting and Backup pages", async ({ page }) => {
+test("More opens a seven-option menu and navigates to its Setting and Backup pages", async ({ page }) => {
   await page.goto("/");
   await page.locator("#more-open").click();
   await expect(page.locator("#more-title")).toHaveText("More");
   await expect(page.locator("#more-menu")).toBeVisible();
-  await expect(page.locator("#more-menu .more-option")).toHaveCount(6);
+  await expect(page.locator("#more-menu .more-option")).toHaveCount(7);
   for (const id of ["quest", "achievement", "code-entry", "language"]) {
     await expect(page.locator("#more-option-" + id)).toBeDisabled();
     await expect(page.locator("#more-option-" + id)).toContainText("Coming Soon");
