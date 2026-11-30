@@ -155,6 +155,8 @@ test("Drag mode requires Gear and installs an item only in its matching chosen s
   if (!source || !destination) throw new Error("Could not measure Inventory and Gear equipment slots");
   await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
   await page.mouse.down();
+  const dragGuard = await page.locator("body").getAttribute("data-inventory-drag-guard");
+  expect(dragGuard).toBe("started");
   await expect(page.locator(".equipment-drag-ghost")).toHaveCount(1);
   await page.mouse.move(destination.x + destination.width / 2, destination.y + destination.height / 2, { steps: 8 });
   await page.mouse.up();
