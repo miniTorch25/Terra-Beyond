@@ -1,37 +1,80 @@
 import { test, expect } from "@playwright/test";
 
-test("block encyclopedia hides undiscovered blocks and unlocks details after destruction", async ({ page }) => {
-  await page.addInitScript(() => { Math.random = () => 0.3; });
-  await page.goto("/");
+async function openBlockEncyclopedia(page) {
   await page.locator("#more-open").click();
   await page.locator("#more-option-encyclopedia").click();
   await page.locator('[data-encyclopedia-view="blocks"]').click();
+}
 
-  const grassCard = page.locator('[data-encyclopedia-block="grass"]');
-  await expect(grassCard).toBeDisabled();
-  await expect(grassCard).toContainText("?");
-  await expect(grassCard.locator("img")).toHaveCount(0);
-  const emeraldCard = page.locator('[data-encyclopedia-block="emerald_ore"]');
-  await expect(emeraldCard).toBeDisabled();
+test("Block Encyclopedia uses the Inventory grid and item-detail presentation", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.3; });
+  await page.goto("/");
+  await openBlockEncyclopedia(page);
+
+  const plains = page.locator('#block-encyclopedia-list [data-encyclopedia-biome="plains"]');
+  await expect(plains).toHaveClass(/biome-drawer/);
+  await expect(plains.locator(".inventory-section h3")).toHaveText("Blocks");
+  await expect(plains.locator(".item-row")).toHaveCount(1);
+  await expect(plains.locator(".inventory-slot")).toHaveCount(4);
+
+  const grassSlot = plains.locator('[data-block-id="grass"]');
+  const grassButton = grassSlot.locator(".inventory-item-button");
+  await expect(grassButton).toBeDisabled();
+  await expect(grassButton.locator(".encyclopedia-block-unknown")).toHaveText("?");
+  await expect(grassButton.locator("img")).toHaveCount(0);
+  const emeraldButton = plains.locator('[data-encyclopedia-block="emerald_ore"]');
+  await expect(emeraldButton).toBeDisabled();
 
   for (let hit = 0; hit < 5; hit += 1) await page.locator("#mine-button").click();
 
-  await expect(grassCard).toBeEnabled();
-  await expect(grassCard.locator("img")).toHaveAttribute("src", "./sprites/block/plains/grass.png");
-  await expect(grassCard).toContainText("Grass");
-  await expect(emeraldCard).toBeDisabled();
+  await expect(grassButton).toBeEnabled();
+  await expect(grassButton.locator("img")).toHaveAttribute("src", "./sprites/block/plains/grass.png");
+  await expect(grassSlot.locator(".item-count")).toHaveText("1");
+  await expect(emeraldButton).toBeDisabled();
 
-  await grassCard.click();
-  await expect(page.locator("#block-encyclopedia-detail")).toContainText("Maximum HP");
-  await expect(page.locator("#block-encyclopedia-detail")).toContainText("Blocks Destroyed");
-  await expect(page.locator(".encyclopedia-destroyed-count strong")).toHaveText("1");
-  await expect(page.locator("#block-encyclopedia-detail")).toContainText("Grass");
-  await expect(page.locator("#block-encyclopedia-detail")).toContainText("Plains");
+  await grassButton.click();
+  await expect(page.locator("#item-detail-overlay")).toBeVisible();
+  await expect(page.locator("#detail-item-name")).toHaveText("Grass");
+  await expect(page.locator("#detail-item-block-health")).toContainText("5");
+  await expect(page.locator("#detail-item-block-health")).toBeVisible();
+  await expect(page.locator("#detail-item-damage .detail-label")).toHaveText("Drops");
+  await expect(page.locator("#detail-item-damage-list")).toContainText("Grass");
+  await expect(page.locator("#detail-item-damage-list")).toContainText("×1");
+  await expect(page.locator("#item-detail-origin .detail-label")).toHaveText("Found In");
+  await expect(page.locator("#item-detail-origin .origin-name")).toHaveText("Plains");
+  await expect(page.locator("#detail-item-tag").locator("..")).toContainText("Type");
+  await expect(page.locator("#detail-item-tag")).toHaveText("Block");
+  await expect(page.locator("#detail-item-count").locator("..")).toContainText("Blocks Destroyed");
+  await expect(page.locator("#detail-item-count")).toHaveText("1");
+
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#item-detail-overlay")).toBeHidden();
+  await expect(page.locator("#block-encyclopedia-list")).toBeVisible();
 
   await page.reload();
-  await page.locator("#more-open").click();
-  await page.locator("#more-option-encyclopedia").click();
-  await page.locator('[data-encyclopedia-view="blocks"]').click();
-  await page.locator('[data-encyclopedia-block="grass"]').click();
-  await expect(page.locator(".encyclopedia-destroyed-count strong")).toHaveText("1");
+  await openBlockEncyclopedia(page);
+  const restoredGrass = page.locator('[data-block-id="grass"]');
+  await expect(restoredGrass.locator(".item-count")).toHaveText("1");
+  await restoredGrass.locator(".inventory-item-button").click();
+  await expect(page.locator("#item-detail-overlay")).toBeVisible();
+  await expect(page.locator("#detail-item-count")).toHaveText("1");
+});
+
+test("Opening an Inventory item after a block detail restores normal item labels and fields", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.3; });
+  await page.goto("/");
+  for (let hit = 0; hit < 5; hit += 1) await page.locator("#mine-button").click();
+  await openBlockEncyclopedia(page);
+  await page.locator('[data-block-id="grass"] .inventory-item-button').click();
+  await page.keyboard.press("Escape");
+
+  await page.locator("#inventory-open").click();
+  await page.locator("#inventory-click-mode").click();
+  await page.locator('.inventory-slot[data-item-id="item_grass"] .inventory-item-button').click();
+  await expect(page.locator("#item-detail-overlay")).toBeVisible();
+  await expect(page.locator("#detail-item-block-health")).toBeHidden();
+  await expect(page.locator("#detail-item-damage .detail-label")).toHaveText("Damage Stats");
+  await expect(page.locator("#item-detail-origin .detail-label")).toHaveText("Origin");
+  await expect(page.locator("#detail-item-tag").locator("..")).toContainText("Special Tag");
+  await expect(page.locator("#detail-item-count").locator("..")).toContainText("Quantity");
 });
