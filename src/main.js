@@ -1201,6 +1201,16 @@ function setActivePanel(panelName) {
   } else if (wasOpen) {
     activePanels.delete(panelName);
   } else if (pairsWithInventory) {
+    if (panelName === "inventory") {
+      const keepPartner = INVENTORY_SPLIT_PARTNERS.find(name => activePanels.has(name));
+      for (const name of [...activePanels]) {
+        if (name !== keepPartner) activePanels.delete(name);
+      }
+    } else {
+      for (const name of [...activePanels]) {
+        if (name !== "inventory") activePanels.delete(name);
+      }
+    }
     activePanels.add(panelName);
   } else {
     activePanels.clear();
