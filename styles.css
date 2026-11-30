@@ -1389,7 +1389,8 @@ body[data-biome] .navigation-panel[data-nav-panel="furnace"] > .inventory-headin
 .backup-save-status[data-state="saved"] { border-color: #718d69; background: #26382b; color: #d7ebcf; }
 .backup-save-status[data-state="error"] { border-color: #a75e68; background: #38232d; color: #ffe0e5; }
 .backup-action-list { display: grid; gap: 8px; }
-.backup-file-input { position: fixed; left: 1px; top: 1px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.backup-file-label { position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.backup-file-label .backup-file-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .backup-footnote { margin: 0; color: #cdbbd8; font-size: 10px; line-height: 1.45; }
 .navigation-panel[data-nav-panel="more"] .inventory-heading-actions { gap: 7px; }
 @media (max-width: 380px) {
