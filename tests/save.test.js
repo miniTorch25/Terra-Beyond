@@ -36,6 +36,7 @@ function createProgress(overrides = {}) {
     workbenchState,
     equipmentState,
     savedAt: 1234,
+    destroyedBlockCounts: { grass: 2, emerald_ore: 1 },
     ...overrides,
   };
 }
@@ -419,3 +420,43 @@ test("Wood Bucket cooldown survives save and load", () => {
   assert.deepEqual(ready.artifactAbilityState.wood_bucket, { usesRemaining: 5, cooldownEndsAt: null });
 });
 
+
+
+test("destroyed block discovery counts persist across saves and ignore malformed entries", () => {
+  const storage = createStorage();
+  const progress = createProgress({
+    destroyedBlockCounts: {
+      grass: 4,
+      emerald_ore: 2,
+      missing_block: 99,
+      oak_log: -1,
+      cobblestone: 1.5,
+    },
+  });
+  assert.equal(saveGameProgress(storage, progress), true);
+  const raw = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  assert.equal(raw.destroyedBlockCounts.grass, 4);
+  assert.equal(raw.destroyedBlockCounts.emerald_ore, 2);
+  assert.equal(raw.destroyedBlockCounts.missing_block, undefined);
+  assert.equal(raw.destroyedBlockCounts.oak_log, 0);
+  assert.equal(raw.destroyedBlockCounts.cobblestone, 0);
+
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS);
+  assert.equal(restored.destroyedBlockCounts.grass, 4);
+  assert.equal(restored.destroyedBlockCounts.emerald_ore, 2);
+  assert.equal(restored.destroyedBlockCounts.oak_log, 0);
+});
+
+test("older save data without destroyed block counts starts encyclopedia discoveries at zero", () => {
+  const storage = createStorage();
+  const progress = createProgress();
+  delete progress.destroyedBlockCounts;
+  saveGameProgress(storage, progress);
+  const raw = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  delete raw.destroyedBlockCounts;
+  storage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(raw));
+
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS);
+  assert.equal(restored.destroyedBlockCounts.grass, 0);
+  assert.equal(restored.destroyedBlockCounts.diamond_ore, 0);
+});
