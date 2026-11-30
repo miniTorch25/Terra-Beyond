@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  coolPlacedWater, extractLiquidSource, getLiquidSourcePercent, getLiquidSourceType,
+  coolPlacedWater, extractLiquidSource, getLiquidSourceDisplayHeight, getLiquidSourcePercent, getLiquidSourceType,
   useOmnidrawSyringe, useWoodBucket, WATER_COOLING_TIME,
 } from "../src/liquid-system.js";
 
-test("biome defaults define source amounts and liquid types", () => {
+test("liquid source display height scales with remaining percentage", () => {\n  assert.equal(getLiquidSourceDisplayHeight(48, 100), 48);\n  assert.equal(getLiquidSourceDisplayHeight(48, 50), 24);\n  assert.equal(getLiquidSourceDisplayHeight(48, 10), 4.8);\n  assert.equal(getLiquidSourceDisplayHeight(48, 0), 0);\n  assert.equal(getLiquidSourceDisplayHeight(48, 101), 48);\n  assert.equal(getLiquidSourceDisplayHeight(48, null), 0);\n});\n\ntest("biome defaults define source amounts and liquid types", () => {
   assert.equal(getLiquidSourcePercent("plains"), 10);
   assert.equal(getLiquidSourcePercent("plains", "plains_river"), 25);
   assert.equal(getLiquidSourcePercent("tundra"), 35);
