@@ -212,6 +212,7 @@ if (restoredGameProgress) {
   equipmentState = restoredGameProgress.equipmentState;
   artifactAbilityState = restoredGameProgress.artifactAbilityState || createArtifactAbilityState();
 }
+let isRestoringGameBackup = false;
 let gameSettings = loadSettings(localStorage);
 let panelLayouts = loadPanelLayouts(localStorage);
 function persistGameProgress() {
@@ -1535,6 +1536,8 @@ async function restoreGameBackupFile(file) {
   try {
     const contents = await file.text();
     restoreGameBackup(localStorage, contents, inventoryItems);
+    // Prevent the old in-memory state from overwriting the restored save during reload.
+    isRestoringGameBackup = true;
     elements.backupSaveStatus.textContent = "Backup restored successfully. Reloading Terra Beyond…";
     elements.backupSaveStatus.dataset.state = "saved";
     window.setTimeout(() => window.location.reload(), 350);
@@ -2235,9 +2238,11 @@ document.addEventListener("keydown", (event) => {
 for (const [index, entry] of inventoryState.detached.entries()) {
   renderWorldItem(entry, 72 + (index % 6) * 54, 120 + Math.floor(index / 6) * 54);
 }
-window.addEventListener("pagehide", persistGameProgress);
+window.addEventListener("pagehide", () => {
+  if (!isRestoringGameBackup) persistGameProgress();
+});
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) persistGameProgress();
+  if (document.hidden && !isRestoringGameBackup) persistGameProgress();
 });
 
 applyAllPanelLayouts();
