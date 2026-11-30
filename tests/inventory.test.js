@@ -37,8 +37,7 @@ test("liquids are shared globally instead of being biome-specific", () => {
   assert.equal(INVENTORY_ITEMS.some(({ id }) => id === "fuel"), false);
   assert.equal(getItemDetails("petrol_can").name, "Petrol Can");
   assert.match(getItemDetails("petrol_can").description, /Furnace and Alloy Smelter/);
-  assert.ok(LIQUID_INVENTORY.slice(0, 2).every((entry) => entry.image.startsWith("./sprites/liquid/")));
-  assert.ok(LIQUID_INVENTORY.slice(2).every((entry) => entry.image.startsWith("./sprites/")));
+  assert.ok(LIQUID_INVENTORY.every((entry) => entry.image.startsWith("./sprites/liquid/")));
 });
 
 test("inventory item rows contain at most six items", () => {
@@ -192,11 +191,12 @@ test("Jungle inventory registers natural resources, refined materials, picks and
     ["nickel_alloy_pick","jade_pick","titanium_pick"]);
   assert.deepEqual(JUNGLE_INVENTORY.sword.Crafted.map(item => item.id),
     ["nickel_sword","jade_sword","titanium_sword"]);
-  assert.ok([...JUNGLE_INVENTORY.item.Natural,...JUNGLE_INVENTORY.item.Crafted,
-    ...JUNGLE_INVENTORY.tool.Crafted,...JUNGLE_INVENTORY.sword.Crafted]
-    .every(item => item.image.startsWith("./sprites/")));
-  assert.equal(getItemDetails("peat").origin.image, "./sprites/peat_block.png");
-  assert.equal(getItemDetails("jade").origin.image, "./sprites/jade_ore.png");
+  assert.ok([...JUNGLE_INVENTORY.item.Natural,...JUNGLE_INVENTORY.item.Crafted]
+    .every(item => item.image.startsWith("./sprites/item/jungle/")));
+  assert.ok([...JUNGLE_INVENTORY.tool.Crafted,...JUNGLE_INVENTORY.sword.Crafted]
+    .every(item => item.image.startsWith("./sprites/tool/jungle/")));
+  assert.equal(getItemDetails("peat").origin.image, "./sprites/block/jungle/peat_block.png");
+  assert.equal(getItemDetails("jade").origin.image, "./sprites/block/jungle/jade_ore.png");
 });
 
 
