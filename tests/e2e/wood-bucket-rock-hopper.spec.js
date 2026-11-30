@@ -31,7 +31,9 @@ test("Wood Bucket collects 1–4 Water and starts a persistent ten-second cooldo
       constructor(...args) { super(...(args.length ? args : [fixedNow])); }
       static now() { return fixedNow; }
     };
-    localStorage.setItem("terra-beyond-game-save", JSON.stringify(save));
+    if (!localStorage.getItem("terra-beyond-game-save")) {
+      localStorage.setItem("terra-beyond-game-save", JSON.stringify(save));
+    }
   }, {
     save: baseSave({
       inventoryCounts: { wood_bucket: 1 },
