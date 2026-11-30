@@ -13,7 +13,7 @@ import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, isE
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, refreshArtifactAbilityState } from "./artifact-abilities.js?v=liquid-source-percentages-20261130";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=liquid-source-percentages-20261130";
-import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight } from "./liquid-system.js?v=liquid-source-dynamic-size-20261130";
+import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, isPointWithinLiquidSourceArea } from "./liquid-system.js?v=liquid-source-area-hitbox-20261130";
 import { pushToast, removeToast, TOAST_DURATION, getCraftFailureAdvice } from "./toast-state.js";
 import { loadSettings, saveSettings } from "./settings.js?v=liquid-source-appearance-controls-20261130";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=panel-layout-defaults-20261130";
@@ -773,7 +773,7 @@ function handleArtifactHotbarUse(slotIndex, itemId) {
     cancelable: true,
   });
   const handled = !window.dispatchEvent(useEvent);
-  if (!handled) showToast("warning", item.id === "omnidraw_syringe" ? "Drag Omnidraw Syringe onto a water source to collect liquid." : item.name + " does not have an active ability yet.");
+  if (!handled) showToast("warning", item.id === "omnidraw_syringe" ? "Drag Omnidraw Syringe anywhere inside a liquid source area to collect liquid." : item.name + " does not have an active ability yet.");
 }
 function renderDamageStats() {
   equippedToolId = equipmentState.tool[0];
@@ -1687,9 +1687,15 @@ function finishArtifactDrag(event, cancelled = false) {
   if (cancelled || !event || Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) <= 8) return;
 
   const puddle = elements.waterPuddle;
-  const puddleRect = puddle.getBoundingClientRect();
-  const overPuddle = !puddle.hidden && event.clientX >= puddleRect.left && event.clientX <= puddleRect.right
-    && event.clientY >= puddleRect.top && event.clientY <= puddleRect.bottom;
+  const sourceStage = puddle.parentElement || document.querySelector(".block-stage");
+  const sourceStageRect = sourceStage?.getBoundingClientRect();
+  const overLiquidSourceArea = !puddle.hidden && isPointWithinLiquidSourceArea(
+    event.clientX,
+    event.clientY,
+    sourceStageRect,
+    gameSettings.liquidSourceHeight,
+    gameSettings.liquidSourceOffset,
+  );
   const blockStage = document.querySelector(".block-stage");
   const blockRect = blockStage?.getBoundingClientRect();
   const overBlock = Boolean(blockRect && event.clientX >= blockRect.left && event.clientX <= blockRect.right
@@ -1743,8 +1749,8 @@ function finishArtifactDrag(event, cancelled = false) {
   }
 
   if (drag.itemId === "wood_bucket") {
-    if (!overPuddle && !overSpikeTrap) {
-      showToast("warning", "Drag Wood Bucket onto an active liquid source or a Jungle Spike Trap Block.");
+    if (!overLiquidSourceArea && !overSpikeTrap) {
+      showToast("warning", "Drop Wood Bucket anywhere inside the liquid source area or onto a Jungle Spike Trap Block.");
       elements.helper.textContent = "Use Wood Bucket on an active liquid source or a Jungle Spike Trap.";
       return;
     }
@@ -1791,8 +1797,8 @@ function finishArtifactDrag(event, cancelled = false) {
     return;
   }
 
-  if (!overPuddle && !overSpikeTrap) {
-    showToast("warning", "Drag Omnidraw Syringe onto an active liquid source or a Spike Trap Block.");
+  if (!overLiquidSourceArea && !overSpikeTrap) {
+    showToast("warning", "Drop Omnidraw Syringe anywhere inside the liquid source area or onto a Spike Trap Block.");
     elements.helper.textContent = "Use Omnidraw Syringe on a water source or a Jungle Spike Trap Block.";
     return;
   }

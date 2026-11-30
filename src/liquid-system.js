@@ -26,6 +26,44 @@ export function getLiquidSourceDisplayHeight(configuredHeight, sourcePercent) {
   return height * percent / 100;
 }
 
+/**
+ * Returns the full configured area that a liquid source can occupy.
+ * This deliberately ignores the remaining liquid percentage so the
+ * interaction target does not shrink as the source is collected.
+ */
+export function getLiquidSourceCoverageBounds(stageRect, configuredHeight, offsetPercent = 0) {
+  const left = Number(stageRect?.left);
+  const top = Number(stageRect?.top);
+  const width = Number(stageRect?.width);
+  const stageHeight = Number(stageRect?.height);
+  if (![left, top, width, stageHeight].every(Number.isFinite) || width <= 0 || stageHeight <= 0) {
+    return null;
+  }
+
+  const heightPercent = Number.isFinite(configuredHeight)
+    ? Math.max(0, Math.min(100, configuredHeight))
+    : 0;
+  const offset = Number.isFinite(offsetPercent) ? offsetPercent : 0;
+  const bottom = top + stageHeight - stageHeight * offset / 100;
+  const coverageHeight = stageHeight * heightPercent / 100;
+  if (coverageHeight <= 0) return null;
+
+  return {
+    left,
+    right: left + width,
+    top: bottom - coverageHeight,
+    bottom,
+  };
+}
+
+export function isPointWithinLiquidSourceArea(x, y, stageRect, configuredHeight, offsetPercent = 0) {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+  const bounds = getLiquidSourceCoverageBounds(stageRect, configuredHeight, offsetPercent);
+  return Boolean(bounds
+    && x >= bounds.left && x <= bounds.right
+    && y >= bounds.top && y <= bounds.bottom);
+}
+
 export function getLiquidSourcePercent(biomeId, subBiomeId = null) {
   if (biomeId === "jungle") return null;
   if (subBiomeId === "plains_river") return LIQUID_SOURCE_PERCENTAGES.plains_river;

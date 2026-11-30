@@ -19,7 +19,7 @@ const tundraSyringeSave = {
   equipment: { tool: [], sword: [], artifact: ["omnidraw_syringe"] },
 };
 
-test("Omnidraw Syringe remains owned and equipped after extracting Cold Water", async ({ page }) => {
+test("Omnidraw Syringe collects Cold Water from anywhere in the full source area", async ({ page }) => {
   await page.addInitScript(save => {
     Math.random = () => 0.5;
     if (!localStorage.getItem("terra-beyond-game-save")) {
@@ -41,10 +41,13 @@ test("Omnidraw Syringe remains owned and equipped after extracting Cold Water", 
     if (!source || !puddleNode || puddleNode.hidden) return false;
     const sourceRect = source.getBoundingClientRect();
     const poolRect = puddleNode.getBoundingClientRect();
+    const stageRect = document.querySelector(".block-stage")?.getBoundingClientRect();
+    if (!stageRect) return false;
     const startX = sourceRect.left + sourceRect.width / 2;
     const startY = sourceRect.top + sourceRect.height / 2;
-    const endX = poolRect.left + poolRect.width / 2;
-    const endY = poolRect.top + poolRect.height / 2;
+    const endX = stageRect.left + stageRect.width / 2;
+    const endY = stageRect.bottom - stageRect.height * 0.24;
+    if (endY >= poolRect.top && endY <= poolRect.bottom) return false;
     source.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, pointerId: 1, pointerType: "mouse", clientX: startX, clientY: startY, buttons: 1 }));
     document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, cancelable: true, pointerId: 1, pointerType: "mouse", clientX: endX, clientY: endY, buttons: 0 }));
     return true;

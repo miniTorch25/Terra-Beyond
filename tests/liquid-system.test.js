@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  coolPlacedWater, extractLiquidSource, getLiquidSourceDisplayHeight, getLiquidSourcePercent, getLiquidSourceType,
+  coolPlacedWater, extractLiquidSource, getLiquidSourceCoverageBounds, getLiquidSourceDisplayHeight,
+  getLiquidSourcePercent, getLiquidSourceType, isPointWithinLiquidSourceArea,
   useOmnidrawSyringe, useWoodBucket, WATER_COOLING_TIME,
 } from "../src/liquid-system.js";
 
@@ -12,6 +13,23 @@ test("liquid source display height scales with remaining percentage", () => {
   assert.equal(getLiquidSourceDisplayHeight(48, 0), 0);
   assert.equal(getLiquidSourceDisplayHeight(48, 101), 48);
   assert.equal(getLiquidSourceDisplayHeight(48, null), 0);
+});
+
+test("liquid source interaction area keeps its full configured bounds as liquid is collected", () => {
+  const stage = { left: 10, top: 20, width: 200, height: 100 };
+  assert.deepEqual(getLiquidSourceCoverageBounds(stage, 48, 0), {
+    left: 10, right: 210, top: 72, bottom: 120,
+  });
+  assert.equal(isPointWithinLiquidSourceArea(110, 96, stage, 48, 0), true);
+  assert.equal(isPointWithinLiquidSourceArea(110, 71.99, stage, 48, 0), false);
+  assert.equal(isPointWithinLiquidSourceArea(9.99, 96, stage, 48, 0), false);
+
+  assert.deepEqual(getLiquidSourceCoverageBounds(stage, 48, 15), {
+    left: 10, right: 210, top: 57, bottom: 105,
+  });
+  assert.equal(isPointWithinLiquidSourceArea(110, 80, stage, 48, 15), true);
+  assert.equal(isPointWithinLiquidSourceArea(110, 110, stage, 48, 15), false);
+  assert.equal(getLiquidSourceCoverageBounds(stage, 0, 0), null);
 });
 
 test("biome defaults define source amounts and liquid types", () => {

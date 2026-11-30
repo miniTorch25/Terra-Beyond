@@ -24,7 +24,7 @@ const baseSave = (overrides = {}) => ({
   ...overrides,
 });
 
-test("Wood Bucket collects ten percent and keeps four of five uses after reload", async ({ page }) => {
+test("Wood Bucket collects from anywhere in the full source area and keeps four of five uses after reload", async ({ page }) => {
   await page.addInitScript(({ save, fixedNow }) => {
     Math.random = () => 0.5;
     const NativeDate = Date;
@@ -51,13 +51,18 @@ test("Wood Bucket collects ten percent and keeps four of five uses after reload"
     if (!source || !target || target.hidden) return false;
     const a = source.getBoundingClientRect();
     const b = target.getBoundingClientRect();
+    const stageRect = document.querySelector(".block-stage")?.getBoundingClientRect();
+    if (!stageRect) return false;
+    const endX = stageRect.left + stageRect.width / 2;
+    const endY = stageRect.bottom - stageRect.height * 0.24;
+    if (endY >= b.top && endY <= b.bottom) return false;
     source.dispatchEvent(new PointerEvent("pointerdown", {
       bubbles: true, cancelable: true, pointerId: 8, pointerType: "mouse", buttons: 1,
       clientX: a.left + a.width / 2, clientY: a.top + a.height / 2,
     }));
     document.dispatchEvent(new PointerEvent("pointerup", {
       bubbles: true, cancelable: true, pointerId: 8, pointerType: "mouse", buttons: 0,
-      clientX: b.left + b.width / 2, clientY: b.top + b.height / 2,
+      clientX: endX, clientY: endY,
     }));
     return true;
   });
