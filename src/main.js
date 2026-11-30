@@ -135,7 +135,7 @@ const WORKBENCH_PAGE_KEY = "terra-beyond-last-workbench-page";
 const WORKBENCH_OPEN_KEY = "terra-beyond-workbench-open";
 const WORKBENCH_PANEL_NAMES = ["craft", "furnace", "alloy_smelter"];
 let activeWorkbenchPage = ["craft","crafting_table","furnace","alloy_smelter"].includes(localStorage.getItem(WORKBENCH_PAGE_KEY)) ? localStorage.getItem(WORKBENCH_PAGE_KEY) : "craft";
-let selectedFurnaceItemId=null; let lastFurnaceTickAt=Date.now();
+let lastFurnaceTickAt=Date.now();
 let activeCraftCategory="item";
 let selectedCraftQuantity="1";
 let equipmentState=createEquipmentState();
@@ -609,7 +609,7 @@ function renderFurnace() {
   elements.furnaceInputs.innerHTML = renderSlots("input", furnaceState.inputs, FURNACE_INPUT_SLOTS, 2); elements.furnaceFuels.innerHTML = renderSlots("fuel", furnaceState.fuels, FURNACE_FUEL_SLOTS);
   const progress = Math.max(0, Math.min(FURNACE_CYCLE_SECONDS, furnaceState.progressSeconds)); elements.furnaceProgressFill.style.width = (progress / FURNACE_CYCLE_SECONDS * 100) + "%"; elements.furnaceProgressTrack.setAttribute("aria-valuenow", String(progress)); elements.furnaceProgressLabel.textContent = progress + " / " + FURNACE_CYCLE_SECONDS + "s";
   const activeFuel = furnaceState.fuels[0]; const fuelMaximum = activeFuel ? FURNACE_FUEL_DURATIONS[activeFuel.itemId] : 0; const fuelRemaining = Math.max(0, furnaceState.fuelRemainingSeconds); elements.furnaceFuelFill.style.width = (fuelMaximum ? fuelRemaining / fuelMaximum * 100 : 0) + "%"; elements.furnaceFuelTrack.setAttribute("aria-valuemax", String(fuelMaximum || 1)); elements.furnaceFuelTrack.setAttribute("aria-valuenow", String(fuelRemaining)); elements.furnaceFuelLabel.textContent = "Fuel: " + fuelRemaining + "s";
-  const selected = inventoryItems.find(item => item.id === selectedFurnaceItemId); elements.furnaceSelectionHint.textContent = selected ? "Selected " + selected.name + ". Choose an unlocked slot to insert it." : "Select an item in Inventory to load it. Select an occupied slot to return its contents.";
+  elements.furnaceSelectionHint.textContent = "Drop an item in Inventory, then drag it into a Furnace slot. Select an occupied slot to return its contents.";
 }
 
 function renderWorkbench(){
@@ -743,22 +743,17 @@ function handleWorkbenchStation(id){
   }
   showWorkbenchPage("crafting_table");
 }
-function handleFurnaceInventorySelection(itemId) { if (!isFurnaceInputItem(itemId) && !isFurnaceFuelItem(itemId)) { showToast("warning", "This item cannot be used as Furnace fuel or smelting material."); return; } selectedFurnaceItemId = itemId; showWorkbenchPage("furnace"); renderWorkbench(); }
 function handleFurnaceSlot(slotType, slotIndex) {
-  if (selectedFurnaceItemId) {
-    const amount = Math.min(20, getInventoryCount(inventoryState, selectedFurnaceItemId));
-    const result = insertFurnaceItem(furnaceState, inventoryState, selectedFurnaceItemId, slotType, slotIndex, amount);
-    if (!result.success) {
-      const message = result.reason === "locked-slot" ? "This Furnace input slot is locked." : result.reason === "slot-occupied" ? "This slot already contains a different item." : result.reason === "invalid-item" ? "This item is not valid for this slot." : result.reason === "invalid-amount" ? "Choose a valid item amount." : "You no longer have this item in your Inventory.";
-      showToast("warning", message); return;
-    }
-    furnaceState = result.furnaceState; inventoryState = result.inventoryState; selectedFurnaceItemId = null;
-  } else {
-    const result = removeFurnaceSlotItem(furnaceState, inventoryState, slotType, slotIndex);
-    if (!result.success) { if (result.reason === "fuel-burning") showToast("warning", "Wait until the active fuel finishes burning before removing it."); return; }
-    furnaceState = result.furnaceState; inventoryState = result.inventoryState;
+  const result = removeFurnaceSlotItem(furnaceState, inventoryState, slotType, slotIndex);
+  if (!result.success) {
+    if (result.reason === "fuel-burning") showToast("warning", "Wait until the active fuel finishes burning before removing it.");
+    return;
   }
-  renderFurnace(); renderInventoryCounts(); persistGameProgress();
+  furnaceState = result.furnaceState;
+  inventoryState = result.inventoryState;
+  renderFurnace();
+  renderInventoryCounts();
+  persistGameProgress();
 }
 function handleWorldItemToFurnace(instanceId, slotType, slotIndex, node) {
   if (!workbenchState.unlockedStations.has("furnace")) return false;
@@ -1117,7 +1112,6 @@ function performPrestige() {
   inventoryState = createInventoryState(inventoryItems);
   equipmentState = createEquipmentState();
   equippedToolId = null;
-  selectedFurnaceItemId = null;
   furnaceState = createFurnaceState();
   alloySmelterState = createAlloySmelterState();
   workbenchState = { ...workbenchState, craftedRecipes: new Set() };
@@ -1244,7 +1238,7 @@ function resetGameProgress() {
   BIOMES.filter(biome => biome.unlocked).forEach(biome => unlockedBiomeIds.add(biome.id));
   inventoryState = createInventoryState(inventoryItems);
   catalystBalance = STARTING_IC;
-  workbenchState = createWorkbenchState(); workbenchState.unlockedStations.add("alloy_smelter"); workbenchView="list"; furnaceState = createFurnaceState(); alloySmelterState = createAlloySmelterState(); activeWorkbenchPage = "craft"; localStorage.setItem(WORKBENCH_PAGE_KEY, "craft"); selectedFurnaceItemId = null; lastFurnaceTickAt = Date.now();
+  workbenchState = createWorkbenchState(); workbenchState.unlockedStations.add("alloy_smelter"); workbenchView="list"; furnaceState = createFurnaceState(); alloySmelterState = createAlloySmelterState(); activeWorkbenchPage = "craft"; localStorage.setItem(WORKBENCH_PAGE_KEY, "craft"); lastFurnaceTickAt = Date.now();
   equipmentState = createEquipmentState();
   equippedToolId = null;
   activeCategory = "item";
@@ -1520,10 +1514,6 @@ elements.inventoryContent.addEventListener("click", (event) => {
   if (suppressEquipClickItemId === item.id) { suppressEquipClickItemId = null; return; }
   if (selectedInventoryAction === "info") {
     openItemDetails(item.id, itemButton.dataset.itemTag);
-    return;
-  }
-  if (activeWorkbenchPage === "furnace" && workbenchState.unlockedStations.has("furnace")) {
-    handleFurnaceInventorySelection(item.id);
     return;
   }
   ejectInventoryItem(item.id, itemButton.closest(".inventory-slot"));
