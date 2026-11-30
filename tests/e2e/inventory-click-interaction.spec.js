@@ -67,7 +67,7 @@ test("Info mode can inspect an item the player does not own", async ({ page }) =
 });
 
 
-async function loadEquipmentInventory(page, inventoryCounts, equipment = {}) {
+async function loadEquipmentInventory(page, inventoryCounts, equipment = {}, saveOverrides = {}) {
   await page.addInitScript((save) => {
     localStorage.setItem("terra-beyond-game-save", JSON.stringify(save));
   }, {
@@ -90,6 +90,7 @@ async function loadEquipmentInventory(page, inventoryCounts, equipment = {}) {
       artifact: [null, null, null, null, null, null],
       ...equipment,
     },
+    ...saveOverrides,
   });
   await page.goto("/");
 }
@@ -167,7 +168,7 @@ test("Drag mode requires Gear and installs an item only in its matching chosen s
 
 
 test("Artifact Equip mode installs an owned artifact in the first empty artifact slot", async ({ page }) => {
-  await loadEquipmentInventory(page, { omnidraw_syringe: 1 });
+  await loadEquipmentInventory(page, { omnidraw_syringe: 1 }, {}, { currentBiomeId: "deep_caverns", unlockedBiomeIds: ["plains", "tundra", "cave", "deep_caverns"], blockId: "deepslate_block", blockHp: 135 });
   await page.locator("#inventory-open").click();
   await page.locator('[data-category="artifact"]').click();
 
