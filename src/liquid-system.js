@@ -1,3 +1,16 @@
+export const LIQUID_SOURCE_PERCENTAGES = Object.freeze({
+  plains: 10,
+  plains_river: 25,
+  tundra: 35,
+  ocean: 101,
+});
+
+export function getLiquidSourcePercent(biomeId, subBiomeId = null) {
+  if (biomeId === "jungle") return null;
+  if (subBiomeId === "plains_river") return LIQUID_SOURCE_PERCENTAGES.plains_river;
+  return LIQUID_SOURCE_PERCENTAGES[biomeId] ?? null;
+}
+
 export const WATER_PUDDLE_CHANCES = Object.freeze({
   plains: Object.freeze({ grass: 0.25 }),
   tundra: Object.freeze({ ice_block: 0.4 }),
@@ -12,19 +25,73 @@ export function getWaterPuddleType(block, biomeId, random = Math.random, subBiom
   return chance > 0 && random() < chance ? (biomeId === "tundra" ? "cold_water" : "water") : null;
 }
 
+function failExtraction(state) {
+  return {
+    success: false,
+    state: state ? { ...state } : state,
+    itemId: null,
+    amount: 0,
+    percentTaken: 0,
+    remainingPercent: Number.isFinite(state?.waterSourcePercent) ? state.waterSourcePercent : 0,
+  };
+}
+
+function rollLiquidItems(random, units) {
+  let amount = 0;
+  for (let index = 0; index < units; index += 1) {
+    const value = Math.max(0, Math.min(0.999999999, Number(random()) || 0));
+    amount += Math.floor(value * 5) + 1;
+  }
+  return amount;
+}
+
+export function extractLiquidSource(state, requestedPercent, random = Math.random) {
+  if (typeof random !== "function") throw new TypeError("Random source must be a function.");
+  if (!Number.isFinite(requestedPercent) || requestedPercent <= 0) {
+    throw new RangeError("Requested extraction percentage must be positive.");
+  }
+  if (state?.waterPuddle !== true) return failExtraction(state);
+
+  // Older in-memory callers without a saved percentage are treated as a full source.
+  const rawPercent = Number.isFinite(state.waterSourcePercent) ? state.waterSourcePercent : 100;
+  const sourcePercent = rawPercent === 101 ? 101 : Math.max(0, Math.min(100, rawPercent));
+  if (sourcePercent <= 0) return failExtraction(state);
+
+  const percentTaken = sourcePercent === 101 ? requestedPercent : Math.min(sourcePercent, requestedPercent);
+  const extractionUnits = Math.max(1, Math.ceil(percentTaken / 10));
+  const amount = rollLiquidItems(random, extractionUnits);
+  const remainingPercent = sourcePercent === 101 ? 101 : Math.max(0, sourcePercent - percentTaken);
+  const stillActive = remainingPercent > 0;
+
+  return {
+    success: true,
+    state: {
+      ...state,
+      waterPuddle: stillActive,
+      waterPuddleType: stillActive ? (state.waterPuddleType === "cold_water" ? "cold_water" : "water") : null,
+      waterSourcePercent: remainingPercent,
+    },
+    itemId: state.waterPuddleType === "cold_water" ? "cold_water" : "water",
+    amount,
+    percentTaken,
+    remainingPercent,
+    extractionUnits,
+  };
+}
+
 export function useOmnidrawSyringe(state, itemId, random = Math.random) {
   if (typeof random !== "function") throw new TypeError("Random source must be a function.");
-  if (itemId !== "omnidraw_syringe") {
-    return { success: false, state: state ? { ...state } : state, itemId: null, amount: 0 };
-  }
+  if (itemId !== "omnidraw_syringe") return { ...failExtraction(state), blockConsumed: false };
 
-  // A Spike Trap is harvested as a fixed two-item drop and is removed by the caller.
+  // Jungle Spike Traps provide liquid directly from the block, not from a percentage source.
   if (state?.block?.id === "spike_trap_block") {
     return {
       success: true,
-      state: { ...state, waterPuddle: false, waterPuddleType: null },
+      state: { ...state, waterPuddle: false, waterPuddleType: null, waterSourcePercent: 0 },
       itemId: null,
       amount: 0,
+      percentTaken: 0,
+      remainingPercent: 0,
       blockConsumed: true,
       drops: [
         { itemId: "liquid_poison", amount: 1 },
@@ -33,31 +100,23 @@ export function useOmnidrawSyringe(state, itemId, random = Math.random) {
     };
   }
 
-  if (state?.waterPuddle !== true) {
-    return { success: false, state: state ? { ...state } : state, itemId: null, amount: 0 };
-  }
-  const amount = Math.floor(Math.min(0.999999999, Math.max(0, random())) * 9) + 1;
-  const liquidItemId = state.waterPuddleType === "cold_water" ? "cold_water" : "water";
-  return {
-    success: true,
-    state: { ...state, waterPuddle: false, waterPuddleType: null },
-    itemId: liquidItemId,
-    amount,
-  };
+  return extractLiquidSource(state, 30, random);
 }
 
 export function useWoodBucket(state, random = Math.random) {
   if (typeof random !== "function") throw new TypeError("Random source must be a function.");
-  const roll = Math.max(0, Math.min(0.999999999, Number(random()) || 0));
-  const amount = Math.floor(roll * 4) + 1;
 
-  // Like the Omnidraw Syringe, the bucket can also dismantle a Jungle Spike Trap.
+  // The Jungle Spike Trap is dismantled directly; it is not a percentage-based source.
   if (state?.block?.id === "spike_trap_block") {
+    const roll = Math.max(0, Math.min(0.999999999, Number(random()) || 0));
+    const amount = Math.floor(roll * 5) + 1;
     return {
       success: true,
-      state: { ...state, waterPuddle: false, waterPuddleType: null },
+      state: { ...state, waterPuddle: false, waterPuddleType: null, waterSourcePercent: 0 },
       itemId: null,
       amount: 0,
+      percentTaken: 0,
+      remainingPercent: 0,
       blockConsumed: true,
       drops: [
         { itemId: "liquid_poison", amount },
@@ -66,16 +125,7 @@ export function useWoodBucket(state, random = Math.random) {
     };
   }
 
-  if (state?.waterPuddle !== true) {
-    return { success: false, state: state ? { ...state } : state, itemId: null, amount: 0 };
-  }
-  const liquidItemId = state.waterPuddleType === "cold_water" ? "cold_water" : "water";
-  return {
-    success: true,
-    state: { ...state, waterPuddle: false, waterPuddleType: null },
-    itemId: liquidItemId,
-    amount,
-  };
+  return extractLiquidSource(state, 10, random);
 }
 
 export const WATER_COOLING_TIME = 10_000;
