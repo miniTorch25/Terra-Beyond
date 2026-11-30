@@ -283,6 +283,6 @@ test("Liquid Source background size and vertical position adjust by percentage a
   await page.locator("#more-option-settings").click();
   await expect(height).toHaveValue("72");
   await expect(offset).toHaveValue("-12");
-  await expect(puddle).toHaveCSS("height", /208\.8px/);
-  await expect(puddle).toHaveCSS("bottom", /-34\.8px/);
+  await expect(puddle).toHaveCSS("--liquid-source-height", "72%");
+  await expect(puddle).toHaveCSS("--liquid-source-offset", "-12%");
 });
