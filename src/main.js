@@ -112,7 +112,7 @@ let state = createInitialState(Math.random, "plains");
 let activeCategory = "item";
 let selectedInventoryAction = "drop";
 function getInventoryActions(category = activeCategory) {
-  return category === "item" ? ["drop", "info"] : ["info", "equip", "drag"];
+  return category === "item" ? ["drop", "info"] : ["tool", "sword", "artifact"].includes(category) ? ["info", "equip", "drag"] : ["info"];
 }
 function getInventoryActionTitle(action) {
   return ({ drop: "Drop", info: "Info", equip: "Equip", drag: "Drag" })[action] || "Info";
@@ -817,7 +817,7 @@ function handleAutoEquipItem(id) {
     return;
   }
   const slotIndex = (equipmentState[slot] || []).findIndex((equippedId, index) =>
-    equippedId === null && isEquipmentSlotUnlocked(slot, index)
+    equippedId == null && isEquipmentSlotUnlocked(slot, index)
   );
   if (slotIndex < 0) {
     elements.helper.textContent = "No empty unlocked " + slot + " slot is available.";
