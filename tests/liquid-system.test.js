@@ -75,11 +75,13 @@ test("the same source can be collected repeatedly until it is empty", () => {
   assert.equal(second.success, true); assert.equal(second.remainingPercent, 0); assert.equal(second.state.waterPuddle, false);
 });
 
-test("Omnidraw Syringe extracts Liquid Poison and Raw Iron from a Jungle Spike Trap", () => {
+test("Omnidraw Syringe can dismantle a Jungle Spike Trap and collect one to five Liquid Poison", () => {
   const trap = { block: { id: "spike_trap_block" }, hp: 1458, waterPuddle: false, waterPuddleType: null };
-  const result = useOmnidrawSyringe(trap, "omnidraw_syringe", () => 0.5);
-  assert.equal(result.success, true); assert.equal(result.blockConsumed, true);
-  assert.deepEqual(result.drops, [{ itemId: "liquid_poison", amount: 1 }, { itemId: "raw_iron", amount: 1 }]);
+  for (const [roll, expected] of [[0, 1], [0.5, 3], [0.999, 5]]) {
+    const result = useOmnidrawSyringe(trap, "omnidraw_syringe", () => roll);
+    assert.equal(result.success, true); assert.equal(result.blockConsumed, true);
+    assert.deepEqual(result.drops, [{ itemId: "liquid_poison", amount: expected }, { itemId: "raw_iron", amount: 1 }]);
+  }
 });
 
 test("Wood Bucket can dismantle a Jungle Spike Trap and collect one to five Liquid Poison", () => {
