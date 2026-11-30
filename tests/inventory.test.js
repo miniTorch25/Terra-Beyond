@@ -147,7 +147,12 @@ test("Desert inventory resources and equipment use Desert sprite folders",()=>{
  for(const id of ["item_sand","item_cactus","sand_pebble","ancient_inscription","topaz"])assert.equal(getItemDetails(id).origin.spawnChance>0,true);
 });
 
-test("Desert natural items use their registered source block image paths", () => {\n  assert.equal(getItemDetails("item_sand").origin.image, "./sprites/block/desert/sand.png");\n  assert.equal(getItemDetails("item_cactus").origin.image, "./sprites/block/desert/cactus.png");\n});\n\ntest("Omnidraw Syringe is an enabled, described Deep Caverns Artifact",()=>{
+test("Desert natural items use their registered source block image paths", () => {
+  assert.equal(getItemDetails("item_sand").origin.image, "./sprites/block/desert/sand.png");
+  assert.equal(getItemDetails("item_cactus").origin.image, "./sprites/block/desert/cactus.png");
+});
+
+test("Omnidraw Syringe is an enabled, described Deep Caverns Artifact",()=>{
  const syringe=DEEP_CAVERNS_INVENTORY.artifact.Crafted[0];
  assert.equal(syringe.id,"omnidraw_syringe");
  assert.equal(syringe.image,"./sprites/artifact/deep_caverns/omnidraw_syringe.png");
