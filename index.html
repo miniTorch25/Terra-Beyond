@@ -32,7 +32,8 @@
       </div>
 
       <div class="block-stage">
-        <span class="water-puddle" id="water-puddle" aria-label="Water pool" hidden></span>
+        <span class="water-puddle" id="water-puddle" aria-label="Liquid source" hidden></span>
+        <span class="liquid-source-percent" id="liquid-source-percent" aria-live="polite" hidden></span>
         <button class="block-target" id="mine-button" type="button" aria-label="Mine the current block">
           <span class="block-art">
             <img class="block-image" id="block-image" src="./sprites/block/plains/grass.png" alt="">
@@ -195,7 +196,7 @@
         <label class="setting-row" for="setting-mining-feedback"><span><strong>Mining Feedback</strong><small>Show damage and mining messages below the block.</small></span><input id="setting-mining-feedback" type="checkbox" data-game-setting="showMiningFeedback" checked></label>
         <label class="setting-row" for="setting-drop-notifications"><span><strong>Drop Notifications</strong><small>Show an item notification when a block is mined.</small></span><input id="setting-drop-notifications" type="checkbox" data-game-setting="showDropNotifications" checked></label>
         <label class="setting-row" for="setting-damage-overlay"><span><strong>Block Damage Overlay</strong><small>Show cracks on a block as its HP decreases.</small></span><input id="setting-damage-overlay" type="checkbox" data-game-setting="showDamageOverlay" checked></label>
-        <label class="setting-row" for="setting-liquid-protection"><span><strong>Preserve Liquid Sources</strong><small>Prevent mining blocks that contain a water source, so it cannot be lost accidentally.</small></span><input id="setting-liquid-protection" type="checkbox" data-game-setting="protectLiquidSources" checked></label>
+        <label class="setting-row" for="setting-liquid-protection"><span><strong>Preserve Liquid Sources</strong><small>Prevent mining blocks that contain a liquid source, so it cannot be lost accidentally.</small></span><input id="setting-liquid-protection" type="checkbox" data-game-setting="protectLiquidSources" checked></label>
         <label class="setting-row" for="setting-item-magnet"><span><strong>Item Magnet</strong><small>Slowly pull nearby matching dropped items toward each other. Items still merge automatically when close enough.</small></span><input id="setting-item-magnet" type="checkbox" data-game-setting="magnetizeWorldItems"></label>
         <label class="setting-row" for="setting-always-show-artifacts"><span><strong>Always Show Artifacts</strong><small>Show Artifact items in Inventory even when their source biome has not been unlocked.</small></span><input id="setting-always-show-artifacts" type="checkbox" data-game-setting="alwaysShowArtifacts" checked></label>
         <label class="setting-row" for="setting-hide-locked-biome-items"><span><strong>Hide Locked Biome Items</strong><small>Hide items from biomes you have not unlocked yet. Turn this off to preview locked inventories. Always Show Artifacts can still reveal artifacts from locked biomes.</small></span><input id="setting-hide-locked-biome-items" type="checkbox" data-game-setting="hideLockedBiomeItems" checked></label>
@@ -315,6 +316,6 @@
     <button class="menu-button" id="more-open" type="button" data-nav-target="more" aria-label="Open More" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⚙</span><span>More</span></button>
     <button class="menu-button" id="map-open" type="button" data-nav-target="map" aria-label="Open Map" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⌖</span><span>Map</span></button>
   </nav>
-  <script type="module" src="./src/main.js?v=wood-bucket-rock-hopper-20261130"></script>
+  <script type="module" src="./src/main.js?v=liquid-source-percentages-20261130"></script>
 </body>
 </html>

@@ -2,8 +2,23 @@ export const LIQUID_SOURCE_PERCENTAGES = Object.freeze({
   plains: 10,
   plains_river: 25,
   tundra: 35,
+  jungle: null,
   ocean: 101,
 });
+
+export const LIQUID_SOURCE_TYPES = Object.freeze({
+  plains: "water",
+  plains_river: "water",
+  tundra: "cold_water",
+  jungle: null,
+  ocean: "seawater",
+});
+
+export function getLiquidSourceType(biomeId, subBiomeId = null) {
+  if (biomeId === "jungle") return null;
+  if (subBiomeId === "plains_river") return LIQUID_SOURCE_TYPES.plains_river;
+  return LIQUID_SOURCE_TYPES[biomeId] ?? null;
+}
 
 export function getLiquidSourcePercent(biomeId, subBiomeId = null) {
   if (biomeId === "jungle") return null;

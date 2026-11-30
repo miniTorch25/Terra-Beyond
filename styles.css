@@ -1067,6 +1067,28 @@ body[data-biome] .navigation-panel[data-nav-panel="more"] .more-section {
 }
 
 
+ .liquid-source-percent {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  right: 12px;
+  min-width: 48px;
+  padding: 6px 9px;
+  border: 1px solid #83d7ee;
+  border-radius: 999px;
+  background: #102e3be8;
+  color: #d7f7ff;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 3px 12px #0005;
+  pointer-events: none;
+}
+.liquid-source-percent[hidden] { display: none; }
+.liquid-source-percent.is-unlimited { border-color: #e3c47d; background: #46371de8; color: #ffe8af; }
+
 /* Keep protected source blocks visibly non-interactive. */
 .block-target:disabled {
   cursor: not-allowed;

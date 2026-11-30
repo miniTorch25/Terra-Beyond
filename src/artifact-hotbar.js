@@ -1,4 +1,4 @@
-import { getPickingGlovesStatus, getWoodBucketStatus } from "./artifact-abilities.js?v=wood-bucket-rock-hopper-20261130";
+import { getPickingGlovesStatus, getWoodBucketStatus } from "./artifact-abilities.js?v=liquid-source-percentages-20261130";
 
 const SLOT_COUNT = 6;
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({
@@ -38,14 +38,15 @@ export function renderArtifactHotbar(equipmentState, inventoryItems, artifactAbi
     const uses = item.id === "picking_gloves" ? getPickingGlovesStatus(artifactAbilityState, now) : null;
     const bucket = item.id === "wood_bucket" ? getWoodBucketStatus(artifactAbilityState, now) : null;
     const cooldown = uses || bucket;
+    const chargeStatus = uses || bucket;
     const cooling = Boolean(cooldown?.onCooldown);
-    const stateLabel = uses ? ', ' + uses.usesRemaining + ' of ' + uses.maxUses + ' uses remaining' : '';
+    const stateLabel = chargeStatus ? ', ' + chargeStatus.usesRemaining + ' of ' + chargeStatus.maxUses + ' uses remaining' : '';
     const cooldownLabel = cooling ? ', cooldown ' + cooldown.cooldownSeconds + ' seconds' : '';
     return '<button type="button" class="artifact-hotbar-slot is-filled' + (cooling ? ' is-cooldown' : '') + '" data-artifact-use="' + escapeHtml(item.id) +
       '" data-slot-index="' + index + '"' + (cooling ? ' disabled' : '') + ' aria-label="Use Artifact slot ' + (index + 1) + ': ' + escapeHtml(item.name) + escapeHtml(stateLabel + cooldownLabel) +
-      '" title="' + escapeHtml(item.name) + (uses ? ' · ' + uses.usesRemaining + '/' + uses.maxUses : '') + cooldownLabel + '">' +
+      '" title="' + escapeHtml(item.name) + (chargeStatus ? ' · ' + chargeStatus.usesRemaining + '/' + chargeStatus.maxUses : '') + cooldownLabel + '">' +
       '<span class="artifact-hotbar-index">' + (index + 1) + '</span><img src="' + escapeHtml(item.image) + '" alt="' + escapeHtml(item.name) + '">' +
-      (uses ? '<span class="artifact-hotbar-count" aria-hidden="true">' + uses.usesRemaining + '/' + uses.maxUses + '</span>' : '') +
+      (chargeStatus ? '<span class="artifact-hotbar-count" aria-hidden="true">' + chargeStatus.usesRemaining + '/' + chargeStatus.maxUses + '</span>' : '') +
       (cooling ? '<span class="artifact-hotbar-cooldown" aria-live="off" aria-hidden="true">' + cooldown.cooldownSeconds + '</span>' : '') +
       '</button>';
   }).join("");

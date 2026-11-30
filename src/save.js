@@ -5,7 +5,8 @@ import { RECIPES, createWorkbenchState } from "./workbench.js?v=wood-bucket-rock
 import { createFurnaceState, restoreFurnaceState, serializeFurnaceState } from "./furnace.js";
 import { createAlloySmelterState, restoreAlloySmelterState, serializeAlloySmelterState } from "./alloy-smelter.js";
 import { STARTING_IC } from "./economy.js";
-import { createArtifactAbilityState, restoreArtifactAbilityState } from "./artifact-abilities.js?v=wood-bucket-rock-hopper-20261130";
+import { createArtifactAbilityState, restoreArtifactAbilityState } from "./artifact-abilities.js?v=liquid-source-percentages-20261130";
+import { getLiquidSourcePercent } from "./liquid-system.js?v=liquid-source-percentages-20261130";
 
 export const GAME_SAVE_VERSION = 1;
 export const GAME_SAVE_STORAGE_KEY = "terra-beyond-game-save";
@@ -53,6 +54,10 @@ export function createGameSave({
     blockHp: state.hp,
     waterPuddle: state.waterPuddle === true,
     waterPuddleType: state.waterPuddle === true ? (state.waterPuddleType === "cold_water" ? "cold_water" : "water") : null,
+    waterSourcePercent: state.waterPuddle === true
+      ? (Number.isFinite(state.waterSourcePercent) && state.waterSourcePercent >= 1 && state.waterSourcePercent <= 101
+        ? state.waterSourcePercent : (getLiquidSourcePercent(currentBiomeId, currentSubbiomeId) ?? 0))
+      : 0,
     inventoryCounts: { ...inventoryState.counts },
     detachedItems: inventoryState.detached.map((entry) => ({ ...entry })),
     nextWorldItemId: inventoryState.nextId,
@@ -220,12 +225,17 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     (currentBiomeId === "plains" && selectedBlock.id === "grass") ||
     (currentBiomeId === "tundra" && selectedBlock.id === "ice_block")
   );
+  const savedSourcePercent = Number.isInteger(saved.waterSourcePercent)
+    && saved.waterSourcePercent >= 1 && saved.waterSourcePercent <= 101
+    ? saved.waterSourcePercent
+    : (getLiquidSourcePercent(currentBiomeId, currentSubbiomeId) ?? 0);
   return {
     state: {
       block: selectedBlock,
       hp: blockHp,
       waterPuddle: hasSavedWaterSource,
       waterPuddleType: hasSavedWaterSource && currentBiomeId === "tundra" && selectedBlock.id === "ice_block" ? "cold_water" : hasSavedWaterSource ? "water" : null,
+      waterSourcePercent: hasSavedWaterSource ? savedSourcePercent : 0,
     },
     currentBiomeId,
     currentSubbiomeId,

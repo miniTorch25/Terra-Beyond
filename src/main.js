@@ -1,5 +1,5 @@
-import { createInitialState, mineBlock, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=river-subbiome-20261130";
-import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=wood-bucket-rock-hopper-20261130";
+import { createInitialState, mineBlock, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=liquid-source-percentages-20261130";
+import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=liquid-source-percentages-20261130";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget } from "./inventory-state.js?v=magnet-stack-tolerance-20261129";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPickupIds } from "./world-item-physics.js?v=wood-bucket-rock-hopper-20261130";
 import { sortArtifactInventoryItems } from "./artifact-inventory.js";
@@ -10,20 +10,21 @@ import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageSta
 import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, craftRecipe } from "./workbench.js?v=wood-bucket-rock-hopper-20261130";
 import { renderRecipeCard } from "./workbench-ui.js?v=bulk-crafting-20261130";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, isEquippableItem, isEquipmentSlotUnlocked } from "./equipment.js";
-import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, refreshArtifactAbilityState } from "./artifact-abilities.js?v=wood-bucket-rock-hopper-20261130";
+import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, refreshArtifactAbilityState } from "./artifact-abilities.js?v=liquid-source-percentages-20261130";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
-import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=wood-bucket-rock-hopper-20261130";
-import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater } from "./liquid-system.js?v=wood-bucket-rock-hopper-20261130";
+import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=liquid-source-percentages-20261130";
+import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater } from "./liquid-system.js?v=liquid-source-percentages-20261130";
 import { pushToast, removeToast, TOAST_DURATION, getCraftFailureAdvice } from "./toast-state.js";
 import { loadSettings, saveSettings } from "./settings.js?v=hide-locked-biome-items-recipes-20261130";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=panel-layout-defaults-20261130";
-import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=wood-bucket-rock-hopper-20261130";
+import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=liquid-source-percentages-20261130";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=jungle-biome-20261130";
 import { ALLOY_SMELTER_RECIPES, ALLOY_QUEUE_SLOTS, createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter } from "./alloy-smelter.js?v=single-petrol-can-20261130";
 
 const elements = {
   button: document.querySelector("#mine-button"),
   waterPuddle: document.querySelector("#water-puddle"),
+  liquidSourcePercent: document.querySelector("#liquid-source-percent"),
   image: document.querySelector("#block-image"),
   damage: document.querySelector("#damage-image"),
   name: document.querySelector("#block-name"),
@@ -574,18 +575,24 @@ function render() {
   if (!elements.damage.hidden) {
     elements.damage.src = "./sprites/environment/destroy_stage_" + stage + ".png";
   }
-  const liquidProtected = state.waterPuddle === true && gameSettings.protectLiquidSources === true;
+  const hasLiquidSource = state.waterPuddle === true;
+  const sourcePercent = Number.isFinite(state.waterSourcePercent) ? state.waterSourcePercent : 0;
+  const liquidProtected = hasLiquidSource && gameSettings.protectLiquidSources === true && sourcePercent !== 101;
+  elements.liquidSourcePercent.hidden = !hasLiquidSource;
+  elements.liquidSourcePercent.textContent = hasLiquidSource ? sourcePercent + "%" : "";
+  elements.liquidSourcePercent.setAttribute("aria-label", hasLiquidSource ? "Liquid source remaining: " + sourcePercent + " percent" : "");
+  elements.liquidSourcePercent.classList.toggle("is-unlimited", sourcePercent === 101);
   elements.button.disabled = liquidProtected;
   elements.button.classList.toggle("is-liquid-protected", liquidProtected);
   elements.button.setAttribute("aria-label", liquidProtected
-    ? "Mining disabled. A water source is protected on this block."
+    ? "Mining disabled. A liquid source is protected on this block."
     : "Mine " + block.name + ". " + hp + " of " + block.maxHp + " HP remaining.");
-  elements.waterPuddle.hidden = !state.waterPuddle;
+  elements.waterPuddle.hidden = !hasLiquidSource;
   elements.waterPuddle.dataset.liquidType = state.waterPuddleType || "water";
   elements.waterPuddle.classList.toggle("is-cold", state.waterPuddleType === "cold_water");
-  elements.waterPuddle.setAttribute("aria-label", state.waterPuddleType === "cold_water" ? "Cold water pool" : "Water pool");
+  elements.waterPuddle.setAttribute("aria-label", state.waterPuddleType === "cold_water" ? "Cold Water source" : "Water source");
   if (liquidProtected) {
-    elements.helper.textContent = "Water source protected. Turn off Preserve Liquid Sources in More to mine this block.";
+    elements.helper.textContent = "Liquid source protected. Turn off Preserve Liquid Sources in More to mine this block.";
   } else if (elements.helper.dataset.liquidProtectionHint === "true") {
     elements.helper.textContent = "";
   }
@@ -748,8 +755,8 @@ function handleArtifactHotbarUse(slotIndex, itemId) {
       showToast("warning", "Wood Bucket recharges in " + status.cooldownSeconds + " seconds.");
       return;
     }
-    elements.helper.textContent = "Drag Wood Bucket onto a liquid source to collect 1–4 Water or Cold Water.";
-    showToast("warning", "Drag Wood Bucket onto a liquid source to collect 1–4 Water or Cold Water.");
+    elements.helper.textContent = "Drag Wood Bucket onto a liquid source to collect one 10% portion (1–5 items). It has five uses before a 10-second cooldown.";
+    showToast("warning", "Wood Bucket collects one 10% portion per use, then recharges after five uses.");
     return;
   }
   if (itemId === "rock_hopper") {
@@ -1666,8 +1673,8 @@ function finishArtifactDrag(event, cancelled = false) {
       subBiomeId: currentSubbiomeId,
     });
     if (result.blockedByLiquid) {
-      showToast("warning", "This block contains a protected water source. No use was consumed.");
-      elements.helper.textContent = "Water source protected. Picking Gloves were not consumed.";
+      showToast("warning", "This block contains a protected liquid source. No use was consumed.");
+      elements.helper.textContent = "Liquid source protected. Picking Gloves were not consumed.";
       return;
     }
     if (!result.broken) {
@@ -1695,9 +1702,9 @@ function finishArtifactDrag(event, cancelled = false) {
   }
 
   if (drag.itemId === "wood_bucket") {
-    if (!overPuddle) {
-      showToast("warning", "Drag Wood Bucket onto an active liquid source.");
-      elements.helper.textContent = "Use Wood Bucket on an active Water or Cold Water source.";
+    if (!overPuddle && !overSpikeTrap) {
+      showToast("warning", "Drag Wood Bucket onto an active liquid source or a Jungle Spike Trap Block.");
+      elements.helper.textContent = "Use Wood Bucket on an active liquid source or a Jungle Spike Trap.";
       return;
     }
     const status = getWoodBucketStatus(artifactAbilityState);
@@ -1720,7 +1727,7 @@ function finishArtifactDrag(event, cancelled = false) {
     }
     artifactAbilityState = cooldown.state;
     if (result.blockConsumed) {
-      state = createInitialState(Math.random, currentBiomeId);
+      state = createInitialState(Math.random, currentBiomeId, currentSubbiomeId);
       for (const drop of result.drops) {
         inventoryState = addInventoryItem(inventoryState, drop.itemId, drop.amount);
         if (gameSettings.showDropNotifications) showDropLog(drop);
@@ -1731,10 +1738,12 @@ function finishArtifactDrag(event, cancelled = false) {
       state = result.state;
       inventoryState = addInventoryItem(inventoryState, result.itemId, result.amount);
       const liquidName = result.itemId === "cold_water" ? "Cold Water" : "Water";
-      elements.helper.textContent = "Wood Bucket collected " + result.amount + " " + liquidName + ".";
+      elements.helper.textContent = "Wood Bucket collected " + result.amount + " " + liquidName
+        + " (" + result.percentTaken + "% taken; " + result.remainingPercent + "% remaining).";
       if (gameSettings.showDropNotifications) showDropLog({ itemId: result.itemId, amount: result.amount });
     }
     render();
+    renderArtifactHotbarSlots();
     renderInventoryCounts();
     if (!elements.inventory.hidden) renderInventory();
     persistGameProgress();
@@ -1759,8 +1768,9 @@ function finishArtifactDrag(event, cancelled = false) {
     state = result.state;
     inventoryState = addInventoryItem(inventoryState, result.itemId, result.amount);
     const liquidName = result.itemId === "cold_water" ? "Cold Water" : "Water";
-    elements.helper.textContent = "Omnidraw Syringe collected " + result.amount + " " + liquidName + ".";
-    showDropLog({ itemId: result.itemId, amount: result.amount });
+    elements.helper.textContent = "Omnidraw Syringe collected " + result.amount + " " + liquidName
+      + " (" + result.percentTaken + "% taken; " + result.remainingPercent + "% remaining).";
+    if (gameSettings.showDropNotifications) showDropLog({ itemId: result.itemId, amount: result.amount });
   } else {
     showToast("warning", "There is no active water source or usable Spike Trap Block here.");
     elements.helper.textContent = "No extractable source. Omnidraw Syringe remains available.";
@@ -2144,7 +2154,7 @@ elements.biomeList.addEventListener("click", (event) => {
     if (action === "Visit") {
       currentBiomeId = biome.id;
       currentSubbiomeId = null;
-      state = createInitialState(Math.random, currentBiomeId);
+      state = createInitialState(Math.random, currentBiomeId, currentSubbiomeId);
       elements.helper.textContent = "Entered " + biome.name + ". A new block appeared!";
       closeActivePanel();
       render();
