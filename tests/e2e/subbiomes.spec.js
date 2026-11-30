@@ -61,14 +61,16 @@ test("River has unlock costs and block spawn details while planned sub-biomes re
 test("River unlock consumes its materials, becomes visitable, and persists as the active sub-biome", async ({ page }) => {
   await page.addInitScript(() => {
     Math.random = () => 0;
-    localStorage.setItem("terra-beyond-game-save", JSON.stringify({
-      version: 1, savedAt: Date.now(), currentBiomeId: "plains", unlockedBiomeIds: ["plains"],
-      blockId: "grass", blockHp: 5, waterPuddle: false, inventoryCounts: {
-        item_grass: 60, wood_scrap: 40, emerald: 5,
-      },
-      detachedItems: [], nextWorldItemId: 1, catalystBalance: 100,
-      unlockedStations: [], craftedRecipes: [], equipment: {},
-    }));
+    if (!localStorage.getItem("terra-beyond-game-save")) {
+      localStorage.setItem("terra-beyond-game-save", JSON.stringify({
+        version: 1, savedAt: Date.now(), currentBiomeId: "plains", unlockedBiomeIds: ["plains"],
+        blockId: "grass", blockHp: 5, waterPuddle: false, inventoryCounts: {
+          item_grass: 60, wood_scrap: 40, emerald: 5,
+        },
+        detachedItems: [], nextWorldItemId: 1, catalystBalance: 100,
+        unlockedStations: [], craftedRecipes: [], equipment: {},
+      }));
+    }
   });
   await page.goto("/");
   await page.locator("#map-open").click();
