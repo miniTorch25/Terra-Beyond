@@ -1,23 +1,23 @@
-import { createInitialState, mineBlock, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, getBlockDrops } from "./game.js?v=ocean-biome-20261201";
-import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, OCEAN_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=ocean-crafted-order-20261201";
+import { createInitialState, mineBlock, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, getBlockDrops } from "./game.js?v=volcano-biome-20261201";
+import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, OCEAN_INVENTORY, VOLCANO_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=volcano-biome-20261201";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget } from "./inventory-state.js?v=magnet-stack-tolerance-20261129";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPickupIds } from "./world-item-physics.js?v=wood-bucket-rock-hopper-20261130";
 import { sortArtifactInventoryItems } from "./artifact-inventory.js";
-import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, getSubbiomeUnlockCosts } from "./biomes.js?v=ocean-biome-20261201";
+import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, getSubbiomeUnlockCosts } from "./biomes.js?v=volcano-biome-20261201";
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
-import { canUnlockBiome, getPrestigeEligibility, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=ocean-biome-20261201";
-import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=ocean-biome-20261201";
-import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, craftRecipe } from "./workbench.js?v=ocean-biome-20261201";
+import { canUnlockBiome, getPrestigeEligibility, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=volcano-biome-20261201";
+import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=volcano-biome-20261201";
+import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, craftRecipe } from "./workbench.js?v=volcano-biome-20261201";
 import { renderRecipeCard } from "./workbench-ui.js?v=bulk-crafting-20261130";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, isEquippableItem, isEquipmentSlotUnlocked } from "./equipment.js";
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, refreshArtifactAbilityState } from "./artifact-abilities.js?v=liquid-source-percentages-20261130";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=liquid-source-percentages-20261130";
-import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, isPointWithinLiquidSourceArea } from "./liquid-system.js?v=ocean-biome-20261201";
+import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, isPointWithinLiquidSourceArea } from "./liquid-system.js?v=volcano-biome-20261201";
 import { pushToast, removeToast, TOAST_DURATION, getCraftFailureAdvice } from "./toast-state.js";
 import { loadSettings, saveSettings } from "./settings.js?v=liquid-source-appearance-controls-20261130";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=panel-layout-defaults-20261130";
-import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=encyclopedia-prestige-discovery-20261130";
+import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=volcano-biome-20261201";
 import { restoreGameBackup } from "./backup.js?v=restore-game-backup-20261130";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=ocean-biome-20261201";
 import { ALLOY_SMELTER_RECIPES, ALLOY_QUEUE_SLOTS, createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter } from "./alloy-smelter.js?v=ocean-biome-20261201";
@@ -144,7 +144,7 @@ let currentBiomeId = "plains";
 let currentSubbiomeId = null;
 const unlockedSubbiomeIds = new Set();
 const expandedBiomeDrawers = new Set();
-const INVENTORY_DRAWER_IDS = Object.freeze(["plains", "tundra", "cave", "deep_caverns", "desert", "jungle"]);
+const INVENTORY_DRAWER_IDS = Object.freeze(["plains", "tundra", "cave", "deep_caverns", "desert", "jungle", "ocean", "lava_fields"]);
 const INVENTORY_ITEM_DRAWERS_STORAGE_KEY = "terra-beyond-inventory-item-drawers";
 function loadExpandedInventoryItemDrawers() {
   try {
@@ -568,7 +568,7 @@ function render() {
   const { block, hp } = state;
   document.body.dataset.biome = currentBiomeId;
   const themeColor = document.querySelector('meta[name="theme-color"]');
-  if (themeColor) themeColor.content = currentBiomeId === "tundra" ? "#172b3a" : currentBiomeId === "cave" ? "#292929" : currentBiomeId === "deep_caverns" ? "#252c33" : currentBiomeId === "desert" ? "#d58a4f" : currentBiomeId === "ocean" ? "#104b56" : "#18251f";
+  if (themeColor) themeColor.content = currentBiomeId === "tundra" ? "#172b3a" : ["cave", "lava_fields"].includes(currentBiomeId) ? "#292929" : currentBiomeId === "deep_caverns" ? "#252c33" : currentBiomeId === "desert" ? "#d58a4f" : currentBiomeId === "ocean" ? "#104b56" : "#18251f";
   const damageTaken = block.maxHp - hp;
   const stage = Math.min(9, Math.floor((damageTaken / block.maxHp) * 10));
   elements.image.src = block.image;
@@ -600,7 +600,7 @@ function render() {
   elements.waterPuddle.style.setProperty("--liquid-source-offset", gameSettings.liquidSourceOffset + "%");
   elements.waterPuddle.dataset.liquidType = state.waterPuddleType || "water";
   elements.waterPuddle.classList.toggle("is-cold", state.waterPuddleType === "cold_water");
-  elements.waterPuddle.setAttribute("aria-label", state.waterPuddleType === "cold_water" ? "Cold Water source" : state.waterPuddleType === "seawater" ? "Seawater source" : "Water source");
+  elements.waterPuddle.setAttribute("aria-label", state.waterPuddleType === "cold_water" ? "Cold Water source" : state.waterPuddleType === "seawater" ? "Seawater source" : state.waterPuddleType === "slag" ? "Slag source" : "Water source");
   if (liquidProtected) {
     elements.helper.textContent = "Liquid source protected. Turn off Preserve Liquid Sources in More to mine this block.";
   } else if (elements.helper.dataset.liquidProtectionHint === "true") {
@@ -693,6 +693,7 @@ function renderInventory() {
   const desertSections = DESERT_INVENTORY[activeCategory];
   const jungleSections = JUNGLE_INVENTORY[activeCategory];
   const oceanSections = OCEAN_INVENTORY[activeCategory];
+  const volcanoSections = VOLCANO_INVENTORY[activeCategory];
   const renderSections = (sections) => Object.entries(sections).map(([sectionName, items]) => {
     const rows = chunkItems(items, 9).map((row) => {
       const slots = row.map((item) =>
@@ -714,7 +715,8 @@ function renderInventory() {
     {id:"deep_caverns",name:"Deep Caverns",sections:deepCavernsSections},
     {id:"desert",name:"Desert",sections:desertSections},
     {id:"jungle",name:"Jungle",sections:jungleSections},
-    {id:"ocean",name:"Ocean",sections:oceanSections}
+    {id:"ocean",name:"Ocean",sections:oceanSections},
+    {id:"lava_fields",name:"Volcano",sections:volcanoSections}
   ].filter(biome =>
     gameSettings.hideLockedBiomeItems === false || unlockedBiomeIds.has(biome.id)
   );
@@ -1097,10 +1099,11 @@ function renderMap() {
       : getBiomeAction({ ...biome, unlocked }, currentBiomeId);
     const isCurrent = action === "Current";
     const costs = getBiomeUnlockCosts(biome);
-    const prestigeLocked = !unlocked && !canUnlockBiome(biome, prestigeLevel);
-    const isLocked = action === "Lock" || (!unlocked && !costs.length && action !== "Current") || prestigeLocked;
+    const prestigeLocked = !unlocked && Number.isSafeInteger(biome.requiredPrestige) && prestigeLevel < biome.requiredPrestige;
+    const biomePrerequisiteLocked = !unlocked && Boolean(biome.requiredBiomeId) && !unlockedBiomeIds.has(biome.requiredBiomeId);
+    const isLocked = action === "Lock" || Boolean(biome.planned) || prestigeLocked || biomePrerequisiteLocked;
     const buttonLabel = action === "Visit" ? "Visit" : action === "Current" ? "Current" : action === "Lock" ? "Lock" : action;
-    const buttonContent = biome.planned ? "Coming Soon" : prestigeLocked ? "Prestige " + biome.requiredPrestige + " Required" : action === "Unlock" ? "Unlock" : buttonLabel;
+    const buttonContent = biome.planned ? "Coming Soon" : prestigeLocked ? "Prestige " + biome.requiredPrestige + " Required" : biomePrerequisiteLocked ? "Unlock Ocean First" : action === "Unlock" ? "Unlock" : buttonLabel;
     const subbiomes = getSubbiomes(biome.id, gameSettings.hideUpcomingBiomes);
     const drawerOpen = expandedBiomeDrawers.has(biome.id);
     const subbiomeRows = subbiomes.map(subbiome => {
@@ -1156,7 +1159,10 @@ function openBiomeDetails(biomeId, subbiomeId = null) {
     const action = currentSubbiomeId && currentBiomeId === biome.id
       ? "Visit"
       : getBiomeAction({ ...biome, unlocked }, currentBiomeId);
-    const status = biome.planned ? "Coming Soon" : !unlocked && !canUnlockBiome(biome, prestigeLevel) ? "Prestige " + biome.requiredPrestige + " Required" : action;
+    const status = biome.planned ? "Coming Soon"
+      : !unlocked && Number.isSafeInteger(biome.requiredPrestige) && prestigeLevel < biome.requiredPrestige ? "Prestige " + biome.requiredPrestige + " Required"
+        : !unlocked && biome.requiredBiomeId && !unlockedBiomeIds.has(biome.requiredBiomeId) ? "Unlock Ocean First"
+          : action;
     elements.biomeDetailStatus.textContent = status;
     const costs = getBiomeUnlockCosts(biome);
     elements.biomeDetailCosts.innerHTML = renderCostRows(costs);
@@ -1199,7 +1205,13 @@ function openBiomeUnlockConfirmation(biomeId) {
   const biome = getBiomeById(biomeId);
   const costs = getBiomeUnlockCosts(biome);
   if (!biome || unlockedBiomeIds.has(biomeId) || !costs.length) return;
-  if (!canUnlockBiome(biome, prestigeLevel)) { showToast("warning", biome.name + " requires Prestige " + biome.requiredPrestige + "."); return; }
+  if (!canUnlockBiome(biome, prestigeLevel, unlockedBiomeIds)) {
+    const reason = biome.requiredPrestige > prestigeLevel
+      ? biome.name + " requires Prestige " + biome.requiredPrestige + "."
+      : "Unlock " + getBiomeById(biome.requiredBiomeId)?.name + " first.";
+    showToast("warning", reason);
+    return;
+  }
   pendingBiomeUnlockId = biomeId;
   pendingSubbiomeUnlockId = null;
   elements.biomeUnlockTitle.textContent = "Unlock " + biome.name + "?";
@@ -1271,7 +1283,7 @@ function confirmBiomeUnlock() {
   const biome = getBiomeById(pendingBiomeUnlockId);
   if (!biome || unlockedBiomeIds.has(biome.id)) { closeBiomeUnlockConfirmation(); return; }
   const costs = getBiomeUnlockCosts(biome);
-  if (!canUnlockBiome(biome, prestigeLevel) || !costs.length || !costs.every(cost => getInventoryCount(inventoryState, cost.itemId) >= cost.amount)) {
+  if (!canUnlockBiome(biome, prestigeLevel, unlockedBiomeIds) || !costs.length || !costs.every(cost => getInventoryCount(inventoryState, cost.itemId) >= cost.amount)) {
     openBiomeUnlockConfirmation(biome.id);
     return;
   }
@@ -2418,6 +2430,26 @@ elements.biomeList.addEventListener("click", (event) => {
       ? "Visit"
       : getBiomeAction({ ...biome, unlocked: unlockedBiomeIds.has(biome.id) }, currentBiomeId);
     if (action === "Unlock") {
+      const costs = getBiomeUnlockCosts(biome);
+      if (costs.length === 0) {
+        if (!canUnlockBiome(biome, prestigeLevel, unlockedBiomeIds)) {
+          renderMap();
+          showToast("warning", biome.requiredPrestige > prestigeLevel
+            ? biome.name + " requires Prestige " + biome.requiredPrestige + "."
+            : "Unlock " + getBiomeById(biome.requiredBiomeId)?.name + " first.");
+          return;
+        }
+        unlockedBiomeIds.add(biome.id);
+        currentBiomeId = biome.id;
+        currentSubbiomeId = null;
+        state = createInitialState(Math.random, currentBiomeId);
+        elements.helper.textContent = "Entered " + biome.name + ". The biome was unlocked for free.";
+        closeActivePanel();
+        render();
+        renderMap();
+        persistGameProgress();
+        return;
+      }
       openBiomeUnlockConfirmation(biome.id);
       return;
     }

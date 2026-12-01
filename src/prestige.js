@@ -1,8 +1,12 @@
-export const MAX_PRESTIGE_LEVEL = 2;
+export const MAX_PRESTIGE_LEVEL = 3;
 
-export function canUnlockBiome(biome, prestigeLevel = 0) {
+export function canUnlockBiome(biome, prestigeLevel = 0, unlockedBiomeIds = null) {
   const requiredPrestige = Number.isSafeInteger(biome?.requiredPrestige) && biome.requiredPrestige > 0 ? biome.requiredPrestige : 0;
-  return Number.isSafeInteger(prestigeLevel) && prestigeLevel >= requiredPrestige;
+  if (!Number.isSafeInteger(prestigeLevel) || prestigeLevel < requiredPrestige) return false;
+  if (!biome?.requiredBiomeId) return true;
+  const unlocked = unlockedBiomeIds instanceof Set ? unlockedBiomeIds
+    : Array.isArray(unlockedBiomeIds) ? new Set(unlockedBiomeIds) : null;
+  return Boolean(unlocked?.has(biome.requiredBiomeId));
 }
 
 export function getPrestigeEligibility(biomes, unlockedBiomeIds, prestigeLevel = 0) {

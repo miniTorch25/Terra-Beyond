@@ -41,6 +41,11 @@ export const BLOCK_DROPS = Object.freeze({
   chromium_ore: Object.freeze([{ itemId: "raw_chromium", amount: 1 }]),
   sodium_ore: Object.freeze([{ itemId: "sodium", amount: 1 }]),
   aquamarine_ore: Object.freeze([{ itemId: "aquamarine", amount: 1 }]),
+  tuff_block: Object.freeze([{ itemId: "tuff_rock", amount: 1 }]),
+  rose_quartz_block: Object.freeze([{ itemId: "rose_quartz", amount: 1 }]),
+  brimstone_block: Object.freeze([{ itemId: "brimstone", amount: 1 }]),
+  cinnabar_ore: Object.freeze([{ itemId: "cinnabar_crystal", amount: 1 }]),
+  obsidian_block: Object.freeze([{ itemId: "obsidian_shards", amount: 1 }]),
 });
 
 export function getBlockDrops(block) {
@@ -101,6 +106,13 @@ export const BLOCKS_BY_BIOME = Object.freeze({
     Object.freeze({ id:"chromium_ore",name:"Chromium Ore",maxHp:7290,spawnRate:9,image:"./sprites/block/ocean/chromium_ore.png" }),
     Object.freeze({ id:"sodium_ore",name:"Sodium Ore",maxHp:8748,spawnRate:9,image:"./sprites/block/ocean/sodium_ore.png" }),
     Object.freeze({ id:"aquamarine_ore",name:"Aquamarine Ore",maxHp:10935,spawnRate:7,image:"./sprites/block/ocean/aquamarine_ore.png" }),
+  ]),
+  lava_fields: Object.freeze([
+    Object.freeze({ id:"tuff_block",name:"Tuff Block",maxHp:12000,spawnRate:55,image:"./sprites/block/lava_fields/tuff_block.png" }),
+    Object.freeze({ id:"rose_quartz_block",name:"Rose Quartz Block",maxHp:13500,spawnRate:15,image:"./sprites/block/lava_fields/rose_quartz_block.png" }),
+    Object.freeze({ id:"brimstone_block",name:"Brimstone Block",maxHp:15000,spawnRate:15,image:"./sprites/block/lava_fields/brimstone_block.png" }),
+    Object.freeze({ id:"cinnabar_ore",name:"Cinnabar Ore",maxHp:18000,spawnRate:14,image:"./sprites/block/lava_fields/cinnabar_ore.png" }),
+    Object.freeze({ id:"obsidian_block",name:"Obsidian Block",maxHp:22500,spawnRate:1,image:"./sprites/block/lava_fields/obsidian_block.png" }),
   ]),
 });
 

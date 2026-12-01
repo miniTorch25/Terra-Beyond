@@ -1,12 +1,12 @@
-import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=river-subbiome-20261130";
+import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=volcano-biome-20261201";
 import { BIOMES, SUBBIOMES } from "./biomes.js";
 import { EQUIPMENT_SLOT_COUNTS, createEquipmentState, getEquipmentSlot, isEquipmentSlotUnlocked } from "./equipment.js";
-import { RECIPES, createWorkbenchState } from "./workbench.js?v=wood-bucket-rock-hopper-20261130";
+import { RECIPES, createWorkbenchState } from "./workbench.js?v=volcano-biome-20261201";
 import { createFurnaceState, restoreFurnaceState, serializeFurnaceState } from "./furnace.js";
 import { createAlloySmelterState, restoreAlloySmelterState, serializeAlloySmelterState } from "./alloy-smelter.js";
 import { STARTING_IC } from "./economy.js";
 import { createArtifactAbilityState, restoreArtifactAbilityState } from "./artifact-abilities.js?v=liquid-source-percentages-20261130";
-import { getLiquidSourcePercent } from "./liquid-system.js?v=liquid-source-percentages-20261130";
+import { getLiquidSourcePercent, getLiquidSourceType } from "./liquid-system.js?v=volcano-biome-20261201";
 
 export const GAME_SAVE_VERSION = 1;
 export const GAME_SAVE_STORAGE_KEY = "terra-beyond-game-save";
@@ -72,7 +72,9 @@ export function createGameSave({
     blockId: state.block.id,
     blockHp: state.hp,
     waterPuddle: state.waterPuddle === true,
-    waterPuddleType: state.waterPuddle === true ? (state.waterPuddleType === "cold_water" ? "cold_water" : "water") : null,
+    waterPuddleType: state.waterPuddle === true
+      ? (["water", "cold_water", "seawater", "slag"].includes(state.waterPuddleType) ? state.waterPuddleType : "water")
+      : null,
     waterSourcePercent: state.waterPuddle === true
       ? (Number.isFinite(state.waterSourcePercent) && state.waterSourcePercent >= 1 && state.waterSourcePercent <= 101
         ? state.waterSourcePercent : (getLiquidSourcePercent(currentBiomeId, currentSubbiomeId) ?? 0))
@@ -248,7 +250,9 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
   const hasSavedWaterSource = saved.waterPuddle === true && (
     isRiverBlock ||
     (currentBiomeId === "plains" && selectedBlock.id === "grass") ||
-    (currentBiomeId === "tundra" && selectedBlock.id === "ice_block")
+    (currentBiomeId === "tundra" && selectedBlock.id === "ice_block") ||
+    (currentBiomeId === "ocean" && BLOCKS_BY_BIOME.ocean.some(entry => entry.id === selectedBlock.id)) ||
+    (currentBiomeId === "lava_fields" && BLOCKS_BY_BIOME.lava_fields.some(entry => entry.id === selectedBlock.id))
   );
   const savedSourcePercent = Number.isInteger(saved.waterSourcePercent)
     && saved.waterSourcePercent >= 1 && saved.waterSourcePercent <= 101
@@ -259,7 +263,7 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
       block: selectedBlock,
       hp: blockHp,
       waterPuddle: hasSavedWaterSource,
-      waterPuddleType: hasSavedWaterSource && currentBiomeId === "tundra" && selectedBlock.id === "ice_block" ? "cold_water" : hasSavedWaterSource ? "water" : null,
+      waterPuddleType: hasSavedWaterSource ? (getLiquidSourceType(currentBiomeId, currentSubbiomeId) || "water") : null,
       waterSourcePercent: hasSavedWaterSource ? savedSourcePercent : 0,
     },
     currentBiomeId,

@@ -26,6 +26,10 @@ const BONUS = Object.freeze({
   sodium_pick: { blockDamage: 69 },
   aquamarine_pick: { blockDamage: 79 },
   chromarine_pick: { blockDamage: 99 },
+  tuff_pick: { blockDamage: 109 },
+  rose_quartz_pick: { blockDamage: 119 },
+  cinnabar_pick: { blockDamage: 129 },
+  obsidian_pick: { blockDamage: 139 },
 });
 
 export function getPlayerDamageStats(id = null) {

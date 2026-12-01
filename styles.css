@@ -1708,3 +1708,108 @@ body[data-biome] .biome-visit-button[data-biome-color="ocean"].is-current { bord
 body[data-biome] .biome-visit-button[data-biome-color="ocean"].is-locked { border-color:#285761;background:#0d3540;color:#8fb7b9; }
 body[data-biome="ocean"] .menu-button[data-nav-target="map"] { border:1px solid #70c7c8;background:#145d69;color:#e8ffff; }
 body[data-biome="ocean"] .menu-button[data-nav-target="map"].is-selected { border-color:#a4f0e9;background:#145d69;color:#eaffff; }
+
+
+/* Volcano uses the same restrained grayscale UI palette as the Cave. */
+
+body[data-biome="lava_fields"] { background:radial-gradient(ellipse at 50% 18%,#434343 0,#2c2c2c 44%,#1b1b1b 100%); color:#f1f1f1; }
+body[data-biome="lava_fields"] .brand-mark { border-color:#959595; background:#505050; color:#efefef; }
+body[data-biome="lava_fields"] .eyebrow, body[data-biome="lava_fields"] footer { color:#bfbfbf; }
+body[data-biome="lava_fields"] .mine-panel, body[data-biome="lava_fields"] .rules-panel { border-color:#6f6f6f; background:linear-gradient(155deg,#3f3f3f,#2d2d2d); }
+body[data-biome="lava_fields"] .status-pill { border-color:#8b8b8b; color:#e3e3e3; }
+body[data-biome="lava_fields"] .status-dot { background:#d0d0d0; box-shadow:0 0 10px #d0d0d080; }
+body[data-biome="lava_fields"] .block-stage { border-color:#737373; background:repeating-linear-gradient(45deg,#404040 0 12px,#484848 12px 24px); }
+body[data-biome="lava_fields"] .block-target { color:#ececec; }
+body[data-biome="lava_fields"] .block-target:focus-visible { outline-color:#dcdcdc; }
+body[data-biome="lava_fields"] .tap-hint, body[data-biome="lava_fields"] .hp-readout, body[data-biome="lava_fields"] .helper-text { color:#cccccc; }
+body[data-biome="lava_fields"] .hp-readout strong, body[data-biome="lava_fields"] .hp-readout small { color:#f1f1f1; }
+body[data-biome="lava_fields"] .hp-track { background:#1f1f1f; }
+body[data-biome="lava_fields"] .hp-fill { background:linear-gradient(90deg,#acacac,#e1e1e1); }
+body[data-biome="lava_fields"] .rule-item { color:#d4d4d4; }
+body[data-biome="lava_fields"] .rule-item strong { color:#f7f7f7; }
+body[data-biome="lava_fields"] .rule-icon { color:#d9d9d9; }
+body[data-biome="lava_fields"] .bottom-menu { border-color:#737373; background:#282828f2; }
+body[data-biome="lava_fields"] .menu-button { color:#bdbdbd; }
+body[data-biome="lava_fields"] .menu-button.is-selected { background:#505050; color:#efefef; }
+body[data-biome="lava_fields"] .inventory-panel, body[data-biome="lava_fields"] .map-panel, body[data-biome="lava_fields"] .simple-panel { border-color:#737373; background:linear-gradient(160deg,#363636,#222222); }
+body[data-biome="lava_fields"] .inventory-close, body[data-biome="lava_fields"] .inventory-collapse, body[data-biome="lava_fields"] .ui-half-toggle, body[data-biome="lava_fields"] .ui-position-toggle { border-color:#8d8d8d; background:#505050; color:#f2f2f2; }
+body[data-biome="lava_fields"] .inventory-tab { border-color:#737373; background:#313131; color:#cfcfcf; }
+body[data-biome="lava_fields"] .inventory-tab.is-active { border-color:#cecece; background:#5e5e5e; color:#f7f7f7; }
+body[data-biome="lava_fields"] .tab-check, body[data-biome="lava_fields"] .drawer-arrow { color:#e3e3e3; }
+body[data-biome="lava_fields"] .biome-drawer, body[data-biome="lava_fields"] .map-biome-row { border-color:#737373; background:#303030; }
+body[data-biome="lava_fields"] .biome-drawer > summary { background:#505050; color:#f1f1f1; }
+body[data-biome="lava_fields"] .inventory-section + .inventory-section, body[data-biome="lava_fields"] .detail-origin, body[data-biome="lava_fields"] .detail-row, body[data-biome="lava_fields"] .ability-log-panel { border-color:#656565; }
+body[data-biome="lava_fields"] .inventory-section h3, body[data-biome="lava_fields"] .detail-label, body[data-biome="lava_fields"] .equipment-group > h4, body[data-biome="lava_fields"] .equipment-primary-headings h4, body[data-biome="lava_fields"] .equipment-group-artifact > h4, body[data-biome="lava_fields"] .ability-log-panel h4 { color:#d3d3d3; }
+body[data-biome="lava_fields"] .inventory-slot { border-color:#7e7e7e; background:linear-gradient(145deg,#535353,#3a3a3a); }body[data-biome="lava_fields"] .inventory-item-button:focus-visible { outline-color:#e4e4e4; }
+body[data-biome="lava_fields"] .item-detail-card, body[data-biome="lava_fields"] .duplicate-confirm-card { border-color:#8e8e8e; background:linear-gradient(155deg,#505050,#292929); }
+body[data-biome="lava_fields"] .detail-item-heading img, body[data-biome="lava_fields"] .detail-origin-content img { border-color:#7e7e7e; background:#313131; }
+body[data-biome="lava_fields"] .detail-item-description, body[data-biome="lava_fields"] .detail-abilities p, body[data-biome="lava_fields"] .detail-origin-content, body[data-biome="lava_fields"] .detail-row strong { color:#ececec; }
+body[data-biome="lava_fields"] .detail-abilities { padding:12px 0; border-bottom:1px solid #656565; }
+body[data-biome="lava_fields"] .map-biome-heading h3 { color:#f1f1f1; }
+body[data-biome="lava_fields"] .biome-info-toggle { border-color:#8e8e8e; background:#505050; color:#efefef; }
+body[data-biome="lava_fields"] .biome-info-toggle.is-open { border-color:#d3d3d3; background:#646464; }
+body[data-biome="lava_fields"] .biome-visit-button { border-color:#a9a9a9; background:#5e5e5e; color:#f7f7f7; }
+body[data-biome="lava_fields"] .biome-visit-button.is-current { border-color:#909090; background:#444444; color:#e0e0e0; }
+body[data-biome="lava_fields"] .biome-visit-button.is-locked { border-color:#616161; background:#363636; color:#b0b0b0; }
+body[data-biome="lava_fields"] .map-biome-info, body[data-biome="lava_fields"] .workbench-crafting { border-color:#656565; }
+body[data-biome="lava_fields"] .map-biome-info p, body[data-biome="lava_fields"] .map-intro, body[data-biome="lava_fields"] .player-info-hint { color:#cfcfcf; }
+body[data-biome="lava_fields"] .simple-panel .panel-placeholder, body[data-biome="lava_fields"] .player-info-panel { border-color:#737373; background:linear-gradient(150deg,#434343,#2d2d2d); color:#ececec; }
+body[data-biome="lava_fields"] .player-info-panel h3 { color:#f5f5f5; }
+body[data-biome="lava_fields"] .equipment-slot-card { border-color:#7e7e7e; background:#2c2c2c; color:#cfcfcf; }
+body[data-biome="lava_fields"] .equipment-slot-card.is-locked, body[data-biome="lava_fields"] .equipment-slot-card:disabled { border-color:#676767; background:#343434; color:#b2b2b2; }
+body[data-biome="lava_fields"] .equipment-slot-card:not(:disabled):hover { border-color:#d3d3d3; }
+body[data-biome="lava_fields"] .ability-log-list { color:#e4e4e4; }
+body[data-biome="lava_fields"] .ability-log-list li::marker { color:#d3d3d3; }
+body[data-biome="lava_fields"] .player-info-damage div { border-color:#656565; background:#303030; }
+body[data-biome="lava_fields"] .player-info-damage span { color:#cbcbcb; }
+body[data-biome="lava_fields"] .player-info-damage strong { color:#f5f5f5; }
+body[data-biome="lava_fields"] .ic-balance { border-color:#adadad; background:#282828ee; color:#f7f7f7; }
+body[data-biome="lava_fields"] .ic-symbol, body[data-biome="lava_fields"] .ic-balance small { color:#e0e0e0; }
+body[data-biome="lava_fields"] .duplicate-button, body[data-biome="lava_fields"] .equip-item-button { border-color:#a9a9a9; background:linear-gradient(135deg,#777777,#505050); color:#f7f7f7; }
+body[data-biome="lava_fields"] .duplicate-actions button { border-color:#8e8e8e; background:#434343; color:#f5f5f5; }
+body[data-biome="lava_fields"] .duplicate-actions button:last-child { background:#777777; }
+body[data-biome="lava_fields"] .world-item { border-color:#a9a9a9; background:#383838ee; }
+body[data-biome="lava_fields"] .workbench-station { border-color:#8e8e8e; background:linear-gradient(145deg,#505050,#313131); color:#f5f5f5; }
+body[data-biome="lava_fields"] .workbench-station.is-unlocked { border-color:#d3d3d3; background:linear-gradient(145deg,#646464,#434343); }
+body[data-biome="lava_fields"] .station-icon, body[data-biome="lava_fields"] .station-status, body[data-biome="lava_fields"] .workbench-section-heading span { color:#e3e3e3; }
+body[data-biome="lava_fields"] .station-cost, body[data-biome="lava_fields"] .recipe-info p, body[data-biome="lava_fields"] .recipe-flavor { color:#cfcfcf; }
+body[data-biome="lava_fields"] .workbench-tab { border-color:#7e7e7e; background:#303030; color:#cfcfcf; }
+body[data-biome="lava_fields"] .workbench-tab.is-active { border-color:#d3d3d3; background:#646464; color:#f7f7f7; }
+body[data-biome="lava_fields"] .recipe-card { border-color:#656565; background:#303030; color:#f5f5f5; }
+body[data-biome="lava_fields"] .recipe-info strong, body[data-biome="lava_fields"] .recipe-title-line { color:#f5f5f5; }
+body[data-biome="lava_fields"] .recipe-line { color:#d8d8d8; }
+body[data-biome="lava_fields"] .recipe-cost, body[data-biome="lava_fields"] .recipe-line>b, body[data-biome="lava_fields"] .recipe-ingredient small { color:#e3e3e3; }
+body[data-biome="lava_fields"] .recipe-icon { border-color:#7e7e7e; background:#262626; }
+body[data-biome="lava_fields"] .recipe-craft-button { border-color:#a9a9a9; background:#646464; color:#f7f7f7; }
+body[data-biome="lava_fields"] .recipe-card:not(:disabled):active { border-color:#d3d3d3; background:#434343; }
+
+body[data-biome="lava_fields"] .detail-damage{border-color:#656565}body[data-biome="lava_fields"] .detail-damage li{border-color:#656565;background:#303030}body[data-biome="lava_fields"] .detail-damage li span{color:#cbcbcb}body[data-biome="lava_fields"] .detail-damage li strong{color:#f5f5f5}
+
+body[data-biome="lava_fields"] .world-item-timer,body[data-biome="lava_fields"] .world-item-stack { border-color:#bfbfbf; background:#222222f2; }
+
+body[data-biome] .biome-visit-button[data-biome-color="lava_fields"] { border-color:#a9a9a9; background:#5e5e5e; color:#f7f7f7; }
+body[data-biome] .biome-visit-button[data-biome-color="lava_fields"].is-current { border-color:#909090; background:#444444; color:#e0e0e0; }
+body[data-biome] .biome-visit-button[data-biome-color="lava_fields"].is-locked { border-color:#616161; background:#363636; color:#b0b0b0; }
+
+body[data-biome] .map-biome-row[data-biome-row="lava_fields"] { border-color:#a9a9a9; background:linear-gradient(150deg,#454545,#292929); }
+body[data-biome] .map-biome-row[data-biome-row="lava_fields"] .map-biome-heading h3 { color:#f7f7f7; }
+body[data-biome] .map-biome-row[data-biome-row="lava_fields"] .map-biome-info { border-top-color:#777; background:#333; }
+body[data-biome] .map-biome-row[data-biome-row="lava_fields"] .map-biome-info p,
+body[data-biome] .map-biome-row[data-biome-row="lava_fields"] .biome-spawn-chances li { color:#d6d6d6; }
+body[data-biome] .map-biome-row[data-biome-row="lava_fields"] .biome-spawn-chances h4,
+body[data-biome] .map-biome-row[data-biome-row="lava_fields"] .biome-spawn-chances li strong { color:#f7f7f7; }
+body[data-biome] .map-biome-row[data-biome-row="lava_fields"] .biome-info-toggle { border-color:#a9a9a9; background:#5e5e5e; color:#f7f7f7; }
+body[data-biome] .map-biome-row[data-biome-row="lava_fields"] .biome-info-toggle.is-open { border-color:#d0d0d0; background:#747474; color:#fff; }
+
+body[data-biome="lava_fields"] .menu-button[data-nav-target="map"] {
+  border: 1px solid #a9a9a9; background: #5e5e5e; color: #f7f7f7;
+}
+body[data-biome="lava_fields"] .menu-button[data-nav-target="map"].is-selected {
+  border-color: #d0d0d0; background: #444; color: #fff;
+}
+body[data-biome="lava_fields"] .navigation-panel > .inventory-heading { background: rgba(35, 35, 35, .97); }
+.water-puddle[data-liquid-type="slag"] {
+  border-top-color: #ffd36a;
+  background: linear-gradient(180deg, #ffe27a88 0%, #e99b24e8 18%, #8d3e11fa 100%);
+  box-shadow: 0 -5px 18px #ffad3588, inset 0 8px 16px #fff0a044;
+}

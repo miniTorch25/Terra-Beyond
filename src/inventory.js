@@ -1,4 +1,4 @@
-import { BLOCKS_BY_BIOME } from "./game.js?v=ocean-biome-20261201";
+import { BLOCKS_BY_BIOME } from "./game.js?v=volcano-biome-20261201";
 
 export const INVENTORY_CATEGORIES = Object.freeze([
   Object.freeze({ id: "item", label: "Item" }),
@@ -121,6 +121,34 @@ export const OCEAN_INVENTORY = Object.freeze({
   ]),
   artifact: craftedOnly(),
 });
+export const VOLCANO_INVENTORY = Object.freeze({
+  item: sections(
+    [
+      item("tuff_rock","Tuff Rock","lava_fields"),
+      item("rose_quartz","Rose Quartz","lava_fields"),
+      item("brimstone","Brimstone","lava_fields"),
+      item("cinnabar_crystal","Cinnabar Crystal","lava_fields"),
+      item("obsidian_shards","Obsidian Shards","lava_fields"),
+    ],
+    [item("sulfer_dust","Sulfer Dust","lava_fields")]
+  ),
+  tool: craftedOnly([
+    tool("tuff_pick","Tuff Pick","lava_fields"),
+    tool("rose_quartz_pick","Rose Quartz Pick","lava_fields"),
+    tool("cinnabar_pick","Cinnabar Pick","lava_fields"),
+    tool("obsidian_pick","Obsidian Pick","lava_fields"),
+  ]),
+  sword: craftedOnly([
+    sword("tuff_sword","Tuff Sword","lava_fields"),
+    sword("rose_quartz_sword","Rose Quartz Sword","lava_fields"),
+    sword("cinnabar_sword","Cinnabar Sword","lava_fields"),
+    sword("obsidian_sword","Obsidian Sword","lava_fields"),
+  ]),
+  artifact: craftedOnly([Object.freeze({
+    id:"dynamite",name:"Dynamite",biomeId:"lava_fields",origin:"Volcano",category:"artifact",
+    image:"./sprites/artifact/dynamite.png",count:0,unique:true,disabled:false,abilities:Object.freeze([]),
+  })]),
+});
 export const DEEP_CAVERNS_INVENTORY = Object.freeze({
   item: sections(
     [item("deepslate_item","Deepslate","deep_caverns"),item("lapis_cube","Lapis","deep_caverns"),item("raw_gold","Raw Gold","deep_caverns"),item("raw_tungsten","Raw Tungsten","deep_caverns"),item("diamond","Diamond","deep_caverns")],
@@ -144,6 +172,7 @@ export const LIQUID_INVENTORY = Object.freeze([
   Object.freeze({id:"petrol_can",name:"Petrol Can",biomeId:"jungle",category:"liquid",image:"./sprites/liquid/petrol_can.png",count:0,biome:"Jungle",tag:"Liquid",unique:false}),
   Object.freeze({id:"liquid_poison",name:"Liquid Poison",biomeId:"jungle",category:"liquid",image:"./sprites/liquid/liquid_poison.png",count:0,biome:"Jungle",tag:"Liquid",unique:false}),
   Object.freeze({id:"seawater",name:"Seawater",biomeId:"ocean",category:"liquid",image:"./sprites/liquid/seawater.png",count:0,biome:"Ocean",tag:"Liquid",unique:false}),
+  Object.freeze({id:"slag",name:"Slag",biomeId:"lava_fields",category:"liquid",image:"./sprites/liquid/slag.png",count:0,biome:"Volcano",tag:"Liquid",unique:false}),
 ]);
 export const INVENTORY_ITEMS = Object.freeze([
   ...PLAINS_INVENTORY.item.Natural,...PLAINS_INVENTORY.item.Crafted,...PLAINS_INVENTORY.tool.Crafted,...PLAINS_INVENTORY.sword.Crafted,...PLAINS_INVENTORY.artifact.Crafted,
@@ -151,6 +180,7 @@ export const INVENTORY_ITEMS = Object.freeze([
   ...CAVE_INVENTORY.item.Natural,...CAVE_INVENTORY.item.Crafted,...CAVE_INVENTORY.tool.Crafted,...CAVE_INVENTORY.sword.Crafted,...CAVE_INVENTORY.artifact.Crafted,
   ...JUNGLE_INVENTORY.item.Natural,...JUNGLE_INVENTORY.item.Crafted,...JUNGLE_INVENTORY.tool.Crafted,...JUNGLE_INVENTORY.sword.Crafted,...JUNGLE_INVENTORY.artifact.Crafted,
   ...OCEAN_INVENTORY.item.Natural,...OCEAN_INVENTORY.item.Crafted,...OCEAN_INVENTORY.tool.Crafted,...OCEAN_INVENTORY.sword.Crafted,...OCEAN_INVENTORY.artifact.Crafted,
+  ...VOLCANO_INVENTORY.item.Natural,...VOLCANO_INVENTORY.item.Crafted,...VOLCANO_INVENTORY.tool.Crafted,...VOLCANO_INVENTORY.sword.Crafted,...VOLCANO_INVENTORY.artifact.Crafted,
   ...DEEP_CAVERNS_INVENTORY.item.Natural,...DEEP_CAVERNS_INVENTORY.item.Crafted,...DEEP_CAVERNS_INVENTORY.tool.Crafted,...DEEP_CAVERNS_INVENTORY.sword.Crafted,...DEEP_CAVERNS_INVENTORY.artifact.Crafted,
   ...DESERT_INVENTORY.item.Natural,...DESERT_INVENTORY.item.Crafted,...DESERT_INVENTORY.tool.Crafted,...DESERT_INVENTORY.sword.Crafted,...DESERT_INVENTORY.artifact.Crafted,...LIQUID_INVENTORY,
 ]);
@@ -187,7 +217,23 @@ const ITEM_DESCRIPTIONS = Object.freeze({
  prismarine_sword:"A sword formed around a luminous Prismarine crystal.",
  chromium_sword:"A durable blade forged from Chromium.",
  inconel_sword:"A resilient alloy sword forged from Inconel.",
- chromarine_sword:"A deep-blue alloy sword forged from Chromarine."
+ chromarine_sword:"A deep-blue alloy sword forged from Chromarine.",
+ tuff_rock:"A rough volcanic stone broken free from a Tuff Block.",
+ rose_quartz:"A pink mineral fragment mined from Rose Quartz Block.",
+ brimstone:"Sulfurous volcanic material gathered from Brimstone Block.",
+ cinnabar_crystal:"A vivid red crystal extracted from Cinnabar Ore.",
+ obsidian_shards:"Sharp volcanic glass fragments collected from Obsidian Block.",
+ sulfer_dust:"A fine volcanic powder crafted from Brimstone and Tuff Rock.",
+ tuff_pick:"A sturdy Tuff Pick with 110 Block Dmg.",
+ rose_quartz_pick:"A Rose Quartz Pick with 120 Block Dmg.",
+ cinnabar_pick:"A Cinnabar Pick with 130 Block Dmg.",
+ obsidian_pick:"The strongest Volcano pick, delivering 140 Block Dmg.",
+ tuff_sword:"A heavy volcanic blade formed from Tuff.",
+ rose_quartz_sword:"A rose-pink sword set with Rose Quartz.",
+ cinnabar_sword:"A red mineral blade forged around Cinnabar.",
+ obsidian_sword:"A dark, glass-edged sword made from Obsidian.",
+ dynamite:"An explosive artifact from the Volcano. Its active ability is not configured yet.",
+ slag:"An amber-colored molten liquid collected from the Volcano."
 });
 const ORIGIN_BLOCKS = Object.freeze({
   item_grass: ["plains", "grass"], wood_scrap: ["plains", "oak_log"],
@@ -201,6 +247,9 @@ const ORIGIN_BLOCKS = Object.freeze({
   jungle_wood:["jungle","jungle_log"],poison_spike:["jungle","spike_trap_block"],peat:["jungle","peat_block"],raw_nickel:["jungle","nickel_ore"],jade:["jungle","jade_ore"],raw_titanium:["jungle","titanium_ore"],manganese:["jungle","manganese_ore"],
   sea_sand:["ocean","sea_sand_block"],sea_rock:["ocean","sea_rock_block"],prismarine_crystal:["ocean","budding_prismarine_crystal"],
   raw_cobalt:["ocean","cobalt_ore"],raw_chromium:["ocean","chromium_ore"],sodium:["ocean","sodium_ore"],aquamarine:["ocean","aquamarine_ore"],
+  tuff_rock:["lava_fields","tuff_block"],rose_quartz:["lava_fields","rose_quartz_block"],
+  brimstone:["lava_fields","brimstone_block"],cinnabar_crystal:["lava_fields","cinnabar_ore"],
+  obsidian_shards:["lava_fields","obsidian_block"],
 });
 export function getItemDetails(id, fallbackTag="Natural") {
  const entry=INVENTORY_ITEMS.find(candidate=>candidate.id===id); if(!entry)return null;

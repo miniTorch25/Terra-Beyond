@@ -39,15 +39,24 @@ test("Desert unlocks with the updated material cost and still requires Prestige 
 
 test("planned biomes are grouped into Acts 1–3 and have no unlock costs", () => {
   const planned = BIOMES.filter((biome) => biome.planned);
-  assert.equal(planned.length, 15);
+  assert.equal(planned.length, 14);
   assert.deepEqual(planned.map(({ name, act }) => [name, act]), [
-    ["Lava Fields", 1],
     ["Nether", 2], ["Twilight Forest", 2], ["Wasteland", 2], ["Aether", 2],
     ["Dwarven Mines", 2], ["The End", 2], ["Dragon Rift", 2],
     ["Moon", 3], ["Mars", 3], ["Neptune", 3], ["Death Star", 3],
     ["Primal Earth", 3], ["Sun", 3], ["Cosmos", 3],
   ]);
   assert.ok(planned.every((biome) => biome.unlockCost === null && biome.unlocked === false));
+});
+
+test("Volcano is playable, requires Prestige 3 and Ocean, and has no unlock cost", () => {
+  const volcano = getBiomeById("lava_fields");
+  assert.equal(volcano.name, "Volcano");
+  assert.equal(volcano.planned, undefined);
+  assert.equal(volcano.requiredPrestige, 3);
+  assert.equal(volcano.requiredBiomeId, "ocean");
+  assert.deepEqual(getBiomeUnlockCosts(volcano), []);
+  assert.equal(getBiomeAction(volcano, "ocean"), "Unlock");
 });
 
 test("Ocean requires Prestige 2 and the five specified unlock materials", () => {

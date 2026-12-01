@@ -50,12 +50,17 @@ test("Prestige is allowed after every current biome is unlocked", () => {
   assert.equal(getPrestigeEligibility(BIOMES, unlocked, 0).allowed, true);
 });
 
-test("Prestige is capped at level 2 and Ocean becomes eligible at Prestige 2", () => {
+test("Prestige is capped at level 3 and Volcano requires Prestige 3 plus Ocean", () => {
+  const ocean = BIOMES.find(biome => biome.id === "ocean");
+  const volcano = BIOMES.find(biome => biome.id === "lava_fields");
+  assert.equal(MAX_PRESTIGE_LEVEL, 3);
+  assert.equal(canUnlockBiome(ocean, 1), false);
+  assert.equal(canUnlockBiome(ocean, 2), true);
+  assert.equal(canUnlockBiome(volcano, 2, new Set(["ocean"])), false);
+  assert.equal(canUnlockBiome(volcano, 3, new Set()), false);
+  assert.equal(canUnlockBiome(volcano, 3, new Set(["ocean"])), true);
   const unlocked = new Set(BIOMES.filter(biome => !biome.planned).map(biome => biome.id));
-  assert.equal(MAX_PRESTIGE_LEVEL, 2);
-  assert.equal(canUnlockBiome(BIOMES.find(biome => biome.id === "ocean"), 1), false);
-  assert.equal(canUnlockBiome(BIOMES.find(biome => biome.id === "ocean"), 2), true);
-  const result = getPrestigeEligibility(BIOMES, unlocked, 2);
+  const result = getPrestigeEligibility(BIOMES, unlocked, 3);
   assert.equal(result.allowed, false);
   assert.equal(result.reason, "max-prestige-reached");
 });

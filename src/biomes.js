@@ -78,11 +78,12 @@ export const BIOMES = Object.freeze([
   Object.freeze({
     id: "lava_fields",
     act: 1,
-    name: "Lava Fields",
-    description: "Planned biome. Gameplay, unlock requirements, and biome details will be added in a future update.",
+    name: "Volcano",
+    description: "A volcanic biome of tough Tuff, Rose Quartz, Brimstone, Cinnabar, and rare Obsidian. Its Slag sources flow with molten amber liquid.",
     unlocked: false,
-    unlockCost: null,
-    planned: true,
+    requiredPrestige: 3,
+    requiredBiomeId: "ocean",
+    unlockCost: Object.freeze([]),
   }),
   Object.freeze({
     id: "nether",
