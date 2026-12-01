@@ -9,7 +9,7 @@ import { canUnlockBiome, getPrestigeEligibility, createPrestigeBiomeReset, MAX_P
 import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=volcano-biome-20261201";
 import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, craftRecipe } from "./workbench.js?v=volcano-biome-20261201";
 import { renderRecipeCard } from "./workbench-ui.js?v=bulk-crafting-20261130";
-import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, isEquippableItem, isEquipmentSlotUnlocked } from "./equipment.js";
+import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked } from "./equipment.js";
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, DYNAMITE_COST, refreshArtifactAbilityState } from "./artifact-abilities.js?v=dynamite-artifact-20261201";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=dynamite-hotbar-compat-20261201";
@@ -1101,11 +1101,9 @@ function handleAutoEquipItem(id) {
     showToast("warning", elements.helper.textContent);
     return;
   }
-  const slotIndex = (equipmentState[slot] || []).findIndex((equippedId, index) =>
-    equippedId == null && isEquipmentSlotUnlocked(slot, index)
-  );
+  const slotIndex = getNextAutoEquipSlotIndex(equipmentState, slot);
   if (slotIndex < 0) {
-    elements.helper.textContent = "No empty unlocked " + slot + " slot is available.";
+    elements.helper.textContent = "No unlocked " + slot + " slot is available.";
     showToast("warning", elements.helper.textContent);
     return;
   }

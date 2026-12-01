@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, isEquippableItem, isEquipmentSlotUnlocked } from "../src/equipment.js";
+import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked } from "../src/equipment.js";
 import { createInventoryState, addInventoryItem } from "../src/inventory-state.js";
 import { INVENTORY_ITEMS } from "../src/inventory.js";
 const owned = (...ids) => ids.reduce((state, id) => addInventoryItem(state, id, 1), createInventoryState(INVENTORY_ITEMS));
@@ -65,4 +65,20 @@ test("disabled Artifacts cannot be equipped",()=>{
  assert.equal(getEquipmentSlot(artifact),null);
  assert.equal(isEquippableItem(artifact),false);
  assert.equal(equipItem(createEquipmentState(),artifact.id,inventory,[artifact]).reason,"not-equippable");
+});
+
+test("auto-equip chooses the first empty unlocked slot, then falls back to the first unlocked slot", () => {
+  const empty = createEquipmentState();
+  assert.equal(getNextAutoEquipSlotIndex(empty, "tool"), 0);
+  assert.equal(getNextAutoEquipSlotIndex(empty, "artifact"), 0);
+
+  const partiallyFilled = { ...empty, artifact: ["wood_bucket", null, "rock_hopper", null, null, null] };
+  assert.equal(getNextAutoEquipSlotIndex(partiallyFilled, "artifact"), 1);
+
+  const fullArtifacts = { ...empty, artifact: ["wood_bucket", "rock_hopper", "picking_gloves", "dynamite", "omnidraw_syringe", "wood_bucket"] };
+  assert.equal(getNextAutoEquipSlotIndex(fullArtifacts, "artifact"), 0);
+
+  const fullTool = { ...empty, tool: ["ice_pick", null, null] };
+  assert.equal(getNextAutoEquipSlotIndex(fullTool, "tool"), 0);
+  assert.equal(getNextAutoEquipSlotIndex(empty, "invalid"), -1);
 });

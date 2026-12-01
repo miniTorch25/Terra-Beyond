@@ -10,6 +10,18 @@ export function isEquipmentSlotUnlocked(type, index) {
   if (!Object.hasOwn(EQUIPMENT_SLOT_COUNTS, type) || !Number.isInteger(index) || index < 0 || index >= EQUIPMENT_SLOT_COUNTS[type]) return false;
   return type === "artifact" || index === 0;
 }
+export function getNextAutoEquipSlotIndex(equipmentState, type) {
+  const slotCount = EQUIPMENT_SLOT_COUNTS[type];
+  if (!slotCount) return -1;
+  const slots = equipmentState?.[type] || [];
+  for (let index = 0; index < slotCount; index += 1) {
+    if (isEquipmentSlotUnlocked(type, index) && (slots[index] ?? null) === null) return index;
+  }
+  for (let index = 0; index < slotCount; index += 1) {
+    if (isEquipmentSlotUnlocked(type, index)) return index;
+  }
+  return -1;
+}
 export function equipItem(equipmentState, itemId, inventoryState, inventoryItems, slotIndex = 0) {
   const item = inventoryItems.find(entry => entry.id === itemId);
   const slot = getEquipmentSlot(item);
