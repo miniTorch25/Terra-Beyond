@@ -15,7 +15,7 @@ import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=dynamite-hotbar-compat-20261201";
 import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, isPointWithinLiquidSourceArea } from "./liquid-system.js?v=volcano-slag-reaction-20261201";
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
-import { loadSettings, saveSettings } from "./settings.js?v=liquid-source-appearance-controls-20261130";
+import { loadSettings, saveSettings } from "./settings.js?v=hide-duplicate-mode-20261201";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=panel-layout-defaults-20261130";
 import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=volcano-biome-20261201";
 import { restoreGameBackup } from "./backup.js?v=restore-game-backup-20261130";
@@ -119,15 +119,15 @@ let state = createInitialState(Math.random, "plains");
 let activeCategory = "item";
 let selectedInventoryAction = "drop";
 function getInventoryActions(category = activeCategory) {
-  return ["item", "liquid"].includes(category) ? ["drop", "info"] : ["tool", "sword", "artifact"].includes(category) ? ["info", "equip", "drag"] : [];
+  return ["item", "liquid"].includes(category) ? ["drop", "info", ...(gameSettings.hideDuplicateMode ? [] : ["duplicate"])] : ["tool", "sword", "artifact"].includes(category) ? ["info", "equip", "drag"] : [];
 }
 function getInventoryActionTitle(action) {
-  return ({ drop: "Drop", info: "Info", equip: "Equip", drag: "Drag" })[action] || "Info";
+  return ({ drop: "Drop", info: "Info", duplicate: "Duplicate", equip: "Equip", drag: "Drag" })[action] || "Info";
 }
 function canUseInventoryAction(item, action = selectedInventoryAction) {
   const category = item?.category || "item";
   if (!item || !getInventoryActions(category).includes(action)) return false;
-  return action === "info" || getInventoryCount(inventoryState, item.id) > 0;
+  return action === "info" || action === "duplicate" || getInventoryCount(inventoryState, item.id) > 0;
 }
 function getLiquidDisplayName(itemId) {
   return ({ water: "Water", cold_water: "Cold Water", seawater: "Seawater", slag: "Slag" })[itemId] || "Liquid";
@@ -137,6 +137,7 @@ function renderInventoryItemButton(item, itemTag) {
   const action = selectedInventoryAction;
   const actionText = action === "drop" ? "Drop " + item.name
     : action === "info" ? "View " + item.name + " details"
+      : action === "duplicate" ? "Duplicate " + item.name
       : action === "equip" ? "Equip " + item.name
         : "Drag " + item.name + " to Gear";
   const disabled = !canUseInventoryAction(item, action);
@@ -1536,6 +1537,28 @@ function confirmDuplicate() {
   elements.helper.textContent = "Duplicated " + inventoryItems.find((item) => item.id === duplicatedItemId)?.name + " ×" + DUPLICATE_AMOUNT + ".";
 }
 
+function performClickDuplicate(itemId) {
+  const item = inventoryItems.find(entry => entry.id === itemId);
+  if (!item || !["item", "liquid"].includes(item.category || "item")) return;
+  const result = duplicateItem(catalystBalance, inventoryState, itemId);
+  if (!result.success) {
+    const message = result.reason === "missing-prototype"
+      ? "You need at least 1 " + item.name + " as a prototype before duplicating it."
+      : result.reason === "insufficient-ic"
+        ? "Not enough Infinity Catalyst to duplicate " + item.name + "."
+        : "This item cannot be duplicated.";
+    showToast("danger", message);
+    return;
+  }
+  catalystBalance = result.balance;
+  inventoryState = result.inventoryState;
+  renderCurrency();
+  renderInventoryCounts();
+  if (!elements.inventory.hidden) renderInventory();
+  elements.helper.textContent = "Duplicated " + item.name + " ×" + DUPLICATE_AMOUNT + ".";
+  persistGameProgress();
+}
+
 function closeItemDetails() {
   elements.detailOverlay.hidden = true;
   elements.detailOverlay.setAttribute("aria-hidden", "true");
@@ -2353,6 +2376,14 @@ elements.inventoryContent.addEventListener("click", (event) => {
   }
   if (selectedInventoryAction === "info") {
     openItemDetails(item.id, itemButton.dataset.itemTag);
+    return;
+  }
+  if (selectedInventoryAction === "duplicate") {
+    if (!["item", "liquid"].includes(itemCategory)) {
+      showToast("danger", "Duplicate mode is only available in the Item and Liquid categories.");
+      return;
+    }
+    performClickDuplicate(item.id);
     return;
   }
   if (selectedInventoryAction === "drop") {
