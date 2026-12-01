@@ -112,4 +112,15 @@ test("Volcano Slag sources preserve their liquid type through save and reload", 
   assert.equal(restored.state.waterPuddle, true);
   assert.equal(restored.state.waterPuddleType, "slag");
   assert.equal(restored.state.waterSourcePercent, 20);
+
+  // Migrate existing saves from the previous unlimited 101% Slag configuration.
+  const legacyState = { ...state, waterSourcePercent: 101 };
+  const legacySave = createGameSave({ ...progress, state: legacyState });
+  assert.equal(legacySave.waterSourcePercent, 20);
+  const restoredLegacy = loadGameProgress(
+    { getItem: () => JSON.stringify({ ...legacySave, waterSourcePercent: 101 }) },
+    INVENTORY_ITEMS,
+  );
+  assert.equal(restoredLegacy.state.waterPuddleType, "slag");
+  assert.equal(restoredLegacy.state.waterSourcePercent, 20);
 });
