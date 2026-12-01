@@ -66,7 +66,7 @@ export const BIOMES = Object.freeze([
     name: "Ocean",
     description: "A deep-water biome of shifting sea sand, rugged sea rock, living Prismarine crystals, and valuable Cobalt, Chromium, Sodium, and Aquamarine deposits.",
     unlocked: false,
-    requiredPrestige: 2,
+    requiredPrestige: 1,
     unlockCost: Object.freeze([
       Object.freeze({ itemId: "jade", amount: 80 }),
       Object.freeze({ itemId: "manganese", amount: 60 }),
@@ -81,7 +81,7 @@ export const BIOMES = Object.freeze([
     name: "Volcano",
     description: "A volcanic biome of tough Tuff, Rose Quartz, Brimstone, Cinnabar, and rare Obsidian. Its Slag sources flow with molten amber liquid.",
     unlocked: false,
-    requiredPrestige: 3,
+    requiredPrestige: 1,
     requiredBiomeId: "ocean",
     unlockCost: Object.freeze([]),
   }),

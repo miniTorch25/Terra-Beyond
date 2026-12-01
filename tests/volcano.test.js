@@ -103,7 +103,7 @@ test("Volcano Slag sources preserve their liquid type through save and reload", 
     catalystBalance: 100,
     workbenchState: createWorkbenchState(),
     equipmentState: createEquipmentState(),
-    prestigeLevel: 3,
+    prestigeLevel: 1,
   };
   const saved = createGameSave(progress);
   assert.equal(saved.waterPuddleType, "slag");
