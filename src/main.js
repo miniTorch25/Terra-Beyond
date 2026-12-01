@@ -248,8 +248,8 @@ let artifactAbilityState=createArtifactAbilityState();
 let equippedToolId=null;
 let destroyedBlockCounts = {};
 let discoveredBlockIds = new Set();
-const restoredGameProgress = loadGameProgress(gameSaveMemoryStorage, inventoryItems);
-if (restoredGameProgress) {
+function applyRestoredGameProgress(restoredGameProgress) {
+  if (!restoredGameProgress) return false;
   state = restoredGameProgress.state;
   currentBiomeId = restoredGameProgress.currentBiomeId;
   currentSubbiomeId = restoredGameProgress.currentSubbiomeId;
@@ -269,6 +269,29 @@ if (restoredGameProgress) {
   alloySmelterState = restoredGameProgress.alloySmelterState || createAlloySmelterState();
   equipmentState = restoredGameProgress.equipmentState;
   artifactAbilityState = restoredGameProgress.artifactAbilityState || createArtifactAbilityState();
+  lastFurnaceTickAt = Date.now();
+  return true;
+}
+applyRestoredGameProgress(loadGameProgress(gameSaveMemoryStorage, inventoryItems));
+
+function applyCloudSaveToGame(save) {
+  const saveStorage = { getItem: key => key === GAME_SAVE_STORAGE_KEY ? JSON.stringify(save) : null, setItem() {} };
+  const restored = loadGameProgress(saveStorage, inventoryItems);
+  if (!restored) throw new Error("The Cloud Save could not be restored by this version of Terra Beyond.");
+  gameSaveMemoryStorage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(save));
+  applyRestoredGameProgress(restored);
+  elements.worldItems.replaceChildren();
+  for (const [index, entry] of inventoryState.detached.entries()) {
+    renderWorldItem(entry, 72 + (index % 6) * 54, 120 + Math.floor(index / 6) * 54);
+  }
+  renderCurrency();
+  renderInventoryCounts();
+  renderEquipmentHotbarSlots();
+  renderArtifactHotbarSlots();
+  render();
+  renderMap();
+  renderWorkbench();
+  renderGear();
 }
 let isRestoringGameBackup = false;
 let gameSettings = loadSettings(localStorage);
@@ -1872,11 +1895,17 @@ document.querySelector("#cloud-keep-local").addEventListener("click", async () =
 });
 document.querySelector("#cloud-use-remote").addEventListener("click", () => {
   if (!pendingCloudSave) return;
-  localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
-  useCloudSave(pendingCloudSave);
-  isRestoringGameBackup = true;
-  setCloudStatus("Cloud Save selected. Reloading Terra Beyond…", "saved");
-  window.setTimeout(() => window.location.reload(), 350);
+  try {
+    applyCloudSaveToGame(pendingCloudSave);
+    useCloudSave(pendingCloudSave);
+    localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
+    pendingCloudSave = null;
+    pendingLegacySave = null;
+    cloudConflict.hidden = true;
+    setCloudStatus("Cloud Save loaded into the current game session.", "saved");
+  } catch (error) {
+    setCloudStatus(error instanceof Error ? error.message : "Could not load the Cloud Save.", "error");
+  }
 });
 document.querySelector("#cloud-import-legacy").addEventListener("click", async () => {
   const button = document.querySelector("#cloud-import-legacy");
@@ -1884,11 +1913,13 @@ document.querySelector("#cloud-import-legacy").addEventListener("click", async (
   button.disabled = true;
   try {
     await uploadCloudSave(pendingLegacySave);
+    applyCloudSaveToGame(pendingLegacySave);
     localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
     useCloudSave(pendingLegacySave);
-    isRestoringGameBackup = true;
-    setCloudStatus("The previous device save was imported. Reloading Terra Beyond…", "saved");
-    window.setTimeout(() => window.location.reload(), 350);
+    pendingLegacySave = null;
+    pendingCloudSave = null;
+    cloudConflict.hidden = true;
+    setCloudStatus("The previous device save was imported into Cloud Save.", "saved");
   } catch (error) { setCloudStatus(error instanceof Error ? error.message : "Could not import the previous device save.", "error"); }
   finally { button.disabled = false; }
 });
