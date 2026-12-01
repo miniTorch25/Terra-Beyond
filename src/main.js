@@ -1869,14 +1869,7 @@ initializeCloudSave({
   onAuth: renderCloudAccount,
   onStatus: setCloudStatus,
   getCurrentSave: getCurrentGameSave,
-  onLegacyMigrated: () => {
-    if (window.__TB_E2E_CLOUD__ === true) {
-      const save = getCurrentGameSave();
-      if (save) localStorage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(save));
-    } else {
-      localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
-    }
-  },
+  onLegacyMigrated: () => localStorage.removeItem(GAME_SAVE_STORAGE_KEY),
   onConflict: showCloudConflict,
 });
 cloudSignInButton.addEventListener("click", async () => {

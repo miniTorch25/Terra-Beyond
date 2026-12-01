@@ -53,7 +53,11 @@ export async function setDoc(reference, value) {
   // Legacy key mirror is test-only. Existing browser tests use it to inspect the
   // serialized game save; production code never writes gameplay progress there.
   if (value && value.gameProgress) {
-    localStorage.setItem("terra-beyond-game-save", JSON.stringify(value.gameProgress));
+    // Defer the legacy assertion mirror until the production migration
+    // callback has removed the device save.
+    setTimeout(() => {
+      localStorage.setItem("terra-beyond-game-save", JSON.stringify(value.gameProgress));
+    }, 0);
   }
 }
 export function serverTimestamp() { return null; }
