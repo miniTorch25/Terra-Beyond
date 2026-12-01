@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { MAX_TOASTS, TOAST_DURATION, pushToast, removeToast } from "../src/toast-state.js";
+import { MAX_TOASTS, TOAST_DURATION, createGroupedDropToast, pushToast, removeToast } from "../src/toast-state.js";
 
 test("toast queues retain at most three entries and discard the oldest", () => {
   const queue = pushToast(pushToast(pushToast([], { id: 1 }), { id: 2 }), { id: 3 });
@@ -26,4 +26,17 @@ test("a toast can be removed without mutating the original queue", () => {
 
 test("toast lifetime is five seconds", () => {
   assert.equal(TOAST_DURATION, 5000);
+});
+
+
+test("grouped drop toast combines repeated item drops into one entry", () => {
+  assert.deepEqual(createGroupedDropToast([
+    { itemId: "tuff_rock", amount: 2 },
+    { itemId: "brimstone", amount: 1 },
+    { itemId: "tuff_rock", amount: 3 },
+    { itemId: "invalid", amount: 0 },
+  ], "Dynamite"), {
+    title: "Dynamite",
+    items: [{ itemId: "tuff_rock", amount: 5 }, { itemId: "brimstone", amount: 1 }],
+  });
 });
