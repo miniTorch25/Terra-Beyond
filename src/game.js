@@ -186,6 +186,29 @@ export function reactWaterWithSlag(state, itemId, biomeId) {
   };
 }
 
+
+export function detonateDynamite(state, blockCount = 10, random = Math.random, biomeId = "plains", equippedToolId = null, options = {}) {
+  if (!Number.isInteger(blockCount) || blockCount < 1) throw new RangeError("Dynamite block count must be a positive integer.");
+  let currentState = state;
+  const destroyedBlocks = [];
+  const dropCounts = new Map();
+  for (let index = 0; index < blockCount; index += 1) {
+    if (!currentState?.block || !Number.isFinite(currentState.hp)) break;
+    const block = currentState.block;
+    const result = mineBlock(currentState, Math.max(1, currentState.hp, block.maxHp || 0), random, biomeId, equippedToolId, options);
+    if (!result.broken) break;
+    destroyedBlocks.push(block);
+    for (const drop of result.drops) dropCounts.set(drop.itemId, (dropCounts.get(drop.itemId) || 0) + drop.amount);
+    currentState = result.state;
+  }
+  return {
+    state: currentState,
+    destroyedBlocks,
+    destroyedCount: destroyedBlocks.length,
+    drops: [...dropCounts].map(([itemId, amount]) => ({ itemId, amount })),
+  };
+}
+
 export function mineBlock(state, damage = PLAYER_DAMAGE, random = Math.random, biomeId = "plains", equippedToolId = null, options = {}) {
   if (!state || !state.block || !Number.isFinite(state.hp)) {
     throw new TypeError("A valid mining state is required.");
