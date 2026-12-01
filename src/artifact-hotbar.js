@@ -46,7 +46,7 @@ export function renderArtifactHotbar(equipmentState, inventoryItems, artifactAbi
     const cooldownLabel = cooling ? ', cooldown ' + cooldown.cooldownSeconds + ' seconds' : '';
     return '<button type="button" class="artifact-hotbar-slot is-filled' + (cooling ? ' is-cooldown' : '') + '" data-artifact-use="' + escapeHtml(item.id) +
       '" data-slot-index="' + index + '"' + (cooling ? ' disabled' : '') + ' aria-label="Use Artifact slot ' + (index + 1) + ': ' + escapeHtml(item.name) + escapeHtml(stateLabel + cooldownLabel) +
-      '" title="' + escapeHtml(item.name) + (chargeStatus ? ' · ' + chargeStatus.usesRemaining + '/' + chargeStatus.maxUses : '') + cooldownLabel + '">' +
+      '" title="' + escapeHtml(item.name) + (chargeStatus ? ' · ' + chargeStatus.usesRemaining + '/' + chargeStatus.maxUses : resourceStatus ? ' · ' + resourceStatus.usesAvailable + ' uses' : '') + cooldownLabel + '">' +
       '<span class="artifact-hotbar-index">' + (index + 1) + '</span><img src="' + escapeHtml(item.image) + '" alt="' + escapeHtml(item.name) + '">' +
       (chargeStatus ? '<span class="artifact-hotbar-count" aria-hidden="true">' + chargeStatus.usesRemaining + '/' + chargeStatus.maxUses + '</span>' : resourceStatus ? '<span class="artifact-hotbar-count" aria-hidden="true">×' + resourceStatus.usesAvailable + '</span>' : '') +
       (cooling ? '<span class="artifact-hotbar-cooldown" aria-live="off" aria-hidden="true">' + cooldown.cooldownSeconds + '</span>' : '') +
