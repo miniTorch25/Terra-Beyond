@@ -112,7 +112,7 @@ test("Map biome rows and ! buttons keep their biome colors across world themes",
   for (const theme of ["plains", "tundra", "cave", "deep_caverns", "jungle", "ocean", "lava_fields"]) {
     await page.locator("body").evaluate((body, biome) => { body.dataset.biome = biome; }, theme);
     const biomeStates = [];
-    for (const biome of ["plains", "tundra", "cave", "deep_caverns", "desert", "jungle", "ocean"]) {
+    for (const biome of ["plains", "tundra", "cave", "deep_caverns", "desert", "jungle", "ocean", "lava_fields"]) {
       const row = page.locator('[data-biome-row="' + biome + '"]');
       const infoToggle = row.locator(".biome-info-toggle");
       biomeStates.push(await row.evaluate((node) => ({
@@ -130,6 +130,7 @@ test("Map biome rows and ! buttons keep their biome colors across world themes",
   expect(snapshots[2]).toEqual(snapshots[0]);
   expect(snapshots[3]).toEqual(snapshots[0]);
   expect(snapshots[4]).toEqual(snapshots[0]);
+  expect(snapshots[6]).toEqual(snapshots[2]);
   expect(new Set(snapshots[0].map((state) => state.frameBorder)).size).toBe(7);
   expect(new Set(snapshots[0].map((state) => state.infoButtonBackground)).size).toBe(7);
 });
@@ -243,6 +244,7 @@ test("Gear navigation button matches the Tidewater Green UI palette in every bio
     { background: "rgb(63, 113, 105)", border: "rgb(169, 210, 198)", color: "rgb(255, 255, 255)" },
     { background: "rgb(63, 113, 105)", border: "rgb(169, 210, 198)", color: "rgb(255, 255, 255)" },
     { background: "rgb(63, 113, 105)", border: "rgb(169, 210, 198)", color: "rgb(255, 255, 255)" },
+    { background: "rgb(63, 113, 105)", border: "rgb(169, 210, 198)", color: "rgb(255, 255, 255)" },
   ]);
   await page.locator("#gear-open").click();
   const panelBackground = await page.locator("#gear-panel").evaluate((node) => getComputedStyle(node).backgroundImage);
@@ -259,6 +261,7 @@ test("Map navigation button follows the player's current biome palette", async (
     deep_caverns: { background: "rgb(67, 81, 93)", border: "rgb(147, 165, 178)" },
     jungle: { background: "rgb(46, 112, 88)", border: "rgb(146, 210, 180)" },
     ocean: { background: "rgb(20, 93, 105)", border: "rgb(164, 240, 233)" },
+    lava_fields: { background: "rgb(68, 68, 68)", border: "rgb(208, 208, 208)" },
   };
   for (const biome of ["plains", "tundra", "cave", "deep_caverns", "jungle", "ocean", "lava_fields"]) {
     await page.locator("body").evaluate((body, id) => { body.dataset.biome = id; }, biome);
