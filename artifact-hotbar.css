@@ -10,7 +10,7 @@
 }
 .artifact-hotbar-slot img { width: 76%; height: 76%; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
 .artifact-hotbar-count {
-  position: absolute; z-index: 2; top: 3px; right: 4px; padding: 1px 3px; border-radius: 4px;
+  position: absolute; z-index: 2; top: 3px; left: 4px; right: auto; padding: 1px 3px; border-radius: 4px;
   background: #101810e8; color: #f0f5e9; font-size: 9px; font-weight: 900; line-height: 1.15;
   font-variant-numeric: tabular-nums; pointer-events: none;
 }
@@ -25,7 +25,7 @@
 .artifact-hotbar-slot.is-empty { border-style: dashed; border-color: #465a48; background: #17251d; color: #718775; cursor: default; }
 .artifact-hotbar-empty { font-size: 20px; font-weight: 400; line-height: 1; }
 .artifact-hotbar-index {
-  position: absolute; z-index: 1; top: 3px; left: 4px; color: #c1d2b8; font-size: 9px; font-weight: 850;
+  position: absolute; z-index: 1; top: auto; bottom: 3px; left: 4px; color: #c1d2b8; font-size: 9px; font-weight: 850;
   line-height: 1; text-shadow: 0 1px 3px #000; pointer-events: none;
 }
 .artifact-hotbar-slot.is-filled:hover, .artifact-hotbar-slot.is-filled:focus-visible {
@@ -37,5 +37,6 @@
   .artifact-hotbar-slots { gap: 5px; }
   .artifact-hotbar-slot { border-radius: 6px; padding: 3px; }
   .artifact-hotbar-index { top: 2px; left: 3px; font-size: 8px; }
-  .artifact-hotbar-count { top: 2px; right: 2px; padding: 1px 2px; font-size: 8px; }
+  .artifact-hotbar-count { top: 2px; left: 3px; right: auto; padding: 1px 2px; font-size: 8px; }
+  .artifact-hotbar-index { bottom: 2px; }
 }
