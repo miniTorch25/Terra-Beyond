@@ -44,7 +44,7 @@ const artifacts = [
 ].map(freezeRecipe);
 export const RECIPES=Object.freeze({item:Object.freeze(items),tool:Object.freeze(tools),artifact:Object.freeze(artifacts)});
 export function getVisibleRecipes(category,unlockedBiomeIds,workbenchState,showCraftedRecipe=false,hideLockedBiomeRecipe=true){const unlocked=unlockedBiomeIds instanceof Set?unlockedBiomeIds:new Set(unlockedBiomeIds||[]);const recipes=(RECIPES[category]||[]).filter(recipe=>(!hideLockedBiomeRecipe||unlocked.has(recipe.biomeId||"plains"))&&(showCraftedRecipe||!((category==="tool"||category==="artifact")&&workbenchState.craftedRecipes?.has(recipe.id))));return showCraftedRecipe?recipes.sort((a,b)=>Number(workbenchState.craftedRecipes?.has(a.id))-Number(workbenchState.craftedRecipes?.has(b.id))):recipes;}
-export function getUncraftedToolRecipes(workbenchState,unlockedBiomeIds=new Set(["plains","tundra","cave","deep_caverns","desert","jungle"]),showCraftedRecipe=false,hideLockedBiomeRecipe=true){return getVisibleRecipes("tool",unlockedBiomeIds,workbenchState,showCraftedRecipe,hideLockedBiomeRecipe);}
+export function getUncraftedToolRecipes(workbenchState,unlockedBiomeIds=new Set(["plains","tundra","cave","deep_caverns","desert","jungle","ocean"]),showCraftedRecipe=false,hideLockedBiomeRecipe=true){return getVisibleRecipes("tool",unlockedBiomeIds,workbenchState,showCraftedRecipe,hideLockedBiomeRecipe);}
 export const CRAFTING_TABLE_COST=Object.freeze({wood_scrap:10,cobble_rock:2});
 export const FURNACE_COST=Object.freeze({stone_item:10,coal:1});
 export function createWorkbenchState(){return{unlockedStations:new Set(),craftedRecipes:new Set()};}

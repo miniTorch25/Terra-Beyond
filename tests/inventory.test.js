@@ -33,7 +33,7 @@ test("Tundra contains Sapphire with its other biome items and tools", () => {
 });
 
 test("liquids are shared globally instead of being biome-specific", () => {
-  assert.deepEqual(LIQUID_INVENTORY.map(({ id }) => id), ["water", "cold_water", "petrol_can", "liquid_poison"]);
+  assert.deepEqual(LIQUID_INVENTORY.map(({ id }) => id), ["water", "cold_water", "petrol_can", "liquid_poison", "seawater"]);
   assert.ok(LIQUID_INVENTORY.every(({ category }) => category === "liquid"));
   assert.equal(INVENTORY_ITEMS.some(({ id }) => id === "fuel"), false);
   assert.equal(getItemDetails("petrol_can").name, "Petrol Can");
