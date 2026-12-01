@@ -40,3 +40,12 @@ test("unknown item IDs cannot be duplicated", () => {
   assert.equal(result.success, false);
   assert.equal(result.reason, "unknown-item");
 });
+
+
+test("the same duplicate economy supports liquid prototypes", () => {
+  const state = createInventoryState([{ id: "water", count: 2 }]);
+  const result = duplicateItem(5, state, "water");
+  assert.equal(result.success, true);
+  assert.equal(result.balance, 4);
+  assert.equal(getInventoryCount(result.inventoryState, "water"), 22);
+});
