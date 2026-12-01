@@ -88,3 +88,18 @@ test("Opening an Inventory item after a block detail restores normal item labels
   await expect(page.locator("#detail-item-tag").locator("..")).toContainText("Special Tag");
   await expect(page.locator("#detail-item-count").locator("..")).toContainText("Quantity");
 });
+
+
+test("Discovery Toast remains visible for four seconds", async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => { Math.random = () => 0.3; });
+  await page.goto("/");
+  for (let hit = 0; hit < 5; hit += 1) await page.locator("#mine-button").click();
+
+  const discoveryToast = page.locator("#toast-encyclopedia-discoveries .toast-encyclopedia-unlock");
+  await expect(discoveryToast).toHaveText("Encyclopedia Unlocked: Grass");
+  await page.clock.fastForward(3999);
+  await expect(discoveryToast).toBeVisible();
+  await page.clock.fastForward(1);
+  await expect(discoveryToast).toHaveCount(0);
+});

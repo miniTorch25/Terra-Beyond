@@ -1,6 +1,6 @@
 export const MAX_TOASTS = 3;
 export const TOAST_DURATION = 5000;
-export const DISCOVERY_TOAST_DURATION = 7000;
+export const DISCOVERY_TOAST_DURATION = 4000;
 
 export function pushToast(queue, toast) {
   return [...queue, toast].slice(-MAX_TOASTS);

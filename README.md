@@ -14,6 +14,18 @@ Open **More → Backup and Delete** to:
 
 **Storage limitation:** automatic saves are local to the current browser and device. They are not uploaded to a cloud account or synchronized between devices. Clearing this site's browser storage or using a private browsing session can remove or prevent the save from being retained. Keep a downloaded JSON backup somewhere safe before clearing browser data or moving to another device.
 
+## Toast notifications
+
+The game uses three toast text areas with separate purposes:
+
+| Toast Text | Type | UI element | Purpose |
+|---|---|---|---|
+| Toast Text 1 | Warn | `#toast-notifications` | Displays warnings and caution messages, such as unavailable actions or missing requirements. |
+| Toast Text 2 | Drop | `#toast-drop-log` | Displays received items with their icon and amount, including mined or collected items, smelted items, and crafted Items, Tools, and Artifacts. |
+| Toast Text 3 | Discovery | `#toast-encyclopedia-discoveries` | Displays a green notification when a new block is unlocked in the Encyclopedia. |
+
+Warn and Drop toasts remain visible for 5 seconds. Discovery toasts remain visible for 4 seconds. Drop notifications can be disabled with **Show Drop Notifications**, while Discovery notifications can be disabled with **Discovery Toast** in **More → Setting**.
+
 ## Liquid sources
 
 Liquid sources are attached to eligible blocks. The percentage is shown on the block while a percentage-based source remains active.

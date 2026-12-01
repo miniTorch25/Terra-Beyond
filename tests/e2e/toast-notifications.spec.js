@@ -75,3 +75,79 @@ test("many matching drops automatically combine instead of filling the ground wi
   await expect(page.locator(".world-item-stack")).toHaveText("x33");
   await expect(page.locator("#toast-notifications .toast-notice")).toHaveCount(0);
 });
+
+
+test("successful Item, Tool, and Artifact crafts appear in the Drop Toast", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("terra-beyond-game-save", JSON.stringify({
+      version: 1,
+      savedAt: Date.now(),
+      currentBiomeId: "cave",
+      unlockedBiomeIds: ["plains", "cave"],
+      blockId: "stone_block",
+      blockHp: 15,
+      inventoryCounts: {
+        raw_copper: 4,
+        coal: 5,
+        cobble_rock: 2,
+        wood_scrap: 28,
+        item_grass: 8
+      },
+      detachedItems: [],
+      nextWorldItemId: 1,
+      catalystBalance: 100,
+      unlockedStations: ["crafting_table"],
+      craftedRecipes: [],
+      equipment: {},
+      furnaceState: { inputs: [], fuels: [], progressSeconds: 0, fuelRemainingSeconds: 0 }
+    }));
+  });
+  await page.goto("/");
+  await page.locator("#craft-open").click();
+  await page.locator('#craft-panel [data-station="crafting_table"]').click();
+
+  const drops = page.locator("#toast-drop-log .toast-drop-entry");
+
+  await page.locator('.recipe-card[data-recipe="copper_bar"]').click();
+  await expect(drops).toHaveCount(1);
+  await expect(drops.last().locator(".toast-drop-amount")).toHaveText("+1");
+  await expect(drops.last().locator("img")).toHaveAttribute("src", /copper_bar\\.png$/);
+
+  await page.locator('[data-craft-category="tool"]').click();
+  await page.locator('.recipe-card[data-recipe="sharp_stone"]').click();
+  await expect(drops).toHaveCount(2);
+  await expect(drops.last().locator("img")).toHaveAttribute("src", /sharp_stone\\.png$/);
+
+  await page.locator('[data-craft-category="artifact"]').click();
+  await page.locator('.recipe-card[data-recipe="wood_bucket"]').click();
+  await expect(drops).toHaveCount(3);
+  await expect(drops.last().locator("img")).toHaveAttribute("src", /wood_bucket\\.png$/);
+});
+
+test("crafted item Drop Toast respects the Show Drop Notifications setting", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("terra-beyond-settings", JSON.stringify({ showDropNotifications: false }));
+    localStorage.setItem("terra-beyond-game-save", JSON.stringify({
+      version: 1,
+      savedAt: Date.now(),
+      currentBiomeId: "plains",
+      unlockedBiomeIds: ["plains"],
+      blockId: "grass",
+      blockHp: 5,
+      inventoryCounts: { cobble_rock: 2 },
+      detachedItems: [],
+      nextWorldItemId: 1,
+      catalystBalance: 100,
+      unlockedStations: ["crafting_table"],
+      craftedRecipes: [],
+      equipment: {},
+      furnaceState: { inputs: [], fuels: [], progressSeconds: 0, fuelRemainingSeconds: 0 }
+    }));
+  });
+  await page.goto("/");
+  await page.locator("#craft-open").click();
+  await page.locator('#craft-panel [data-station="crafting_table"]').click();
+  await page.locator('[data-craft-category="tool"]').click();
+  await page.locator('.recipe-card[data-recipe="sharp_stone"]').click();
+  await expect(page.locator("#toast-drop-log .toast-drop-entry")).toHaveCount(0);
+});

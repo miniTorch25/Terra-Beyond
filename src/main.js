@@ -14,7 +14,7 @@ import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlove
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=dynamite-hotbar-compat-20261201";
 import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, isPointWithinLiquidSourceArea } from "./liquid-system.js?v=volcano-slag-reaction-20261201";
-import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=discovery-toast-7s-20261201";
+import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
 import { loadSettings, saveSettings } from "./settings.js?v=liquid-source-appearance-controls-20261130";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=panel-layout-defaults-20261130";
 import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=volcano-biome-20261201";
@@ -1063,7 +1063,24 @@ function handleWorldItemToFurnace(instanceId, slotType, slotIndex, node) {
   renderFurnace(); renderInventoryCounts(); persistGameProgress();
   return true;
 }
-function handleCraftRecipe(id, quantity = 1){const r=craftRecipe(workbenchState,inventoryState,id,unlockedBiomeIds,quantity);if(!r.success){elements.helper.textContent="Cannot craft this recipe: "+r.reason+".";showToast("warning",getCraftFailureAdvice(r.reason));return;}workbenchState=r.workbenchState;inventoryState=r.inventoryState;renderWorkbench();renderInventoryCounts();if(!elements.inventory.hidden)renderInventory();elements.helper.textContent="Crafted "+r.item.name+" ×"+r.quantity+". It is now in your Inventory.";}
+function handleCraftRecipe(id, quantity = 1) {
+  const result = craftRecipe(workbenchState, inventoryState, id, unlockedBiomeIds, quantity);
+  if (!result.success) {
+    elements.helper.textContent = "Cannot craft this recipe: " + result.reason + ".";
+    showToast("warning", getCraftFailureAdvice(result.reason));
+    return;
+  }
+
+  workbenchState = result.workbenchState;
+  inventoryState = result.inventoryState;
+  renderWorkbench();
+  renderInventoryCounts();
+  if (!elements.inventory.hidden) renderInventory();
+  if (gameSettings.showDropNotifications) {
+    showDropLog({ itemId: result.itemId, amount: result.quantity });
+  }
+  elements.helper.textContent = "Crafted " + result.item.name + " ×" + result.quantity + ". It is now in your Inventory.";
+}
 function handleAutoEquipItem(id) {
   const item = inventoryItems.find(entry => entry.id === id);
   if (!item || activeCategory === "item" || item.category !== activeCategory || selectedInventoryAction !== "equip" || !getInventoryActions(activeCategory).includes("equip")) {
