@@ -171,7 +171,7 @@ test("Drag mode requires Gear and installs an item only in its matching chosen s
 test("Artifact Equip mode selects the first empty slot after occupied slots", async ({ page }) => {
   await loadEquipmentInventory(
     page,
-    { omnidraw_syringe: 1 },
+    { omnidraw_syringe: 1, wood_bucket: 1, rock_hopper: 1 },
     { artifact: ["wood_bucket", "rock_hopper", null, null, null, null] },
     { currentBiomeId: "deep_caverns", unlockedBiomeIds: ["plains", "tundra", "cave", "deep_caverns"], blockId: "deepslate_block", blockHp: 135 }
   );
