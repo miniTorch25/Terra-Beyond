@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { BLOCKS_BY_BIOME } from "../../src/game.js";
 import { OCEAN_INVENTORY, LIQUID_INVENTORY } from "../../src/inventory.js";
 
-const oceanSave = (prestigeLevel = 2) => ({
+const oceanSave = (prestigeLevel = 1) => ({
   version: 1,
   savedAt: Date.now(),
   currentBiomeId: "jungle",
@@ -38,14 +38,14 @@ async function seedOcean(page, prestigeLevel) {
   return page.locator('[data-biome-row="ocean"] .biome-visit-button');
 }
 
-test("Ocean requires Prestige 2 even when all unlock materials are available", async ({ page }) => {
-  const ocean = await seedOcean(page, 1);
+test("Ocean requires Prestige 1 even when all unlock materials are available", async ({ page }) => {
+  const ocean = await seedOcean(page, 0);
   await expect(ocean).toBeDisabled();
-  await expect(ocean).toHaveText("Prestige 2 Required");
+  await expect(ocean).toHaveText("Prestige 1 Required");
 });
 
-test("Ocean unlocks at Prestige 2, loads its sprites, and exposes its ordered Inventory items", async ({ page }) => {
-  const ocean = await seedOcean(page, 2);
+test("Ocean unlocks at Prestige 1, loads its sprites, and exposes its ordered Inventory items", async ({ page }) => {
+  const ocean = await seedOcean(page, 1);
   await expect(ocean).toBeEnabled();
   await expect(ocean).toHaveText("Unlock");
   await ocean.click();

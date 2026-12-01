@@ -27,7 +27,7 @@ test("Prestige is available when the next locked biome requires a higher Prestig
 
   await page.locator('[data-map-mode="prestige"]').click();
   await expect(page.locator(".prestige-stat").first()).toContainText("Prestige Level");
-  await expect(page.locator(".prestige-stat").first()).toContainText("0/3");
+  await expect(page.locator(".prestige-stat").first()).toContainText("0/1");
   await expect(page.locator("[data-prestige-open]")).toBeEnabled();
 
   await page.locator("[data-prestige-open]").click();
@@ -43,7 +43,7 @@ test("Prestige is available when the next locked biome requires a higher Prestig
   await expect(page.locator('button[data-map-mode="biome"]')).toHaveClass(/is-active/);
   await expect(page.locator('[data-biome-row="tundra"] .biome-visit-button')).toHaveText("Unlock");
   await page.locator('[data-map-mode="prestige"]').click();
-  await expect(page.locator(".prestige-stat").first()).toContainText("1/3");
+  await expect(page.locator(".prestige-stat").first()).toContainText("1/1");
   await expect(page.locator(".prestige-stat").nth(1)).toContainText("5");
 
   await page.reload();
@@ -106,12 +106,12 @@ test("a legacy save with Desert already unlocked can still visit it at Prestige 
   await expect(desert).toHaveText("Visit");
 });
 
-test("Prestige cannot be repeated after reaching level 3", async ({ page }) => {
-  await page.addInitScript((save) => { localStorage.setItem("terra-beyond-game-save", JSON.stringify({ ...save, prestigeLevel: 3 })); }, seedProgress(["plains", "tundra", "cave", "deep_caverns", "desert"]));
+test("Prestige cannot be repeated after reaching level 1", async ({ page }) => {
+  await page.addInitScript((save) => { localStorage.setItem("terra-beyond-game-save", JSON.stringify({ ...save, prestigeLevel: 1 })); }, seedProgress(["plains", "tundra", "cave", "deep_caverns", "desert"]));
   await page.goto("/");
   await page.locator("#map-open").click();
   await page.locator('[data-map-mode="prestige"]').click();
-  await expect(page.locator(".prestige-stat").first()).toContainText("3/3");
+  await expect(page.locator(".prestige-stat").first()).toContainText("1/1");
   await expect(page.locator("[data-prestige-open]")).toBeDisabled();
   await expect(page.locator(".prestige-eligibility")).toContainText("Maximum Prestige reached");
 });
