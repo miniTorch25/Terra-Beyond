@@ -105,7 +105,7 @@ test("Volcano unlocks for free after Ocean at Prestige 3 and loads its ordered c
     await expect(drawer.locator('.inventory-slot[data-item-id="' + id + '"]')).toHaveCount(1);
   }
   await page.locator('[data-category="artifact"]').click();
-  await expect(page.locator('[data-item-id="dynamite"]')).toHaveCount(1);
+  await expect(page.locator(".artifact-inventory .inventory-slot[data-item-id=\"dynamite\"]")).toHaveCount(1);
 });
 
 test("Volcano stays locked until Ocean and Prestige 3 requirements are both met", async ({ page }) => {
