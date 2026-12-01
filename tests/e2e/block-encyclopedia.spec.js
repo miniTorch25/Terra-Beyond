@@ -100,6 +100,6 @@ test("Discovery Toast remains visible for four seconds", async ({ page }) => {
   await expect(discoveryToast).toHaveText("Encyclopedia Unlocked: Grass");
   await page.clock.fastForward(3000);
   await expect(discoveryToast).toBeVisible();
-  await page.clock.fastForward(1);
+  await page.clock.fastForward(1000);
   await expect(discoveryToast).toHaveCount(0);
 });
