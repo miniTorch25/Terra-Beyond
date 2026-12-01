@@ -251,7 +251,7 @@ function renderToastQueue(queueName) {
       node.textContent = toast.message;
     } else {
       node.className = "toast-drop-entry" + (toast.items ? " toast-smelt-entry" : ""); node.setAttribute("role", "status");
-      if (toast.items) { const label = document.createElement("span"); label.className = "toast-smelt-title"; label.textContent = toast.title || "Collected"; node.append(label); for (const entry of toast.items) { const itemNode = document.createElement("span"); itemNode.className = "toast-smelt-item"; const image = document.createElement("img"); image.src = entry.image; image.alt = entry.name; image.title = entry.name; const amount = document.createElement("small"); amount.textContent = (entry.slot ? entry.slot + " " : "") + "+" + entry.amount; itemNode.append(image, amount); node.append(itemNode); } }
+      if (toast.items) { const label = document.createElement("span"); label.className = "toast-smelt-title"; label.textContent = toast.title || "Collected"; node.append(label); for (const entry of toast.items) { const itemNode = document.createElement("span"); itemNode.className = "toast-smelt-item"; const image = document.createElement("img"); image.src = entry.image; image.alt = entry.name; image.title = entry.name; const amount = document.createElement("small"); amount.textContent = "+" + entry.amount; itemNode.append(image, amount); node.append(itemNode); } }
       else { const amount = document.createElement("span"); amount.className = "toast-drop-amount"; amount.textContent = "+" + toast.amount; const image = document.createElement("img"); image.src = toast.image; image.alt = toast.name; image.title = toast.name; node.append(amount, image); }
     }
     container.append(node);
@@ -285,7 +285,7 @@ function showDropLog(drop) {
   if (!item || !Number.isInteger(drop.amount) || drop.amount <= 0) return;
   enqueueToast("drops", { amount: drop.amount, image: item.image, name: item.name });
 }
-function showSmeltToast(completed) { const items = completed.map(entry => { const item = inventoryItems.find(candidate => candidate.id === entry.itemId); return item ? { slot: entry.slot, amount: entry.amount, image: item.image, name: item.name } : null; }).filter(Boolean); if (items.length) enqueueToast("drops", { title: "Smelted", items }); }
+function showSmeltToast(completed) { const items = completed.map(entry => { const item = inventoryItems.find(candidate => candidate.id === entry.itemId); return item ? { amount: entry.amount, image: item.image, name: item.name } : null; }).filter(Boolean); if (items.length) enqueueToast("drops", { title: "Smelted", items }); }
 function showGroupedDropToast(drops, title = "Collected") {
   const grouped = createGroupedDropToast(drops, title);
   const items = grouped.items.map(entry => {
