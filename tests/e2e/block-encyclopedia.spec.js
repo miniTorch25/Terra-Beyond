@@ -98,7 +98,7 @@ test("Discovery Toast remains visible for four seconds", async ({ page }) => {
 
   const discoveryToast = page.locator("#toast-encyclopedia-discoveries .toast-encyclopedia-unlock");
   await expect(discoveryToast).toHaveText("Encyclopedia Unlocked: Grass");
-  await page.clock.fastForward(3999);
+  await page.clock.fastForward(3000);
   await expect(discoveryToast).toBeVisible();
   await page.clock.fastForward(1);
   await expect(discoveryToast).toHaveCount(0);

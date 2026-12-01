@@ -111,17 +111,17 @@ test("successful Item, Tool, and Artifact crafts appear in the Drop Toast", asyn
   await page.locator('.recipe-card[data-recipe="copper_bar"]').click();
   await expect(drops).toHaveCount(1);
   await expect(drops.last().locator(".toast-drop-amount")).toHaveText("+1");
-  await expect(drops.last().locator("img")).toHaveAttribute("src", /copper_bar\\.png$/);
+  await expect(drops.last().locator("img")).toHaveAttribute("src", /copper_bar\.png$/);
 
   await page.locator('[data-craft-category="tool"]').click();
   await page.locator('.recipe-card[data-recipe="sharp_stone"]').click();
   await expect(drops).toHaveCount(2);
-  await expect(drops.last().locator("img")).toHaveAttribute("src", /sharp_stone\\.png$/);
+  await expect(drops.last().locator("img")).toHaveAttribute("src", /sharp_stone\.png$/);
 
   await page.locator('[data-craft-category="artifact"]').click();
   await page.locator('.recipe-card[data-recipe="wood_bucket"]').click();
   await expect(drops).toHaveCount(3);
-  await expect(drops.last().locator("img")).toHaveAttribute("src", /wood_bucket\\.png$/);
+  await expect(drops.last().locator("img")).toHaveAttribute("src", /wood_bucket\.png$/);
 });
 
 test("crafted item Drop Toast respects the Show Drop Notifications setting", async ({ page }) => {
