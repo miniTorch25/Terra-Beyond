@@ -9,6 +9,7 @@ let initialAuthPromise = null;
 let currentUser = null;
 let syncReady = false;
 let saveTimer = null;
+let writeQueue = Promise.resolve();
 let statusHandler = () => {};
 let conflictHandler = () => {};
 let legacyMigratedHandler = () => {};
@@ -126,8 +127,12 @@ export async function prepareCloudSession(legacySave = null) {
 
 export async function uploadCloudSave(save) {
   await ensureFirebase();
-  if (!currentUser) throw new Error("Sign in with Google before saving to the cloud.");
-  await writeSave(currentUser, save);
+  const targetUser = currentUser;
+  if (!targetUser) throw new Error("Sign in with Google before saving to the cloud.");
+  stopQueuedSave();
+  const write = writeQueue.catch(() => {}).then(() => writeSave(targetUser, save));
+  writeQueue = write.catch(() => {});
+  await write;
   syncReady = true;
   status("Cloud Save is up to date.", "saved");
 }
@@ -149,6 +154,34 @@ export async function flushCloudSave(save) {
   await uploadCloudSave(save);
   return true;
 }
+export async function retryCloudConnection() {
+  await ensureFirebase();
+  if (!currentUser) return false;
+  syncReady = false;
+  stopQueuedSave();
+  status("Reconnecting to Cloud Save…", "loading");
+  try {
+    const snapshot = await sdk.getDoc(saveRef(currentUser.uid));
+    if (!snapshot.exists()) {
+      await uploadCloudSave(getCurrentSaveHandler());
+      legacyMigratedHandler();
+      status("Your current session was saved to this Google Account.", "saved");
+      return true;
+    }
+    const data = snapshot.data();
+    if (data.schemaVersion !== 1 || !data.gameProgress) {
+      throw new Error("The Cloud Save format is not supported by this version of Terra Beyond.");
+    }
+    validateSave(data.gameProgress);
+    conflictHandler(data.gameProgress, data.updatedAt?.toDate?.() || null, null, false);
+    status("A Cloud Save already exists. Choose which progress to keep.", "conflict");
+    return true;
+  } catch (error) {
+    status(error instanceof Error ? error.message : "Could not reconnect to Cloud Save.", "error");
+    return false;
+  }
+}
+
 export function isCloudSyncReady() { return Boolean(currentUser && syncReady); }
 export function useCloudSave(save) {
   validateSave(save);
