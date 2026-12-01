@@ -87,22 +87,9 @@ export async function prepareCloudSession(legacySave = null) {
     }
     const snapshot = await sdk.getDoc(saveRef(user.uid));
     if (!snapshot.exists()) {
-      if (legacySave) {
-        await writeSave(user, legacySave);
-        syncReady = true;
-        return {
-          user,
-          gameSave: legacySave,
-          legacySave: null,
-          source: "legacy-migrated",
-          legacyMigrated: true,
-          updatedAt: null,
-          error: null,
-        };
-      }
       return {
         user,
-        gameSave: null,
+        gameSave: legacySave,
         legacySave: null,
         source: "new",
         legacyMigrated: false,
@@ -240,6 +227,7 @@ export function initializeCloudSave({
           syncReady = true;
           try {
             await uploadCloudSave(getCurrentSaveHandler());
+            legacyMigratedHandler();
             status("Cloud Save created for this Google Account.", "saved");
           } catch (error) {
             syncReady = false;
