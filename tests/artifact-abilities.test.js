@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  PICKING_GLOVES_COOLDOWN_MS, PICKING_GLOVES_MAX_USES, WOOD_BUCKET_COOLDOWN_MS, WOOD_BUCKET_MAX_USES,
+  DYNAMITE_COOLDOWN_MS, DYNAMITE_COST, PICKING_GLOVES_COOLDOWN_MS, PICKING_GLOVES_MAX_USES, WOOD_BUCKET_COOLDOWN_MS, WOOD_BUCKET_MAX_USES,
   consumePickingGlovesUse, consumeWoodBucketUse, createArtifactAbilityState,
-  getPickingGlovesStatus, getWoodBucketStatus, refreshArtifactAbilityState, restoreArtifactAbilityState,
+  getDynamiteStatus, consumeDynamiteUse, getPickingGlovesStatus, getWoodBucketStatus, refreshArtifactAbilityState, restoreArtifactAbilityState,
 } from "../src/artifact-abilities.js";
 
 test("Picking Gloves start with five uses and no cooldown", () => {
@@ -68,4 +68,23 @@ test("Wood Bucket charges and cooldown persist through restoration", () => {
 test("legacy single-use cooldown saves restore to an empty bucket until expiry", () => {
   assert.deepEqual(restoreArtifactAbilityState({ wood_bucket: { cooldownEndsAt: 20_000 } }, 10_000).wood_bucket, { usesRemaining: 0, cooldownEndsAt: 20_000 });
   assert.deepEqual(restoreArtifactAbilityState({ wood_bucket: { cooldownEndsAt: null } }, 10_000).wood_bucket, { usesRemaining: 5, cooldownEndsAt: null });
+});
+
+
+test("Dynamite uses are calculated from all three required resources", () => {
+  const state = createArtifactAbilityState();
+  assert.equal(getDynamiteStatus(state, { coal: 20, sulfer_dust: 15, slag: 3 }, 1000).usesAvailable, 3);
+  assert.equal(getDynamiteStatus(state, { coal: 4, sulfer_dust: 50, slag: 50 }, 1000).usesAvailable, 0);
+  assert.deepEqual(DYNAMITE_COST, { coal: 5, sulfer_dust: 5, slag: 1 });
+});
+
+test("Dynamite starts a twenty-second cooldown after each use and persists it", () => {
+  const first = consumeDynamiteUse(createArtifactAbilityState(), 5000);
+  assert.equal(first.success, true);
+  assert.equal(first.state.dynamite.cooldownEndsAt, 5000 + DYNAMITE_COOLDOWN_MS);
+  assert.equal(getDynamiteStatus(first.state, { coal: 5, sulfer_dust: 5, slag: 1 }, 5001).onCooldown, true);
+  assert.equal(consumeDynamiteUse(first.state, 6000).success, false);
+  const restored = restoreArtifactAbilityState(first.state, 6000);
+  assert.equal(getDynamiteStatus(restored, { coal: 5, sulfer_dust: 5, slag: 1 }, 6000).cooldownSeconds, 19);
+  assert.equal(getDynamiteStatus(restored, { coal: 5, sulfer_dust: 5, slag: 1 }, 25_000).onCooldown, false);
 });
