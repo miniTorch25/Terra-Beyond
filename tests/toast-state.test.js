@@ -57,7 +57,7 @@ test("Encyclopedia discovery notifications are queued in FIFO order without drop
 
   assert.deepEqual(shown, ["Grass", "Cobblestone", "Emerald Ore", "Ice", "Sand"]);
   assert.equal(queue.length, 0);
-  assert.equal(DISCOVERY_TOAST_DURATION, 2400);
+  assert.equal(DISCOVERY_TOAST_DURATION, 7000);
 });
 
 test("taking the next Encyclopedia discovery toast does not mutate the pending queue", () => {
