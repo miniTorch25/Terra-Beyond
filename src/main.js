@@ -1210,7 +1210,7 @@ function renderMap() {
     const biomePrerequisiteLocked = !unlocked && Boolean(biome.requiredBiomeId) && !unlockedBiomeIds.has(biome.requiredBiomeId);
     const isLocked = action === "Lock" || Boolean(biome.planned) || prestigeLocked || biomePrerequisiteLocked;
     const buttonLabel = action === "Visit" ? "Visit" : action === "Current" ? "Current" : action === "Lock" ? "Lock" : action;
-    const buttonContent = biome.planned ? "Coming Soon" : prestigeLocked ? "Prestige " + biome.requiredPrestige + " Required" : biomePrerequisiteLocked ? "Unlock Ocean First" : action === "Unlock" ? "Unlock" : buttonLabel;
+    const buttonContent = biome.planned ? "Coming Soon" : prestigeLocked ? "Prestige " + biome.requiredPrestige + " Required" : action === "Unlock" ? "Unlock" : buttonLabel;
     const subbiomes = getSubbiomes(biome.id, gameSettings.hideUpcomingBiomes);
     const drawerOpen = expandedBiomeDrawers.has(biome.id);
     const subbiomeRows = subbiomes.map(subbiome => {

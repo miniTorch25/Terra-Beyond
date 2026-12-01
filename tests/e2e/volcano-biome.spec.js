@@ -142,5 +142,5 @@ test("Volcano stays locked until Ocean is unlocked, even at Prestige 1", async (
   await page.goto("/");
   await page.locator("#map-open").click();
   await expect(page.locator('[data-biome-row="lava_fields"] .biome-visit-button')).toBeDisabled();
-  await expect(page.locator('[data-biome-row="lava_fields"] .biome-visit-button')).toHaveText("Unlock Ocean First");
+  await expect(page.locator('[data-biome-row="lava_fields"] .biome-visit-button')).toHaveText("Unlock");
 });
