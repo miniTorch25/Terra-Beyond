@@ -128,6 +128,10 @@ function canUseInventoryAction(item, action = selectedInventoryAction) {
   if (!item || !getInventoryActions(category).includes(action)) return false;
   return action === "info" || getInventoryCount(inventoryState, item.id) > 0;
 }
+function getLiquidDisplayName(itemId) {
+  return ({ water: "Water", cold_water: "Cold Water", seawater: "Seawater", slag: "Slag" })[itemId] || "Liquid";
+}
+
 function renderInventoryItemButton(item, itemTag) {
   const action = selectedInventoryAction;
   const actionText = action === "drop" ? "Drop " + item.name
@@ -1942,7 +1946,7 @@ function finishArtifactDrag(event, cancelled = false) {
     } else {
       state = result.state;
       inventoryState = addInventoryItem(inventoryState, result.itemId, result.amount);
-      const liquidName = result.itemId === "cold_water" ? "Cold Water" : "Water";
+      const liquidName = getLiquidDisplayName(result.itemId);
       elements.helper.textContent = "Wood Bucket collected " + result.amount + " " + liquidName
         + " (" + result.percentTaken + "% taken; " + result.remainingPercent + "% remaining).";
       if (gameSettings.showDropNotifications) showDropLog({ itemId: result.itemId, amount: result.amount });
@@ -1957,7 +1961,7 @@ function finishArtifactDrag(event, cancelled = false) {
 
   if (!overLiquidSourceArea && !overSpikeTrap) {
     showToast("warning", "Drop Omnidraw Syringe anywhere inside the liquid source area or onto a Spike Trap Block.");
-    elements.helper.textContent = "Use Omnidraw Syringe on a water source or a Jungle Spike Trap Block.";
+    elements.helper.textContent = "Use Omnidraw Syringe on a liquid source or a Jungle Spike Trap Block.";
     return;
   }
 
@@ -1973,13 +1977,13 @@ function finishArtifactDrag(event, cancelled = false) {
   } else if (result.success) {
     state = result.state;
     inventoryState = addInventoryItem(inventoryState, result.itemId, result.amount);
-    const liquidName = result.itemId === "cold_water" ? "Cold Water" : "Water";
+    const liquidName = getLiquidDisplayName(result.itemId);
     elements.helper.textContent = "Omnidraw Syringe collected " + result.amount + " " + liquidName
       + " (" + result.percentTaken + "% taken; " + result.remainingPercent + "% remaining).";
     if (gameSettings.showDropNotifications) showDropLog({ itemId: result.itemId, amount: result.amount });
   } else {
-    showToast("warning", "There is no active water source or usable Spike Trap Block here.");
-    elements.helper.textContent = "No extractable source. Omnidraw Syringe remains available.";
+    showToast("warning", "There is no active liquid source or usable Spike Trap Block here.");
+    elements.helper.textContent = "No extractable liquid source. Omnidraw Syringe remains available.";
   }
   render();
   renderInventoryCounts();
