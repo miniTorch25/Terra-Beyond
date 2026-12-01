@@ -1,5 +1,6 @@
 export const MAX_TOASTS = 3;
 export const TOAST_DURATION = 5000;
+export const DISCOVERY_TOAST_DURATION = 2400;
 
 export function pushToast(queue, toast) {
   return [...queue, toast].slice(-MAX_TOASTS);
@@ -24,4 +25,16 @@ export function getCraftFailureAdvice(reason) {
     : reason === "biome-locked"
       ? "Unlock this biome before crafting its recipes."
       : "Gather the required resources before crafting this item.";
+}
+
+export function enqueueDiscoveryToast(queue, toast) {
+  return [...(Array.isArray(queue) ? queue : []), toast];
+}
+
+export function takeNextDiscoveryToast(queue) {
+  const pending = Array.isArray(queue) ? queue : [];
+  return {
+    toast: pending[0] ?? null,
+    queue: pending.slice(1),
+  };
 }

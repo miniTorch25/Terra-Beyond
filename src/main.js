@@ -14,7 +14,7 @@ import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlove
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=dynamite-hotbar-compat-20261201";
 import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, isPointWithinLiquidSourceArea } from "./liquid-system.js?v=volcano-slag-reaction-20261201";
-import { pushToast, removeToast, TOAST_DURATION, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=dynamite-grouped-drops-20261201";
+import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=encyclopedia-discovery-queue-20261201";
 import { loadSettings, saveSettings } from "./settings.js?v=liquid-source-appearance-controls-20261130";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=panel-layout-defaults-20261130";
 import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=volcano-biome-20261201";
@@ -80,6 +80,7 @@ const elements = {
   biomeUnlockCancel: document.querySelector("#biome-unlock-cancel"),
   currencyCount: document.querySelector("#ic-balance"),
   toastNotifications: document.querySelector("#toast-notifications"),
+  toastEncyclopediaDiscoveries: document.querySelector("#toast-encyclopedia-discoveries"),
   toastDropLog: document.querySelector("#toast-drop-log"),
   duplicateOverlay: document.querySelector("#duplicate-confirm-overlay"),
   duplicateImage: document.querySelector("#duplicate-item-image"),
@@ -178,6 +179,9 @@ let skillTreePoints = 0;
 let toastSequence = 0;
 const toastQueues = { notice: [], drops: [] };
 const toastTimers = new Map();
+let encyclopediaDiscoveryQueue = [];
+let activeEncyclopediaDiscovery = null;
+let encyclopediaDiscoveryTimer = null;
 let pendingDuplicateItemId = null;
 let pendingBiomeUnlockId = null;
 let pendingSubbiomeUnlockId = null;
@@ -257,6 +261,58 @@ function renderToastQueue(queueName) {
     container.append(node);
   }
 }
+function renderEncyclopediaDiscoveryToast() {
+  const container = elements.toastEncyclopediaDiscoveries;
+  if (!container) return;
+  container.replaceChildren();
+  if (!activeEncyclopediaDiscovery) return;
+
+  const node = document.createElement("div");
+  node.className = "toast-encyclopedia-unlock";
+  node.setAttribute("role", "status");
+  const image = document.createElement("img");
+  image.src = activeEncyclopediaDiscovery.image;
+  image.alt = "";
+  image.setAttribute("aria-hidden", "true");
+  const message = document.createElement("span");
+  message.textContent = "Encyclopedia Unlocked: " + activeEncyclopediaDiscovery.name;
+  node.append(image, message);
+  container.append(node);
+}
+
+function showNextEncyclopediaDiscoveryToast() {
+  if (activeEncyclopediaDiscovery || encyclopediaDiscoveryQueue.length === 0) return;
+  const next = takeNextDiscoveryToast(encyclopediaDiscoveryQueue);
+  activeEncyclopediaDiscovery = next.toast;
+  encyclopediaDiscoveryQueue = next.queue;
+  renderEncyclopediaDiscoveryToast();
+
+  encyclopediaDiscoveryTimer = window.setTimeout(() => {
+    encyclopediaDiscoveryTimer = null;
+    activeEncyclopediaDiscovery = null;
+    renderEncyclopediaDiscoveryToast();
+    showNextEncyclopediaDiscoveryToast();
+  }, DISCOVERY_TOAST_DURATION);
+}
+
+function enqueueEncyclopediaDiscoveryToast(block) {
+  if (!block?.id || !block?.name || !block?.image) return;
+  encyclopediaDiscoveryQueue = enqueueDiscoveryToast(encyclopediaDiscoveryQueue, {
+    id: block.id,
+    name: block.name,
+    image: block.image,
+  });
+  showNextEncyclopediaDiscoveryToast();
+}
+
+function clearEncyclopediaDiscoveryToasts() {
+  if (encyclopediaDiscoveryTimer !== null) window.clearTimeout(encyclopediaDiscoveryTimer);
+  encyclopediaDiscoveryTimer = null;
+  encyclopediaDiscoveryQueue = [];
+  activeEncyclopediaDiscovery = null;
+  renderEncyclopediaDiscoveryToast();
+}
+
 function enqueueToast(queueName, toast) {
   const id = ++toastSequence;
   const previous = toastQueues[queueName];
@@ -1577,9 +1633,10 @@ function recordDestroyedBlock(block) {
 
   if (!discoveredBlockIds.has(block.id)) {
     discoveredBlockIds.add(block.id);
+    enqueueEncyclopediaDiscoveryToast(block);
     if (prestigeLevel >= 1) {
       skillTreePoints = Math.min(Number.MAX_SAFE_INTEGER, skillTreePoints + 1);
-      showToast("warning", "Encyclopedia unlocked: " + block.name + ". +1 Skill Tree Point.");
+      showToast("warning", "Skill Tree Point +1.");
     }
   }
 
@@ -1778,6 +1835,7 @@ function resetGameProgress() {
   closeActivePanel();
   for (const timer of toastTimers.values()) clearTimeout(timer);
   toastTimers.clear();
+  clearEncyclopediaDiscoveryToasts();
   toastQueues.notice = [];
   toastQueues.drops = [];
   renderToastQueue("notice");

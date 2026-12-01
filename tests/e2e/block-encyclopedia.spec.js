@@ -10,6 +10,8 @@ test("Block Encyclopedia uses the Inventory grid and item-detail presentation", 
   await page.addInitScript(() => { Math.random = () => 0.3; });
   await page.goto("/");
   await openBlockEncyclopedia(page);
+  const discoveryToast = page.locator("#toast-encyclopedia-discoveries .toast-encyclopedia-unlock");
+  await expect(discoveryToast).toHaveCount(0);
 
   const plains = page.locator('#block-encyclopedia-list [data-encyclopedia-biome="plains"]');
   await expect(plains).toHaveClass(/biome-drawer/);
@@ -26,6 +28,7 @@ test("Block Encyclopedia uses the Inventory grid and item-detail presentation", 
   await expect(emeraldButton).toBeDisabled();
 
   for (let hit = 0; hit < 5; hit += 1) await page.locator("#mine-button").click();
+  await expect(discoveryToast).toHaveText("Encyclopedia Unlocked: Grass");
 
   const beforePrestigeSave = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
   expect(beforePrestigeSave.prestigeLevel).toBe(0);
@@ -55,6 +58,10 @@ test("Block Encyclopedia uses the Inventory grid and item-detail presentation", 
   await expect(page.locator("#block-encyclopedia-list")).toBeVisible();
 
   await page.reload();
+  const restoredDiscoveryToast = page.locator("#toast-encyclopedia-discoveries .toast-encyclopedia-unlock");
+  await expect(restoredDiscoveryToast).toHaveCount(0);
+  for (let hit = 0; hit < 5; hit += 1) await page.locator("#mine-button").click();
+  await expect(restoredDiscoveryToast).toHaveCount(0);
   await openBlockEncyclopedia(page);
   const restoredGrass = page.locator('[data-block-id="grass"]');
   await expect(restoredGrass.locator(".item-count")).toHaveText("1");

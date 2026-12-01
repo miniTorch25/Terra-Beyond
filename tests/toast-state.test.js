@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { MAX_TOASTS, TOAST_DURATION, createGroupedDropToast, pushToast, removeToast } from "../src/toast-state.js";
+import { MAX_TOASTS, TOAST_DURATION, DISCOVERY_TOAST_DURATION, createGroupedDropToast, enqueueDiscoveryToast, takeNextDiscoveryToast, pushToast, removeToast } from "../src/toast-state.js";
 
 test("toast queues retain at most three entries and discard the oldest", () => {
   const queue = pushToast(pushToast(pushToast([], { id: 1 }), { id: 2 }), { id: 3 });
@@ -39,4 +39,30 @@ test("grouped drop toast combines repeated item drops into one entry", () => {
     title: "Dynamite",
     items: [{ itemId: "tuff_rock", amount: 5 }, { itemId: "brimstone", amount: 1 }],
   });
+});
+
+test("Encyclopedia discovery notifications are queued in FIFO order without dropping unlocks", () => {
+  let queue = [];
+  for (const name of ["Grass", "Cobblestone", "Emerald Ore", "Ice", "Sand"]) {
+    queue = enqueueDiscoveryToast(queue, { name });
+  }
+
+  assert.equal(queue.length, 5);
+  const shown = [];
+  while (queue.length) {
+    const next = takeNextDiscoveryToast(queue);
+    shown.push(next.toast.name);
+    queue = next.queue;
+  }
+
+  assert.deepEqual(shown, ["Grass", "Cobblestone", "Emerald Ore", "Ice", "Sand"]);
+  assert.equal(queue.length, 0);
+  assert.equal(DISCOVERY_TOAST_DURATION, 2400);
+});
+
+test("taking the next Encyclopedia discovery toast does not mutate the pending queue", () => {
+  const original = [{ name: "Grass" }, { name: "Cobblestone" }];
+  const next = takeNextDiscoveryToast(original);
+  assert.deepEqual(next, { toast: { name: "Grass" }, queue: [{ name: "Cobblestone" }] });
+  assert.equal(original.length, 2);
 });

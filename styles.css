@@ -541,6 +541,28 @@ body[data-biome="cave"] .world-item-timer,body[data-biome="cave"] .world-item-st
 .toast-notice--danger { border-color: #e66a6a; background: #762b2bf2; }
 .toast-notice--warning { border-color: #e0bd59; background: #71551df2; color: #fff4c9; }
 
+.toast-encyclopedia-discoveries {
+  position: fixed; z-index: 51; top: max(64px, calc(env(safe-area-inset-top) + 54px));
+  left: 50%; display: flex; width: min(calc(100vw - 24px), 420px);
+  justify-content: center; transform: translateX(-50%); pointer-events: none;
+}
+.toast-encyclopedia-unlock {
+  display: inline-flex; min-height: 42px; align-items: center; justify-content: center;
+  gap: 9px; padding: 8px 14px; border: 1px solid #8ee5a5; border-radius: 10px;
+  background: linear-gradient(135deg, #155c31f5, #104626f5); color: #e9ffed;
+  box-shadow: 0 5px 18px #0009; font-size: 13px; font-weight: 850;
+  line-height: 1.35; text-align: center; overflow-wrap: anywhere;
+  animation: toast-discovery-enter 180ms ease-out;
+}
+.toast-encyclopedia-unlock img {
+  flex: 0 0 27px; width: 27px; height: 27px; object-fit: contain;
+  image-rendering: pixelated;
+}
+@keyframes toast-discovery-enter {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 /* Toast Text 2: compact mining drop log, aligned with the IC balance bar. */
 .toast-drop-log {
   position: fixed; z-index: 45; left: max(12px, env(safe-area-inset-left));
