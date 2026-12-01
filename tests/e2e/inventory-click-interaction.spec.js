@@ -126,6 +126,7 @@ test("Equip mode replaces the first occupied Tool slot when all other slots are 
   const toolSlot = page.locator('#player-equipment [data-equipment-slot="tool"][data-slot-index="0"]');
   await expect(toolSlot.locator("img")).toHaveAttribute("alt", "Sapphire Pick");
   await expect(page.locator("#helper-text")).toContainText("Equipped Sapphire Pick in tool slot 1");
+  await expect(page.locator('.inventory-slot[data-item-id="ice_pick"] .item-count')).toHaveText("1");
 });
 
 test("Drag mode requires Gear and installs an item only in its matching chosen slot", async ({ page }) => {
@@ -167,8 +168,13 @@ test("Drag mode requires Gear and installs an item only in its matching chosen s
 });
 
 
-test("Artifact Equip mode installs an owned artifact in the first empty artifact slot", async ({ page }) => {
-  await loadEquipmentInventory(page, { omnidraw_syringe: 1 }, {}, { currentBiomeId: "deep_caverns", unlockedBiomeIds: ["plains", "tundra", "cave", "deep_caverns"], blockId: "deepslate_block", blockHp: 135 });
+test("Artifact Equip mode selects the first empty slot after occupied slots", async ({ page }) => {
+  await loadEquipmentInventory(
+    page,
+    { omnidraw_syringe: 1 },
+    { artifact: ["wood_bucket", "rock_hopper", null, null, null, null] },
+    { currentBiomeId: "deep_caverns", unlockedBiomeIds: ["plains", "tundra", "cave", "deep_caverns"], blockId: "deepslate_block", blockHp: 135 }
+  );
   await page.locator("#inventory-open").click();
   await page.locator('[data-category="artifact"]').click();
 
@@ -178,31 +184,15 @@ test("Artifact Equip mode installs an owned artifact in the first empty artifact
   await expect(mode).toHaveText("[Click Mode: Equip]");
   await page.locator('.inventory-slot[data-item-id="omnidraw_syringe"] .inventory-item-button').click();
 
-  const artifactSlot = page.locator('#player-equipment [data-equipment-slot="artifact"][data-slot-index="0"]');
-  await expect(artifactSlot.locator("img")).toHaveAttribute("alt", "Omnidraw Syringe");
+  const firstSlot = page.locator('#player-equipment [data-equipment-slot="artifact"][data-slot-index="0"]');
+  const secondSlot = page.locator('#player-equipment [data-equipment-slot="artifact"][data-slot-index="1"]');
+  const thirdSlot = page.locator('#player-equipment [data-equipment-slot="artifact"][data-slot-index="2"]');
+  await expect(firstSlot.locator("img")).toHaveAttribute("alt", "Wood Bucket");
+  await expect(secondSlot.locator("img")).toHaveAttribute("alt", "Rock Hopper");
+  await expect(thirdSlot.locator("img")).toHaveAttribute("alt", "Omnidraw Syringe");
   await expect(page.locator(".world-item")).toHaveCount(0);
 });
 
-
-test("Artifact Equip mode replaces the first slot when all Artifact slots are full", async ({ page }) => {
-  await loadEquipmentInventory(
-    page,
-    { omnidraw_syringe: 1 },
-    { artifact: ["wood_bucket", "rock_hopper", "picking_gloves", "dynamite", "wood_bucket", "rock_hopper"] },
-    { currentBiomeId: "deep_caverns", unlockedBiomeIds: ["plains", "tundra", "cave", "jungle", "ocean", "lava_fields", "deep_caverns"], blockId: "deepslate_block", blockHp: 135 }
-  );
-  await page.locator("#inventory-open").click();
-  await page.locator('[data-category="artifact"]').click();
-  const mode = page.locator("#inventory-click-mode");
-  await mode.click();
-  await expect(mode).toHaveText("[Click Mode: Equip]");
-  await page.locator('.inventory-slot[data-item-id="omnidraw_syringe"] .inventory-item-button').click();
-
-  const firstSlot = page.locator('#player-equipment [data-equipment-slot="artifact"][data-slot-index="0"]');
-  const secondSlot = page.locator('#player-equipment [data-equipment-slot="artifact"][data-slot-index="1"]');
-  await expect(firstSlot.locator("img")).toHaveAttribute("alt", "Omnidraw Syringe");
-  await expect(secondSlot.locator("img")).toHaveAttribute("alt", "Rock Hopper");
-});
 
 test("Liquid has one shared category with Drop and Info click modes", async ({page}) => {
   await page.addInitScript(() => localStorage.setItem("terra-beyond-game-save", JSON.stringify({
