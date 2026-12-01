@@ -146,7 +146,7 @@ export const VOLCANO_INVENTORY = Object.freeze({
   ]),
   artifact: craftedOnly([Object.freeze({
     id:"dynamite",name:"Dynamite",biomeId:"lava_fields",origin:"Volcano",category:"artifact",
-    image:"./sprites/artifact/dynamite.png",count:0,unique:true,disabled:false,abilities:Object.freeze([]),
+    image:"./sprites/artifact/dynamite.png",count:0,unique:true,disabled:false,abilities:Object.freeze(["Drag into a Liquid Sources Area to destroy 10 blocks instantly.","Each use consumes 5 Coal, 5 Sulfer Dust and 1 Slag.","Recharges for 20 seconds after each use."]),
   })]),
 });
 export const DEEP_CAVERNS_INVENTORY = Object.freeze({
@@ -232,7 +232,7 @@ const ITEM_DESCRIPTIONS = Object.freeze({
  rose_quartz_sword:"A rose-pink sword set with Rose Quartz.",
  cinnabar_sword:"A red mineral blade forged around Cinnabar.",
  obsidian_sword:"A dark, glass-edged sword made from Obsidian.",
- dynamite:"An explosive artifact from the Volcano. Its active ability is not configured yet.",
+ dynamite:"An explosive Artifact that instantly destroys 10 blocks when used inside a Liquid Sources Area. Each use consumes 5 Coal, 5 Sulfer Dust and 1 Slag, followed by a 20-second cooldown.",
  slag:"An amber-colored molten liquid collected from the Volcano."
 });
 const ORIGIN_BLOCKS = Object.freeze({
