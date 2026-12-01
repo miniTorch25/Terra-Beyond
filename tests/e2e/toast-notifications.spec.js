@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 
 test("mining drops show a compact icon log and expire after five seconds", async ({ page }) => {
   await page.clock.install();

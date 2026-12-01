@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 
 test("the full Liquid Source footprint can mine without clicking the block or having an active source", async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => 0.3; });

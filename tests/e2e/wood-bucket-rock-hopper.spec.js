@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 
 const baseSave = (overrides = {}) => ({
   version: 1,
@@ -94,8 +94,9 @@ test("Rock Hopper auto-collects a world item with ten seconds or less remaining 
   }));
   await page.goto("/");
   await expect.poll(async () => page.evaluate(() => {
-    const save = JSON.parse(localStorage.getItem("terra-beyond-game-save"));
-    return { count: save.inventoryCounts.wood_scrap, detached: save.detachedItems.length };
+    const cloud = JSON.parse(localStorage.getItem("__tb_e2e_firestore_user_save") || "null");
+    const save = cloud?.gameProgress;
+    return save ? { count: save.inventoryCounts.wood_scrap, detached: save.detachedItems.length } : null;
   })).toEqual({ count: 2, detached: 0 });
 });
 
@@ -117,7 +118,8 @@ test("Rock Hopper instantly collects Water when it transforms into Cold Water", 
   }));
   await page.goto("/");
   await expect.poll(async () => page.evaluate(() => {
-    const save = JSON.parse(localStorage.getItem("terra-beyond-game-save"));
-    return { coldWater: save.inventoryCounts.cold_water, detached: save.detachedItems.length };
+    const cloud = JSON.parse(localStorage.getItem("__tb_e2e_firestore_user_save") || "null");
+    const save = cloud?.gameProgress;
+    return save ? { coldWater: save.inventoryCounts.cold_water, detached: save.detachedItems.length } : null;
   })).toEqual({ coldWater: 1, detached: 0 });
 });

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 
 test("Inventory category tabs stay visible while the inventory panel scrolls", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 640 });

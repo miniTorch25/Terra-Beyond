@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 
 const glovesSave = (overrides = {}) => ({
   version: 1,
@@ -49,6 +49,10 @@ test("Dragging Picking Gloves onto the block instantly breaks it and consumes on
     localStorage.setItem("terra-beyond-game-save", JSON.stringify(save));
   }, glovesSave());
   await page.goto("/");
+  const sourceButton = page.locator('[data-artifact-use="picking_gloves"]');
+  const blockStage = page.locator(".block-stage");
+  await expect(sourceButton).toBeVisible();
+  await expect(blockStage).toBeVisible();
   const used = await page.evaluate(() => {
     const source = document.querySelector('[data-artifact-use="picking_gloves"]');
     const target = document.querySelector(".block-stage");

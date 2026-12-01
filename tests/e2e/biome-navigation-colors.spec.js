@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 
 test("Map biome buttons retain their individual colors across biome themes", async ({ page }) => {
   await page.addInitScript(() => {

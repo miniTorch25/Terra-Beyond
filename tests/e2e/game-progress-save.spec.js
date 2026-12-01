@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 
 test("mining progress survives a page reload", async ({ page }) => {
   await page.goto("/");

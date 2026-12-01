@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 
 test("unlocked River is visible while upcoming Forest and Flower Field stay hidden by default", async ({ page }) => {
   await page.goto("/");

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 
 async function grantGrass(page) {
   await page.addInitScript(() => { Math.random = () => 0.3; });

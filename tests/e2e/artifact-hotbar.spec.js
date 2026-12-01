@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 
 test("Artifact quick slots appear between block HP and player damage readouts", async ({ page }) => {
   await page.goto("/");

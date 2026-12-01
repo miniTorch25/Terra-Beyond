@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 
 test("breaking a Grass block grants one Grass item in the Inventory UI", async ({ page }) => {
   await page.addInitScript(() => {

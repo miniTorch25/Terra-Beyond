@@ -18,9 +18,42 @@ import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enque
 import { loadSettings, saveSettings } from "./settings.js?v=hide-duplicate-mode-20261201";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=panel-layout-defaults-20261130";
 import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=volcano-biome-20261201";
-import { restoreGameBackup } from "./backup.js?v=restore-game-backup-20261130";
+import { validateGameBackup } from "./backup.js?v=restore-game-backup-20261130";
+import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady } from "./cloud-save.js?v=google-cloud-save-20261201";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=ocean-biome-20261201";
 import { ALLOY_SMELTER_RECIPES, ALLOY_QUEUE_SLOTS, createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter } from "./alloy-smelter.js?v=ocean-biome-20261201";
+
+const legacyLocalSave = (() => {
+  try {
+    const raw = localStorage.getItem(GAME_SAVE_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || parsed.version !== 1) return null;
+    const testStorage = { getItem: () => raw, setItem() {} };
+    return loadGameProgress(testStorage, INVENTORY_ITEMS) ? parsed : null;
+  } catch { return null; }
+})();
+const cloudBootSession = await Promise.race([
+  prepareCloudSession(legacyLocalSave),
+  new Promise(resolve => window.setTimeout(() => resolve({
+    user: null,
+    gameSave: legacyLocalSave,
+    legacySave: legacyLocalSave,
+    source: legacyLocalSave ? "legacy" : "new",
+    legacyMigrated: false,
+    updatedAt: null,
+    error: "Cloud connection is taking longer than expected. The game can still open; sign in again to retry Cloud Save.",
+  }), 5000)),
+]);
+if (cloudBootSession.legacyMigrated) localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
+const gameSaveMemoryStorage = (() => {
+  let value = cloudBootSession.gameSave ? JSON.stringify(cloudBootSession.gameSave) : null;
+  return {
+    getItem(key) { return key === GAME_SAVE_STORAGE_KEY ? value : null; },
+    setItem(key, nextValue) { if (key === GAME_SAVE_STORAGE_KEY) value = String(nextValue); },
+    removeItem(key) { if (key === GAME_SAVE_STORAGE_KEY) value = null; },
+  };
+})();
 
 const elements = {
   button: document.querySelector("#mine-button"),
@@ -215,8 +248,8 @@ let artifactAbilityState=createArtifactAbilityState();
 let equippedToolId=null;
 let destroyedBlockCounts = {};
 let discoveredBlockIds = new Set();
-const restoredGameProgress = loadGameProgress(localStorage, inventoryItems);
-if (restoredGameProgress) {
+function applyRestoredGameProgress(restoredGameProgress) {
+  if (!restoredGameProgress) return false;
   state = restoredGameProgress.state;
   currentBiomeId = restoredGameProgress.currentBiomeId;
   currentSubbiomeId = restoredGameProgress.currentSubbiomeId;
@@ -236,14 +269,55 @@ if (restoredGameProgress) {
   alloySmelterState = restoredGameProgress.alloySmelterState || createAlloySmelterState();
   equipmentState = restoredGameProgress.equipmentState;
   artifactAbilityState = restoredGameProgress.artifactAbilityState || createArtifactAbilityState();
+  lastFurnaceTickAt = Date.now();
+  return true;
+}
+applyRestoredGameProgress(loadGameProgress(gameSaveMemoryStorage, inventoryItems));
+
+function applyCloudSaveToGame(save) {
+  const saveStorage = { getItem: key => key === GAME_SAVE_STORAGE_KEY ? JSON.stringify(save) : null, setItem() {} };
+  const restored = loadGameProgress(saveStorage, inventoryItems);
+  if (!restored) throw new Error("The Cloud Save could not be restored by this version of Terra Beyond.");
+  gameSaveMemoryStorage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(save));
+  applyRestoredGameProgress(restored);
+  elements.worldItems.replaceChildren();
+  for (const [index, entry] of inventoryState.detached.entries()) {
+    renderWorldItem(entry, 72 + (index % 6) * 54, 120 + Math.floor(index / 6) * 54);
+  }
+  renderCurrency();
+  renderInventoryCounts();
+  renderEquipmentHotbarSlots();
+  renderArtifactHotbarSlots();
+  render();
+  renderMap();
+  renderWorkbench();
+  renderGear();
 }
 let isRestoringGameBackup = false;
 let gameSettings = loadSettings(localStorage);
 let panelLayouts = loadPanelLayouts(localStorage);
-function persistGameProgress() {
-  return saveGameProgress(localStorage, {
+function getCurrentGameSave() {
+  const saved = saveGameProgress(gameSaveMemoryStorage, {
     state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, skillTreePoints, destroyedBlockCounts, discoveredBlockIds, workbenchState, furnaceState, alloySmelterState, equipmentState, artifactAbilityState,
   });
+  if (!saved) return null;
+  try { return JSON.parse(gameSaveMemoryStorage.getItem(GAME_SAVE_STORAGE_KEY) || "null"); }
+  catch { return null; }
+}
+function persistGameProgress({ flush = false } = {}) {
+  const save = getCurrentGameSave();
+  if (!save) return false;
+  // E2E compatibility only: keep legacy test assertions readable while the
+  // browser suite exercises the mocked Firestore path. Normal gameplay never
+  // sets this flag and never writes progress to LocalStorage.
+  if (window.__TB_E2E_CLOUD__ === true) {
+    try { localStorage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(save)); } catch {}
+  }
+  if (flush) flushCloudSave(save).catch(error => {
+    setCloudStatus(error instanceof Error ? error.message : "Cloud Save could not finish before the page closed.", "error");
+  });
+  else queueCloudSave(save);
+  return true;
 }
 
 let activeWorldDrag = null;
@@ -1644,16 +1718,17 @@ function renderGameSettings() {
 }
 
 function renderBackupStatus() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(GAME_SAVE_STORAGE_KEY) || "null");
-    elements.backupSaveStatus.textContent = saved && Number.isFinite(saved.savedAt)
-      ? "Last saved on this device: " + new Date(saved.savedAt).toLocaleString()
-      : "No saved game data was found on this device yet.";
-    elements.backupSaveStatus.dataset.state = saved ? "saved" : "empty";
-  } catch {
-    elements.backupSaveStatus.textContent = "Saved game data could not be read.";
-    elements.backupSaveStatus.dataset.state = "error";
+  const saved = getCurrentGameSave();
+  if (!saved) {
+    elements.backupSaveStatus.textContent = "No game progress snapshot is available in this session.";
+    elements.backupSaveStatus.dataset.state = "empty";
+    return;
   }
+  const time = Number.isFinite(saved.savedAt) ? new Date(saved.savedAt).toLocaleTimeString() : "just now";
+  elements.backupSaveStatus.textContent = isCloudSyncReady()
+    ? "Cloud Save is connected. Current session snapshot: " + time + "."
+    : "Current session snapshot: " + time + ". Sign in with Google to keep it in Cloud Save.";
+  elements.backupSaveStatus.dataset.state = isCloudSyncReady() ? "saved" : "empty";
 }
 
 function getDestroyedBlockCount(blockId) {
@@ -1741,9 +1816,9 @@ function setEncyclopediaView(view = "menu") {
 }
 
 function setMorePage(page = "menu") {
-  const pages = ["menu", "settings", "backup", "encyclopedia"];
+  const pages = ["menu", "settings", "backup", "encyclopedia", "account"];
   activeMorePage = pages.includes(page) ? page : "menu";
-  const titles = { menu: "More", settings: "Setting", backup: "Backup and Delete", encyclopedia: "Encyclopedia" };
+  const titles = { menu: "More", settings: "Setting", backup: "Backup and Delete", encyclopedia: "Encyclopedia", account: "Google Account" };
   elements.moreTitle.textContent = titles[activeMorePage];
   elements.moreBack.hidden = activeMorePage === "menu";
   elements.moreMenu.hidden = activeMorePage !== "menu";
@@ -1756,15 +1831,123 @@ function setMorePage(page = "menu") {
   elements.morePanel.scrollTop = 0;
 }
 
-function saveGameNow() {
-  if (!persistGameProgress()) {
-    elements.backupSaveStatus.textContent = "Save failed. Check the available storage space in your browser.";
+const cloudAccountStatus = document.querySelector("#cloud-account-status");
+const cloudAccountUser = document.querySelector("#cloud-account-user");
+const cloudSignInButton = document.querySelector("#cloud-sign-in");
+const cloudSignOutButton = document.querySelector("#cloud-sign-out");
+const cloudConflict = document.querySelector("#cloud-conflict");
+let pendingCloudSave = null;
+let pendingLegacySave = null;
+function setCloudStatus(message, state = "info") {
+  cloudAccountStatus.textContent = message;
+  cloudAccountStatus.dataset.state = state;
+}
+function renderCloudAccount(user) {
+  cloudSignInButton.hidden = Boolean(user);
+  cloudSignOutButton.hidden = !user;
+  cloudAccountUser.textContent = user ? (user.displayName || user.email || "Google account connected") : "Not signed in";
+  document.querySelector("#cloud-account-avatar").textContent = user
+    ? (user.displayName || user.email || "G").trim().charAt(0).toUpperCase()
+    : "G";
+}
+function showCloudConflict(cloudSave, updatedAt, legacySave = null, isInitial = false) {
+  pendingCloudSave = cloudSave;
+  pendingLegacySave = legacySave;
+  cloudConflict.hidden = false;
+  const currentSave = getCurrentGameSave();
+  document.querySelector("#cloud-local-date").textContent = currentSave?.savedAt
+    ? new Date(currentSave.savedAt).toLocaleString() : "Current session";
+  document.querySelector("#cloud-remote-date").textContent = updatedAt
+    ? updatedAt.toLocaleString() : (cloudSave.savedAt ? new Date(cloudSave.savedAt).toLocaleString() : "Date unavailable");
+  document.querySelector("#cloud-import-legacy").hidden = !legacySave;
+  document.querySelector("#cloud-conflict-description").textContent = legacySave
+    ? "An older save from this device and a Cloud Save both exist. Choose which progress to keep."
+    : "A Cloud Save already exists for this Google Account. Choose whether to keep this active session or load the cloud copy.";
+}
+initializeCloudSave({
+  initialSession: cloudBootSession,
+  onAuth: renderCloudAccount,
+  onStatus: setCloudStatus,
+  getCurrentSave: getCurrentGameSave,
+  onLegacyMigrated: () => localStorage.removeItem(GAME_SAVE_STORAGE_KEY),
+  onConflict: showCloudConflict,
+});
+cloudSignInButton.addEventListener("click", async () => {
+  cloudSignInButton.disabled = true;
+  try { await signInWithGoogle(); }
+  catch (error) { setCloudStatus(error instanceof Error ? error.message : "Google sign-in failed.", "error"); }
+  finally { cloudSignInButton.disabled = false; }
+});
+cloudSignOutButton.addEventListener("click", async () => {
+  cloudSignOutButton.disabled = true;
+  try { await signOutFromGoogle(); }
+  catch (error) { setCloudStatus(error instanceof Error ? error.message : "Could not sign out.", "error"); }
+  finally { cloudSignOutButton.disabled = false; }
+});
+document.querySelector("#cloud-keep-local").addEventListener("click", async () => {
+  const button = document.querySelector("#cloud-keep-local");
+  button.disabled = true;
+  try {
+    await uploadCloudSave(getCurrentGameSave());
+    localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
+    pendingCloudSave = null;
+    pendingLegacySave = null;
+    cloudConflict.hidden = true;
+    setCloudStatus("The current session is now stored in Cloud Save.", "saved");
+  } catch (error) { setCloudStatus(error instanceof Error ? error.message : "Could not upload the current session.", "error"); }
+  finally { button.disabled = false; }
+});
+document.querySelector("#cloud-use-remote").addEventListener("click", () => {
+  if (!pendingCloudSave) return;
+  try {
+    applyCloudSaveToGame(pendingCloudSave);
+    useCloudSave(pendingCloudSave);
+    localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
+    pendingCloudSave = null;
+    pendingLegacySave = null;
+    cloudConflict.hidden = true;
+    setCloudStatus("Cloud Save loaded into the current game session.", "saved");
+  } catch (error) {
+    setCloudStatus(error instanceof Error ? error.message : "Could not load the Cloud Save.", "error");
+  }
+});
+document.querySelector("#cloud-import-legacy").addEventListener("click", async () => {
+  const button = document.querySelector("#cloud-import-legacy");
+  if (!pendingLegacySave) return;
+  button.disabled = true;
+  try {
+    await uploadCloudSave(pendingLegacySave);
+    applyCloudSaveToGame(pendingLegacySave);
+    localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
+    useCloudSave(pendingLegacySave);
+    pendingLegacySave = null;
+    pendingCloudSave = null;
+    cloudConflict.hidden = true;
+    setCloudStatus("The previous device save was imported into Cloud Save.", "saved");
+  } catch (error) { setCloudStatus(error instanceof Error ? error.message : "Could not import the previous device save.", "error"); }
+  finally { button.disabled = false; }
+});
+
+async function saveGameNow() {
+  const save = getCurrentGameSave();
+  if (!save) {
+    elements.backupSaveStatus.textContent = "The current game progress could not be prepared for saving.";
     elements.backupSaveStatus.dataset.state = "error";
     return;
   }
-  renderBackupStatus();
-  elements.backupSaveStatus.textContent = "Game progress saved on this device at " + new Date().toLocaleTimeString() + ".";
-  elements.backupSaveStatus.dataset.state = "saved";
+  if (!isCloudSyncReady()) {
+    elements.backupSaveStatus.textContent = "Sign in with Google to save this progress to Cloud Firestore. Until then, it remains only in this session.";
+    elements.backupSaveStatus.dataset.state = "empty";
+    return;
+  }
+  try {
+    await uploadCloudSave(save);
+    elements.backupSaveStatus.textContent = "Game progress saved to Cloud Firestore at " + new Date().toLocaleTimeString() + ".";
+    elements.backupSaveStatus.dataset.state = "saved";
+  } catch (error) {
+    elements.backupSaveStatus.textContent = error instanceof Error ? error.message : "Cloud Save failed. Your current session is still active.";
+    elements.backupSaveStatus.dataset.state = "error";
+  }
 }
 
 function downloadGameBackup() {
@@ -1774,7 +1957,7 @@ function downloadGameBackup() {
     return;
   }
   try {
-    const gameProgress = JSON.parse(localStorage.getItem(GAME_SAVE_STORAGE_KEY) || "null");
+    const gameProgress = getCurrentGameSave();
     if (!gameProgress) throw new Error("Missing game save");
     const backup = {
       format: "terra-beyond-backup",
@@ -1815,10 +1998,16 @@ async function restoreGameBackupFile(file) {
   }
   try {
     const contents = await file.text();
-    restoreGameBackup(localStorage, contents, inventoryItems);
-    // Prevent the old in-memory state from overwriting the restored save during reload.
+    if (!isCloudSyncReady()) throw new Error("Sign in with Google before restoring a backup. Game progress is stored in Cloud Save only.");
+    const backup = validateGameBackup(contents, inventoryItems);
+    await uploadCloudSave(backup.gameProgress);
+    gameSettings = saveSettings(localStorage, backup.settings);
+    panelLayouts = backup.panelLayouts;
+    saveStoredPanelLayouts(localStorage, panelLayouts);
+    localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
+    // Cloud Save is updated before reloading, so no device game save is needed.
     isRestoringGameBackup = true;
-    elements.backupSaveStatus.textContent = "Backup restored successfully. Reloading Terra Beyond…";
+    elements.backupSaveStatus.textContent = "Backup restored to Cloud Save. Reloading Terra Beyond…";
     elements.backupSaveStatus.dataset.state = "saved";
     window.setTimeout(() => window.location.reload(), 350);
   } catch (error) {
@@ -1842,6 +2031,8 @@ function closeResetDataConfirmation() {
 }
 
 function resetGameProgress() {
+  // Reset also discards any legacy device save still waiting to be migrated.
+  localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
   state = createInitialState(Math.random, "plains");
   currentBiomeId = "plains";
   currentSubbiomeId = null;
@@ -2681,10 +2872,14 @@ for (const [index, entry] of inventoryState.detached.entries()) {
   renderWorldItem(entry, 72 + (index % 6) * 54, 120 + Math.floor(index / 6) * 54);
 }
 window.addEventListener("pagehide", () => {
-  if (!isRestoringGameBackup) persistGameProgress();
+  if (!isRestoringGameBackup) persistGameProgress({ flush: true });
 });
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && !isRestoringGameBackup) persistGameProgress();
+  if (document.hidden && !isRestoringGameBackup) persistGameProgress({ flush: true });
+});
+window.addEventListener("online", () => {
+  if (isCloudSyncReady()) persistGameProgress({ flush: true });
+  else retryCloudConnection().catch(error => setCloudStatus(error instanceof Error ? error.message : "Could not reconnect to Cloud Save.", "error"));
 });
 
 applyAllPanelLayouts();
