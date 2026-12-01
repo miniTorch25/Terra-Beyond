@@ -40,6 +40,9 @@ test("Volcano unlocks for free after Ocean at Prestige 3 and loads its ordered c
   await expect(volcanoButton).toHaveText("Unlock");
   await volcanoButton.click();
 
+  const unlockedSave = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
+  expect(unlockedSave.inventoryCounts.dynamite || 0).toBe(0);
+
   await expect(page.locator("#current-biome-label")).toHaveText("VOLCANO BIOME");
   await expect(page.locator("#block-name")).toHaveText("Tuff Block");
   await expect(page.locator("#block-image")).toHaveAttribute("src", /sprites\/block\/lava_fields\/tuff_block\.png$/);

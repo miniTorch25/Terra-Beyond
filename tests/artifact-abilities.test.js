@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  DYNAMITE_COOLDOWN_MS, DYNAMITE_COST, PICKING_GLOVES_COOLDOWN_MS, PICKING_GLOVES_MAX_USES, WOOD_BUCKET_COOLDOWN_MS, WOOD_BUCKET_MAX_USES,
+  DYNAMITE_COOLDOWN_MS, DYNAMITE_MAX_USES, PICKING_GLOVES_COOLDOWN_MS, PICKING_GLOVES_MAX_USES, WOOD_BUCKET_COOLDOWN_MS, WOOD_BUCKET_MAX_USES,
   consumePickingGlovesUse, consumeWoodBucketUse, createArtifactAbilityState,
   getDynamiteStatus, consumeDynamiteUse, getPickingGlovesStatus, getWoodBucketStatus, refreshArtifactAbilityState, restoreArtifactAbilityState,
 } from "../src/artifact-abilities.js";
@@ -12,18 +12,18 @@ test("Picking Gloves start with five uses and no cooldown", () => {
   });
 });
 
-test("the fifth Picking Gloves use starts a sixty-second cooldown", () => {
+test("the fifth Picking Gloves use starts a thirty-second cooldown", () => {
   let state = createArtifactAbilityState();
   for (let use = 0; use < 4; use += 1) { const result = consumePickingGlovesUse(state, 10_000 + use); assert.equal(result.success, true); state = result.state; }
   assert.equal(getPickingGlovesStatus(state, 10_004).usesRemaining, 1);
   const fifth = consumePickingGlovesUse(state, 10_005); assert.equal(fifth.success, true); state = fifth.state;
   assert.deepEqual(state.picking_gloves, { usesRemaining: 0, cooldownEndsAt: 10_005 + PICKING_GLOVES_COOLDOWN_MS });
   assert.equal(getPickingGlovesStatus(state, 10_006).onCooldown, true);
-  assert.equal(getPickingGlovesStatus(state, 10_006).cooldownSeconds, 60);
+  assert.equal(getPickingGlovesStatus(state, 10_006).cooldownSeconds, 30);
   assert.equal(consumePickingGlovesUse(state, 20_000).success, false);
 });
 
-test("cooldowns restore and Picking Gloves refill after sixty seconds", () => {
+test("cooldowns restore and Picking Gloves refill after thirty seconds", () => {
   const restored = restoreArtifactAbilityState({ picking_gloves: { usesRemaining: 0, cooldownEndsAt: 80_000 } }, 50_000);
   assert.deepEqual(restored, { picking_gloves: { usesRemaining: 0, cooldownEndsAt: 80_000 }, wood_bucket: { usesRemaining: 5, cooldownEndsAt: null }, dynamite: { cooldownEndsAt: null } });
   assert.equal(getPickingGlovesStatus(restored, 50_500).cooldownSeconds, 30);
@@ -71,20 +71,52 @@ test("legacy single-use cooldown saves restore to an empty bucket until expiry",
 });
 
 
-test("Dynamite uses are calculated from all three required resources", () => {
+test("Dynamite starts with ten uses and requires no inventory resources", () => {
   const state = createArtifactAbilityState();
-  assert.equal(getDynamiteStatus(state, { coal: 20, sulfer_dust: 15, slag: 3 }, 1000).usesAvailable, 3);
-  assert.equal(getDynamiteStatus(state, { coal: 4, sulfer_dust: 50, slag: 50 }, 1000).usesAvailable, 0);
-  assert.deepEqual(DYNAMITE_COST, { coal: 5, sulfer_dust: 5, slag: 1 });
+  assert.deepEqual(getDynamiteStatus(state, 1000), {
+    usesRemaining: DYNAMITE_MAX_USES, maxUses: 10, onCooldown: false, cooldownRemainingMs: 0, cooldownSeconds: 0,
+  });
+  const first = consumeDynamiteUse(state, 1000);
+  assert.equal(first.success, true);
+  assert.deepEqual(first.state.dynamite, { usesRemaining: 9, cooldownEndsAt: null });
+  assert.equal(getDynamiteStatus(first.state, 1001).usesRemaining, 9);
 });
 
-test("Dynamite starts a twenty-second cooldown after each use and persists it", () => {
-  const first = consumeDynamiteUse(createArtifactAbilityState(), 5000);
-  assert.equal(first.success, true);
-  assert.equal(first.state.dynamite.cooldownEndsAt, 5000 + DYNAMITE_COOLDOWN_MS);
-  assert.equal(getDynamiteStatus(first.state, { coal: 5, sulfer_dust: 5, slag: 1 }, 5001).onCooldown, true);
-  assert.equal(consumeDynamiteUse(first.state, 6000).success, false);
-  const restored = restoreArtifactAbilityState(first.state, 6000);
-  assert.equal(getDynamiteStatus(restored, { coal: 5, sulfer_dust: 5, slag: 1 }, 6000).cooldownSeconds, 19);
-  assert.equal(getDynamiteStatus(restored, { coal: 5, sulfer_dust: 5, slag: 1 }, 25_000).onCooldown, false);
+test("Dynamite starts a ninety-second cooldown only after the tenth use and persists it", () => {
+  let state = createArtifactAbilityState();
+  for (let use = 1; use <= 9; use += 1) {
+    const result = consumeDynamiteUse(state, 5000 + use);
+    assert.equal(result.success, true);
+    state = result.state;
+    assert.equal(getDynamiteStatus(state, 5000 + use).usesRemaining, 10 - use);
+    assert.equal(getDynamiteStatus(state, 5000 + use).onCooldown, false);
+  }
+  const tenth = consumeDynamiteUse(state, 6000);
+  assert.equal(tenth.success, true);
+  state = tenth.state;
+  assert.deepEqual(state.dynamite, { usesRemaining: 0, cooldownEndsAt: 6000 + DYNAMITE_COOLDOWN_MS });
+  assert.equal(getDynamiteStatus(state, 6001).onCooldown, true);
+  assert.equal(getDynamiteStatus(state, 6001).cooldownSeconds, 90);
+  assert.equal(consumeDynamiteUse(state, 7000).success, false);
+  const restored = restoreArtifactAbilityState(state, 7000);
+  assert.equal(getDynamiteStatus(restored, 7000).usesRemaining, 0);
+  assert.equal(getDynamiteStatus(restored, 7000).cooldownSeconds, 89);
+  const refreshed = refreshArtifactAbilityState(restored, 96_000);
+  assert.equal(getDynamiteStatus(refreshed, 96_000).usesRemaining, 10);
+  assert.equal(getDynamiteStatus(refreshed, 96_000).onCooldown, false);
+});
+
+test("Dynamite partial charges persist across save restoration", () => {
+  let state = createArtifactAbilityState();
+  for (let use = 0; use < 4; use += 1) state = consumeDynamiteUse(state, 20_000 + use).state;
+  const restored = restoreArtifactAbilityState(state, 21_000);
+  assert.deepEqual(restored.dynamite, { usesRemaining: 6, cooldownEndsAt: null });
+  assert.equal(getDynamiteStatus(restored, 21_000).usesRemaining, 6);
+});
+
+test("legacy Dynamite cooldown saves restore safely", () => {
+  const legacy = restoreArtifactAbilityState({ dynamite: { cooldownEndsAt: 50_000 } }, 10_000);
+  assert.deepEqual(legacy.dynamite, { usesRemaining: 0, cooldownEndsAt: 50_000 });
+  const expired = restoreArtifactAbilityState({ dynamite: { cooldownEndsAt: 9_999 } }, 10_000);
+  assert.deepEqual(expired.dynamite, { usesRemaining: 10, cooldownEndsAt: null });
 });

@@ -78,15 +78,15 @@ test("Omnidraw Syringe recipe orders Lapis Cube between Iron Bar and Tungsten Ba
  assert.ok(recipe);
  assert.equal(recipe.biomeId,"deep_caverns");
  assert.equal(recipe.itemId,"omnidraw_syringe");
- assert.deepEqual(Object.entries(recipe.materials),[["lead_bar",25],["iron_bar",25],["lapis_cube",16],["tungsten_bar",50],["diamond",9]]);
+ assert.deepEqual(Object.entries(recipe.materials),[["iron_bar",25],["lead_bar",25],["deepslate_item",25],["lapis_cube",50],["tungsten_bar",50],["diamond",8]]);
  assert.deepEqual(recipe.requirements,{});
  assert.equal(recipe.unique,true);
- const missing=craftRecipe(unlocked(),invWith({lead_bar:25,iron_bar:25,tungsten_bar:50,diamond:9,lapis_cube:15}),"omnidraw_syringe");
+ const missing=craftRecipe(unlocked(),invWith({iron_bar:25,lead_bar:25,deepslate_item:24,lapis_cube:50,tungsten_bar:50,diamond:8}),"omnidraw_syringe");
  assert.equal(missing.success,false);
  assert.equal(missing.reason,"missing-materials");
- const crafted=craftRecipe(unlocked(),invWith({lead_bar:25,iron_bar:25,tungsten_bar:50,diamond:9,lapis_cube:16}),"omnidraw_syringe");
+ const crafted=craftRecipe(unlocked(),invWith({iron_bar:25,lead_bar:25,deepslate_item:25,lapis_cube:50,tungsten_bar:50,diamond:8}),"omnidraw_syringe");
  assert.equal(crafted.success,true);
- for(const id of ["lead_bar","iron_bar","tungsten_bar","diamond","lapis_cube"])assert.equal(crafted.inventoryState.counts[id],0);
+ for(const id of ["iron_bar","lead_bar","deepslate_item","lapis_cube","tungsten_bar","diamond"])assert.equal(crafted.inventoryState.counts[id],0);
  assert.equal(crafted.inventoryState.counts.omnidraw_syringe,1);
  assert.ok(crafted.workbenchState.craftedRecipes.has("omnidraw_syringe"));
  assert.ok(!getVisibleRecipes("artifact",new Set(["deep_caverns"]),crafted.workbenchState).some(r=>r.id==="omnidraw_syringe"));
@@ -359,19 +359,19 @@ test("Wood Bucket and Rock Hopper are unique Plains Artifact recipes with the sp
  assert.equal(recipes.wood_bucket.biomeId, "plains");
  assert.equal(recipes.wood_bucket.itemId, "wood_bucket");
  assert.equal(recipes.wood_bucket.image, "./sprites/artifact/wood_bucket.png");
- assert.deepEqual(recipes.wood_bucket.materials, { wood_scrap: 28, item_grass: 8 });
+ assert.deepEqual(recipes.wood_bucket.materials, { wood_scrap: 64, item_grass: 16 });
  assert.equal(recipes.wood_bucket.unique, true);
  assert.equal(recipes.rock_hopper.biomeId, "plains");
  assert.equal(recipes.rock_hopper.itemId, "rock_hopper");
  assert.equal(recipes.rock_hopper.image, "./sprites/artifact/rock_hopper.png");
- assert.deepEqual(recipes.rock_hopper.materials, { wood_scrap: 32, cobble_rock: 10 });
+ assert.deepEqual(recipes.rock_hopper.materials, { wood_scrap: 32, cobble_rock: 70 });
  assert.equal(recipes.rock_hopper.unique, true);
 });
 
 test("Plains Artifact recipes are presented from easier to harder and craft correctly", () => {
  const materialsByRecipe = {
-  wood_bucket: { wood_scrap: 28, item_grass: 8 },
-  rock_hopper: { wood_scrap: 32, cobble_rock: 10 },
+  wood_bucket: { wood_scrap: 64, item_grass: 16 },
+  rock_hopper: { wood_scrap: 32, cobble_rock: 70 },
  };
  const available = getVisibleRecipes("artifact", new Set(["plains"]), unlocked());
  assert.deepEqual(available.map(recipe => recipe.id), ["wood_bucket","rock_hopper","picking_gloves"]);
@@ -385,3 +385,40 @@ test("Plains Artifact recipes are presented from easier to harder and craft corr
  }
 });
 
+
+test("Artifact recipes preserve the requested order and exact ingredients", () => {
+ assert.deepEqual(RECIPES.artifact.map(recipe => recipe.id), [
+  "wood_bucket", "rock_hopper", "picking_gloves", "omnidraw_syringe", "dynamite",
+ ]);
+ const materials = Object.fromEntries(RECIPES.artifact.map(recipe => [recipe.id, recipe.materials]));
+ assert.deepEqual(materials.wood_bucket, { wood_scrap: 64, item_grass: 16 });
+ assert.deepEqual(materials.rock_hopper, { wood_scrap: 32, cobble_rock: 70 });
+ assert.deepEqual(materials.picking_gloves, { item_grass: 128, wood_scrap: 16, cobble_rock: 4, emerald: 8 });
+ assert.deepEqual(materials.omnidraw_syringe, {
+  iron_bar: 25, lead_bar: 25, deepslate_item: 25, lapis_cube: 50, tungsten_bar: 50, diamond: 8,
+ });
+ assert.deepEqual(materials.dynamite, {
+  iron_bar: 10, tuff_rock: 50, cinnabar_crystal: 40, sulfer_dust: 16,
+ });
+});
+
+test("Dynamite is a unique Volcano Artifact recipe with the requested ordered materials", () => {
+ const recipe = RECIPES.artifact.find(entry => entry.id === "dynamite");
+ assert.ok(recipe);
+ assert.equal(recipe.biomeId, "lava_fields");
+ assert.equal(recipe.itemId, "dynamite");
+ assert.equal(recipe.image, "./sprites/artifact/dynamite.png");
+ assert.deepEqual(Object.entries(recipe.materials), [
+  ["iron_bar", 10], ["tuff_rock", 50], ["cinnabar_crystal", 40], ["sulfer_dust", 16],
+ ]);
+ assert.equal(recipe.unique, true);
+ const missing = craftRecipe(unlocked(), invWith({ tuff_rock: 50, cinnabar_crystal: 40, sulfer_dust: 16 }), "dynamite");
+ assert.equal(missing.success, false);
+ assert.equal(missing.reason, "missing-materials");
+ const ingredients = { iron_bar: 10, tuff_rock: 50, cinnabar_crystal: 40, sulfer_dust: 16 };
+ const crafted = craftRecipe(unlocked(), invWith(ingredients), "dynamite");
+ assert.equal(crafted.success, true);
+ for (const id of Object.keys(ingredients)) assert.equal(crafted.inventoryState.counts[id], 0, id);
+ assert.equal(crafted.inventoryState.counts.dynamite, 1);
+ assert.ok(crafted.workbenchState.craftedRecipes.has("dynamite"));
+});

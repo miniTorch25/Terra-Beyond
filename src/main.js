@@ -1,5 +1,5 @@
 import { createInitialState, mineBlock, detonateDynamite, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, getBlockDrops, reactWaterWithSlag } from "./game.js?v=dynamite-artifact-20261201";
-import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, OCEAN_INVENTORY, VOLCANO_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=volcano-biome-20261201";
+import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, OCEAN_INVENTORY, VOLCANO_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=artifact-recipes-20261201";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget, loadInventoryUiState, saveInventoryUiState } from "./inventory-state.js?v=inventory-ui-state-memory-20261201";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPickupIds } from "./world-item-physics.js?v=wood-bucket-rock-hopper-20261130";
 import { sortArtifactInventoryItems } from "./artifact-inventory.js";
@@ -7,12 +7,12 @@ import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBi
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
 import { canUnlockBiome, getPrestigeEligibility, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=volcano-biome-20261201";
 import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=volcano-biome-20261201";
-import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, craftRecipe } from "./workbench.js?v=volcano-biome-20261201";
+import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, craftRecipe } from "./workbench.js?v=artifact-recipes-20261201";
 import { renderRecipeCard } from "./workbench-ui.js?v=bulk-crafting-20261130";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem } from "./equipment.js?v=auto-equip-replace-20261201";
-import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, DYNAMITE_COST, refreshArtifactAbilityState } from "./artifact-abilities.js?v=dynamite-artifact-20261201";
+import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState } from "./artifact-abilities.js?v=artifact-uses-20261201";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
-import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=dynamite-hotbar-compat-20261201";
+import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=artifact-uses-20261201";
 import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, isPointWithinLiquidSourceArea } from "./liquid-system.js?v=volcano-slag-reaction-20261201";
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
 import { loadSettings, saveSettings } from "./settings.js?v=hide-duplicate-mode-20261201";
@@ -230,10 +230,6 @@ if (restoredGameProgress) {
   alloySmelterState = restoredGameProgress.alloySmelterState || createAlloySmelterState();
   equipmentState = restoredGameProgress.equipmentState;
   artifactAbilityState = restoredGameProgress.artifactAbilityState || createArtifactAbilityState();
-}
-// Existing saves that already unlocked Volcano receive the unique Artifact once.
-if (unlockedBiomeIds.has("lava_fields") && getInventoryCount(inventoryState, "dynamite") < 1) {
-  inventoryState = addInventoryItem(inventoryState, "dynamite", 1);
 }
 let isRestoringGameBackup = false;
 let gameSettings = loadSettings(localStorage);
@@ -854,17 +850,13 @@ function handleArtifactHotbarUse(slotIndex, itemId) {
     return;
   }
   if (itemId === "dynamite") {
-    const status = getDynamiteStatus(artifactAbilityState, inventoryState.counts);
+    const status = getDynamiteStatus(artifactAbilityState);
     if (status.onCooldown) {
       showToast("warning", "Dynamite is recharging for " + status.cooldownSeconds + " seconds.");
       return;
     }
-    if (status.usesAvailable < 1) {
-      showToast("warning", "Dynamite requires 5 Coal, 5 Sulfer Dust and 1 Slag per use.");
-      return;
-    }
-    elements.helper.textContent = "Drag Dynamite anywhere inside the active Liquid Sources Area to destroy 10 blocks.";
-    showToast("warning", "Drag Dynamite into the Liquid Sources Area to destroy 10 blocks.");
+    elements.helper.textContent = "Drag Dynamite into the active Liquid Sources Area to destroy 10 blocks. " + status.usesRemaining + " uses remain before a 90-second recharge.";
+    showToast("warning", "Dynamite has " + status.usesRemaining + " of " + status.maxUses + " uses remaining.");
     return;
   }
   if (itemId === "rock_hopper") {
@@ -1400,9 +1392,6 @@ function confirmBiomeUnlock() {
   for (const cost of costs) nextCounts[cost.itemId] = (nextCounts[cost.itemId] || 0) - cost.amount;
   inventoryState = { ...inventoryState, counts: nextCounts };
   unlockedBiomeIds.add(biome.id);
-  if (biome.id === "lava_fields" && getInventoryCount(inventoryState, "dynamite") < 1) {
-    inventoryState = addInventoryItem(inventoryState, "dynamite", 1);
-  }
   closeBiomeUnlockConfirmation();
   renderInventoryCounts();
   if (activePanels.has("inventory")) renderInventory();
@@ -2049,14 +2038,10 @@ function finishArtifactDrag(event, cancelled = false) {
       elements.helper.textContent = "Dynamite can only be used inside an active Liquid Sources Area.";
       return;
     }
-    const status = getDynamiteStatus(artifactAbilityState, inventoryState.counts);
+    const status = getDynamiteStatus(artifactAbilityState);
     if (status.onCooldown) {
       showToast("warning", "Dynamite is recharging for " + status.cooldownSeconds + " seconds.");
       renderArtifactHotbarSlots();
-      return;
-    }
-    if (status.usesAvailable < 1) {
-      showToast("warning", "Not enough resources. Each use requires 5 Coal, 5 Sulfer Dust and 1 Slag.");
       return;
     }
     const use = consumeDynamiteUse(artifactAbilityState);
@@ -2065,15 +2050,14 @@ function finishArtifactDrag(event, cancelled = false) {
       renderArtifactHotbarSlots();
       return;
     }
-    const nextCounts = { ...inventoryState.counts };
-    for (const [itemId, amount] of Object.entries(DYNAMITE_COST)) nextCounts[itemId] = (nextCounts[itemId] || 0) - amount;
-    inventoryState = { ...inventoryState, counts: nextCounts };
     artifactAbilityState = use.state;
     const blast = detonateDynamite(state, 10, Math.random, currentBiomeId, equippedToolId, { subBiomeId: currentSubbiomeId });
     for (const block of blast.destroyedBlocks) recordDestroyedBlock(block);
     state = blast.state;
     for (const drop of blast.drops) inventoryState = addInventoryItem(inventoryState, drop.itemId, drop.amount);
-    elements.helper.textContent = "Dynamite destroyed " + blast.destroyedCount + " blocks and collected " + blast.drops.length + " item types. Cooldown: 20 seconds.";
+    const dynamiteStatus = getDynamiteStatus(artifactAbilityState);
+    elements.helper.textContent = "Dynamite destroyed " + blast.destroyedCount + " blocks and collected " + blast.drops.length + " item types. "
+      + (dynamiteStatus.onCooldown ? "Recharges in 90 seconds." : dynamiteStatus.usesRemaining + " uses remaining.");
     showGroupedDropToast(blast.drops, "Dynamite");
     render();
     renderArtifactHotbarSlots();
@@ -2175,7 +2159,7 @@ elements.artifactHotbarSlots.addEventListener("pointerdown", event => {
   if (getInventoryCount(inventoryState, itemId) < 1) return;
   if (itemId === "picking_gloves" && getPickingGlovesStatus(artifactAbilityState).onCooldown) return;
   if (itemId === "wood_bucket" && getWoodBucketStatus(artifactAbilityState).onCooldown) return;
-  if (itemId === "dynamite" && (getDynamiteStatus(artifactAbilityState, inventoryState.counts).onCooldown || getDynamiteStatus(artifactAbilityState, inventoryState.counts).usesAvailable < 1)) return;
+  if (itemId === "dynamite" && getDynamiteStatus(artifactAbilityState).onCooldown) return;
   event.preventDefault();
   const item = inventoryItems.find(entry => entry.id === itemId);
   const ghost = document.createElement("div");

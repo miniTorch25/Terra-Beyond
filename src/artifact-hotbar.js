@@ -37,18 +37,17 @@ export function renderArtifactHotbar(equipmentState, inventoryItems, artifactAbi
 
     const uses = item.id === "picking_gloves" ? getPickingGlovesStatus(artifactAbilityState, now) : null;
     const bucket = item.id === "wood_bucket" ? getWoodBucketStatus(artifactAbilityState, now) : null;
-    const dynamite = item.id === "dynamite" ? getDynamiteStatus(artifactAbilityState, inventoryCounts, now) : null;
+    const dynamite = item.id === "dynamite" ? getDynamiteStatus(artifactAbilityState, now) : null;
     const cooldown = uses || bucket || dynamite;
-    const chargeStatus = uses || bucket;
-    const resourceStatus = dynamite;
+    const chargeStatus = uses || bucket || dynamite;
     const cooling = Boolean(cooldown?.onCooldown);
-    const stateLabel = chargeStatus ? ', ' + chargeStatus.usesRemaining + ' of ' + chargeStatus.maxUses + ' uses remaining' : resourceStatus ? ', ' + resourceStatus.usesAvailable + ' uses available' : '';
+    const stateLabel = chargeStatus ? ', ' + chargeStatus.usesRemaining + ' of ' + chargeStatus.maxUses + ' uses remaining' : '';
     const cooldownLabel = cooling ? ', cooldown ' + cooldown.cooldownSeconds + ' seconds' : '';
     return '<button type="button" class="artifact-hotbar-slot is-filled' + (cooling ? ' is-cooldown' : '') + '" data-artifact-use="' + escapeHtml(item.id) +
       '" data-slot-index="' + index + '"' + (cooling ? ' disabled' : '') + ' aria-label="Use Artifact slot ' + (index + 1) + ': ' + escapeHtml(item.name) + escapeHtml(stateLabel + cooldownLabel) +
-      '" title="' + escapeHtml(item.name) + (chargeStatus ? ' · ' + chargeStatus.usesRemaining + '/' + chargeStatus.maxUses : resourceStatus ? ' · ' + resourceStatus.usesAvailable + ' uses' : '') + cooldownLabel + '">' +
+      '" title="' + escapeHtml(item.name) + (chargeStatus ? ' · ' + chargeStatus.usesRemaining + '/' + chargeStatus.maxUses : '') + cooldownLabel + '">' +
       '<span class="artifact-hotbar-index">' + (index + 1) + '</span><img src="' + escapeHtml(item.image) + '" alt="' + escapeHtml(item.name) + '">' +
-      (chargeStatus ? '<span class="artifact-hotbar-count" aria-hidden="true">' + chargeStatus.usesRemaining + '/' + chargeStatus.maxUses + '</span>' : resourceStatus ? '<span class="artifact-hotbar-count" aria-hidden="true">×' + resourceStatus.usesAvailable + '</span>' : '') +
+      (chargeStatus ? '<span class="artifact-hotbar-count" aria-hidden="true">' + chargeStatus.usesRemaining + '/' + chargeStatus.maxUses + '</span>' : '') +
       (cooling ? '<span class="artifact-hotbar-cooldown" aria-live="off" aria-hidden="true">' + cooldown.cooldownSeconds + '</span>' : '') +
       '</button>';
   }).join("");
