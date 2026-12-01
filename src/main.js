@@ -1825,7 +1825,6 @@ function setMorePage(page = "menu") {
   elements.morePanel.scrollTop = 0;
 }
 
-async 
 const cloudAccountStatus = document.querySelector("#cloud-account-status");
 const cloudAccountUser = document.querySelector("#cloud-account-user");
 const cloudSignInButton = document.querySelector("#cloud-sign-in");
