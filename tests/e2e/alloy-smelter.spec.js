@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 
 test("Alloy Smelter opens with ten neutral gray queue slots and a red Cancel All button", async ({ page }) => {
   await page.goto("/");

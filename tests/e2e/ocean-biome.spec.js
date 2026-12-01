@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 import { BLOCKS_BY_BIOME } from "../../src/game.js";
 import { OCEAN_INVENTORY, LIQUID_INVENTORY } from "../../src/inventory.js";
 

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 
 async function selectBackupAndConfirm(page, file) {
   const fileChooserPromise = page.waitForEvent("filechooser");

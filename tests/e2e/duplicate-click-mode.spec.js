@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 
 async function openInventory(page, { counts = { item_grass: 1, water: 2 }, catalystBalance = 100, category = "item" } = {}) {
   await page.addInitScript(({ counts, catalystBalance }) => {

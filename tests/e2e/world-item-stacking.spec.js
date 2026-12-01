@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 
 test("dropped items show a 90-second countdown and matching drops stack", async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => 0.3; });

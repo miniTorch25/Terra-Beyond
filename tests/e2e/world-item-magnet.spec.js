@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 
 test("item magnet is off by default and pulls matching drops together when enabled", async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => 0.3; });

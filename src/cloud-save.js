@@ -146,7 +146,7 @@ export function queueCloudSave(save) {
     } catch (error) {
       status(error instanceof Error ? error.message : "Cloud Save failed. Your progress is only in this session until it can sync.", "error");
     }
-  }, 1100);
+  }, (typeof window !== "undefined" && window.__TB_E2E_CLOUD__ === true) ? 0 : 1100);
 }
 export async function flushCloudSave(save) {
   if (!currentUser || !syncReady || !save) return false;

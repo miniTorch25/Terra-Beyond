@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 
 async function seedUnlockedFurnace(page, overrides = {}) {
   await page.addInitScript((extra) => {

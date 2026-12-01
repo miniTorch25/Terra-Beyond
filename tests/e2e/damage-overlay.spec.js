@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 
 test("damage overlay stays hidden while a block has full HP", async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => 0.3; });

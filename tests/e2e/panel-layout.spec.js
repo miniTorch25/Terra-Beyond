@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures.js";
 
 test("Inventory and Gear can remain open together in split view", async ({ page }) => {
   await page.goto("/");
