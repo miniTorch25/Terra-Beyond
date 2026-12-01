@@ -98,13 +98,13 @@ export const OCEAN_INVENTORY = Object.freeze({
       item("aquamarine","Aquamarine","ocean"),
     ],
     [
+      item("cobalt_ingot","Cobalt Ingot","ocean"),
+      item("chromium_plate","Chromium Plate","ocean"),
       Object.freeze({ ...item("pearl","Pearl","ocean"), image:"./sprites/item/ocean/sea_pearl.png" }),
       item("inconel_plate","Inconel Plate","ocean"),
       item("chromarine_ingot","Chromarine Ingot","ocean"),
       Object.freeze({ ...item("salt","Salt","ocean"), image:"./sprites/item/ocean/salt_powder.png" }),
       item("abyssalite_plate","Abyssalite Plate","ocean"),
-      item("cobalt_ingot","Cobalt Ingot","ocean"),
-      item("chromium_plate","Chromium Plate","ocean"),
     ]
   ),
   tool: craftedOnly([

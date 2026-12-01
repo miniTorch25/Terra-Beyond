@@ -204,8 +204,8 @@ test("Jungle inventory registers natural resources, refined materials, picks and
 test("Ocean inventory follows the requested natural, crafted, pick, and sword order", () => {
   assert.deepEqual(OCEAN_INVENTORY.item.Natural.map(item => item.id),
     ["sea_sand","sea_rock","prismarine_crystal","raw_cobalt","raw_chromium","sodium","aquamarine"]);
-  assert.deepEqual(OCEAN_INVENTORY.item.Crafted.slice(0,5).map(item => item.id),
-    ["pearl","inconel_plate","chromarine_ingot","salt","abyssalite_plate"]);
+  assert.deepEqual(OCEAN_INVENTORY.item.Crafted.map(item => item.id),
+    ["cobalt_ingot","chromium_plate","pearl","inconel_plate","chromarine_ingot","salt","abyssalite_plate"]);
   assert.deepEqual(OCEAN_INVENTORY.tool.Crafted.map(item => item.id),
     ["prismarine_pick","sodium_pick","aquamarine_pick","chromarine_pick"]);
   assert.deepEqual(OCEAN_INVENTORY.sword.Crafted.map(item => item.id),
