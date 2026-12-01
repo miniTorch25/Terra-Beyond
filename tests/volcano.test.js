@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { BLOCKS_BY_BIOME, createInitialState, getBlockDrops } from "../src/game.js";
-import { getLiquidSourcePercent, getLiquidSourceType, extractLiquidSource } from "../src/liquid-system.js";
+import { getLiquidSourcePercent, getLiquidSourceType, getWaterPuddleType, extractLiquidSource } from "../src/liquid-system.js";
 import { getBlockDamage } from "../src/damage.js";
 import { RECIPES, createWorkbenchState, craftRecipe } from "../src/workbench.js";
 import { INVENTORY_ITEMS, VOLCANO_INVENTORY, LIQUID_INVENTORY } from "../src/inventory.js";
@@ -26,24 +26,26 @@ test("Volcano blocks drop the five matching natural resources in order", () => {
   assert.deepEqual(BLOCKS_BY_BIOME.lava_fields.map(block => getBlockDrops(block)[0].itemId), expected);
 });
 
-test("all Volcano blocks create a full-strength Slag source", () => {
+test("every Volcano block has a 25 percent Slag source chance with 20 percent liquid", () => {
   assert.equal(getLiquidSourceType("lava_fields"), "slag");
-  assert.equal(getLiquidSourcePercent("lava_fields"), 101);
+  assert.equal(getLiquidSourcePercent("lava_fields"), 20);
   for (const block of BLOCKS_BY_BIOME.lava_fields) {
-    const state = createInitialState(() => 0, "lava_fields");
-    assert.equal(state.waterPuddle, true, block.id);
-    assert.equal(state.waterPuddleType, "slag", block.id);
-    assert.equal(state.waterSourcePercent, 101, block.id);
+    assert.equal(getWaterPuddleType(block, "lava_fields", () => 0.249), "slag", block.id);
+    assert.equal(getWaterPuddleType(block, "lava_fields", () => 0.25), null, block.id);
   }
+  const state = createInitialState(() => 0, "lava_fields");
+  assert.equal(state.waterPuddle, true);
+  assert.equal(state.waterPuddleType, "slag");
+  assert.equal(state.waterSourcePercent, 20);
 });
 
-test("Slag extraction yields Slag and preserves the unlimited source", () => {
+test("Slag extraction yields Slag and reduces the 20 percent source by the amount collected", () => {
   const state = createInitialState(() => 0, "lava_fields");
   const result = extractLiquidSource(state, 10, () => 0);
   assert.equal(result.success, true);
   assert.equal(result.itemId, "slag");
   assert.equal(result.state.waterPuddleType, "slag");
-  assert.equal(result.state.waterSourcePercent, 101);
+  assert.equal(result.state.waterSourcePercent, 10);
   assert.ok(result.amount >= 1 && result.amount <= 5);
   assert.equal(LIQUID_INVENTORY.find(item => item.id === "slag").biomeId, "lava_fields");
 });
@@ -109,5 +111,5 @@ test("Volcano Slag sources preserve their liquid type through save and reload", 
   assert.equal(restored.currentBiomeId, "lava_fields");
   assert.equal(restored.state.waterPuddle, true);
   assert.equal(restored.state.waterPuddleType, "slag");
-  assert.equal(restored.state.waterSourcePercent, 101);
+  assert.equal(restored.state.waterSourcePercent, 20);
 });
