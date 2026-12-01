@@ -162,6 +162,11 @@
           <span class="more-option-copy"><strong>Encyclopedia</strong><small>Explore blocks and creatures found in Terra Beyond.</small></span>
           <span class="more-option-arrow" aria-hidden="true">›</span>
         </button>
+        <button class="more-option" id="more-option-account" type="button" data-more-page="account">
+          <span class="more-option-icon" aria-hidden="true">◉</span>
+          <span class="more-option-copy"><strong>Google Account</strong><small>Sign in and sync game progress across devices.</small></span>
+          <span class="more-option-arrow" aria-hidden="true">›</span>
+        </button>
         <button class="more-option" id="more-option-quest" type="button" data-more-page="quest" disabled>
           <span class="more-option-icon" aria-hidden="true">⚑</span>
           <span class="more-option-copy"><strong>Quest</strong><small>Follow objectives and challenges.</small></span>
@@ -193,6 +198,34 @@
           <span class="more-option-arrow" aria-hidden="true">›</span>
         </button>
       </div>
+    </div>
+
+    <div class="more-page" data-more-content="account" hidden>
+      <p class="more-page-intro">Sign in with Google to save game progress to Cloud Firestore and continue on another device.</p>
+      <section class="more-section" aria-labelledby="cloud-account-title">
+        <div class="more-section-heading"><span class="more-section-icon" aria-hidden="true">◉</span><div><h3 id="cloud-account-title">Google Account</h3><p>Game progress is stored in your private Cloud Save.</p></div></div>
+        <div class="cloud-account-card">
+          <div class="cloud-account-identity"><span class="cloud-account-avatar" id="cloud-account-avatar">G</span><div><strong>Account</strong><small id="cloud-account-user">Not signed in</small></div></div>
+          <p class="cloud-account-status" id="cloud-account-status" role="status" aria-live="polite">Connecting to Firebase…</p>
+          <div class="cloud-account-actions">
+            <button class="more-secondary-button" id="cloud-sign-in" type="button">Sign in with Google</button>
+            <button class="more-secondary-button" id="cloud-sign-out" type="button" hidden>Sign Out</button>
+          </div>
+          <p class="cloud-account-note">New gameplay progress is stored in Cloud Firestore only. While signed out or offline, progress is temporary for the current session and is not written to this device. Your existing device save, if any, is kept only until it has been transferred to Cloud Save.</p>
+          <p class="cloud-account-note">Gameplay settings and interface layout preferences remain on this device.</p>
+        </div>
+        <section class="cloud-conflict" id="cloud-conflict" hidden aria-labelledby="cloud-conflict-title">
+          <h3 id="cloud-conflict-title">Choose Game Progress</h3>
+          <p id="cloud-conflict-description">A Cloud Save already exists for this Google Account. Choose which progress to keep.</p>
+          <p>Current session: <strong id="cloud-local-date">—</strong></p>
+          <p>Cloud Save: <strong id="cloud-remote-date">—</strong></p>
+          <div class="cloud-conflict-actions">
+            <button class="more-secondary-button" id="cloud-keep-local" type="button">Keep Current Session</button>
+            <button class="more-secondary-button" id="cloud-use-remote" type="button">Use Cloud Save</button>
+            <button class="more-secondary-button" id="cloud-import-legacy" type="button" hidden>Import Older Device Save</button>
+          </div>
+        </section>
+      </section>
     </div>
 
     <div class="more-page encyclopedia-page" data-more-content="encyclopedia" hidden>
@@ -251,9 +284,9 @@
     </div>
 
     <div class="more-page" data-more-content="backup" hidden>
-      <p class="more-page-intro">Save your progress on this device, export a portable JSON backup, or restore a previous backup.</p>
+      <p class="more-page-intro">Save your progress to Cloud Save, export a portable JSON backup, or restore a previous backup.</p>
       <section class="more-section" aria-labelledby="backup-title">
-        <div class="more-section-heading"><span class="more-section-icon" aria-hidden="true">▣</span><div><h3 id="backup-title">Save and Backup</h3><p>Save progress on this device or download a portable backup.</p></div></div>
+        <div class="more-section-heading"><span class="more-section-icon" aria-hidden="true">▣</span><div><h3 id="backup-title">Save and Backup</h3><p>Save progress to Cloud Firestore or download a portable backup.</p></div></div>
         <p class="backup-save-status" id="backup-save-status" role="status" aria-live="polite">Checking saved game data…</p>
         <div class="backup-action-list">
           <button class="more-secondary-button" id="save-game-now" type="button">Save Game Now</button>
@@ -262,7 +295,7 @@
             <input id="restore-game-backup-file" class="backup-file-input" type="file" accept=".json,application/json">
           </label>
         </div>
-        <p class="backup-footnote">The backup includes game progress, gameplay settings, and panel layout preferences.</p>
+        <p class="backup-footnote">The backup includes your current game progress, gameplay settings, and panel layout preferences. Game progress is stored in Cloud Firestore, not in this browser.</p>
         <p class="backup-footnote">Restoring replaces the current progress, settings, and panel layouts. Download a backup of your current game first if you may need it later. The game reloads after a successful restore.</p>
       </section>
       <section class="more-section more-danger-section" aria-labelledby="data-title">
