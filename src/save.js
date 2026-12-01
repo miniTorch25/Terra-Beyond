@@ -62,6 +62,14 @@ export function createGameSave({
   savedAt = Date.now(),
 }) {
   const normalizedDestroyedBlockCounts = normalizeDestroyedBlockCounts(destroyedBlockCounts);
+  const configuredLiquidPercent = getLiquidSourcePercent(currentBiomeId, currentSubbiomeId) ?? 0;
+  const rawLiquidPercent = Number.isFinite(state.waterSourcePercent)
+    && state.waterSourcePercent >= 1 && state.waterSourcePercent <= 101
+    ? state.waterSourcePercent
+    : configuredLiquidPercent;
+  const savedLiquidPercent = currentBiomeId === "lava_fields"
+    ? Math.min(rawLiquidPercent, configuredLiquidPercent)
+    : rawLiquidPercent;
   return {
     version: GAME_SAVE_VERSION,
     savedAt,
@@ -75,10 +83,7 @@ export function createGameSave({
     waterPuddleType: state.waterPuddle === true
       ? (["water", "cold_water", "seawater", "slag"].includes(state.waterPuddleType) ? state.waterPuddleType : "water")
       : null,
-    waterSourcePercent: state.waterPuddle === true
-      ? (Number.isFinite(state.waterSourcePercent) && state.waterSourcePercent >= 1 && state.waterSourcePercent <= 101
-        ? state.waterSourcePercent : (getLiquidSourcePercent(currentBiomeId, currentSubbiomeId) ?? 0))
-      : 0,
+    waterSourcePercent: state.waterPuddle === true ? savedLiquidPercent : 0,
     inventoryCounts: { ...inventoryState.counts },
     detachedItems: inventoryState.detached.map((entry) => ({ ...entry })),
     nextWorldItemId: inventoryState.nextId,
@@ -254,10 +259,16 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     (currentBiomeId === "ocean" && BLOCKS_BY_BIOME.ocean.some(entry => entry.id === selectedBlock.id)) ||
     (currentBiomeId === "lava_fields" && BLOCKS_BY_BIOME.lava_fields.some(entry => entry.id === selectedBlock.id))
   );
-  const savedSourcePercent = Number.isInteger(saved.waterSourcePercent)
+  const configuredSourcePercent = getLiquidSourcePercent(currentBiomeId, currentSubbiomeId) ?? 0;
+  const rawSavedSourcePercent = Number.isInteger(saved.waterSourcePercent)
     && saved.waterSourcePercent >= 1 && saved.waterSourcePercent <= 101
     ? saved.waterSourcePercent
-    : (getLiquidSourcePercent(currentBiomeId, currentSubbiomeId) ?? 0);
+    : configuredSourcePercent;
+  // Older Volcano saves stored Slag as an unlimited 101% source. Normalize those
+  // saves to the new 20% maximum while preserving partially collected sources.
+  const savedSourcePercent = currentBiomeId === "lava_fields"
+    ? Math.min(rawSavedSourcePercent, configuredSourcePercent)
+    : rawSavedSourcePercent;
   return {
     state: {
       block: selectedBlock,
