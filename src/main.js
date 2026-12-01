@@ -1,4 +1,4 @@
-import { createInitialState, mineBlock, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, getBlockDrops } from "./game.js?v=volcano-biome-20261201";
+import { createInitialState, mineBlock, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, getBlockDrops, reactWaterWithSlag } from "./game.js?v=volcano-slag-reaction-20261201";
 import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, OCEAN_INVENTORY, VOLCANO_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=volcano-biome-20261201";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget } from "./inventory-state.js?v=magnet-stack-tolerance-20261129";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPickupIds } from "./world-item-physics.js?v=wood-bucket-rock-hopper-20261130";
@@ -13,7 +13,7 @@ import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, isE
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, refreshArtifactAbilityState } from "./artifact-abilities.js?v=liquid-source-percentages-20261130";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=liquid-source-percentages-20261130";
-import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, isPointWithinLiquidSourceArea } from "./liquid-system.js?v=volcano-biome-20261201";
+import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, isPointWithinLiquidSourceArea } from "./liquid-system.js?v=volcano-slag-reaction-20261201";
 import { pushToast, removeToast, TOAST_DURATION, getCraftFailureAdvice } from "./toast-state.js";
 import { loadSettings, saveSettings } from "./settings.js?v=liquid-source-appearance-controls-20261130";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=panel-layout-defaults-20261130";
@@ -2277,6 +2277,30 @@ function finishWorldDrag(event, cancelled = false) {
   drag.node.style.pointerEvents = "auto";
   if (miningStage) {
     const placed = inventoryState.detached.find(entry => entry.instanceId === drag.instanceId);
+    const stageRect = miningStage.getBoundingClientRect();
+    const droppedInsideLiquidArea = isPointWithinLiquidSourceArea(
+      event.clientX,
+      event.clientY,
+      stageRect,
+      gameSettings.liquidSourceHeight,
+      gameSettings.liquidSourceOffset,
+    );
+    if (placed && droppedInsideLiquidArea && ["water", "cold_water"].includes(placed.itemId)) {
+      const reaction = reactWaterWithSlag(state, placed.itemId, currentBiomeId);
+      if (reaction.reacted) {
+        state = reaction.state;
+        inventoryState = {
+          ...inventoryState,
+          detached: inventoryState.detached.filter(entry => entry.instanceId !== drag.instanceId),
+        };
+        drag.node.remove();
+        render();
+        renderInventoryCounts();
+        elements.helper.textContent = "Water reacted with Slag. The block became Obsidian.";
+        persistGameProgress();
+        return;
+      }
+    }
     if (placed?.itemId === "water") {
       inventoryState = { ...inventoryState, detached: inventoryState.detached.map(entry => entry.instanceId === drag.instanceId
         ? { ...entry, placedAt: Date.now(), placedBiomeId: currentBiomeId } : entry) };
