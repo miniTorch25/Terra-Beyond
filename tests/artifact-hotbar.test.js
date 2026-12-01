@@ -60,3 +60,27 @@ test("Picking Gloves hotbar slot displays remaining uses and cooldown overlay", 
   assert.match(cooling, /artifact-hotbar-cooldown[^>]*>30</);
   assert.match(cooling, / disabled /);
 });
+
+import { createArtifactAbilityState, consumeDynamiteUse } from "../src/artifact-abilities.js";
+
+test("Dynamite Hotbar shows available uses from the limiting resource", () => {
+  const equipment = { artifact: ["dynamite", null, null, null, null, null] };
+  const items = [{ id: "dynamite", name: "Dynamite", image: "./sprites/artifact/dynamite.png" }];
+  const html = renderArtifactHotbar(equipment, items, createArtifactAbilityState(), {
+    coal: 20, sulfer_dust: 15, slag: 2,
+  }, 1000);
+  assert.match(html, /artifact-hotbar-count[^>]*>×2</);
+  assert.match(html, /2 uses available/);
+});
+
+test("Dynamite Hotbar shows the cooldown overlay while recharging", () => {
+  const equipment = { artifact: ["dynamite", null, null, null, null, null] };
+  const items = [{ id: "dynamite", name: "Dynamite", image: "./sprites/artifact/dynamite.png" }];
+  const used = consumeDynamiteUse(createArtifactAbilityState(), 1000);
+  const html = renderArtifactHotbar(equipment, items, used.state, {
+    coal: 5, sulfer_dust: 5, slag: 1,
+  }, 2000);
+  assert.match(html, /is-cooldown/);
+  assert.match(html, /artifact-hotbar-cooldown[^>]*>19</);
+  assert.match(html, /disabled/);
+});
