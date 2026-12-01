@@ -85,7 +85,7 @@ test("Inventory Drop mode items can be dragged into Furnace slots and smelt afte
   await expect(page.locator('#furnace-inputs [data-furnace-slot="input"][data-slot-index="0"]')).toContainText("×1");
   await page.clock.fastForward(20000);
   await expect(page.locator("#toast-drop-log .toast-smelt-entry")).toHaveCount(1);
-  await expect(page.locator("#toast-drop-log .toast-smelt-item small")).toHaveText("A +1");
+  await expect(page.locator("#toast-drop-log .toast-smelt-item small")).toHaveText("+1");
   await expect(page.locator('#furnace-inputs [data-furnace-slot="input"][data-slot-index="0"]')).toContainText("+");
   await expect(page.locator('#furnace-fuels [data-furnace-slot="fuel"][data-slot-index="0"]')).toContainText("+");
 });
