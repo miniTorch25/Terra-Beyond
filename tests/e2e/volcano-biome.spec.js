@@ -45,7 +45,7 @@ test("Volcano unlocks for free after Ocean at Prestige 3 and loads its ordered c
   await expect(page.locator("#block-image")).toHaveAttribute("src", /sprites\/block\/lava_fields\/tuff_block\.png$/);
   await expect(page.locator("#water-puddle")).toBeVisible();
   await expect(page.locator("#water-puddle")).toHaveAttribute("data-liquid-type", "slag");
-  await expect(page.locator("#liquid-source-percent")).toHaveText("101%");
+  await expect(page.locator("#liquid-source-percent")).toHaveText("20%");
 
   expect(BLOCKS_BY_BIOME.lava_fields.map(block => [block.id, block.spawnRate])).toEqual([
     ["tuff_block", 55], ["rose_quartz_block", 15], ["brimstone_block", 15],
