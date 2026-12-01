@@ -4,7 +4,7 @@ export const LIQUID_SOURCE_PERCENTAGES = Object.freeze({
   tundra: 35,
   jungle: null,
   ocean: 101,
-  lava_fields: 101,
+  lava_fields: 20,
 });
 
 export const LIQUID_SOURCE_TYPES = Object.freeze({
@@ -81,7 +81,7 @@ export const WATER_PUDDLE_CHANCES = Object.freeze({
     cobalt_ore: 1, chromium_ore: 1, sodium_ore: 1, aquamarine_ore: 1,
   }),
   lava_fields: Object.freeze({
-    tuff_block: 1, rose_quartz_block: 1, brimstone_block: 1, cinnabar_ore: 1, obsidian_block: 1,
+    tuff_block: 0.25, rose_quartz_block: 0.25, brimstone_block: 0.25, cinnabar_ore: 0.25, obsidian_block: 0.25,
   }),
 });
 
