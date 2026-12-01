@@ -25,7 +25,7 @@ test("the fifth Picking Gloves use starts a sixty-second cooldown", () => {
 
 test("cooldowns restore and Picking Gloves refill after sixty seconds", () => {
   const restored = restoreArtifactAbilityState({ picking_gloves: { usesRemaining: 0, cooldownEndsAt: 80_000 } }, 50_000);
-  assert.deepEqual(restored, { picking_gloves: { usesRemaining: 0, cooldownEndsAt: 80_000 }, wood_bucket: { usesRemaining: 5, cooldownEndsAt: null } });
+  assert.deepEqual(restored, { picking_gloves: { usesRemaining: 0, cooldownEndsAt: 80_000 }, wood_bucket: { usesRemaining: 5, cooldownEndsAt: null }, dynamite: { cooldownEndsAt: null } });
   assert.equal(getPickingGlovesStatus(restored, 50_500).cooldownSeconds, 30);
   const refreshed = refreshArtifactAbilityState(restored, 80_000);
   assert.equal(getPickingGlovesStatus(refreshed, 80_000).usesRemaining, 5);
