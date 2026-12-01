@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BLOCKS, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, PLAYER_DAMAGE, createInitialState, getBlockDrops, mineBlock, randomBlock } from "../src/game.js";
+import { BLOCKS, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, PLAYER_DAMAGE, createInitialState, getBlockDrops, mineBlock, randomBlock, reactWaterWithSlag } from "../src/game.js";
 
 test("Plains blocks use the requested spawn rates", () => {
   assert.deepEqual(BLOCKS.map(({ name, spawnRate }) => [name, spawnRate]), [
@@ -64,6 +64,41 @@ test("unknown biome and invalid random sources are rejected", () => {
 
 test("invalid damage is rejected", () => {
   assert.throws(() => mineBlock({ block: BLOCKS[0], hp: 5 }, 0), RangeError);
+});
+
+
+test("Water and Cold Water turn a Slag-covered Volcano block into Obsidian and consume the source", () => {
+  const source = {
+    block: BLOCKS_BY_BIOME.lava_fields[0],
+    hp: 123,
+    waterPuddle: true,
+    waterPuddleType: "slag",
+    waterSourcePercent: 20,
+  };
+  for (const itemId of ["water", "cold_water"]) {
+    const result = reactWaterWithSlag(source, itemId, "lava_fields");
+    assert.equal(result.reacted, true);
+    assert.equal(result.consumedItem, true);
+    assert.equal(result.state.block.id, "obsidian_block");
+    assert.equal(result.state.hp, BLOCKS_BY_BIOME.lava_fields.find(block => block.id === "obsidian_block").maxHp);
+    assert.equal(result.state.waterPuddle, false);
+    assert.equal(result.state.waterPuddleType, null);
+    assert.equal(result.state.waterSourcePercent, 0);
+  }
+});
+
+test("Water cannot react outside a Slag source or outside Volcano", () => {
+  const source = {
+    block: BLOCKS_BY_BIOME.lava_fields[0],
+    hp: 123,
+    waterPuddle: true,
+    waterPuddleType: "slag",
+    waterSourcePercent: 20,
+  };
+  assert.equal(reactWaterWithSlag(source, "seawater", "lava_fields").reacted, false);
+  assert.equal(reactWaterWithSlag(source, "water", "ocean").reacted, false);
+  assert.equal(reactWaterWithSlag({ ...source, waterPuddle: false }, "water", "lava_fields").reacted, false);
+  assert.equal(reactWaterWithSlag({ ...source, waterPuddleType: "water" }, "cold_water", "lava_fields").reacted, false);
 });
 
 test("breaking Grass drops one Grass inventory item", () => {
