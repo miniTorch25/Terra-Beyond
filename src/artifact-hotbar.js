@@ -25,7 +25,7 @@ export function renderEquipmentHotbar(equipmentState, inventoryItems) {
   })).join("");
 }
 
-export function renderArtifactHotbar(equipmentState, inventoryItems, artifactAbilityState = null, inventoryCounts = {}, now = Date.now()) {
+export function renderArtifactHotbar(equipmentState, inventoryItems, artifactAbilityState = null, now = Date.now(), inventoryCounts = {}) {
   const equipped = Array.isArray(equipmentState?.artifact) ? equipmentState.artifact : [];
   const items = Array.isArray(inventoryItems) ? inventoryItems : [];
   return Array.from({ length: SLOT_COUNT }, (_, index) => {
