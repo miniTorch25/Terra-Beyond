@@ -1841,7 +1841,6 @@ let pendingLegacySave = null;
 function setCloudStatus(message, state = "info") {
   cloudAccountStatus.textContent = message;
   cloudAccountStatus.dataset.state = state;
-  if (elements.backupSaveStatus && activeMorePage === "backup") renderBackupStatus();
 }
 function renderCloudAccount(user) {
   cloudSignInButton.hidden = Boolean(user);
@@ -1870,7 +1869,14 @@ initializeCloudSave({
   onAuth: renderCloudAccount,
   onStatus: setCloudStatus,
   getCurrentSave: getCurrentGameSave,
-  onLegacyMigrated: () => localStorage.removeItem(GAME_SAVE_STORAGE_KEY),
+  onLegacyMigrated: () => {
+    if (window.__TB_E2E_CLOUD__ === true) {
+      const save = getCurrentGameSave();
+      if (save) localStorage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(save));
+    } else {
+      localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
+    }
+  },
   onConflict: showCloudConflict,
 });
 cloudSignInButton.addEventListener("click", async () => {
