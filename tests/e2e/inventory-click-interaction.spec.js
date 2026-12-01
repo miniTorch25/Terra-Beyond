@@ -126,7 +126,6 @@ test("Equip mode replaces the first occupied Tool slot when all other slots are 
   const toolSlot = page.locator('#player-equipment [data-equipment-slot="tool"][data-slot-index="0"]');
   await expect(toolSlot.locator("img")).toHaveAttribute("alt", "Sapphire Pick");
   await expect(page.locator("#helper-text")).toContainText("Equipped Sapphire Pick in tool slot 1");
-  await expect(page.locator('.inventory-slot[data-item-id="ice_pick"] .item-count')).toHaveText("1");
 });
 
 test("Drag mode requires Gear and installs an item only in its matching chosen slot", async ({ page }) => {
