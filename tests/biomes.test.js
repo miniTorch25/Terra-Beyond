@@ -49,14 +49,13 @@ test("planned biomes are grouped into Acts 1–3 and have no unlock costs", () =
   assert.ok(planned.every((biome) => biome.unlockCost === null && biome.unlocked === false));
 });
 
-test("Volcano requires Prestige 1, Ocean, and the six specified unlock materials", () => {
+test("Volcano requires Prestige 1 and the six specified unlock materials without an Ocean prerequisite", () => {
   const volcano = getBiomeById("lava_fields");
   assert.equal(volcano.name, "Volcano");
   assert.equal(volcano.planned, undefined);
   assert.equal(volcano.requiredPrestige, 1);
-  assert.equal(volcano.requiredBiomeId, "ocean");
   assert.deepEqual(getBiomeUnlockCosts(volcano), [{"itemId":"cobalt_ingot","amount":50},{"itemId":"chromium_plate","amount":50},{"itemId":"pearl","amount":30},{"itemId":"inconel_plate","amount":25},{"itemId":"chromarine_ingot","amount":25},{"itemId":"abyssalite_plate","amount":5}]);
-  assert.equal(getBiomeAction(volcano, "ocean"), "Unlock");
+  assert.equal(getBiomeAction(volcano, "jungle"), "Unlock");
 });
 
 test("Ocean requires Prestige 1 and the five specified unlock materials", () => {

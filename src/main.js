@@ -1207,8 +1207,7 @@ function renderMap() {
     const isCurrent = action === "Current";
     const costs = getBiomeUnlockCosts(biome);
     const prestigeLocked = !unlocked && Number.isSafeInteger(biome.requiredPrestige) && prestigeLevel < biome.requiredPrestige;
-    const biomePrerequisiteLocked = !unlocked && Boolean(biome.requiredBiomeId) && !unlockedBiomeIds.has(biome.requiredBiomeId);
-    const isLocked = action === "Lock" || Boolean(biome.planned) || prestigeLocked || biomePrerequisiteLocked;
+    const isLocked = action === "Lock" || Boolean(biome.planned) || prestigeLocked;
     const buttonLabel = action === "Visit" ? "Visit" : action === "Current" ? "Current" : action === "Lock" ? "Lock" : action;
     const buttonContent = biome.planned ? "Coming Soon" : prestigeLocked ? "Prestige " + biome.requiredPrestige + " Required" : action === "Unlock" ? "Unlock" : buttonLabel;
     const subbiomes = getSubbiomes(biome.id, gameSettings.hideUpcomingBiomes);
@@ -1268,8 +1267,7 @@ function openBiomeDetails(biomeId, subbiomeId = null) {
       : getBiomeAction({ ...biome, unlocked }, currentBiomeId);
     const status = biome.planned ? "Coming Soon"
       : !unlocked && Number.isSafeInteger(biome.requiredPrestige) && prestigeLevel < biome.requiredPrestige ? "Prestige " + biome.requiredPrestige + " Required"
-        : !unlocked && biome.requiredBiomeId && !unlockedBiomeIds.has(biome.requiredBiomeId) ? "Unlock Ocean First"
-          : action;
+        : action;
     elements.biomeDetailStatus.textContent = status;
     const costs = getBiomeUnlockCosts(biome);
     elements.biomeDetailCosts.innerHTML = renderCostRows(costs);
@@ -1312,11 +1310,8 @@ function openBiomeUnlockConfirmation(biomeId) {
   const biome = getBiomeById(biomeId);
   const costs = getBiomeUnlockCosts(biome);
   if (!biome || unlockedBiomeIds.has(biomeId) || !costs.length) return;
-  if (!canUnlockBiome(biome, prestigeLevel, unlockedBiomeIds)) {
-    const reason = biome.requiredPrestige > prestigeLevel
-      ? biome.name + " requires Prestige " + biome.requiredPrestige + "."
-      : "Unlock " + getBiomeById(biome.requiredBiomeId)?.name + " first.";
-    showToast("warning", reason);
+  if (!canUnlockBiome(biome, prestigeLevel)) {
+    showToast("warning", biome.name + " requires Prestige " + biome.requiredPrestige + ".");
     return;
   }
   pendingBiomeUnlockId = biomeId;
@@ -1390,7 +1385,7 @@ function confirmBiomeUnlock() {
   const biome = getBiomeById(pendingBiomeUnlockId);
   if (!biome || unlockedBiomeIds.has(biome.id)) { closeBiomeUnlockConfirmation(); return; }
   const costs = getBiomeUnlockCosts(biome);
-  if (!canUnlockBiome(biome, prestigeLevel, unlockedBiomeIds) || !costs.length || !costs.every(cost => getInventoryCount(inventoryState, cost.itemId) >= cost.amount)) {
+  if (!canUnlockBiome(biome, prestigeLevel) || !costs.length || !costs.every(cost => getInventoryCount(inventoryState, cost.itemId) >= cost.amount)) {
     openBiomeUnlockConfirmation(biome.id);
     return;
   }
@@ -2641,11 +2636,9 @@ elements.biomeList.addEventListener("click", (event) => {
     if (action === "Unlock") {
       const costs = getBiomeUnlockCosts(biome);
       if (costs.length === 0) {
-        if (!canUnlockBiome(biome, prestigeLevel, unlockedBiomeIds)) {
+        if (!canUnlockBiome(biome, prestigeLevel)) {
           renderMap();
-          showToast("warning", biome.requiredPrestige > prestigeLevel
-            ? biome.name + " requires Prestige " + biome.requiredPrestige + "."
-            : "Unlock " + getBiomeById(biome.requiredBiomeId)?.name + " first.");
+          showToast("warning", biome.name + " requires Prestige " + biome.requiredPrestige + ".");
           return;
         }
         unlockedBiomeIds.add(biome.id);

@@ -82,7 +82,6 @@ export const BIOMES = Object.freeze([
     description: "A volcanic biome of tough Tuff, Rose Quartz, Brimstone, Cinnabar, and rare Obsidian. Its Slag sources flow with molten amber liquid.",
     unlocked: false,
     requiredPrestige: 1,
-    requiredBiomeId: "ocean",
     unlockCost: Object.freeze([
       Object.freeze({ itemId: "cobalt_ingot", amount: 50 }),
       Object.freeze({ itemId: "chromium_plate", amount: 50 }),

@@ -33,7 +33,7 @@ const volcanoSave = {
   equipment: { tool: [], sword: [], artifact: [] },
 };
 
-test("Volcano unlocks after Ocean at Prestige 1 by consuming its six material costs and loads its ordered content", async ({ page }) => {
+test("Volcano unlocks at Prestige 1 by consuming its six material costs and loads its ordered content", async ({ page }) => {
   await page.addInitScript(save => {
     localStorage.setItem("terra-beyond-game-save", JSON.stringify(save));
     localStorage.setItem("terra-beyond-settings", JSON.stringify({ hideUpcomingBiomes: false }));
@@ -130,10 +130,11 @@ test("Volcano unlocks after Ocean at Prestige 1 by consuming its six material co
   await expect(page.locator(".artifact-inventory .inventory-slot[data-item-id=\"dynamite\"]")).toHaveCount(1);
 });
 
-test("Volcano stays locked until Ocean is unlocked, even at Prestige 1", async ({ page }) => {
+test("Volcano shows its unlock requirements and can be unlocked without Ocean at Prestige 1", async ({ page }) => {
   await page.addInitScript(save => {
     localStorage.setItem("terra-beyond-game-save", JSON.stringify({
       ...save,
+      currentBiomeId: "jungle",
       unlockedBiomeIds: ["plains", "tundra", "cave", "deep_caverns", "desert", "jungle"],
       prestigeLevel: 1,
     }));
@@ -141,6 +142,29 @@ test("Volcano stays locked until Ocean is unlocked, even at Prestige 1", async (
   }, volcanoSave);
   await page.goto("/");
   await page.locator("#map-open").click();
-  await expect(page.locator('[data-biome-row="lava_fields"] .biome-visit-button')).toBeDisabled();
-  await expect(page.locator('[data-biome-row="lava_fields"] .biome-visit-button')).toHaveText("Unlock");
+
+  const volcanoRow = page.locator('[data-biome-row="lava_fields"]');
+  const volcanoButton = volcanoRow.locator(".biome-visit-button");
+  await expect(volcanoButton).toBeEnabled();
+  await expect(volcanoButton).toHaveText("Unlock");
+
+  await volcanoRow.locator(".biome-info-toggle").click();
+  const details = page.locator("#biome-detail-overlay");
+  await expect(details).toBeVisible();
+  await expect(details.locator("#biome-detail-status")).toHaveText("Unlock");
+  await expect(details.locator("#biome-detail-costs .biome-detail-cost-row")).toHaveCount(6);
+  await expect(details).not.toContainText("Unlock Ocean First");
+  await page.locator("#biome-detail-close").click();
+  await expect(details).toBeHidden();
+
+  await volcanoButton.click();
+  const unlockDialog = page.locator("#biome-unlock-overlay");
+  await expect(unlockDialog).toBeVisible();
+  await expect(unlockDialog.locator(".biome-unlock-cost-row")).toHaveCount(6);
+  await page.locator("#biome-unlock-confirm").click();
+  await expect(unlockDialog).toBeHidden();
+
+  const unlockedSave = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
+  expect(unlockedSave.unlockedBiomeIds).toContain("lava_fields");
+  expect(unlockedSave.unlockedBiomeIds).not.toContain("ocean");
 });
