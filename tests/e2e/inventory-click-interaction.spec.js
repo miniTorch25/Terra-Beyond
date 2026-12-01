@@ -250,3 +250,67 @@ test("Inventory remembers the last Click Mode and category after closing and rel
   await expect(mode).toHaveText("[Click Mode: Equip]");
   await expect(page.locator('.inventory-slot[data-item-id="ice_pick"] .inventory-item-button')).toBeEnabled();
 });
+
+
+test("each Inventory category remembers its own Click Mode when switching between categories", async ({ page }) => {
+  await loadEquipmentInventory(page, {
+    item_grass: 1,
+    water: 1,
+    ice_pick: 1,
+    sapphire_dagger: 1,
+    wood_bucket: 1,
+  });
+  await page.locator("#inventory-open").click();
+  const mode = page.locator("#inventory-click-mode");
+  const choose = (category) => page.locator('[data-category="' + category + '"]');
+
+  await choose("tool").click();
+  await expect(mode).toHaveText("[Click Mode: Info]");
+  await mode.click();
+  await expect(mode).toHaveText("[Click Mode: Equip]");
+
+  await choose("sword").click();
+  await expect(mode).toHaveText("[Click Mode: Info]");
+  await mode.click();
+  await mode.click();
+  await expect(mode).toHaveText("[Click Mode: Drag]");
+
+  await choose("artifact").click();
+  await expect(mode).toHaveText("[Click Mode: Info]");
+  await mode.click();
+  await expect(mode).toHaveText("[Click Mode: Equip]");
+
+  await choose("liquid").click();
+  await expect(mode).toHaveText("[Click Mode: Drop]");
+  await mode.click();
+  await expect(mode).toHaveText("[Click Mode: Info]");
+
+  await choose("item").click();
+  await expect(mode).toHaveText("[Click Mode: Drop]");
+  await mode.click();
+  await expect(mode).toHaveText("[Click Mode: Info]");
+
+  await choose("skill_tree").click();
+  await expect(mode).toBeHidden();
+
+  await choose("item").click();
+  await expect(mode).toHaveText("[Click Mode: Info]");
+  await choose("liquid").click();
+  await expect(mode).toHaveText("[Click Mode: Info]");
+  await choose("tool").click();
+  await expect(mode).toHaveText("[Click Mode: Equip]");
+  await choose("sword").click();
+  await expect(mode).toHaveText("[Click Mode: Drag]");
+  await choose("artifact").click();
+  await expect(mode).toHaveText("[Click Mode: Equip]");
+
+  const savedUi = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-inventory-ui")));
+  expect(savedUi.actionsByCategory).toMatchObject({
+    item: "info",
+    liquid: "info",
+    tool: "equip",
+    sword: "drag",
+    artifact: "equip",
+    skill_tree: "info",
+  });
+});

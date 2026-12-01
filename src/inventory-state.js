@@ -80,15 +80,40 @@ const INVENTORY_UI_ACTIONS = Object.freeze({
  skill_tree: new Set(["info"]),
 });
 
+function getDefaultInventoryUiAction(category) {
+ return ["item", "liquid"].includes(category) ? "drop" : "info";
+}
+
 export function loadInventoryUiState(storage) {
- const fallback = { category: "item", action: "drop" };
+ const fallback = { category: "item", action: "drop", actionsByCategory: {} };
  try {
   const saved = JSON.parse(storage.getItem(INVENTORY_UI_STORAGE_KEY) || "null");
   if (!saved || typeof saved !== "object" || Array.isArray(saved)) return fallback;
+
   const category = Object.hasOwn(INVENTORY_UI_ACTIONS, saved.category) ? saved.category : fallback.category;
-  const defaultAction = ["item", "liquid"].includes(category) ? "drop" : "info";
-  const action = INVENTORY_UI_ACTIONS[category].has(saved.action) ? saved.action : defaultAction;
-  return { category, action };
+  const actionsByCategory = {};
+  if (saved.actionsByCategory && typeof saved.actionsByCategory === "object" && !Array.isArray(saved.actionsByCategory)) {
+   for (const [savedCategory, action] of Object.entries(saved.actionsByCategory)) {
+    if (Object.hasOwn(INVENTORY_UI_ACTIONS, savedCategory) && INVENTORY_UI_ACTIONS[savedCategory].has(action)) {
+     actionsByCategory[savedCategory] = action;
+    }
+   }
+  }
+
+  // Migrate the previous single-category format without losing its last selection.
+  if (
+   Object.hasOwn(INVENTORY_UI_ACTIONS, saved.category)
+   && INVENTORY_UI_ACTIONS[saved.category].has(saved.action)
+   && !Object.hasOwn(actionsByCategory, saved.category)
+  ) {
+   actionsByCategory[saved.category] = saved.action;
+  }
+
+  return {
+   category,
+   action: actionsByCategory[category] || getDefaultInventoryUiAction(category),
+   actionsByCategory,
+  };
  } catch {
   return fallback;
  }
@@ -98,8 +123,19 @@ export function saveInventoryUiState(storage, preference) {
  const category = preference?.category;
  const action = preference?.action;
  if (!Object.hasOwn(INVENTORY_UI_ACTIONS, category) || !INVENTORY_UI_ACTIONS[category].has(action)) return false;
+
+ const actionsByCategory = {};
+ if (preference.actionsByCategory && typeof preference.actionsByCategory === "object" && !Array.isArray(preference.actionsByCategory)) {
+  for (const [savedCategory, savedAction] of Object.entries(preference.actionsByCategory)) {
+   if (Object.hasOwn(INVENTORY_UI_ACTIONS, savedCategory) && INVENTORY_UI_ACTIONS[savedCategory].has(savedAction)) {
+    actionsByCategory[savedCategory] = savedAction;
+   }
+  }
+ }
+ actionsByCategory[category] = action;
+
  try {
-  storage.setItem(INVENTORY_UI_STORAGE_KEY, JSON.stringify({ category, action }));
+  storage.setItem(INVENTORY_UI_STORAGE_KEY, JSON.stringify({ category, actionsByCategory }));
   return true;
  } catch {
   return false;

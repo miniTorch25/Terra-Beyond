@@ -189,20 +189,20 @@ function createInventoryUiStorage(initial = {}) {
 
 test("Inventory UI preference defaults to Item and Drop when no previous selection exists", () => {
  const storage = createInventoryUiStorage();
- assert.deepEqual(loadInventoryUiState(storage), { category: "item", action: "drop" });
+ assert.deepEqual(loadInventoryUiState(storage), { category: "item", action: "drop", actionsByCategory: {} });
 });
 
 test("Inventory UI preference saves and restores the last category and Click Mode", () => {
  const storage = createInventoryUiStorage();
  assert.equal(saveInventoryUiState(storage, { category: "tool", action: "equip" }), true);
- assert.deepEqual(loadInventoryUiState(storage), { category: "tool", action: "equip" });
+ assert.deepEqual(loadInventoryUiState(storage), { category: "tool", action: "equip", actionsByCategory: { tool: "equip" } });
 });
 
 test("invalid Inventory UI preferences fall back to a safe mode", () => {
  const storage = createInventoryUiStorage({
   [INVENTORY_UI_STORAGE_KEY]: JSON.stringify({ category: "tool", action: "drop" }),
  });
- assert.deepEqual(loadInventoryUiState(storage), { category: "tool", action: "info" });
+ assert.deepEqual(loadInventoryUiState(storage), { category: "tool", action: "info", actionsByCategory: {} });
  storage.setItem(INVENTORY_UI_STORAGE_KEY, "{invalid");
  assert.deepEqual(loadInventoryUiState(storage), { category: "item", action: "drop" });
 });
@@ -212,4 +212,48 @@ test("invalid Inventory UI preferences cannot overwrite a valid selection", () =
  assert.equal(saveInventoryUiState(storage, { category: "tool", action: "equip" }), true);
  assert.equal(saveInventoryUiState(storage, { category: "tool", action: "drop" }), false);
  assert.deepEqual(loadInventoryUiState(storage), { category: "tool", action: "equip" });
+});
+
+
+test("Inventory stores an independent Click Mode for each category", () => {
+ const storage = createInventoryUiStorage();
+ let saved = loadInventoryUiState(storage);
+ assert.equal(saveInventoryUiState(storage, { category: "tool", action: "equip", actionsByCategory: saved.actionsByCategory }), true);
+ saved = loadInventoryUiState(storage);
+ assert.equal(saveInventoryUiState(storage, { category: "sword", action: "drag", actionsByCategory: saved.actionsByCategory }), true);
+ saved = loadInventoryUiState(storage);
+ assert.equal(saveInventoryUiState(storage, { category: "item", action: "info", actionsByCategory: saved.actionsByCategory }), true);
+ saved = loadInventoryUiState(storage);
+ assert.deepEqual(saved, {
+  category: "item",
+  action: "info",
+  actionsByCategory: { tool: "equip", sword: "drag", item: "info" },
+ });
+ assert.equal(saveInventoryUiState(storage, { category: "tool", action: saved.actionsByCategory.tool, actionsByCategory: saved.actionsByCategory }), true);
+ assert.deepEqual(loadInventoryUiState(storage).actionsByCategory, { tool: "equip", sword: "drag", item: "info" });
+});
+
+test("Inventory migrates the previous single-category Click Mode preference", () => {
+ const storage = createInventoryUiStorage({
+  [INVENTORY_UI_STORAGE_KEY]: JSON.stringify({ category: "tool", action: "drag" }),
+ });
+ assert.deepEqual(loadInventoryUiState(storage), {
+  category: "tool",
+  action: "drag",
+  actionsByCategory: { tool: "drag" },
+ });
+});
+
+test("invalid saved category modes are ignored without affecting valid categories", () => {
+ const storage = createInventoryUiStorage({
+  [INVENTORY_UI_STORAGE_KEY]: JSON.stringify({
+   category: "tool",
+   actionsByCategory: { tool: "equip", sword: "drop", unknown: "info" },
+  }),
+ });
+ assert.deepEqual(loadInventoryUiState(storage), {
+  category: "tool",
+  action: "equip",
+  actionsByCategory: { tool: "equip" },
+ });
 });

@@ -119,8 +119,14 @@ let state = createInitialState(Math.random, "plains");
 const savedInventoryUiState = loadInventoryUiState(localStorage);
 let activeCategory = savedInventoryUiState.category;
 let selectedInventoryAction = savedInventoryUiState.action;
+const inventoryActionsByCategory = { ...savedInventoryUiState.actionsByCategory };
 function persistInventoryUiState() {
-  return saveInventoryUiState(localStorage, { category: activeCategory, action: selectedInventoryAction });
+  inventoryActionsByCategory[activeCategory] = selectedInventoryAction;
+  return saveInventoryUiState(localStorage, {
+    category: activeCategory,
+    action: selectedInventoryAction,
+    actionsByCategory: inventoryActionsByCategory,
+  });
 }
 function getInventoryActions(category = activeCategory) {
   return ["item", "liquid"].includes(category) ? ["drop", "info", ...(gameSettings.hideDuplicateMode ? [] : ["duplicate"])] : ["tool", "sword", "artifact"].includes(category) ? ["info", "equip", "drag"] : [];
@@ -2339,7 +2345,8 @@ elements.inventoryTabs.forEach((tab) => {
     if (nextCategory !== activeCategory) {
       finishEquipmentDrag(null, true);
       activeCategory = nextCategory;
-      selectedInventoryAction = ["item", "liquid"].includes(activeCategory) ? "drop" : "info";
+      selectedInventoryAction = inventoryActionsByCategory[activeCategory]
+        || (["item", "liquid"].includes(activeCategory) ? "drop" : "info");
       persistInventoryUiState();
     }
     renderInventory();
