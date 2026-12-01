@@ -760,7 +760,7 @@ function renderInventory() {
 
 function renderArtifactHotbarSlots() {
   if (!elements.artifactHotbarSlots) return;
-  elements.artifactHotbarSlots.innerHTML = renderArtifactHotbar(equipmentState, inventoryItems, artifactAbilityState, inventoryState.counts);
+  elements.artifactHotbarSlots.innerHTML = renderArtifactHotbar(equipmentState, inventoryItems, artifactAbilityState, Date.now(), inventoryState.counts);
 }
 function renderEquipmentHotbarSlots() {
   if (!elements.equipmentHotbarSlots) return;
