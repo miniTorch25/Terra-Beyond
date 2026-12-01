@@ -33,7 +33,7 @@ test("Tundra contains Sapphire with its other biome items and tools", () => {
 });
 
 test("liquids are shared globally instead of being biome-specific", () => {
-  assert.deepEqual(LIQUID_INVENTORY.map(({ id }) => id), ["water", "cold_water", "petrol_can", "liquid_poison", "seawater"]);
+  assert.deepEqual(LIQUID_INVENTORY.map(({ id }) => id), ["water", "cold_water", "petrol_can", "liquid_poison", "seawater", "slag"]);
   assert.ok(LIQUID_INVENTORY.every(({ category }) => category === "liquid"));
   assert.equal(INVENTORY_ITEMS.some(({ id }) => id === "fuel"), false);
   assert.equal(getItemDetails("petrol_can").name, "Petrol Can");
@@ -245,5 +245,5 @@ test("Artifacts are registered together with explicit biome origins and shared s
   assert.equal(syringe.image, "./sprites/artifact/omnidraw_syringe.png");
   assert.equal(getItemDetails("omnidraw_syringe", "Crafted").origin.name, "Deep Caverns");
   assert.deepEqual(INVENTORY_ITEMS.filter(item => item.category === "artifact").map(item => item.id),
-    ["wood_bucket", "rock_hopper", "picking_gloves", "omnidraw_syringe"]);
+    ["wood_bucket", "rock_hopper", "picking_gloves", "dynamite", "omnidraw_syringe"]);
 });

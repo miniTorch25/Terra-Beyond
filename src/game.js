@@ -1,4 +1,4 @@
-import { getWaterPuddleType, getLiquidSourcePercent } from "./liquid-system.js?v=ocean-biome-20261201";
+import { getWaterPuddleType, getLiquidSourcePercent } from "./liquid-system.js?v=volcano-biome-20261201";
 
 export const PLAYER_DAMAGE = 1;
 
