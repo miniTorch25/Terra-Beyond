@@ -1839,3 +1839,20 @@ body[data-biome="lava_fields"] .navigation-panel > .inventory-heading { backgrou
   background: linear-gradient(180deg, #ffe27a88 0%, #e99b24e8 18%, #8d3e11fa 100%);
   box-shadow: 0 -5px 18px #ffad3588, inset 0 8px 16px #fff0a044;
 }
+
+
+/* Google account and cloud save */
+.cloud-account-card{display:grid;gap:12px;padding:14px;border:1px solid var(--panel-border,#53665b);border-radius:14px;background:rgba(18,30,24,.58)}
+.cloud-account-identity{display:flex;align-items:center;gap:10px;min-width:0}
+.cloud-account-avatar{width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:#34483c;display:grid;place-items:center;font-size:19px}
+.cloud-account-identity strong,.cloud-account-identity small{display:block;overflow-wrap:anywhere}
+.cloud-account-identity small,.cloud-account-note{color:var(--muted-text,#aab8ae);font-size:.82rem;line-height:1.45}
+.cloud-account-status{margin:0;padding:10px 12px;border-radius:9px;background:rgba(255,255,255,.055);font-size:.88rem;line-height:1.45}
+.cloud-account-status[data-state="error"]{color:#ffaaa0;background:rgba(150,40,30,.16)}
+.cloud-account-status[data-state="saved"]{color:#a9e5b9}
+.cloud-account-actions,.cloud-conflict-actions{display:flex;flex-wrap:wrap;gap:8px}
+.cloud-account-actions button,.cloud-conflict-actions button{flex:1 1 145px}
+.cloud-conflict{display:grid;gap:10px;padding:12px;border:1px solid #bd984e;border-radius:12px;background:rgba(130,94,27,.13)}
+.cloud-conflict h3{margin:0;font-size:1rem}
+.cloud-conflict p{margin:0;font-size:.85rem;line-height:1.45}
+.cloud-conflict[hidden]{display:none}
