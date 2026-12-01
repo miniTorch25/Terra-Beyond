@@ -16,6 +16,7 @@ test("Furnace registers five ore recipes plus Sand-to-Glass smelting and fuel du
   assert.deepEqual(FURNACE_RECIPES, {
     raw_copper: "copper_bar", raw_iron: "iron_bar", raw_lead: "lead_bar",
     raw_gold: "gold_bar", raw_tungsten: "tungsten_bar", raw_nickel: "nickel_ingot", raw_titanium: "titanium_bar", item_sand:"glass_shard",
+    raw_cobalt: "cobalt_ingot", raw_chromium: "chromium_plate",
   });
   assert.deepEqual(FURNACE_FUEL_DURATIONS, { item_grass: 1, wood_scrap: 2, spruce_wood: 4, coal: 8, peat: 8, petrol_can: 20 });
   assert.equal(FURNACE_CYCLE_SECONDS, 20);

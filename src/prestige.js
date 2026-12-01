@@ -1,4 +1,4 @@
-export const MAX_PRESTIGE_LEVEL = 1;
+export const MAX_PRESTIGE_LEVEL = 2;
 
 export function canUnlockBiome(biome, prestigeLevel = 0) {
   const requiredPrestige = Number.isSafeInteger(biome?.requiredPrestige) && biome.requiredPrestige > 0 ? biome.requiredPrestige : 0;

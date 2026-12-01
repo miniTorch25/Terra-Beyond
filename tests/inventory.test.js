@@ -8,6 +8,7 @@ import {
   DEEP_CAVERNS_INVENTORY,
   DESERT_INVENTORY,
   JUNGLE_INVENTORY,
+  OCEAN_INVENTORY,
   LIQUID_INVENTORY,
   chunkItems, formatItemCount, getItemDetails, INVENTORY_ITEMS,
 } from "../src/inventory.js";
@@ -199,6 +200,23 @@ test("Jungle inventory registers natural resources, refined materials, picks and
   assert.equal(getItemDetails("jade").origin.image, "./sprites/block/jungle/jade_ore.png");
 });
 
+
+test("Ocean inventory follows the requested natural, crafted, pick, and sword order", () => {
+  assert.deepEqual(OCEAN_INVENTORY.item.Natural.map(item => item.id),
+    ["sea_sand","sea_rock","prismarine_crystal","raw_cobalt","raw_chromium","sodium","aquamarine"]);
+  assert.deepEqual(OCEAN_INVENTORY.item.Crafted.slice(0,5).map(item => item.id),
+    ["pearl","inconel_plate","chromarine_ingot","salt","abyssalite_plate"]);
+  assert.deepEqual(OCEAN_INVENTORY.tool.Crafted.map(item => item.id),
+    ["prismarine_pick","sodium_pick","aquamarine_pick","chromarine_pick"]);
+  assert.deepEqual(OCEAN_INVENTORY.sword.Crafted.map(item => item.id),
+    ["prismarine_sword","chromium_sword","inconel_sword","chromarine_sword"]);
+  assert.ok([...OCEAN_INVENTORY.item.Natural,...OCEAN_INVENTORY.item.Crafted]
+    .every(item => item.image.startsWith("./sprites/item/ocean/")));
+  assert.ok([...OCEAN_INVENTORY.tool.Crafted,...OCEAN_INVENTORY.sword.Crafted]
+    .every(item => item.image.startsWith("./sprites/tool/ocean/")));
+  assert.equal(LIQUID_INVENTORY.find(item => item.id === "seawater").image, "./sprites/liquid/seawater.png");
+  assert.equal(getItemDetails("raw_cobalt").origin.image, "./sprites/block/ocean/cobalt_ore.png");
+});
 
 test("Inventory rows can fit nine items, including a final partial row",()=>{
  const items=Array.from({length:10},(_,index)=>({id:"item_"+index}));

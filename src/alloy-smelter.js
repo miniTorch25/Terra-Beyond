@@ -5,6 +5,10 @@ export const ALLOY_SMELTER_RECIPES = Object.freeze([
   Object.freeze({id:"petrol_can",name:"Petrol Can",itemId:"petrol_can",image:"./sprites/liquid/petrol_can.png",materials:Object.freeze({coal:1,peat:3}),fuel:Object.freeze({}),durationSeconds:12}),
   Object.freeze({id:"cupronickel_ingot",name:"Cupronickel Ingot",itemId:"cupronickel_ingot",image:"./sprites/cupronickel_ingot.png",materials:Object.freeze({raw_copper:1,nickel_rod:1}),fuel:Object.freeze({petrol_can:1}),durationSeconds:18}),
   Object.freeze({id:"invar_plate",name:"Invar Plate",itemId:"invar_plate",image:"./sprites/invar_plate.png",materials:Object.freeze({raw_iron:1,nickel_ingot:1}),fuel:Object.freeze({petrol_can:1}),durationSeconds:22}),
+  Object.freeze({id:"inconel_plate",name:"Inconel Plate",itemId:"inconel_plate",biomeId:"ocean",image:"./sprites/item/ocean/inconel_plate.png",materials:Object.freeze({nickel_ingot:1,chromium_plate:1}),fuel:Object.freeze({petrol_can:3}),durationSeconds:15}),
+  Object.freeze({id:"chromarine_ingot",name:"Chromarine Ingot",itemId:"chromarine_ingot",biomeId:"ocean",image:"./sprites/item/ocean/chromarine_ingot.png",materials:Object.freeze({cobalt_ingot:1,chromium_plate:1,aquamarine:1}),fuel:Object.freeze({petrol_can:3}),durationSeconds:20}),
+  Object.freeze({id:"salt",name:"Salt",itemId:"salt",biomeId:"ocean",image:"./sprites/item/ocean/salt_powder.png",materials:Object.freeze({sodium:1,seawater:1,coal:1}),fuel:Object.freeze({}),durationSeconds:12}),
+  Object.freeze({id:"abyssalite_plate",name:"Abyssalite Plate",itemId:"abyssalite_plate",biomeId:"ocean",image:"./sprites/item/ocean/abyssalite_plate.png",materials:Object.freeze({tungsten_bar:1,chromarine_ingot:1,pearl:1}),fuel:Object.freeze({petrol_can:5}),durationSeconds:30}),
 ]);
 
 const emptyQueue = () => Array.from({ length: ALLOY_QUEUE_SLOTS.length }, () => null);
@@ -14,7 +18,7 @@ function normalizeRecipe(recipe) {
   if (!recipe || typeof recipe.id !== "string" || typeof recipe.name !== "string" || typeof recipe.itemId !== "string"
     || !Number.isSafeInteger(recipe.durationSeconds) || recipe.durationSeconds < 1
     || !validCostMap(recipe.materials) || !validCostMap(recipe.fuel)) return null;
-  return { id:recipe.id,name:recipe.name,itemId:recipe.itemId,image:typeof recipe.image==="string"?recipe.image:"",
+  return { id:recipe.id,name:recipe.name,itemId:recipe.itemId,biomeId:typeof recipe.biomeId==="string"?recipe.biomeId:null,image:typeof recipe.image==="string"?recipe.image:"",
     materials:{...recipe.materials},fuel:{...recipe.fuel},durationSeconds:recipe.durationSeconds };
 }
 function cloneEntry(entry) {

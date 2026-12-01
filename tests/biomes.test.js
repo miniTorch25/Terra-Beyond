@@ -39,15 +39,28 @@ test("Desert unlocks with the updated material cost and still requires Prestige 
 
 test("planned biomes are grouped into Acts 1–3 and have no unlock costs", () => {
   const planned = BIOMES.filter((biome) => biome.planned);
-  assert.equal(planned.length, 16);
+  assert.equal(planned.length, 15);
   assert.deepEqual(planned.map(({ name, act }) => [name, act]), [
-    ["Ocean", 1], ["Lava Fields", 1],
+    ["Lava Fields", 1],
     ["Nether", 2], ["Twilight Forest", 2], ["Wasteland", 2], ["Aether", 2],
     ["Dwarven Mines", 2], ["The End", 2], ["Dragon Rift", 2],
     ["Moon", 3], ["Mars", 3], ["Neptune", 3], ["Death Star", 3],
     ["Primal Earth", 3], ["Sun", 3], ["Cosmos", 3],
   ]);
   assert.ok(planned.every((biome) => biome.unlockCost === null && biome.unlocked === false));
+});
+
+test("Ocean requires Prestige 2 and the five specified unlock materials", () => {
+  const ocean = getBiomeById("ocean");
+  assert.equal(ocean.planned, undefined);
+  assert.equal(ocean.requiredPrestige, 2);
+  assert.deepEqual(ocean.unlockCost, [
+    { itemId: "jade", amount: 80 },
+    { itemId: "manganese", amount: 60 },
+    { itemId: "titanium_bar", amount: 30 },
+    { itemId: "cupronickel_ingot", amount: 30 },
+    { itemId: "invar_plate", amount: 30 },
+  ]);
 });
 
 test("unknown biome IDs return null", () => {

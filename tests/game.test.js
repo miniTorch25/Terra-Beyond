@@ -249,7 +249,7 @@ test("Tungsten Pick grants +3 drops only in Deep Caverns and earlier biomes", ()
     for (const block of blocks) {
       if (["gold_ore", "tungsten_ore", "diamond_ore"].includes(block.id)) continue;
       const result = mineBlock({ block, hp: 1 }, 1000, () => 0, biomeId, "tungsten_pick");
-      const expectedBonus = ["desert", "jungle"].includes(biomeId) ? 0 : 3;
+      const expectedBonus = ["desert", "jungle", "ocean"].includes(biomeId) ? 0 : 3;
       assert.equal(result.broken, true, block.id);
       assert.equal(result.drops[0].amount, getBlockDrops(block)[0].amount + expectedBonus, block.id);
     }

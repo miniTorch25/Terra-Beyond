@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   coolPlacedWater, extractLiquidSource, getLiquidSourceCoverageBounds, getLiquidSourceDisplayHeight,
   getLiquidSourcePercent, getLiquidSourceType, isPointWithinLiquidSourceArea,
-  useOmnidrawSyringe, useWoodBucket, WATER_COOLING_TIME,
+  getWaterPuddleType, useOmnidrawSyringe, useWoodBucket, WATER_COOLING_TIME,
 } from "../src/liquid-system.js";
 
 test("liquid source display height scales with remaining percentage", () => {
@@ -43,6 +43,17 @@ test("biome defaults define source amounts and liquid types", () => {
   assert.equal(getLiquidSourceType("tundra"), "cold_water");
   assert.equal(getLiquidSourceType("jungle"), null);
   assert.equal(getLiquidSourceType("ocean"), "seawater");
+});
+
+test("every Ocean block generates the unlimited Seawater liquid source", () => {
+  for (const id of ["sea_sand_block","sea_rock_block","budding_prismarine_crystal","cobalt_ore","chromium_ore","sodium_ore","aquamarine_ore"]) {
+    assert.equal(getWaterPuddleType({id}, "ocean", () => 0), "seawater");
+  }
+  const result = useWoodBucket({waterPuddle:true,waterPuddleType:"seawater",waterSourcePercent:101}, () => 0.5);
+  assert.equal(result.success, true);
+  assert.equal(result.itemId, "seawater");
+  assert.equal(result.state.waterPuddleType, "seawater");
+  assert.equal(result.state.waterSourcePercent, 101);
 });
 
 test("Omnidraw Syringe takes 30 percent as three ten-percent portions", () => {

@@ -1,4 +1,4 @@
-import { getWaterPuddleType, getLiquidSourcePercent } from "./liquid-system.js?v=liquid-source-percentages-20261130";
+import { getWaterPuddleType, getLiquidSourcePercent } from "./liquid-system.js?v=ocean-biome-20261201";
 
 export const PLAYER_DAMAGE = 1;
 
@@ -34,6 +34,13 @@ export const BLOCK_DROPS = Object.freeze({
   jade_ore: Object.freeze([{ itemId: "jade", amount: 1 }]),
   titanium_ore: Object.freeze([{ itemId: "raw_titanium", amount: 1 }]),
   manganese_ore: Object.freeze([{ itemId: "manganese", amount: 1 }]),
+  sea_sand_block: Object.freeze([{ itemId: "sea_sand", amount: 1 }]),
+  sea_rock_block: Object.freeze([{ itemId: "sea_rock", amount: 1 }]),
+  budding_prismarine_crystal: Object.freeze([{ itemId: "prismarine_crystal", amount: 1 }]),
+  cobalt_ore: Object.freeze([{ itemId: "raw_cobalt", amount: 1 }]),
+  chromium_ore: Object.freeze([{ itemId: "raw_chromium", amount: 1 }]),
+  sodium_ore: Object.freeze([{ itemId: "sodium", amount: 1 }]),
+  aquamarine_ore: Object.freeze([{ itemId: "aquamarine", amount: 1 }]),
 });
 
 export function getBlockDrops(block) {
@@ -85,6 +92,15 @@ export const BLOCKS_BY_BIOME = Object.freeze({
     Object.freeze({ id:"jade_ore",name:"Jade Ore",maxHp:2430,spawnRate:9,image:"./sprites/block/jungle/jade_ore.png" }),
     Object.freeze({ id:"titanium_ore",name:"Titanium Ore",maxHp:2916,spawnRate:9,image:"./sprites/block/jungle/titanium_ore.png" }),
     Object.freeze({ id:"manganese_ore",name:"Manganese Ore",maxHp:3645,spawnRate:7,image:"./sprites/block/jungle/manganese_ore.png" }),
+  ]),
+  ocean: Object.freeze([
+    Object.freeze({ id:"sea_sand_block",name:"Sea Sand Block",maxHp:3645,spawnRate:28,image:"./sprites/block/ocean/sea_sand_block.png" }),
+    Object.freeze({ id:"sea_rock_block",name:"Sea Rock Block",maxHp:4374,spawnRate:22,image:"./sprites/block/ocean/sea_rock_block.png" }),
+    Object.freeze({ id:"budding_prismarine_crystal",name:"Budding Prismarine Crystal",maxHp:5103,spawnRate:14,image:"./sprites/block/ocean/budding_prismarine_crystal.png" }),
+    Object.freeze({ id:"cobalt_ore",name:"Cobalt Ore",maxHp:6561,spawnRate:11,image:"./sprites/block/ocean/cobalt_ore.png" }),
+    Object.freeze({ id:"chromium_ore",name:"Chromium Ore",maxHp:7290,spawnRate:9,image:"./sprites/block/ocean/chromium_ore.png" }),
+    Object.freeze({ id:"sodium_ore",name:"Sodium Ore",maxHp:8748,spawnRate:9,image:"./sprites/block/ocean/sodium_ore.png" }),
+    Object.freeze({ id:"aquamarine_ore",name:"Aquamarine Ore",maxHp:10935,spawnRate:7,image:"./sprites/block/ocean/aquamarine_ore.png" }),
   ]),
 });
 

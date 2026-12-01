@@ -55,7 +55,7 @@ test("save serialization and restoration preserve recipe queue and progress",()=
  
 test("Jungle Alloy Smelter recipes use the agreed materials, fuel and processing times", () => {
  const recipes = Object.fromEntries(ALLOY_SMELTER_RECIPES.map(recipe => [recipe.id, recipe]));
- assert.deepEqual(Object.keys(recipes), ["petrol_can","cupronickel_ingot","invar_plate"]);
+ assert.deepEqual(Object.keys(recipes), ["petrol_can","cupronickel_ingot","invar_plate","inconel_plate","chromarine_ingot","salt","abyssalite_plate"]);
  assert.deepEqual(recipes.petrol_can.materials, { coal: 1, peat: 3 });
  assert.deepEqual(recipes.petrol_can.fuel, {});
  assert.equal(recipes.petrol_can.durationSeconds, 12);
@@ -75,6 +75,22 @@ test("Jungle Alloy Smelter recipes use the agreed materials, fuel and processing
  assert.equal(queued.success, true);
  processed = advanceAlloySmelter(queued.alloySmelterState, queued.inventoryState, 18);
  assert.equal(processed.inventoryState.counts.cupronickel_ingot, 1);
+ assert.deepEqual(recipes.inconel_plate.materials, {nickel_ingot:1,chromium_plate:1});
+ assert.deepEqual(recipes.inconel_plate.fuel, {petrol_can:3});
+ assert.equal(recipes.inconel_plate.durationSeconds, 15);
+ assert.equal(recipes.inconel_plate.biomeId, "ocean");
+ assert.deepEqual(recipes.chromarine_ingot.materials, {cobalt_ingot:1,chromium_plate:1,aquamarine:1});
+ assert.deepEqual(recipes.chromarine_ingot.fuel, {petrol_can:3});
+ assert.equal(recipes.chromarine_ingot.durationSeconds, 20);
+ assert.deepEqual(recipes.salt.materials, {sodium:1,seawater:1,coal:1});
+ assert.deepEqual(recipes.salt.fuel, {});
+ assert.deepEqual(recipes.abyssalite_plate.materials, {tungsten_bar:1,chromarine_ingot:1,pearl:1});
+ assert.deepEqual(recipes.abyssalite_plate.fuel, {petrol_can:5});
+ assert.equal(recipes.abyssalite_plate.durationSeconds, 30);
+ const oceanQueue = enqueueAlloyRecipe(createAlloySmelterState(), inventory({nickel_ingot:1,chromium_plate:1,petrol_can:3}), "inconel_plate", ALLOY_SMELTER_RECIPES);
+ assert.equal(oceanQueue.success, true);
+ const oceanProduct = advanceAlloySmelter(oceanQueue.alloySmelterState, oceanQueue.inventoryState, 15);
+ assert.equal(oceanProduct.inventoryState.counts.inconel_plate, 1);
 });
 
 

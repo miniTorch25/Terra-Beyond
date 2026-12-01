@@ -74,6 +74,10 @@ export const WATER_PUDDLE_CHANCES = Object.freeze({
   plains: Object.freeze({ grass: 0.25 }),
   tundra: Object.freeze({ ice_block: 0.4 }),
   plains_river: Object.freeze({ grass: 0.75, cobblestone: 0.75, emerald_ore: 0.75 }),
+  ocean: Object.freeze({
+    sea_sand_block: 1, sea_rock_block: 1, budding_prismarine_crystal: 1,
+    cobalt_ore: 1, chromium_ore: 1, sodium_ore: 1, aquamarine_ore: 1,
+  }),
 });
 
 export function getWaterPuddleType(block, biomeId, random = Math.random, subBiomeId = null) {
@@ -81,7 +85,7 @@ export function getWaterPuddleType(block, biomeId, random = Math.random, subBiom
   const chance = subBiomeId === "plains_river"
     ? (biomeId === "plains" ? WATER_PUDDLE_CHANCES.plains_river?.[block?.id] ?? 0 : 0)
     : WATER_PUDDLE_CHANCES[biomeId]?.[block?.id] ?? 0;
-  return chance > 0 && random() < chance ? (biomeId === "tundra" ? "cold_water" : "water") : null;
+  return chance > 0 && random() < chance ? getLiquidSourceType(biomeId, subBiomeId) : null;
 }
 
 function failExtraction(state) {
@@ -127,10 +131,10 @@ export function extractLiquidSource(state, requestedPercent, random = Math.rando
     state: {
       ...state,
       waterPuddle: stillActive,
-      waterPuddleType: stillActive ? (state.waterPuddleType === "cold_water" ? "cold_water" : "water") : null,
+      waterPuddleType: stillActive ? (["water", "cold_water", "seawater"].includes(state.waterPuddleType) ? state.waterPuddleType : "water") : null,
       waterSourcePercent: remainingPercent,
     },
-    itemId: state.waterPuddleType === "cold_water" ? "cold_water" : "water",
+    itemId: ["water", "cold_water", "seawater"].includes(state.waterPuddleType) ? state.waterPuddleType : "water",
     amount,
     percentTaken,
     remainingPercent,

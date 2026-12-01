@@ -21,6 +21,8 @@ export const FURNACE_RECIPES = Object.freeze({
   item_sand: "glass_shard",
   raw_nickel: "nickel_ingot",
   raw_titanium: "titanium_bar",
+  raw_cobalt: "cobalt_ingot",
+  raw_chromium: "chromium_plate",
 });
 
 const emptySlots = (length) => Array.from({ length }, () => null);

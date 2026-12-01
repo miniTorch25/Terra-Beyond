@@ -1065,6 +1065,11 @@ body[data-biome] .navigation-panel[data-nav-panel="more"] .more-section {
   background: linear-gradient(180deg, #477da888 0%, #205b91d9 18%, #123b68f2 100%);
   box-shadow: 0 -5px 18px #1d609a88, inset 0 8px 16px #a5d8ff20;
 }
+.water-puddle[data-liquid-type="seawater"] {
+  border-top-color: #62d4e8;
+  background: linear-gradient(180deg, #70dfdf55 0%, #147fa5cc 18%, #064b67f5 100%);
+  box-shadow: 0 -5px 18px #28b5cb88, inset 0 8px 16px #b4fbff30;
+}
 
 
  .liquid-source-percent {
@@ -1664,3 +1669,42 @@ body[data-biome="jungle"] .navigation-panel[data-nav-panel="more"] #block-encycl
 @media (max-width: 420px) {
   #block-encyclopedia-content .item-row { gap: 2px; }
 }
+
+/* Ocean biome: Deep Blue Green palette for the mining surface and biome Map. */
+body[data-biome="ocean"] { background:radial-gradient(ellipse at 50% 16%,#287985 0,#114b59 48%,#082b36 100%);color:#e8fbfa; }
+body[data-biome="ocean"] .brand-mark { border-color:#66b9bc;background:#145d69;color:#e8ffff; }
+body[data-biome="ocean"] .eyebrow,body[data-biome="ocean"] footer { color:#a7d9d8; }
+body[data-biome="ocean"] .mine-panel,body[data-biome="ocean"] .rules-panel { border-color:#327d85;background:linear-gradient(155deg,#185d68,#103b48); }
+body[data-biome="ocean"] .status-pill { border-color:#58aeb5;color:#d7ffff; }
+body[data-biome="ocean"] .status-dot { background:#71e0d9;box-shadow:0 0 10px #71e0d988; }
+body[data-biome="ocean"] .block-stage { border-color:#4aa4ad;background:repeating-linear-gradient(45deg,#104957 0 12px,#155b68 12px 24px); }
+body[data-biome="ocean"] .block-target,body[data-biome="ocean"] .tap-hint,body[data-biome="ocean"] .hp-readout,body[data-biome="ocean"] .helper-text { color:#d2f4f2; }
+body[data-biome="ocean"] .hp-readout strong,body[data-biome="ocean"] .hp-readout small { color:#f1ffff; }
+body[data-biome="ocean"] .hp-track { background:#082e3a; }
+body[data-biome="ocean"] .hp-fill { background:linear-gradient(90deg,#168e9a,#78ddd0); }
+body[data-biome="ocean"] .rule-item { color:#c2e7e5; }
+body[data-biome="ocean"] .rule-item strong,body[data-biome="ocean"] .rule-icon { color:#edffff; }
+body[data-biome="ocean"] .map-panel { border-color:#327d85;background:linear-gradient(160deg,#165663,#0b3542); }
+body[data-biome="ocean"] .map-intro { color:#c0e5e5; }
+body[data-biome] .map-biome-row[data-biome-row="ocean"] { border-color:#327d85;background:#0f3f4c; }
+body[data-biome] .map-biome-row[data-biome-row="ocean"] .map-biome-heading h3 { color:#eaffff; }
+body[data-biome] .map-biome-row[data-biome-row="ocean"] .map-biome-info { border-top-color:#286773;background:#124b58; }
+body[data-biome] .map-biome-row[data-biome-row="ocean"] .map-biome-info p { color:#c0e5e5; }
+body[data-biome] .map-biome-row[data-biome-row="ocean"] .biome-info-toggle { border-color:#66b9bc;background:#145d69;color:#eaffff; }
+body[data-biome] .map-biome-row[data-biome-row="ocean"] .biome-info-toggle.is-open { border-color:#a4f0e9;background:#1c7782; }
+body[data-biome="ocean"] .map-subbiome-drawer { border-color:#286773;background:#0c3542; }
+body[data-biome="ocean"] .map-subbiome-title { color:#aee3e1; }
+body[data-biome="ocean"] .map-subbiome-row { border-top-color:#286773; }
+body[data-biome="ocean"] .map-subbiome-row strong { color:#d8f2f0; }
+body[data-biome="ocean"] .subbiome-info-toggle,body[data-biome="ocean"] .subbiome-unlock-button { border-color:#58aeb5;background:#145d69;color:#eaffff; }
+body[data-biome="ocean"] .biome-detail-card { border-color:#327d85;background:linear-gradient(155deg,#176775,#0c3542);color:#e8fbfa; }
+body[data-biome="ocean"] .biome-detail-section { border-top-color:#286773; }
+body[data-biome="ocean"] .biome-detail-cost-row { color:#e0fafa; }
+body[data-biome="ocean"] .biome-detail-cost-row small { color:#a9d7d8; }
+body[data-biome="ocean"] .biome-detail-spawn-list li { color:#c0e5e5; }
+body[data-biome="ocean"] .biome-detail-spawn-list strong { color:#f0ffff; }
+body[data-biome] .biome-visit-button[data-biome-color="ocean"] { border-color:#70c7c8;background:#217c88;color:#f1ffff; }
+body[data-biome] .biome-visit-button[data-biome-color="ocean"].is-current { border-color:#a4f0e9;background:#145d69;color:#eaffff; }
+body[data-biome] .biome-visit-button[data-biome-color="ocean"].is-locked { border-color:#285761;background:#0d3540;color:#8fb7b9; }
+body[data-biome="ocean"] .menu-button[data-nav-target="map"] { border:1px solid #70c7c8;background:#145d69;color:#e8ffff; }
+body[data-biome="ocean"] .menu-button[data-nav-target="map"].is-selected { border-color:#a4f0e9;background:#145d69;color:#eaffff; }

@@ -283,6 +283,22 @@ test("invalid craft quantities are rejected",()=>{
  }
 });
 
+test("Ocean registers Pearl and all four pick recipes with the requested materials", () => {
+ const pearl = RECIPES.item.find(entry => entry.id === "pearl");
+ assert.ok(pearl);
+ assert.deepEqual(pearl.materials, {sea_sand:1,prismarine_crystal:1});
+ const picks = Object.fromEntries(RECIPES.tool.filter(entry => entry.biomeId === "ocean").map(entry => [entry.id,entry]));
+ assert.deepEqual(picks.prismarine_pick.materials, {sea_rock:12,prismarine_crystal:24,pearl:12});
+ assert.deepEqual(picks.sodium_pick.materials, {sea_rock:14,sodium:38});
+ assert.deepEqual(picks.aquamarine_pick.materials, {sea_rock:16,aquamarine:40});
+ assert.deepEqual(picks.chromarine_pick.materials, {sea_rock:18,chromarine_ingot:40,abyssalite_plate:8});
+ const oceanUnlocked = new Set(["plains","ocean"]);
+ const pearlCraft = craftRecipe(unlocked(),invWith({sea_sand:1,prismarine_crystal:1}),"pearl",oceanUnlocked);
+ assert.equal(pearlCraft.success,true);
+ assert.equal(pearlCraft.inventoryState.counts.pearl,1);
+ assert.equal(RECIPES.tool.filter(entry=>entry.biomeId==="ocean").length,4);
+});
+
 test("recipe cards expose a disabled batch count for unavailable recipes",async()=>{
  const {renderRecipeCard}=await import("../src/workbench-ui.js");
  const recipe={id:"test",name:"Test",image:"./sprites/test.png",flavorText:"Details",materials:{wood_scrap:1},requirements:{}};

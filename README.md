@@ -26,7 +26,7 @@ Liquid sources are attached to eligible blocks. The percentage is shown on the b
 | Jungle | Liquid Poison from Spike Trap blocks | Direct extraction |
 | Ocean | Seawater | 101% (reserved for the planned Ocean biome) |
 
-For percentage-based sources, each 10% collected (or the remaining amount when less than 10% remains) is one extraction unit and yields 1–5 liquid items. The Wood Bucket collects 10% per use. The Omnidraw Syringe collects 30% per use. A 101% source is unlimited: collecting from it does not reduce its amount. Ocean's Seawater mapping is reserved data; the Ocean biome and its gameplay are not implemented yet.
+For percentage-based sources, each 10% collected (or the remaining amount when less than 10% remains) is one extraction unit and yields 1–5 liquid items. The Wood Bucket collects 10% per use. The Omnidraw Syringe collects 30% per use. A 101% source is unlimited: collecting from it does not reduce its amount. Ocean's Seawater source is active and is attached to every Ocean block.
 
 Jungle Spike Trap blocks are handled separately from percentage-based sources. Using either the Wood Bucket or Omnidraw Syringe consumes the Spike Trap block and yields 1–5 Liquid Poison plus 1 Raw Iron.
 
