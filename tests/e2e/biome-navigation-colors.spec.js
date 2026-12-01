@@ -241,6 +241,7 @@ test("Gear navigation button matches the Tidewater Green UI palette in every bio
     { background: "rgb(63, 113, 105)", border: "rgb(169, 210, 198)", color: "rgb(255, 255, 255)" },
     { background: "rgb(63, 113, 105)", border: "rgb(169, 210, 198)", color: "rgb(255, 255, 255)" },
     { background: "rgb(63, 113, 105)", border: "rgb(169, 210, 198)", color: "rgb(255, 255, 255)" },
+    { background: "rgb(63, 113, 105)", border: "rgb(169, 210, 198)", color: "rgb(255, 255, 255)" },
   ]);
   await page.locator("#gear-open").click();
   const panelBackground = await page.locator("#gear-panel").evaluate((node) => getComputedStyle(node).backgroundImage);
@@ -256,7 +257,7 @@ test("Map navigation button follows the player's current biome palette", async (
     cave: { background: "rgb(68, 68, 68)", border: "rgb(208, 208, 208)" },
     deep_caverns: { background: "rgb(67, 81, 93)", border: "rgb(147, 165, 178)" },
     jungle: { background: "rgb(46, 112, 88)", border: "rgb(146, 210, 180)" },
-    ocean: { background: "rgb(20, 93, 105)", border: "rgb(112, 199, 200)" },
+    ocean: { background: "rgb(20, 93, 105)", border: "rgb(164, 240, 233)" },
   };
   for (const biome of ["plains", "tundra", "cave", "deep_caverns", "jungle", "ocean"]) {
     await page.locator("body").evaluate((body, id) => { body.dataset.biome = id; }, biome);

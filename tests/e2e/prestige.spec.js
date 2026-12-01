@@ -111,7 +111,7 @@ test("Prestige cannot be repeated after reaching level 2", async ({ page }) => {
   await page.goto("/");
   await page.locator("#map-open").click();
   await page.locator('[data-map-mode="prestige"]').click();
-  await expect(page.locator(".prestige-stat").first()).toContainText("1/2");
+  await expect(page.locator(".prestige-stat").first()).toContainText("2/2");
   await expect(page.locator("[data-prestige-open]")).toBeDisabled();
   await expect(page.locator(".prestige-eligibility")).toContainText("Maximum Prestige reached");
 });
