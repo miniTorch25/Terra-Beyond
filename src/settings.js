@@ -14,6 +14,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   hideLockedBiomeRecipe: true,
   hideUpcomingBiomes: true,
   showCraftedRecipe: false,
+  hideDuplicateMode: true,
 });
 
 function normalizePercentage(value, fallback, minimum, maximum) {
@@ -37,6 +38,7 @@ export function normalizeSettings(value) {
     hideLockedBiomeRecipe: source.hideLockedBiomeRecipe !== false,
     hideUpcomingBiomes: source.hideUpcomingBiomes !== false,
     showCraftedRecipe: source.showCraftedRecipe === true,
+    hideDuplicateMode: source.hideDuplicateMode !== false,
   };
 }
 
