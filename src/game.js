@@ -1,4 +1,4 @@
-import { getWaterPuddleType, getLiquidSourcePercent } from "./liquid-system.js?v=volcano-biome-20261201";
+import { getWaterPuddleType, getLiquidSourcePercent } from "./liquid-system.js?v=volcano-slag-reaction-20261201";
 
 export const PLAYER_DAMAGE = 1;
 
@@ -159,6 +159,31 @@ function createBlockState(block, random, biomeId, subBiomeId = null) {
 export function createInitialState(random = Math.random, biomeId = "plains", subBiomeId = null) {
   const block = randomBlock(random, biomeId, subBiomeId);
   return createBlockState(block, random, biomeId, subBiomeId);
+}
+
+export function reactWaterWithSlag(state, itemId, biomeId) {
+  if (biomeId !== "lava_fields"
+    || !["water", "cold_water"].includes(itemId)
+    || state?.waterPuddle !== true
+    || state.waterPuddleType !== "slag") {
+    return { reacted: false, state };
+  }
+
+  const obsidian = BLOCKS_BY_BIOME.lava_fields.find(block => block.id === "obsidian_block");
+  if (!obsidian) return { reacted: false, state };
+
+  return {
+    reacted: true,
+    consumedItem: true,
+    state: {
+      ...state,
+      block: obsidian,
+      hp: obsidian.maxHp,
+      waterPuddle: false,
+      waterPuddleType: null,
+      waterSourcePercent: 0,
+    },
+  };
 }
 
 export function mineBlock(state, damage = PLAYER_DAMAGE, random = Math.random, biomeId = "plains", equippedToolId = null, options = {}) {
