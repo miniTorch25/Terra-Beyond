@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BLOCKS_BY_BIOME, createInitialState, getBlockDrops } from "../src/game.js";
+import { BLOCKS_BY_BIOME, createInitialState, getBlockDrops, detonateDynamite } from "../src/game.js";
 import { getLiquidSourcePercent, getLiquidSourceType, getWaterPuddleType, extractLiquidSource } from "../src/liquid-system.js";
 import { getBlockDamage } from "../src/damage.js";
 import { RECIPES, createWorkbenchState, craftRecipe } from "../src/workbench.js";
@@ -123,4 +123,20 @@ test("Volcano Slag sources preserve their liquid type through save and reload", 
   );
   assert.equal(restoredLegacy.state.waterPuddleType, "slag");
   assert.equal(restoredLegacy.state.waterSourcePercent, 20);
+});
+
+
+test("Dynamite destroys exactly ten successive blocks and aggregates their drops", () => {
+  const initial = createInitialState(() => 0.9, "lava_fields");
+  const result = detonateDynamite(initial, 10, () => 0.9, "lava_fields");
+  assert.equal(result.destroyedCount, 10);
+  assert.equal(result.destroyedBlocks.length, 10);
+  assert.ok(result.state.block);
+  assert.ok(result.drops.length > 0);
+  assert.ok(result.drops.every(drop => Number.isInteger(drop.amount) && drop.amount > 0));
+  const expected = new Map();
+  for (const block of result.destroyedBlocks) {
+    for (const drop of getBlockDrops(block)) expected.set(drop.itemId, (expected.get(drop.itemId) || 0) + drop.amount);
+  }
+  assert.deepEqual(result.drops, [...expected].map(([itemId, amount]) => ({ itemId, amount })));
 });
