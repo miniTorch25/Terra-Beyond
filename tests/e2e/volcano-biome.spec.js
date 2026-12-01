@@ -25,7 +25,7 @@ const volcanoSave = {
   detachedItems: [],
   nextWorldItemId: 1,
   catalystBalance: 1000000,
-  prestigeLevel: 3,
+  prestigeLevel: 1,
   skillTreePoints: 0,
   unlockedStations: ["crafting_table", "furnace", "alloy_smelter"],
   craftedRecipes: [],
@@ -46,6 +46,10 @@ test("Volcano unlocks after Ocean at Prestige 1 by consuming its six material co
   await expect(volcanoButton).toBeEnabled();
   await expect(volcanoButton).toHaveText("Unlock");
   await volcanoButton.click();
+  await expect(page.locator("#biome-unlock-overlay")).toBeVisible();
+  await expect(page.locator("#biome-unlock-confirm")).toBeEnabled();
+  await page.locator("#biome-unlock-confirm").click();
+  await expect(page.locator("#biome-unlock-overlay")).toBeHidden();
 
   const unlockedSave = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
   expect(unlockedSave.inventoryCounts.dynamite || 0).toBe(0);
@@ -56,6 +60,8 @@ test("Volcano unlocks after Ocean at Prestige 1 by consuming its six material co
     expect(unlockedSave.inventoryCounts[itemId] || 0).toBe(0);
   }
 
+  await expect(volcanoButton).toHaveText("Visit");
+  await volcanoButton.click();
   await expect(page.locator("#current-biome-label")).toHaveText("VOLCANO BIOME");
   await expect(page.locator("#block-name")).toHaveText("Tuff Block");
   await expect(page.locator("#block-image")).toHaveAttribute("src", /sprites\/block\/lava_fields\/tuff_block\.png$/);
