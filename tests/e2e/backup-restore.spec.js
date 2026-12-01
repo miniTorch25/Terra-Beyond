@@ -68,8 +68,8 @@ test("Backup page restores a selected JSON backup and reloads saved progress", a
   expect(dialogMessage).toContain("Restore this backup");
 
   await expect.poll(() => page.evaluate(() => {
-    const saved = JSON.parse(localStorage.getItem("terra-beyond-game-save") || "null");
-    return saved?.blockHp ?? null;
+    const cloud = JSON.parse(localStorage.getItem("__tb_e2e_firestore_user_save") || "null");
+    return cloud?.gameProgress?.blockHp ?? null;
   })).toBe(backupHp);
   await page.reload();
   await expect(page.locator("#hp-current")).toHaveText(String(backupHp));
