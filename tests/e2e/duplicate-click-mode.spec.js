@@ -68,13 +68,17 @@ test("Duplicate Click Mode shows a red warning when IC is insufficient", async (
   expect(saved.inventoryCounts.item_grass).toBe(1);
 });
 
-test("Hide Duplicate Mode is enabled by default and removes Duplicate from the click cycle", async ({ page }) => {
+test("Hide Duplicate Mode is enabled by default and can be turned off in settings", async ({ page }) => {
   await page.goto("/");
+  await page.locator("#more-open").click();
+  await page.locator("#more-option-settings").click();
+  const setting = page.locator("#setting-hide-duplicate-mode");
+  await expect(setting).toBeChecked();
+  await setting.uncheck();
   await page.locator("#inventory-open").click();
-  await expect(page.locator("#setting-hide-duplicate-mode")).toHaveCount(0);
   await expect(page.locator("#inventory-click-mode")).toHaveText("[Click Mode: Drop]");
   await page.locator("#inventory-click-mode").click();
   await expect(page.locator("#inventory-click-mode")).toHaveText("[Click Mode: Info]");
   await page.locator("#inventory-click-mode").click();
-  await expect(page.locator("#inventory-click-mode")).toHaveText("[Click Mode: Drop]");
+  await expect(page.locator("#inventory-click-mode")).toHaveText("[Click Mode: Duplicate]");
 });
