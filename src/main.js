@@ -33,7 +33,18 @@ const legacyLocalSave = (() => {
     return loadGameProgress(testStorage, INVENTORY_ITEMS) ? parsed : null;
   } catch { return null; }
 })();
-const cloudBootSession = await prepareCloudSession(legacyLocalSave);
+const cloudBootSession = await Promise.race([
+  prepareCloudSession(legacyLocalSave),
+  new Promise(resolve => window.setTimeout(() => resolve({
+    user: null,
+    gameSave: legacyLocalSave,
+    legacySave: legacyLocalSave,
+    source: legacyLocalSave ? "legacy" : "new",
+    legacyMigrated: false,
+    updatedAt: null,
+    error: "Cloud connection is taking longer than expected. The game can still open; sign in again to retry Cloud Save.",
+  }), 5000)),
+]);
 if (cloudBootSession.legacyMigrated) localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
 const gameSaveMemoryStorage = (() => {
   let value = cloudBootSession.gameSave ? JSON.stringify(cloudBootSession.gameSave) : null;
@@ -1985,6 +1996,8 @@ function closeResetDataConfirmation() {
 }
 
 function resetGameProgress() {
+  // Reset also discards any legacy device save still waiting to be migrated.
+  localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
   state = createInitialState(Math.random, "plains");
   currentBiomeId = "plains";
   currentSubbiomeId = null;
