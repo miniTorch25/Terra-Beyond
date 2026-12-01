@@ -9,6 +9,15 @@ export function removeToast(queue, id) {
   return queue.filter((toast) => toast.id !== id);
 }
 
+export function createGroupedDropToast(items, title = "Collected") {
+  const grouped = new Map();
+  for (const entry of Array.isArray(items) ? items : []) {
+    if (!entry || typeof entry.itemId !== "string" || !Number.isInteger(entry.amount) || entry.amount <= 0) continue;
+    grouped.set(entry.itemId, (grouped.get(entry.itemId) || 0) + entry.amount);
+  }
+  return { title: String(title), items: [...grouped].map(([itemId, amount]) => ({ itemId, amount })) };
+}
+
 export function getCraftFailureAdvice(reason) {
   return reason === "already-owned"
     ? "You already own this unique item."
