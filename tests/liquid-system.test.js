@@ -38,11 +38,13 @@ test("biome defaults define source amounts and liquid types", () => {
   assert.equal(getLiquidSourcePercent("tundra"), 35);
   assert.equal(getLiquidSourcePercent("jungle"), null);
   assert.equal(getLiquidSourcePercent("ocean"), 101);
+  assert.equal(getLiquidSourcePercent("lava_fields"), 20);
   assert.equal(getLiquidSourceType("plains"), "water");
   assert.equal(getLiquidSourceType("plains", "plains_river"), "water");
   assert.equal(getLiquidSourceType("tundra"), "cold_water");
   assert.equal(getLiquidSourceType("jungle"), null);
   assert.equal(getLiquidSourceType("ocean"), "seawater");
+  assert.equal(getLiquidSourceType("lava_fields"), "slag");
 });
 
 test("every Ocean block generates the unlimited Seawater liquid source", () => {
@@ -54,6 +56,18 @@ test("every Ocean block generates the unlimited Seawater liquid source", () => {
   assert.equal(result.itemId, "seawater");
   assert.equal(result.state.waterPuddleType, "seawater");
   assert.equal(result.state.waterSourcePercent, 101);
+});
+
+
+test("every Volcano block has a 25 percent chance to spawn Slag at 20 percent source level", () => {
+  const blocks = [
+    "tuff_block", "rose_quartz_block", "brimstone_block", "cinnabar_ore", "obsidian_block",
+  ];
+  for (const id of blocks) {
+    assert.equal(getWaterPuddleType({ id }, "lava_fields", () => 0.249), "slag", id);
+    assert.equal(getWaterPuddleType({ id }, "lava_fields", () => 0.25), null, id);
+  }
+  assert.equal(getLiquidSourcePercent("lava_fields"), 20);
 });
 
 test("Omnidraw Syringe takes 30 percent as three ten-percent portions", () => {
