@@ -90,8 +90,8 @@ test("successful Item, Tool, and Artifact crafts appear in the Drop Toast", asyn
         raw_copper: 4,
         coal: 5,
         cobble_rock: 2,
-        wood_scrap: 28,
-        item_grass: 8
+        wood_scrap: 64,
+        item_grass: 16
       },
       detachedItems: [],
       nextWorldItemId: 1,
