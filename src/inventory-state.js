@@ -67,3 +67,41 @@ export function expireInventoryItem(state,instanceId,now=Date.now(),lifetime=WOR
  if(remaining<=0)return {...state,detached:state.detached.filter(item=>item.instanceId!==instanceId)};
  return {...state,detached:state.detached.map(item=>item.instanceId===instanceId?{...item,stackCount:remaining,expiresAt:now+lifetime}:item)};
 }
+
+
+export const INVENTORY_UI_STORAGE_KEY = "terra-beyond-inventory-ui";
+
+const INVENTORY_UI_ACTIONS = Object.freeze({
+ item: new Set(["drop", "info", "duplicate"]),
+ liquid: new Set(["drop", "info", "duplicate"]),
+ tool: new Set(["info", "equip", "drag"]),
+ sword: new Set(["info", "equip", "drag"]),
+ artifact: new Set(["info", "equip", "drag"]),
+ skill_tree: new Set(["info"]),
+});
+
+export function loadInventoryUiState(storage) {
+ const fallback = { category: "item", action: "drop" };
+ try {
+  const saved = JSON.parse(storage.getItem(INVENTORY_UI_STORAGE_KEY) || "null");
+  if (!saved || typeof saved !== "object" || Array.isArray(saved)) return fallback;
+  const category = Object.hasOwn(INVENTORY_UI_ACTIONS, saved.category) ? saved.category : fallback.category;
+  const defaultAction = ["item", "liquid"].includes(category) ? "drop" : "info";
+  const action = INVENTORY_UI_ACTIONS[category].has(saved.action) ? saved.action : defaultAction;
+  return { category, action };
+ } catch {
+  return fallback;
+ }
+}
+
+export function saveInventoryUiState(storage, preference) {
+ const category = preference?.category;
+ const action = preference?.action;
+ if (!Object.hasOwn(INVENTORY_UI_ACTIONS, category) || !INVENTORY_UI_ACTIONS[category].has(action)) return false;
+ try {
+  storage.setItem(INVENTORY_UI_STORAGE_KEY, JSON.stringify({ category, action }));
+  return true;
+ } catch {
+  return false;
+ }
+}

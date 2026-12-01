@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, isInventoryDropTarget, WORLD_ITEM_LIMIT } from "../src/inventory-state.js";
+import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, isInventoryDropTarget, WORLD_ITEM_LIMIT, INVENTORY_UI_STORAGE_KEY, loadInventoryUiState, saveInventoryUiState } from "../src/inventory-state.js";
 
 test("taking an item decreases its inventory count and creates a 90-second world item", () => {
   const initial = createInventoryState([{ id: "emerald", count: 3 }]);
@@ -176,4 +176,40 @@ test("merging Water world items preserves the earliest Tundra placement time", (
  assert.equal(result.mergedItem.stackCount,2);
  assert.equal(result.mergedItem.placedAt,1200);
  assert.equal(result.mergedItem.placedBiomeId,"tundra");
+});
+
+
+function createInventoryUiStorage(initial = {}) {
+ const values = new Map(Object.entries(initial));
+ return {
+  getItem(key) { return values.has(key) ? values.get(key) : null; },
+  setItem(key, value) { values.set(key, String(value)); },
+ };
+}
+
+test("Inventory UI preference defaults to Item and Drop when no previous selection exists", () => {
+ const storage = createInventoryUiStorage();
+ assert.deepEqual(loadInventoryUiState(storage), { category: "item", action: "drop" });
+});
+
+test("Inventory UI preference saves and restores the last category and Click Mode", () => {
+ const storage = createInventoryUiStorage();
+ assert.equal(saveInventoryUiState(storage, { category: "tool", action: "equip" }), true);
+ assert.deepEqual(loadInventoryUiState(storage), { category: "tool", action: "equip" });
+});
+
+test("invalid Inventory UI preferences fall back to a safe mode", () => {
+ const storage = createInventoryUiStorage({
+  [INVENTORY_UI_STORAGE_KEY]: JSON.stringify({ category: "tool", action: "drop" }),
+ });
+ assert.deepEqual(loadInventoryUiState(storage), { category: "tool", action: "info" });
+ storage.setItem(INVENTORY_UI_STORAGE_KEY, "{invalid");
+ assert.deepEqual(loadInventoryUiState(storage), { category: "item", action: "drop" });
+});
+
+test("invalid Inventory UI preferences cannot overwrite a valid selection", () => {
+ const storage = createInventoryUiStorage();
+ assert.equal(saveInventoryUiState(storage, { category: "tool", action: "equip" }), true);
+ assert.equal(saveInventoryUiState(storage, { category: "tool", action: "drop" }), false);
+ assert.deepEqual(loadInventoryUiState(storage), { category: "tool", action: "equip" });
 });

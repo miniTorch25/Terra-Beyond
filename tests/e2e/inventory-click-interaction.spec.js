@@ -225,3 +225,28 @@ test("Liquid has one shared category with Drop and Info click modes", async ({pa
   await expect(page.locator('.inventory-slot[data-item-id="water"] .item-count')).toHaveText("1");
   await expect(page.locator('.world-item[aria-label*="Water"]')).toHaveCount(1);
 });
+
+
+test("Inventory remembers the last Click Mode and category after closing and reloading", async ({ page }) => {
+  await loadEquipmentInventory(page, { ice_pick: 1 });
+  await page.locator("#inventory-open").click();
+  await page.locator('[data-category="tool"]').click();
+
+  const mode = page.locator("#inventory-click-mode");
+  await expect(mode).toHaveText("[Click Mode: Info]");
+  await mode.click();
+  await expect(mode).toHaveText("[Click Mode: Equip]");
+
+  await page.locator("#inventory-close").click();
+  await expect(page.locator("#inventory-panel")).toBeHidden();
+  await page.locator("#inventory-open").click();
+  await expect(page.locator('[data-category="tool"]')).toHaveAttribute("aria-selected", "true");
+  await expect(mode).toHaveText("[Click Mode: Equip]");
+
+  await page.locator("#inventory-close").click();
+  await page.reload();
+  await page.locator("#inventory-open").click();
+  await expect(page.locator('[data-category="tool"]')).toHaveAttribute("aria-selected", "true");
+  await expect(mode).toHaveText("[Click Mode: Equip]");
+  await expect(page.locator('.inventory-slot[data-item-id="ice_pick"] .inventory-item-button')).toBeEnabled();
+});

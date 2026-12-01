@@ -1,6 +1,6 @@
 import { createInitialState, mineBlock, detonateDynamite, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, getBlockDrops, reactWaterWithSlag } from "./game.js?v=dynamite-artifact-20261201";
 import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, OCEAN_INVENTORY, VOLCANO_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=volcano-biome-20261201";
-import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget } from "./inventory-state.js?v=magnet-stack-tolerance-20261129";
+import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget, loadInventoryUiState, saveInventoryUiState } from "./inventory-state.js?v=inventory-ui-state-memory-20261201";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPickupIds } from "./world-item-physics.js?v=wood-bucket-rock-hopper-20261130";
 import { sortArtifactInventoryItems } from "./artifact-inventory.js";
 import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, getSubbiomeUnlockCosts } from "./biomes.js?v=volcano-biome-20261201";
@@ -116,8 +116,12 @@ const elements = {
 };
 
 let state = createInitialState(Math.random, "plains");
-let activeCategory = "item";
-let selectedInventoryAction = "drop";
+const savedInventoryUiState = loadInventoryUiState(localStorage);
+let activeCategory = savedInventoryUiState.category;
+let selectedInventoryAction = savedInventoryUiState.action;
+function persistInventoryUiState() {
+  return saveInventoryUiState(localStorage, { category: activeCategory, action: selectedInventoryAction });
+}
 function getInventoryActions(category = activeCategory) {
   return ["item", "liquid"].includes(category) ? ["drop", "info", ...(gameSettings.hideDuplicateMode ? [] : ["duplicate"])] : ["tool", "sword", "artifact"].includes(category) ? ["info", "equip", "drag"] : [];
 }
@@ -693,7 +697,10 @@ function render() {
 
 function renderInventory() {
   const allowedActions = getInventoryActions();
-  if (!allowedActions.includes(selectedInventoryAction)) selectedInventoryAction = allowedActions[0] || "info";
+  if (!allowedActions.includes(selectedInventoryAction)) {
+    selectedInventoryAction = allowedActions[0] || "info";
+    persistInventoryUiState();
+  }
   elements.inventoryTabs.forEach((tab) => {
     const selected = tab.dataset.category === activeCategory;
     tab.classList.toggle("is-active", selected);
@@ -1949,6 +1956,7 @@ function setActivePanel(panelName) {
 }
 
 function closeActivePanel() {
+  if (activePanels.has("inventory")) persistInventoryUiState();
   if (activePanels.has("map")) expandedBiomeDrawers.clear();
   setMorePage("menu");
   closeItemDetails();
@@ -2346,6 +2354,7 @@ elements.inventoryTabs.forEach((tab) => {
       finishEquipmentDrag(null, true);
       activeCategory = nextCategory;
       selectedInventoryAction = ["item", "liquid"].includes(activeCategory) ? "drop" : "info";
+      persistInventoryUiState();
     }
     renderInventory();
   });
@@ -2354,6 +2363,7 @@ elements.inventoryClickModeButton.addEventListener("click", () => {
   const actions = getInventoryActions();
   const currentIndex = actions.indexOf(selectedInventoryAction);
   selectedInventoryAction = actions[(currentIndex + 1 + actions.length) % actions.length];
+  persistInventoryUiState();
   renderInventory();
 });
 elements.detailDuplicate.addEventListener("click", () => openDuplicateConfirmation(elements.detailDuplicate.dataset.itemId));
