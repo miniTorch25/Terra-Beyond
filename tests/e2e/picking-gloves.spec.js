@@ -35,9 +35,9 @@ test("Artifact Inventory is a single list and shows origin-labelled artifacts", 
   await page.locator("#inventory-open").click();
   await page.locator('[data-category="artifact"]').click();
   await expect(page.locator(".artifact-inventory")).toBeVisible();
-  await expect(page.locator(".artifact-inventory .inventory-slot")).toHaveCount(4);
+  await expect(page.locator(".artifact-inventory .inventory-slot")).toHaveCount(5);
   expect(await page.locator(".artifact-inventory .inventory-slot").evaluateAll(nodes => nodes.map(node => node.dataset.itemId)))
-    .toEqual(["wood_bucket", "rock_hopper", "picking_gloves", "omnidraw_syringe"]);
+    .toEqual(["wood_bucket", "rock_hopper", "picking_gloves", "dynamite", "omnidraw_syringe"]);
   await expect(page.locator(".artifact-inventory .biome-drawer")).toHaveCount(0);
   await page.locator('.inventory-slot[data-item-id="picking_gloves"] .inventory-item-button').click();
   await expect(page.locator("#item-detail-origin .origin-name")).toHaveText("Plains");

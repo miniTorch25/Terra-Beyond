@@ -94,15 +94,15 @@ test("Volcano unlocks for free after Ocean at Prestige 3 and loads its ordered c
   await expect(drawer).toBeVisible();
   await page.locator('[data-category="item"]').click();
   for (const id of ["tuff_rock", "rose_quartz", "brimstone", "cinnabar_crystal", "obsidian_shards", "sulfer_dust"]) {
-    await expect(drawer.locator('[data-item-id="' + id + '"]')).toHaveCount(1);
+    await expect(drawer.locator('.inventory-slot[data-item-id="' + id + '"]')).toHaveCount(1);
   }
   await page.locator('[data-category="tool"]').click();
   for (const id of ["tuff_pick", "rose_quartz_pick", "cinnabar_pick", "obsidian_pick"]) {
-    await expect(drawer.locator('[data-item-id="' + id + '"]')).toHaveCount(1);
+    await expect(drawer.locator('.inventory-slot[data-item-id="' + id + '"]')).toHaveCount(1);
   }
   await page.locator('[data-category="sword"]').click();
   for (const id of ["tuff_sword", "rose_quartz_sword", "cinnabar_sword", "obsidian_sword"]) {
-    await expect(drawer.locator('[data-item-id="' + id + '"]')).toHaveCount(1);
+    await expect(drawer.locator('.inventory-slot[data-item-id="' + id + '"]')).toHaveCount(1);
   }
   await page.locator('[data-category="artifact"]').click();
   await expect(page.locator('[data-item-id="dynamite"]')).toHaveCount(1);

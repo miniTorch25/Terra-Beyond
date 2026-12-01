@@ -52,7 +52,7 @@ test("Always Show Artifacts reveals locked-biome artifacts and persists", async 
   await page.goto("/");
   await page.locator("#inventory-open").click();
   await page.locator('[data-category="artifact"]').click();
-  await expect(page.locator(".artifact-inventory .inventory-slot")).toHaveCount(4);
+  await expect(page.locator(".artifact-inventory .inventory-slot")).toHaveCount(5);
   await expect(page.locator('.inventory-slot[data-item-id="omnidraw_syringe"]')).toBeVisible();
 
   await page.locator("#more-open").click();

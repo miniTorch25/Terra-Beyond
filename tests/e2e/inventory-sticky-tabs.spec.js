@@ -112,7 +112,7 @@ test("Inventory category tabs stay visible while the inventory panel scrolls", a
 
 
 test("only Item remembers each biome drawer state across visits and reloads", async ({page}) => {
-  const allBiomes = ["plains", "tundra", "cave", "deep_caverns", "desert", "jungle"];
+  const allBiomes = ["plains", "tundra", "cave", "deep_caverns", "desert", "jungle", "ocean"];
   await page.addInitScript((biomes) => {
     localStorage.setItem("terra-beyond-game-save", JSON.stringify({
       version: 1, savedAt: Date.now(), currentBiomeId: "plains", unlockedBiomeIds: biomes,
@@ -125,12 +125,12 @@ test("only Item remembers each biome drawer state across visits and reloads", as
   await page.locator("#inventory-open").click();
 
   const drawers = page.locator("#inventory-content [data-inventory-drawer]");
-  await expect(drawers).toHaveCount(6);
+  await expect(drawers).toHaveCount(7);
   await expect(page.locator('#inventory-content [data-inventory-drawer="plains"]')).toHaveAttribute("open", "");
   await page.locator('#inventory-content [data-inventory-drawer="plains"] > summary').click();
   await page.locator('#inventory-content [data-inventory-drawer="tundra"] > summary').click();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-inventory-item-drawers"))))
-    .toEqual(["cave", "deep_caverns", "desert", "jungle"]);
+    .toEqual(["cave", "deep_caverns", "desert", "jungle", "ocean", "lava_fields"]);
 
   await page.locator("#inventory-open").click();
   await page.locator("#inventory-open").click();
