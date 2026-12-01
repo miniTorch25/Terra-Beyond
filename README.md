@@ -9,7 +9,7 @@ The cloud game save includes the current biome and block health, unlocked biomes
 Open **More → Backup and Delete** to:
 - Select **Save Game Now** to write the current progress to Cloud Firestore (Google sign-in required).
 - Select **Download Backup (.json)** to export game progress, gameplay settings, and panel layout preferences into one portable JSON file.
-- Select **Restore Backup (.json)** to import a previously downloaded Terra Beyond backup. Confirming the restore replaces the current game progress, settings, and panel layouts, then reloads the game. Invalid or unsupported files are rejected.
+- Select **Restore Backup (.json)** to import a previously downloaded Terra Beyond backup. Sign in with Google first. Confirming the restore uploads game progress to Cloud Firestore, updates gameplay settings and panel layouts on this device, then reloads the game. Invalid or unsupported files are rejected.
 - Select **Reset Game Progress** to start a fresh Plains run. This reset does not delete gameplay settings or panel layout preferences.
 
 **Cloud Save:** Open **More → Google Account** and sign in with Google to sync progress between devices. Older LocalStorage game saves are transferred to Cloud Firestore when you sign in and are removed from LocalStorage after a successful transfer. If both an older device save and a Cloud Save exist, the game asks which one to keep. While signed out or offline, new progress is temporary in the current session and is not stored on the device. Gameplay settings and panel layout preferences remain local. Keep a downloaded JSON backup before replacing a save.
