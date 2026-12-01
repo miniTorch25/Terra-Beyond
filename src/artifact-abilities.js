@@ -2,6 +2,8 @@ export const PICKING_GLOVES_MAX_USES = 5;
 export const PICKING_GLOVES_COOLDOWN_MS = 60_000;
 export const WOOD_BUCKET_MAX_USES = 5;
 export const WOOD_BUCKET_COOLDOWN_MS = 10_000;
+export const DYNAMITE_COOLDOWN_MS = 20_000;
+export const DYNAMITE_COST = Object.freeze({ coal: 5, sulfer_dust: 5, slag: 1 });
 
 function isRecord(value) { return value !== null && typeof value === "object" && !Array.isArray(value); }
 
@@ -9,6 +11,7 @@ export function createArtifactAbilityState() {
   return {
     picking_gloves: { usesRemaining: PICKING_GLOVES_MAX_USES, cooldownEndsAt: null },
     wood_bucket: { usesRemaining: WOOD_BUCKET_MAX_USES, cooldownEndsAt: null },
+    dynamite: { cooldownEndsAt: null },
   };
 }
 
@@ -39,7 +42,12 @@ export function restoreArtifactAbilityState(saved, now = Date.now()) {
     restoredBucket = { usesRemaining: 0, cooldownEndsAt: Math.floor(bucket.cooldownEndsAt) };
   }
 
-  return { picking_gloves: restoredGloves, wood_bucket: restoredBucket };
+  const dynamite = isRecord(saved) && isRecord(saved.dynamite) ? saved.dynamite : null;
+  const restoredDynamite = dynamite && Number.isFinite(dynamite.cooldownEndsAt) && dynamite.cooldownEndsAt > now
+    ? { cooldownEndsAt: Math.floor(dynamite.cooldownEndsAt) }
+    : fallback.dynamite;
+
+  return { picking_gloves: restoredGloves, wood_bucket: restoredBucket, dynamite: restoredDynamite };
 }
 
 export function getPickingGlovesStatus(state, now = Date.now()) {
@@ -90,15 +98,40 @@ export function consumeWoodBucketUse(state, now = Date.now()) {
   };
 }
 
+export function getDynamiteStatus(state, inventoryCounts = {}, now = Date.now()) {
+  const dynamite = restoreArtifactAbilityState(state, now).dynamite;
+  const cooldownRemainingMs = dynamite.cooldownEndsAt === null ? 0 : Math.max(0, dynamite.cooldownEndsAt - now);
+  const usesAvailable = Math.max(0, Math.min(
+    Math.floor((inventoryCounts.coal || 0) / DYNAMITE_COST.coal),
+    Math.floor((inventoryCounts.sulfer_dust || 0) / DYNAMITE_COST.sulfer_dust),
+    Math.floor((inventoryCounts.slag || 0) / DYNAMITE_COST.slag),
+  ));
+  return { usesAvailable, onCooldown: cooldownRemainingMs > 0, cooldownRemainingMs, cooldownSeconds: Math.ceil(cooldownRemainingMs / 1000) };
+}
+
+export function consumeDynamiteUse(state, now = Date.now()) {
+  const current = restoreArtifactAbilityState(state, now).dynamite;
+  if (current.cooldownEndsAt !== null && current.cooldownEndsAt > now) {
+    return { success: false, state: restoreArtifactAbilityState(state, now) };
+  }
+  return { success: true, state: {
+    ...restoreArtifactAbilityState(state, now),
+    dynamite: { cooldownEndsAt: now + DYNAMITE_COOLDOWN_MS },
+  } };
+}
+
 export function refreshArtifactAbilityState(state, now = Date.now()) {
   const normalized = restoreArtifactAbilityState(state, now);
   const currentGloves = state?.picking_gloves;
   const currentBucket = state?.wood_bucket;
+  const currentDynamite = state?.dynamite;
   const glovesMatch = currentGloves
     && currentGloves.usesRemaining === normalized.picking_gloves.usesRemaining
     && currentGloves.cooldownEndsAt === normalized.picking_gloves.cooldownEndsAt;
   const bucketMatch = currentBucket
     && currentBucket.usesRemaining === normalized.wood_bucket.usesRemaining
     && currentBucket.cooldownEndsAt === normalized.wood_bucket.cooldownEndsAt;
-  return glovesMatch && bucketMatch ? state : normalized;
+  const dynamiteMatch = currentDynamite
+    && currentDynamite.cooldownEndsAt === normalized.dynamite.cooldownEndsAt;
+  return glovesMatch && bucketMatch && dynamiteMatch ? state : normalized;
 }
