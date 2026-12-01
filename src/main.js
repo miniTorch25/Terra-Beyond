@@ -19,7 +19,7 @@ import { loadSettings, saveSettings } from "./settings.js?v=hide-duplicate-mode-
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=panel-layout-defaults-20261130";
 import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=volcano-biome-20261201";
 import { validateGameBackup } from "./backup.js?v=restore-game-backup-20261130";
-import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, isCloudSyncReady } from "./cloud-save.js?v=google-cloud-save-20261201";
+import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady } from "./cloud-save.js?v=google-cloud-save-20261201";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=ocean-biome-20261201";
 import { ALLOY_SMELTER_RECIPES, ALLOY_QUEUE_SLOTS, createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter } from "./alloy-smelter.js?v=ocean-biome-20261201";
 
@@ -2874,6 +2874,7 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("online", () => {
   if (isCloudSyncReady()) persistGameProgress({ flush: true });
+  else retryCloudConnection().catch(error => setCloudStatus(error instanceof Error ? error.message : "Could not reconnect to Cloud Save.", "error"));
 });
 
 applyAllPanelLayouts();
