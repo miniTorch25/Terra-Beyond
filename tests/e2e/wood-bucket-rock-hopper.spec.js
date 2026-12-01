@@ -117,7 +117,8 @@ test("Rock Hopper instantly collects Water when it transforms into Cold Water", 
   }));
   await page.goto("/");
   await expect.poll(async () => page.evaluate(() => {
-    const save = JSON.parse(localStorage.getItem("terra-beyond-game-save"));
-    return { coldWater: save.inventoryCounts.cold_water, detached: save.detachedItems.length };
+    const cloud = JSON.parse(localStorage.getItem("__tb_e2e_firestore_user_save") || "null");
+    const save = cloud?.gameProgress;
+    return save ? { coldWater: save.inventoryCounts.cold_water, detached: save.detachedItems.length } : null;
   })).toEqual({ coldWater: 1, detached: 0 });
 });
