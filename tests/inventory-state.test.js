@@ -204,14 +204,14 @@ test("invalid Inventory UI preferences fall back to a safe mode", () => {
  });
  assert.deepEqual(loadInventoryUiState(storage), { category: "tool", action: "info", actionsByCategory: {} });
  storage.setItem(INVENTORY_UI_STORAGE_KEY, "{invalid");
- assert.deepEqual(loadInventoryUiState(storage), { category: "item", action: "drop" });
+ assert.deepEqual(loadInventoryUiState(storage), { category: "item", action: "drop", actionsByCategory: {} });
 });
 
 test("invalid Inventory UI preferences cannot overwrite a valid selection", () => {
  const storage = createInventoryUiStorage();
  assert.equal(saveInventoryUiState(storage, { category: "tool", action: "equip" }), true);
  assert.equal(saveInventoryUiState(storage, { category: "tool", action: "drop" }), false);
- assert.deepEqual(loadInventoryUiState(storage), { category: "tool", action: "equip" });
+ assert.deepEqual(loadInventoryUiState(storage), { category: "tool", action: "equip", actionsByCategory: { tool: "equip" } });
 });
 
 
