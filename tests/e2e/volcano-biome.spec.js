@@ -14,7 +14,14 @@ const volcanoSave = {
   waterPuddle: false,
   waterPuddleType: null,
   waterSourcePercent: 0,
-  inventoryCounts: {},
+  inventoryCounts: {
+    cobalt_ingot: 50,
+    chromium_plate: 50,
+    pearl: 30,
+    inconel_plate: 25,
+    chromarine_ingot: 25,
+    abyssalite_plate: 5,
+  },
   detachedItems: [],
   nextWorldItemId: 1,
   catalystBalance: 1000000,
@@ -26,7 +33,7 @@ const volcanoSave = {
   equipment: { tool: [], sword: [], artifact: [] },
 };
 
-test("Volcano unlocks for free after Ocean at Prestige 3 and loads its ordered content", async ({ page }) => {
+test("Volcano unlocks after Ocean at Prestige 1 by consuming its six material costs and loads its ordered content", async ({ page }) => {
   await page.addInitScript(save => {
     localStorage.setItem("terra-beyond-game-save", JSON.stringify(save));
     localStorage.setItem("terra-beyond-settings", JSON.stringify({ hideUpcomingBiomes: false }));
@@ -42,6 +49,12 @@ test("Volcano unlocks for free after Ocean at Prestige 3 and loads its ordered c
 
   const unlockedSave = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
   expect(unlockedSave.inventoryCounts.dynamite || 0).toBe(0);
+  for (const [itemId, amount] of Object.entries({
+    cobalt_ingot: 50, chromium_plate: 50, pearl: 30,
+    inconel_plate: 25, chromarine_ingot: 25, abyssalite_plate: 5,
+  })) {
+    expect(unlockedSave.inventoryCounts[itemId] || 0).toBe(0);
+  }
 
   await expect(page.locator("#current-biome-label")).toHaveText("VOLCANO BIOME");
   await expect(page.locator("#block-name")).toHaveText("Tuff Block");
@@ -111,12 +124,12 @@ test("Volcano unlocks for free after Ocean at Prestige 3 and loads its ordered c
   await expect(page.locator(".artifact-inventory .inventory-slot[data-item-id=\"dynamite\"]")).toHaveCount(1);
 });
 
-test("Volcano stays locked until Ocean and Prestige 3 requirements are both met", async ({ page }) => {
+test("Volcano stays locked until Ocean is unlocked, even at Prestige 1", async ({ page }) => {
   await page.addInitScript(save => {
     localStorage.setItem("terra-beyond-game-save", JSON.stringify({
       ...save,
       unlockedBiomeIds: ["plains", "tundra", "cave", "deep_caverns", "desert", "jungle"],
-      prestigeLevel: 3,
+      prestigeLevel: 1,
     }));
     localStorage.setItem("terra-beyond-settings", JSON.stringify({ hideUpcomingBiomes: false }));
   }, volcanoSave);

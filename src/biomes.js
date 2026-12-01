@@ -83,7 +83,14 @@ export const BIOMES = Object.freeze([
     unlocked: false,
     requiredPrestige: 1,
     requiredBiomeId: "ocean",
-    unlockCost: Object.freeze([]),
+    unlockCost: Object.freeze([
+      Object.freeze({ itemId: "cobalt_ingot", amount: 50 }),
+      Object.freeze({ itemId: "chromium_plate", amount: 50 }),
+      Object.freeze({ itemId: "pearl", amount: 30 }),
+      Object.freeze({ itemId: "inconel_plate", amount: 25 }),
+      Object.freeze({ itemId: "chromarine_ingot", amount: 25 }),
+      Object.freeze({ itemId: "abyssalite_plate", amount: 5 }),
+    ]),
   }),
   Object.freeze({
     id: "nether",
