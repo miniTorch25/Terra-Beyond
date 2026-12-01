@@ -383,11 +383,13 @@ test("Picking Gloves uses and cooldown survive saving and loading", () => {
   assert.deepEqual(restored.artifactAbilityState, {
     picking_gloves: { usesRemaining: 0, cooldownEndsAt: 61_000 },
     wood_bucket: { usesRemaining: 5, cooldownEndsAt: null },
+    dynamite: { cooldownEndsAt: null },
   });
   const recharged = loadGameProgress(storage, INVENTORY_ITEMS, 61_000);
   assert.deepEqual(recharged.artifactAbilityState, {
     picking_gloves: { usesRemaining: 5, cooldownEndsAt: null },
     wood_bucket: { usesRemaining: 5, cooldownEndsAt: null },
+    dynamite: { cooldownEndsAt: null },
   });
 });
 
@@ -401,6 +403,7 @@ test("legacy saves without Artifact ability state receive five Picking Gloves us
   assert.deepEqual(restored.artifactAbilityState, {
     picking_gloves: { usesRemaining: 5, cooldownEndsAt: null },
     wood_bucket: { usesRemaining: 5, cooldownEndsAt: null },
+    dynamite: { cooldownEndsAt: null },
   });
 });
 
