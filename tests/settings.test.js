@@ -19,6 +19,7 @@ test("settings load valid saved values and safely default missing options", () =
   assert.deepEqual(loadSettings(storage), {
     showMiningFeedback: true,
     showDropNotifications: false,
+    showDiscoveryToast: true,
     showDamageOverlay: true,
     protectLiquidSources: false,
     liquidSourceHeight: 48,
@@ -39,7 +40,7 @@ test("invalid stored settings fall back to defaults", () => {
 test("saveSettings persists only supported boolean settings", () => {
   const storage = createStorage();
   const saved = saveSettings(storage, { showMiningFeedback: false, unknownOption: true });
-  assert.deepEqual(saved, { showMiningFeedback: false, showDropNotifications: true, showDamageOverlay: true, protectLiquidSources: false, liquidSourceHeight: 48, liquidSourceOffset: 0, magnetizeWorldItems: false, alwaysShowArtifacts: true, hideLockedBiomeItems: true, hideLockedBiomeRecipe: true, hideUpcomingBiomes: true, showCraftedRecipe: false });
+  assert.deepEqual(saved, { showMiningFeedback: false, showDropNotifications: true, showDiscoveryToast: true, showDamageOverlay: true, protectLiquidSources: false, liquidSourceHeight: 48, liquidSourceOffset: 0, magnetizeWorldItems: false, alwaysShowArtifacts: true, hideLockedBiomeItems: true, hideLockedBiomeRecipe: true, hideUpcomingBiomes: true, showCraftedRecipe: false });
   assert.deepEqual(loadSettings(storage), saved);
 });
 
@@ -148,4 +149,18 @@ test("Liquid Source appearance settings use bounded percentage values and persis
   assert.equal(normalized.liquidSourceOffset, -50);
   assert.equal(normalizeSettings({ liquidSourceHeight: "70", liquidSourceOffset: Infinity }).liquidSourceHeight, 48);
   assert.equal(normalizeSettings({ liquidSourceHeight: "70", liquidSourceOffset: Infinity }).liquidSourceOffset, 0);
+});
+
+test("Discovery Toast is enabled by default and can be disabled persistently", () => {
+  const storage = createStorage();
+  assert.equal(loadSettings(storage).showDiscoveryToast, true);
+
+  const saved = saveSettings(storage, { showDiscoveryToast: false });
+  assert.equal(saved.showDiscoveryToast, false);
+  assert.equal(loadSettings(storage).showDiscoveryToast, false);
+});
+
+test("legacy settings without a Discovery Toast choice keep discovery notifications enabled", () => {
+  const storage = createStorage({ [SETTINGS_STORAGE_KEY]: JSON.stringify({ showDropNotifications: false }) });
+  assert.equal(loadSettings(storage).showDiscoveryToast, true);
 });

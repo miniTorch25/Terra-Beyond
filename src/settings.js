@@ -3,6 +3,7 @@ export const SETTINGS_STORAGE_KEY = "terra-beyond-settings";
 export const DEFAULT_SETTINGS = Object.freeze({
   showMiningFeedback: true,
   showDropNotifications: true,
+  showDiscoveryToast: true,
   showDamageOverlay: true,
   protectLiquidSources: false,
   liquidSourceHeight: 48,
@@ -25,6 +26,7 @@ export function normalizeSettings(value) {
   return {
     showMiningFeedback: source.showMiningFeedback !== false,
     showDropNotifications: source.showDropNotifications !== false,
+    showDiscoveryToast: source.showDiscoveryToast !== false,
     showDamageOverlay: source.showDamageOverlay !== false,
     protectLiquidSources: source.protectLiquidSources === true,
     liquidSourceHeight: normalizePercentage(source.liquidSourceHeight, 48, 5, 100),

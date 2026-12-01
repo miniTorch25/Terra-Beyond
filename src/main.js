@@ -296,7 +296,7 @@ function showNextEncyclopediaDiscoveryToast() {
 }
 
 function enqueueEncyclopediaDiscoveryToast(block) {
-  if (!block?.id || !block?.name || !block?.image) return;
+  if (!gameSettings.showDiscoveryToast || !block?.id || !block?.name || !block?.image) return;
   encyclopediaDiscoveryQueue = enqueueDiscoveryToast(encyclopediaDiscoveryQueue, {
     id: block.id,
     name: block.name,
@@ -2263,6 +2263,9 @@ document.querySelectorAll("[data-panel-close]").forEach(button => button.addEven
 document.querySelectorAll("[data-game-setting]").forEach(input => {
   input.addEventListener("change", () => {
     gameSettings = saveSettings(localStorage, { ...gameSettings, [input.dataset.gameSetting]: input.checked });
+    if (input.dataset.gameSetting === "showDiscoveryToast" && !gameSettings.showDiscoveryToast) {
+      clearEncyclopediaDiscoveryToasts();
+    }
     renderGameSettings();
     render();
     renderMap();

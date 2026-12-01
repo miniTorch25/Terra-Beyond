@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#18251f">
   <title>Terra Beyond — Block Mining Prototype</title>
-  <link rel="stylesheet" href="./styles.css?v=encyclopedia-discovery-toast-20261201">
+  <link rel="stylesheet" href="./styles.css?v=encyclopedia-discovery-setting-20261201">
   <link rel="stylesheet" href="./artifact-hotbar.css?v=dynamite-count-position-20261201">
 <link rel="stylesheet" href="./workbench.css?v=craft-quantity-by-category-20261130">
 </head>
@@ -226,6 +226,7 @@
         <div class="more-section-heading"><span class="more-section-icon" aria-hidden="true">⚙</span><div><h3 id="settings-title">Gameplay Settings</h3><p>Personalize how Terra Beyond behaves.</p></div></div>
         <label class="setting-row" for="setting-mining-feedback"><span><strong>Mining Feedback</strong><small>Show damage and mining messages below the block.</small></span><input id="setting-mining-feedback" type="checkbox" data-game-setting="showMiningFeedback" checked></label>
         <label class="setting-row" for="setting-drop-notifications"><span><strong>Drop Notifications</strong><small>Show an item notification when a block is mined.</small></span><input id="setting-drop-notifications" type="checkbox" data-game-setting="showDropNotifications" checked></label>
+        <label class="setting-row" for="setting-discovery-toast"><span><strong>Discovery Toast</strong><small>Show a green notification when a new block is discovered in the Encyclopedia.</small></span><input id="setting-discovery-toast" type="checkbox" data-game-setting="showDiscoveryToast" checked></label>
         <label class="setting-row" for="setting-damage-overlay"><span><strong>Block Damage Overlay</strong><small>Show cracks on a block as its HP decreases.</small></span><input id="setting-damage-overlay" type="checkbox" data-game-setting="showDamageOverlay" checked></label>
         <label class="setting-row" for="setting-liquid-protection"><span><strong>Preserve Liquid Sources</strong><small>Prevent mining blocks that contain a liquid source, so it cannot be lost accidentally.</small></span><input id="setting-liquid-protection" type="checkbox" data-game-setting="protectLiquidSources"></label>
         <div class="setting-range-group" aria-label="Liquid source appearance">
@@ -362,6 +363,6 @@
     <button class="menu-button" id="more-open" type="button" data-nav-target="more" aria-label="Open More" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⚙</span><span>More</span></button>
     <button class="menu-button" id="map-open" type="button" data-nav-target="map" aria-label="Open Map" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⌖</span><span>Map</span></button>
   </nav>
-  <script type="module" src="./src/main.js?v=encyclopedia-discovery-queue-20261201"></script>
+  <script type="module" src="./src/main.js?v=encyclopedia-discovery-setting-20261201"></script>
 </body>
 </html>

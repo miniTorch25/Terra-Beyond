@@ -8,6 +8,9 @@ test("More settings persist and control mining feedback, drops, and damage overl
 
   await page.locator("#setting-mining-feedback").uncheck();
   await page.locator("#setting-drop-notifications").uncheck();
+  const discoverySetting = page.locator("#setting-discovery-toast");
+  await expect(discoverySetting).toBeChecked();
+  await discoverySetting.uncheck();
   await page.locator("#setting-damage-overlay").uncheck();
   await page.locator("#more-open").click();
   await page.locator("#mine-button").click();
@@ -18,11 +21,13 @@ test("More settings persist and control mining feedback, drops, and damage overl
 
   for (let hit = 0; hit < 4; hit += 1) await page.locator("#mine-button").click();
   await expect(page.locator("#toast-drop-log .toast-drop-entry")).toHaveCount(0);
+  await expect(page.locator("#toast-encyclopedia-discoveries .toast-encyclopedia-unlock")).toHaveCount(0);
 
   await page.reload();
   await page.locator("#more-open").click();
   await expect(page.locator("#setting-mining-feedback")).not.toBeChecked();
   await expect(page.locator("#setting-drop-notifications")).not.toBeChecked();
+  await expect(page.locator("#setting-discovery-toast")).not.toBeChecked();
   await expect(page.locator("#setting-damage-overlay")).not.toBeChecked();
 });
 

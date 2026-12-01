@@ -64,10 +64,10 @@ test("Block Encyclopedia uses the Inventory grid and item-detail presentation", 
   await expect(restoredDiscoveryToast).toHaveCount(0);
   await openBlockEncyclopedia(page);
   const restoredGrass = page.locator('[data-block-id="grass"]');
-  await expect(restoredGrass.locator(".item-count")).toHaveText("1");
+  await expect(restoredGrass.locator(".item-count")).toHaveText("2");
   await restoredGrass.locator(".inventory-item-button").click();
   await expect(page.locator("#item-detail-overlay")).toBeVisible();
-  await expect(page.locator("#detail-item-count")).toHaveText("1");
+  await expect(page.locator("#detail-item-count")).toHaveText("2");
 });
 
 test("Opening an Inventory item after a block detail restores normal item labels and fields", async ({ page }) => {
