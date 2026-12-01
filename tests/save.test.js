@@ -383,13 +383,13 @@ test("Picking Gloves uses and cooldown survive saving and loading", () => {
   assert.deepEqual(restored.artifactAbilityState, {
     picking_gloves: { usesRemaining: 0, cooldownEndsAt: 61_000 },
     wood_bucket: { usesRemaining: 5, cooldownEndsAt: null },
-    dynamite: { cooldownEndsAt: null },
+    dynamite: { usesRemaining: 10, cooldownEndsAt: null },
   });
   const recharged = loadGameProgress(storage, INVENTORY_ITEMS, 61_000);
   assert.deepEqual(recharged.artifactAbilityState, {
     picking_gloves: { usesRemaining: 5, cooldownEndsAt: null },
     wood_bucket: { usesRemaining: 5, cooldownEndsAt: null },
-    dynamite: { cooldownEndsAt: null },
+    dynamite: { usesRemaining: 10, cooldownEndsAt: null },
   });
 });
 
@@ -403,7 +403,7 @@ test("legacy saves without Artifact ability state receive five Picking Gloves us
   assert.deepEqual(restored.artifactAbilityState, {
     picking_gloves: { usesRemaining: 5, cooldownEndsAt: null },
     wood_bucket: { usesRemaining: 5, cooldownEndsAt: null },
-    dynamite: { cooldownEndsAt: null },
+    dynamite: { usesRemaining: 10, cooldownEndsAt: null },
   });
 });
 
@@ -525,4 +525,23 @@ test("legacy saves migrate positive destroyed block counts into Encyclopedia dis
 
   const restored = loadGameProgress(storage, INVENTORY_ITEMS);
   assert.deepEqual([...restored.discoveredBlockIds], ["grass", "emerald_ore"]);
+});
+
+
+test("Dynamite per-use cooldown and remaining charges survive saving and loading", () => {
+  const storage = createStorage();
+  const progress = createProgress({
+    artifactAbilityState: {
+      dynamite: { usesRemaining: 7, cooldownEndsAt: 45_000 },
+    },
+  });
+  assert.equal(saveGameProgress(storage, progress), true);
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS, 40_000);
+  assert.deepEqual(restored.artifactAbilityState.dynamite, {
+    usesRemaining: 7, cooldownEndsAt: 45_000,
+  });
+  const ready = loadGameProgress(storage, INVENTORY_ITEMS, 45_000);
+  assert.deepEqual(ready.artifactAbilityState.dynamite, {
+    usesRemaining: 7, cooldownEndsAt: null,
+  });
 });

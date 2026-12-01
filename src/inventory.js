@@ -232,7 +232,7 @@ const ITEM_DESCRIPTIONS = Object.freeze({
  rose_quartz_sword:"A rose-pink sword set with Rose Quartz.",
  cinnabar_sword:"A red mineral blade forged around Cinnabar.",
  obsidian_sword:"A dark, glass-edged sword made from Obsidian.",
- dynamite:"An explosive Artifact that instantly destroys 10 blocks per use inside a Liquid Sources Area. It has 10 uses per cycle and recharges for 90 seconds after the tenth use, without consuming other items.",
+ dynamite:"An explosive Artifact that instantly destroys 10 blocks per use inside a Liquid Sources Area. It has a 10-second cooldown between uses, then recharges for 90 seconds after the tenth use, without consuming other items.",
  slag:"An amber-colored molten liquid collected from the Volcano."
 });
 const ORIGIN_BLOCKS = Object.freeze({

@@ -1,5 +1,5 @@
 import { createInitialState, mineBlock, detonateDynamite, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, getBlockDrops, reactWaterWithSlag } from "./game.js?v=dynamite-artifact-20261201";
-import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, OCEAN_INVENTORY, VOLCANO_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=artifact-recipes-20261201";
+import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, OCEAN_INVENTORY, VOLCANO_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=artifact-uses-10s-20261201";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget, loadInventoryUiState, saveInventoryUiState } from "./inventory-state.js?v=inventory-ui-state-memory-20261201";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPickupIds } from "./world-item-physics.js?v=wood-bucket-rock-hopper-20261130";
 import { sortArtifactInventoryItems } from "./artifact-inventory.js";
@@ -10,9 +10,9 @@ import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageSta
 import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, craftRecipe } from "./workbench.js?v=artifact-recipes-20261201";
 import { renderRecipeCard } from "./workbench-ui.js?v=bulk-crafting-20261130";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem } from "./equipment.js?v=auto-equip-replace-20261201";
-import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState } from "./artifact-abilities.js?v=artifact-uses-20261201";
+import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState } from "./artifact-abilities.js?v=artifact-uses-10s-20261201";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
-import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=artifact-uses-20261201";
+import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=artifact-uses-10s-20261201";
 import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, isPointWithinLiquidSourceArea } from "./liquid-system.js?v=volcano-slag-reaction-20261201";
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
 import { loadSettings, saveSettings } from "./settings.js?v=hide-duplicate-mode-20261201";
@@ -2057,7 +2057,9 @@ function finishArtifactDrag(event, cancelled = false) {
     for (const drop of blast.drops) inventoryState = addInventoryItem(inventoryState, drop.itemId, drop.amount);
     const dynamiteStatus = getDynamiteStatus(artifactAbilityState);
     elements.helper.textContent = "Dynamite destroyed " + blast.destroyedCount + " blocks and collected " + blast.drops.length + " item types. "
-      + (dynamiteStatus.onCooldown ? "Recharges in 90 seconds." : dynamiteStatus.usesRemaining + " uses remaining.");
+      + (dynamiteStatus.usesRemaining === 0
+        ? "Recharges in 90 seconds."
+        : "Next use in 10 seconds. " + dynamiteStatus.usesRemaining + " uses remaining.");
     showGroupedDropToast(blast.drops, "Dynamite");
     render();
     renderArtifactHotbarSlots();

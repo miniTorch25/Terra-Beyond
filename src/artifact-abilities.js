@@ -3,6 +3,7 @@ export const PICKING_GLOVES_COOLDOWN_MS = 30_000;
 export const WOOD_BUCKET_MAX_USES = 5;
 export const WOOD_BUCKET_COOLDOWN_MS = 10_000;
 export const DYNAMITE_MAX_USES = 10;
+export const DYNAMITE_USE_COOLDOWN_MS = 10_000;
 export const DYNAMITE_COOLDOWN_MS = 90_000;
 
 function isRecord(value) { return value !== null && typeof value === "object" && !Array.isArray(value); }
@@ -47,13 +48,21 @@ export function restoreArtifactAbilityState(saved, now = Date.now()) {
   if (dynamite && Number.isInteger(dynamite.usesRemaining)
     && dynamite.usesRemaining >= 0 && dynamite.usesRemaining <= DYNAMITE_MAX_USES) {
     if (dynamite.usesRemaining > 0) {
-      restoredDynamite = { usesRemaining: dynamite.usesRemaining, cooldownEndsAt: null };
+      restoredDynamite = {
+        usesRemaining: dynamite.usesRemaining,
+        cooldownEndsAt: Number.isFinite(dynamite.cooldownEndsAt) && dynamite.cooldownEndsAt > now
+          ? Math.floor(dynamite.cooldownEndsAt) : null,
+      };
     } else if (Number.isFinite(dynamite.cooldownEndsAt) && dynamite.cooldownEndsAt > now) {
       restoredDynamite = { usesRemaining: 0, cooldownEndsAt: Math.floor(dynamite.cooldownEndsAt) };
     }
-  } else if (dynamite && Number.isFinite(dynamite.cooldownEndsAt) && dynamite.cooldownEndsAt > now) {
-    // Preserve an in-progress cooldown from legacy saves that tracked only a deadline.
-    restoredDynamite = { usesRemaining: 0, cooldownEndsAt: Math.floor(dynamite.cooldownEndsAt) };
+  } else if (dynamite) {
+    // Older saves did not record the ten-use cycle; preserve only a short active delay.
+    restoredDynamite = {
+      usesRemaining: DYNAMITE_MAX_USES,
+      cooldownEndsAt: Number.isFinite(dynamite.cooldownEndsAt) && dynamite.cooldownEndsAt > now
+        ? Math.min(Math.floor(dynamite.cooldownEndsAt), now + DYNAMITE_USE_COOLDOWN_MS) : null,
+    };
   }
 
   return { picking_gloves: restoredGloves, wood_bucket: restoredBucket, dynamite: restoredDynamite };
@@ -113,7 +122,7 @@ export function getDynamiteStatus(state, now = Date.now()) {
   return {
     usesRemaining: dynamite.usesRemaining,
     maxUses: DYNAMITE_MAX_USES,
-    onCooldown: dynamite.usesRemaining === 0 && cooldownRemainingMs > 0,
+    onCooldown: cooldownRemainingMs > 0,
     cooldownRemainingMs,
     cooldownSeconds: Math.ceil(cooldownRemainingMs / 1000),
   };
@@ -122,13 +131,18 @@ export function getDynamiteStatus(state, now = Date.now()) {
 export function consumeDynamiteUse(state, now = Date.now()) {
   const currentState = restoreArtifactAbilityState(state, now);
   const current = currentState.dynamite;
-  if (current.usesRemaining < 1) return { success: false, state: currentState };
+  if (current.usesRemaining < 1 || (current.cooldownEndsAt !== null && current.cooldownEndsAt > now)) {
+    return { success: false, state: currentState };
+  }
   const usesRemaining = current.usesRemaining - 1;
   return {
     success: true,
     state: {
       ...currentState,
-      dynamite: { usesRemaining, cooldownEndsAt: usesRemaining === 0 ? now + DYNAMITE_COOLDOWN_MS : null },
+      dynamite: {
+        usesRemaining,
+        cooldownEndsAt: now + (usesRemaining === 0 ? DYNAMITE_COOLDOWN_MS : DYNAMITE_USE_COOLDOWN_MS),
+      },
     },
   };
 }

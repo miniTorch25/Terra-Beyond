@@ -1,4 +1,4 @@
-import { getPickingGlovesStatus, getWoodBucketStatus, getDynamiteStatus } from "./artifact-abilities.js?v=dynamite-artifact-20261201";
+import { getPickingGlovesStatus, getWoodBucketStatus, getDynamiteStatus } from "./artifact-abilities.js?v=artifact-uses-10s-20261201";
 
 const SLOT_COUNT = 6;
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({

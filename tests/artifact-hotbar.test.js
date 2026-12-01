@@ -63,24 +63,21 @@ test("Picking Gloves hotbar slot displays remaining uses and cooldown overlay", 
 
 import { createArtifactAbilityState, consumeDynamiteUse } from "../src/artifact-abilities.js";
 
-test("Dynamite Hotbar shows available uses from the limiting resource", () => {
+test("Dynamite Hotbar shows its ten-use charge count independently of inventory resources", () => {
   const equipment = { artifact: ["dynamite", null, null, null, null, null] };
   const items = [{ id: "dynamite", name: "Dynamite", image: "./sprites/artifact/dynamite.png" }];
-  const html = renderArtifactHotbar(equipment, items, createArtifactAbilityState(), 1000, {
-    coal: 20, sulfer_dust: 15, slag: 2,
-  });
-  assert.match(html, /artifact-hotbar-count[^>]*>×2</);
-  assert.match(html, /2 uses available/);
+  const html = renderArtifactHotbar(equipment, items, createArtifactAbilityState(), 1000, {});
+  assert.match(html, /artifact-hotbar-count[^>]*>10\/10</);
+  assert.match(html, /10 of 10 uses remaining/);
 });
 
-test("Dynamite Hotbar shows the cooldown overlay while recharging", () => {
+test("Dynamite Hotbar shows the ten-second cooldown overlay after each use", () => {
   const equipment = { artifact: ["dynamite", null, null, null, null, null] };
   const items = [{ id: "dynamite", name: "Dynamite", image: "./sprites/artifact/dynamite.png" }];
   const used = consumeDynamiteUse(createArtifactAbilityState(), 1000);
-  const html = renderArtifactHotbar(equipment, items, used.state, 2000, {
-    coal: 5, sulfer_dust: 5, slag: 1,
-  });
+  const html = renderArtifactHotbar(equipment, items, used.state, 2000);
   assert.match(html, /is-cooldown/);
-  assert.match(html, /artifact-hotbar-cooldown[^>]*>19</);
+  assert.match(html, /artifact-hotbar-count[^>]*>9\/10</);
+  assert.match(html, /artifact-hotbar-cooldown[^>]*>9</);
   assert.match(html, /disabled/);
 });
