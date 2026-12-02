@@ -1,6 +1,6 @@
 import { test, expect } from "./fixtures.js";
 import { SUNKEN_SEA_BLOCKS } from "../../src/game.js";
-import { SUNKEN_SEA_INVENTORY, LIQUID_INVENTORY } from "../../src/inventory.js";
+import { SUNKEN_SEA_INVENTORY, LIQUID_INVENTORY, getItemDetails } from "../../src/inventory.js";
 
 const oceanSave = (prestigeLevel = 1) => ({
   version: 1,
@@ -71,6 +71,9 @@ test("Sunken Sea unlocks at Prestige 1, loads its sprites, and exposes its order
   await expect(page.locator("#water-puddle")).toBeVisible();
   await expect(page.locator("#water-puddle")).toHaveAttribute("data-liquid-type", "seawater");
   expect(LIQUID_INVENTORY.find(item => item.id === "seawater")?.biome).toBe("Sunken Sea");
+  expect(getItemDetails("sea_sand")?.description).toContain("Sunken Sea");
+  expect(getItemDetails("aquamarine")?.description).toContain("Sunken Sea");
+  expect(getItemDetails("seawater")?.description).toContain("Sunken Sea");
 
   const oceanSpritePaths = [
     ...SUNKEN_SEA_BLOCKS.map(block => block.image),
