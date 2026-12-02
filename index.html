@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#18251f">
   <title>Terra Beyond — Block Mining Prototype</title>
-  <link rel="stylesheet" href="./styles.css?v=layered-skill-tree-20261202">
+  <link rel="stylesheet" href="./styles.css?v=skill-tree-icon-path-20261202">
   <link rel="stylesheet" href="./artifact-hotbar.css?v=dynamite-count-position-20261201">
 <link rel="stylesheet" href="./workbench.css?v=craft-quantity-by-category-20261130">
 </head>
@@ -355,6 +355,34 @@
       <button class="equip-item-button" id="detail-equip-button" type="button" hidden>Equip</button><button class="duplicate-button" id="detail-duplicate-button" type="button">Duplicate</button>
     </article>
   </section>
+  <section class="item-detail-overlay skill-info-overlay" id="skill-info-overlay" aria-hidden="true" hidden>
+    <article class="item-detail-card skill-info-card" id="skill-info-card" role="dialog" aria-modal="true" aria-labelledby="skill-info-name" tabindex="-1">
+      <div class="detail-item-heading skill-info-heading">
+        <span class="skill-info-icon" id="skill-info-icon" aria-hidden="true">✧</span>
+        <div class="skill-info-title"><h2 id="skill-info-name"></h2><small id="skill-info-branch"></small><span class="skill-info-level" id="skill-info-level"></span></div>
+      </div>
+      <p class="detail-item-description" id="skill-info-description"></p>
+      <div class="skill-info-progress-section">
+        <div class="skill-info-progress-heading"><span class="detail-label">Upgrade Progress</span><strong id="skill-info-progress-label">0 / 3</strong></div>
+        <div class="skill-info-progress-track" id="skill-info-progress-track" role="progressbar" aria-label="Skill upgrade progress" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0"><span id="skill-info-progress"></span></div>
+      </div>
+      <div class="detail-row"><span class="detail-label">Effect</span><strong id="skill-info-effect"></strong></div>
+      <div class="detail-row"><span class="detail-label">Total Effect</span><strong id="skill-info-total-effect"></strong></div>
+      <div class="detail-row"><span class="detail-label">Latest Upgrade</span><strong id="skill-info-latest"></strong></div>
+      <p class="skill-info-next-cost" id="skill-info-next-cost"></p>
+      <div class="skill-info-actions">
+        <button class="skill-upgrade-button" id="skill-info-upgrade" type="button">Upgrade</button>
+        <button class="skill-reset-button" id="skill-info-reset" type="button" aria-label="Reset Skill" title="Reset Skill">↻</button>
+      </div>
+      <section class="skill-reset-confirm" id="skill-reset-confirm" hidden>
+        <p id="skill-reset-message"></p>
+        <div class="skill-reset-confirm-actions">
+          <button id="skill-reset-cancel-button" type="button">Cancel</button>
+          <button id="skill-reset-confirm-button" type="button">Confirm Reset</button>
+        </div>
+      </section>
+    </article>
+  </section>
   <section class="item-detail-overlay biome-detail-overlay" id="biome-detail-overlay" aria-hidden="true" hidden>
     <article class="item-detail-card biome-detail-card" id="biome-detail-card" role="dialog" aria-modal="true" aria-labelledby="biome-detail-name" tabindex="-1">
       <div class="detail-item-heading"><span class="biome-detail-symbol" aria-hidden="true">!</span><h2 id="biome-detail-name"></h2></div>
@@ -388,6 +416,6 @@
     <button class="menu-button" id="more-open" type="button" data-nav-target="more" aria-label="Open More" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⚙</span><span>More</span></button>
     <button class="menu-button" id="map-open" type="button" data-nav-target="map" aria-label="Open Map" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⌖</span><span>Map</span></button>
   </nav>
-  <script type="module" src="./src/main.js?v=layered-skill-tree-20261202"></script>
+  <script type="module" src="./src/main.js?v=skill-tree-icon-path-20261202"></script>
 </body>
 </html>

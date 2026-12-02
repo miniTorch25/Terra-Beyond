@@ -15,14 +15,27 @@ test("Skill Tree opens the Living Root overview and layered paths", async ({ pag
   for(const branch of branches){
     await inventory.locator('[data-skill-branch="'+branch+'"]').click();
     await expect(inventory.locator(".skill-tree-detail")).toBeVisible();
-    await expect(inventory.locator(".skill-node-card")).toHaveCount(3);
+    await expect(inventory.locator(".skill-node-tile")).toHaveCount(3);
     await inventory.locator("[data-skill-back]").click();
     await expect(inventory.locator(".skill-tree-overview")).toBeVisible();
   }
 
   await inventory.locator('[data-skill-branch="gathering"]').click();
-  await expect(inventory.locator('[data-skill-node="strong_hands"] h4')).toHaveText("Strong Hands");
-  await expect(inventory.locator('[data-skill-node="lucky_break"] h4')).toHaveText("Lucky Break");
-  await expect(inventory.locator('[data-skill-node="field_notes"] h4')).toHaveText("Field Notes");
-  await expect(inventory.locator('[data-skill-upgrade="lucky_break"]')).toBeDisabled();
+  await expect(inventory.locator(".skill-node-tile")).toHaveCount(3);
+  await expect(inventory.locator(".skill-node-tile h4")).toHaveCount(0);
+  const strongHands = inventory.locator('[data-skill-node-open="strong_hands"]');
+  await expect(strongHands).toContainText("0/3");
+  await strongHands.click();
+  const skillInfo = page.locator("#skill-info-overlay");
+  await expect(skillInfo).toBeVisible();
+  await expect(skillInfo.locator("#skill-info-name")).toHaveText("Strong Hands");
+  await expect(skillInfo.locator("#skill-info-description")).toContainText("greater force");
+  await expect(skillInfo.locator("#skill-info-progress-label")).toHaveText("0 / 3");
+  await expect(skillInfo.locator("#skill-info-upgrade")).toBeDisabled();
+  await expect(skillInfo.locator("#skill-info-reset")).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await expect(skillInfo).toBeHidden();
+  await expect(inventory).toBeVisible();
+  await expect(inventory.locator(".skill-tree-detail")).toBeVisible();
+  await expect(inventory.locator('[data-skill-node-open="lucky_break"]')).toHaveAttribute("aria-label", /locked/);
 });
