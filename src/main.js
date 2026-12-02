@@ -19,7 +19,7 @@ import { loadSettings, saveSettings } from "./settings.js?v=hide-duplicate-mode-
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=panel-layout-defaults-20261130";
 import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=volcano-biome-20261201";
 import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillResetPreview, getSkillNodeTotalEffect, upgradeSkill, resetSkill } from "./skill-tree.js?v=skill-tree-icon-path-20261202";
-import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady } from "./cloud-save.js?v=account-bound-restore-20261202";
+import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes } from "./cloud-save.js?v=account-bound-restore-20261202";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=ocean-biome-20261201";
 import { ALLOY_SMELTER_RECIPES, ALLOY_QUEUE_SLOTS, createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter, getAlloySmelterEffectiveDuration } from "./alloy-smelter.js?v=alloy-duration-ui-20261202";
 
@@ -365,6 +365,7 @@ function applyCloudSaveToGame(save) {
   renderGear();
 }
 let gameSettings = loadSettings(localStorage);
+setCloudSaveIntervalMinutes(gameSettings.cloudSaveIntervalMinutes);
 let panelLayouts = loadPanelLayouts(localStorage);
 function getCurrentGameSave() {
   const saved = saveGameProgress(gameSaveMemoryStorage, {
@@ -403,7 +404,7 @@ function persistGameProgress({ flush = false } = {}) {
   if (flush) flushCloudSave(save).catch(error => {
     setCloudStatus(error instanceof Error ? error.message : "Cloud Save could not finish before the page closed.", "error");
   });
-  else queueCloudSave(save);
+  else queueCloudSave(save, gameSettings.cloudSaveIntervalMinutes);
   return true;
 }
 
@@ -1925,6 +1926,9 @@ function renderGameSettings() {
   document.querySelectorAll("[data-game-setting]").forEach(input => {
     input.checked = Boolean(gameSettings[input.dataset.gameSetting]);
   });
+  document.querySelectorAll("[data-game-setting-select]").forEach(input => {
+    input.value = String(gameSettings[input.dataset.gameSettingSelect]);
+  });
   document.querySelectorAll("[data-game-setting-range]").forEach(input => {
     const settingName = input.dataset.gameSettingRange;
     const value = gameSettings[settingName];
@@ -2210,25 +2214,44 @@ document.querySelector("#cloud-import-legacy").addEventListener("click", async (
   finally { button.disabled = false; }
 });
 
+const SAVE_NOW_COOLDOWN_MS = 10_000;
+let saveNowCooldownUntil = 0;
+let saveNowCooldownTimer = null;
+let saveNowInProgress = false;
+
+function updateSaveNowButton() {
+  if (saveNowCooldownTimer !== null) window.clearTimeout(saveNowCooldownTimer);
+  saveNowCooldownTimer = null;
+  const remainingMs = Math.max(0, saveNowCooldownUntil - Date.now());
+  const remainingSeconds = Math.ceil(remainingMs / 1000);
+  saveGameButton.disabled = saveNowInProgress || remainingSeconds > 0;
+  saveGameButton.textContent = remainingSeconds > 0
+    ? "Save Game Now (" + remainingSeconds + "s)"
+    : "Save Game Now";
+  if (remainingMs > 0) {
+    saveNowCooldownTimer = window.setTimeout(updateSaveNowButton, Math.min(1000, remainingMs));
+  }
+}
+
 async function saveGameNow() {
   if (saveGameButton.disabled) return;
-  saveGameButton.disabled = true;
+  saveNowInProgress = true;
+  saveNowCooldownUntil = Date.now() + SAVE_NOW_COOLDOWN_MS;
+  updateSaveNowButton();
   cloudSaveActionStatus.textContent = "Saving current progress to your Google Account…";
   cloudSaveActionStatus.dataset.state = "loading";
-  const save = getCurrentGameSave();
-  if (!save) {
-    cloudSaveActionStatus.textContent = "The current game progress could not be prepared for saving.";
-    cloudSaveActionStatus.dataset.state = "error";
-    saveGameButton.disabled = false;
-    return;
-  }
-  if (!isCloudSyncReady()) {
-    cloudSaveActionStatus.textContent = "Sign in with Google before saving. While signed out, progress is temporary and is not stored in an account.";
-    cloudSaveActionStatus.dataset.state = "empty";
-    saveGameButton.disabled = false;
-    return;
-  }
   try {
+    const save = getCurrentGameSave();
+    if (!save) {
+      cloudSaveActionStatus.textContent = "The current game progress could not be prepared for saving.";
+      cloudSaveActionStatus.dataset.state = "error";
+      return;
+    }
+    if (!isCloudSyncReady()) {
+      cloudSaveActionStatus.textContent = "Sign in with Google before saving. While signed out, progress is temporary and is not stored in an account.";
+      cloudSaveActionStatus.dataset.state = "empty";
+      return;
+    }
     await uploadCloudSave(save);
     cloudSaveActionStatus.textContent = "Game progress saved to your Google Account at " + new Date().toLocaleTimeString() + ".";
     cloudSaveActionStatus.dataset.state = "saved";
@@ -2236,7 +2259,8 @@ async function saveGameNow() {
     cloudSaveActionStatus.textContent = error instanceof Error ? error.message : "Cloud Save failed. Your current session is still active.";
     cloudSaveActionStatus.dataset.state = "error";
   } finally {
-    saveGameButton.disabled = false;
+    saveNowInProgress = false;
+    updateSaveNowButton();
   }
 }
 
@@ -2665,6 +2689,16 @@ document.querySelectorAll("[data-game-setting]").forEach(input => {
     render();
     renderMap();
     if (!elements.inventory.hidden) renderInventory();
+  });
+});
+document.querySelectorAll("[data-game-setting-select]").forEach(input => {
+  input.addEventListener("change", () => {
+    const settingName = input.dataset.gameSettingSelect;
+    gameSettings = saveSettings(localStorage, { ...gameSettings, [settingName]: Number(input.value) });
+    if (settingName === "cloudSaveIntervalMinutes") {
+      setCloudSaveIntervalMinutes(gameSettings.cloudSaveIntervalMinutes);
+    }
+    renderGameSettings();
   });
 });
 document.querySelectorAll("[data-game-setting-range]").forEach(input => {
