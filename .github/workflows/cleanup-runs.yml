@@ -1,0 +1,82 @@
+name: Cleanup old workflow runs
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Preview the number of runs, or permanently delete completed runs"
+        required: true
+        type: choice
+        options:
+          - preview
+          - delete_all
+        default: preview
+
+permissions:
+  actions: write
+
+jobs:
+  cleanup:
+    name: Preview or delete completed runs
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Collect completed workflow runs
+        id: collect
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CURRENT_RUN_ID: ${{ github.run_id }}
+          CLEANUP_ACTION: ${{ inputs.action }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mapfile -t run_ids < <(
+            gh api --paginate "/repos/${GH_REPO}/actions/runs?per_page=100" \
+              --jq '.workflow_runs[] | select(.status == "completed") | .id'
+          )
+
+          targets=()
+          for run_id in "${run_ids[@]}"; do
+            if [[ "$run_id" != "$CURRENT_RUN_ID" ]]; then
+              targets+=("$run_id")
+            fi
+          done
+
+          {
+            echo "## Workflow run cleanup"
+            echo
+            echo "- Completed runs found: ${#run_ids[@]}"
+            echo "- Current cleanup run preserved: $CURRENT_RUN_ID"
+            echo "- Runs eligible for cleanup: ${#targets[@]}"
+            echo "- Selected action: $CLEANUP_ACTION"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$CLEANUP_ACTION" == "preview" ]]; then
+            echo "Preview only. No workflow runs were deleted."
+            exit 0
+          fi
+
+          deleted=0
+          failed=0
+          for run_id in "${targets[@]}"; do
+            if gh api --silent --method DELETE "/repos/${GH_REPO}/actions/runs/$run_id"; then
+              ((deleted+=1))
+            else
+              ((failed+=1))
+              echo "Failed to delete run $run_id" >&2
+            fi
+            sleep 0.2
+          done
+
+          {
+            echo
+            echo "### Result"
+            echo "- Successfully deleted: $deleted"
+            echo "- Failed: $failed"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if (( failed > 0 )); then
+            exit 1
+          fi
