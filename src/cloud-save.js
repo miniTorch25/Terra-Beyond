@@ -11,6 +11,10 @@ let sessionOwnerUid = null;
 let authChangeVersion = 0;
 let syncReady = false;
 let saveTimer = null;
+let pendingCloudSave = null;
+let lastSuccessfulSaveAt = null;
+let saveIntervalMinutes = 1;
+let autoSaveInProgress = false;
 let writeQueue = Promise.resolve();
 let statusHandler = () => {};
 let conflictHandler = () => {};
@@ -68,9 +72,43 @@ async function writeSave(user, save) {
     updatedAt: sdk.serverTimestamp(),
   });
 }
-function stopQueuedSave() {
-  if (saveTimer) window.clearTimeout(saveTimer);
+function clearQueuedSaveTimer() {
+  if (saveTimer !== null) window.clearTimeout(saveTimer);
   saveTimer = null;
+}
+function stopQueuedSave() {
+  clearQueuedSaveTimer();
+  pendingCloudSave = null;
+}
+function getAutoSaveIntervalMs() {
+  const intervalMs = saveIntervalMinutes * 60_000;
+  if (typeof window !== "undefined" && window.__TB_E2E_CLOUD__ === true) {
+    const scale = window.__TB_E2E_CLOUD_SAVE_INTERVAL_SCALE__;
+    return Number.isFinite(scale) ? intervalMs * Math.max(0, scale) : 0;
+  }
+  return intervalMs;
+}
+function scheduleQueuedSave() {
+  if (!pendingCloudSave || !currentUser || !syncReady || saveTimer !== null || autoSaveInProgress) return;
+  const referenceTime = Number.isFinite(lastSuccessfulSaveAt) ? lastSuccessfulSaveAt : Date.now();
+  const dueAt = referenceTime + getAutoSaveIntervalMs();
+  saveTimer = window.setTimeout(runQueuedCloudSave, Math.max(0, dueAt - Date.now()));
+}
+async function runQueuedCloudSave() {
+  saveTimer = null;
+  const save = pendingCloudSave;
+  const user = currentUser;
+  if (!save || !user || !syncReady) return;
+  pendingCloudSave = null;
+  autoSaveInProgress = true;
+  try {
+    await writeCloudSave(save, user);
+  } catch (error) {
+    status(error instanceof Error ? error.message : "Cloud Save failed. Your progress is only in this session until it can sync.", "error");
+  } finally {
+    autoSaveInProgress = false;
+    scheduleQueuedSave();
+  }
 }
 function isCurrentAuthChange(user, version) {
   return version === authChangeVersion
@@ -132,14 +170,12 @@ export async function prepareCloudSession(legacySave = null) {
   }
 }
 
-export async function uploadCloudSave(save, user = currentUser) {
-  const targetUser = user;
+async function writeCloudSave(save, targetUser) {
   if (!targetUser) throw new Error("Sign in with Google before saving to the cloud.");
   await ensureFirebase();
   if ((currentUser?.uid || null) !== targetUser.uid) {
     throw new Error("The Google Account changed before this save could start. Check the active account and try again.");
   }
-  stopQueuedSave();
   const write = writeQueue.catch(() => {}).then(() => {
     if ((currentUser?.uid || null) !== targetUser.uid) {
       throw new Error("The Google Account changed before this save could finish. Your progress was not sent to another account.");
@@ -151,25 +187,36 @@ export async function uploadCloudSave(save, user = currentUser) {
   if ((currentUser?.uid || null) === targetUser.uid) {
     syncReady = true;
     sessionOwnerUid = targetUser.uid;
+    lastSuccessfulSaveAt = Date.now();
     status("Cloud Save is up to date.", "saved");
   }
 }
-export function queueCloudSave(save) {
-  if (!currentUser || !syncReady || !save) return;
+
+export async function uploadCloudSave(save, user = currentUser) {
   stopQueuedSave();
-  saveTimer = window.setTimeout(async () => {
-    saveTimer = null;
-    try {
-      await uploadCloudSave(save);
-    } catch (error) {
-      status(error instanceof Error ? error.message : "Cloud Save failed. Your progress is only in this session until it can sync.", "error");
-    }
-  }, (typeof window !== "undefined" && window.__TB_E2E_CLOUD__ === true) ? 0 : 1100);
+  await writeCloudSave(save, user);
 }
+
+export function setCloudSaveIntervalMinutes(minutes) {
+  const nextMinutes = [1, 3, 5, 15].includes(minutes) ? minutes : 1;
+  if (nextMinutes === saveIntervalMinutes) return saveIntervalMinutes;
+  saveIntervalMinutes = nextMinutes;
+  clearQueuedSaveTimer();
+  scheduleQueuedSave();
+  return saveIntervalMinutes;
+}
+
+export function queueCloudSave(save, intervalMinutes = saveIntervalMinutes) {
+  if (!currentUser || !syncReady || !save) return;
+  setCloudSaveIntervalMinutes(intervalMinutes);
+  pendingCloudSave = save;
+  scheduleQueuedSave();
+}
+
 export async function flushCloudSave(save) {
   if (!currentUser || !syncReady || !save) return false;
   stopQueuedSave();
-  await uploadCloudSave(save);
+  await writeCloudSave(save, currentUser);
   return true;
 }
 export async function retryCloudConnection() {
@@ -209,6 +256,8 @@ export async function retryCloudConnection() {
       restoreHandler(data.gameProgress, data.updatedAt?.toDate?.() || null);
       if (!isCurrentAuthChange(user, changeVersion)) return false;
       syncReady = true;
+      sessionOwnerUid = user.uid;
+      lastSuccessfulSaveAt = Date.now();
       legacyMigratedHandler();
       status("Cloud Save loaded for this Google Account.", "saved");
       return true;
@@ -230,6 +279,7 @@ export function useCloudSave(save) {
   stopQueuedSave();
   syncReady = true;
   sessionOwnerUid = currentUser?.uid || null;
+  lastSuccessfulSaveAt = Date.now();
 }
 export async function signInWithGoogle() {
   await ensureFirebase();
@@ -292,6 +342,7 @@ export function initializeCloudSave({
           if (initialSession?.source === "cloud") {
             syncReady = true;
             sessionOwnerUid = user.uid;
+            lastSuccessfulSaveAt = Date.now();
             restoreHandler(initialSession.gameSave, initialSession.updatedAt);
             if (initialSession.legacySave) legacyMigratedHandler();
             status("Cloud Save loaded successfully.", "saved");
@@ -300,6 +351,7 @@ export function initializeCloudSave({
           if (initialSession?.legacyMigrated) {
             syncReady = true;
             sessionOwnerUid = user.uid;
+            lastSuccessfulSaveAt = Date.now();
             legacyMigratedHandler();
             status("Your previous device save was transferred to Cloud Save.", "saved");
             return;
@@ -328,6 +380,7 @@ export function initializeCloudSave({
 async function handleUserChange(user, changeVersion) {
   syncReady = false;
   stopQueuedSave();
+  lastSuccessfulSaveAt = null;
   if (!user) {
     if (isCurrentAuthChange(user, changeVersion)) {
       status("Signed out. Progress is temporary until you sign in again.", "info");
@@ -362,6 +415,8 @@ async function handleUserChange(user, changeVersion) {
     restoreHandler(data.gameProgress, data.updatedAt?.toDate?.() || null);
     if (!isCurrentAuthChange(user, changeVersion)) return;
     syncReady = true;
+    sessionOwnerUid = user.uid;
+    lastSuccessfulSaveAt = Date.now();
     legacyMigratedHandler();
     status("Cloud Save loaded for this Google Account.", "saved");
   } catch (error) {
