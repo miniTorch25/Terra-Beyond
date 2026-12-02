@@ -1889,9 +1889,10 @@ initializeCloudSave({
     pendingLegacySave = null;
     cloudConflict.hidden = true;
   },
-  onLegacyMigrated: () => {
-    // E2E keeps a test-only legacy mirror for older gameplay browser assertions.
-    if (window.__TB_E2E_CLOUD__ !== true) localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
+  onLegacyMigrated: forceClear => {
+    // E2E keeps a test-only legacy mirror for older gameplay browser assertions,
+    // except when an account switch must discard the previous account's session.
+    if (forceClear || window.__TB_E2E_CLOUD__ !== true) localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
   },
   onConflict: showCloudConflict,
 });
@@ -1914,6 +1915,8 @@ cloudSignOutButton.addEventListener("click", async () => {
     const saved = await flushCloudSave(currentSave);
     if (!saved) throw new Error("Cloud Save is not ready. You are still signed in; reconnect and try again.");
     await signOutFromGoogle();
+    // Let the E2E Firestore mock finish its deferred assertion mirror before clearing the session.
+    await new Promise(resolve => window.setTimeout(resolve, 0));
     localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
     window.location.reload();
   } catch (error) {
