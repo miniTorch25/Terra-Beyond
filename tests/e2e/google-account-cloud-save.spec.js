@@ -20,8 +20,12 @@ async function signOutAndAccept(page) {
     confirmation = dialog.message();
     await dialog.accept();
   });
+  const reload = page.waitForEvent("load");
   await page.locator("#cloud-sign-out").click();
+  await reload;
+  await openGoogleAccount(page);
   await expect(page.locator("#cloud-account-user")).toHaveText("Not signed in");
+  await expect(page.locator("#cloud-sign-in")).toBeVisible();
   expect(confirmation).toContain("game session will be cleared");
 }
 
@@ -128,21 +132,30 @@ test("switching to an account without a save never copies the previous account's
   await openGoogleAccount(page);
   const firstUid = "terra-beyond-e2e-user";
   const secondUid = "terra-beyond-empty-account";
-  await expect.poll(async () => (await readAccountSave(page, firstUid))?.gameProgress?.blockHp).toBe(5);
+  const initialHp = Number(await page.locator("#hp-current").textContent());
+  await expect.poll(async () => (await readAccountSave(page, firstUid))?.gameProgress?.blockHp).toBe(initialHp);
 
-  await page.locator("#mine-button").click();
-  await expect(page.locator("#hp-current")).toHaveText("4");
-  await expect.poll(async () => (await readAccountSave(page, firstUid))?.gameProgress?.blockHp).toBe(4);
+  // Make the previous account's live progress unmistakable.
+  while (Number(await page.locator("#hp-current").textContent()) > 1) {
+    await page.locator("#mine-button").click();
+  }
+  await expect(page.locator("#hp-current")).toHaveText("1");
+  await expect.poll(async () => (await readAccountSave(page, firstUid))?.gameProgress?.blockHp).toBe(1);
 
+  const reload = page.waitForEvent("load");
   await emitAuthUser(page, {
     uid: secondUid,
     displayName: "Empty Account",
     email: "empty@example.com",
   });
+  await reload;
+  await openGoogleAccount(page);
   await expect(page.locator("#cloud-account-user")).toHaveText("Empty Account");
-  await expect(page.locator("#hp-current")).toHaveText("5");
-  await expect.poll(async () => (await readAccountSave(page, secondUid))?.gameProgress?.blockHp).toBe(5);
-  expect((await readAccountSave(page, firstUid)).gameProgress.blockHp).toBe(4);
+  await expect(page.locator("#cloud-account-status")).toContainText("created");
+  const freshHp = Number(await page.locator("#hp-current").textContent());
+  expect(freshHp).toBeGreaterThan(1);
+  await expect.poll(async () => (await readAccountSave(page, secondUid))?.gameProgress?.blockHp).toBe(freshHp);
+  expect((await readAccountSave(page, firstUid)).gameProgress.blockHp).toBe(1);
 });
 
 test("cancelling the sign-out confirmation keeps the current account and progress", async ({ page }) => {
