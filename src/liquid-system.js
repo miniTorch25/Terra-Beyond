@@ -113,6 +113,12 @@ function rollLiquidItems(random, units) {
   return amount;
 }
 
+export function applyLiquidYieldMultiplier(amount, multiplier = 1) {
+  const safeAmount = Number.isFinite(amount) ? Math.max(0, amount) : 0;
+  const safeMultiplier = Number.isFinite(multiplier) ? Math.max(0, multiplier) : 1;
+  return Math.ceil(safeAmount * safeMultiplier);
+}
+
 export function extractLiquidSource(state, requestedPercent, random = Math.random) {
   if (typeof random !== "function") throw new TypeError("Random source must be a function.");
   if (!Number.isFinite(requestedPercent) || requestedPercent <= 0) {

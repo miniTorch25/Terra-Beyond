@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   coolPlacedWater, extractLiquidSource, getLiquidSourceCoverageBounds, getLiquidSourceDisplayHeight,
   getLiquidSourcePercent, getLiquidSourceType, isPointWithinLiquidSourceArea,
-  getWaterPuddleType, useOmnidrawSyringe, useWoodBucket, WATER_COOLING_TIME,
+  getWaterPuddleType, useOmnidrawSyringe, useWoodBucket, applyLiquidYieldMultiplier, WATER_COOLING_TIME,
 } from "../src/liquid-system.js";
 
 test("liquid source display height scales with remaining percentage", () => {
@@ -154,4 +154,16 @@ test("placed Water does not freeze outside Tundra", () => {
   const entry = { itemId: "water", placedAt: 1000, placedBiomeId: "plains" };
   assert.equal(coolPlacedWater(entry, 20_000, "plains"), entry);
   assert.equal(coolPlacedWater({ ...entry, placedBiomeId: "tundra" }, 20_000, "plains").itemId, "water");
+});
+
+test("Liquid Affinity applies the same rounded-up yield to collected liquids", () => {
+  assert.equal(applyLiquidYieldMultiplier(1, 1), 1);
+  assert.equal(applyLiquidYieldMultiplier(1, 1.1), 2);
+  assert.equal(applyLiquidYieldMultiplier(5, 1.1), 6);
+  assert.equal(applyLiquidYieldMultiplier(3, 1.2), 4);
+});
+
+test("liquid yield multiplier handles invalid values safely", () => {
+  assert.equal(applyLiquidYieldMultiplier(-2, 1.2), 0);
+  assert.equal(applyLiquidYieldMultiplier(5, Number.NaN), 5);
 });
