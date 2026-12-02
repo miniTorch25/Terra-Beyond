@@ -3156,6 +3156,8 @@ if (
   restoreLastWorkbenchPage();
 }
 
-// All restored state and the first interface render are complete. Remove the
-// overlay in the same task so startup also works when browser timers are paused.
+// The interface is ready, but the browser may still be decoding and drawing
+// biome images and textures. Keep gameplay blocked for an additional 3 seconds
+// so those visual assets have time to settle before revealing the world.
+await new Promise(resolve => window.setTimeout(resolve, 3000));
 finishGameLoading();
