@@ -141,9 +141,12 @@ function compactFuelSlots(fuels) {
   return [...remaining, ...emptySlots(FURNACE_FUEL_SLOTS.length - remaining.length)];
 }
 
-export function advanceFurnace(state, inventoryState, elapsedSeconds = 1) {
+export function advanceFurnace(state, inventoryState, elapsedSeconds = 1, cycleSeconds = FURNACE_CYCLE_SECONDS) {
   if (!Number.isInteger(elapsedSeconds) || elapsedSeconds < 1) {
     throw new RangeError("Elapsed furnace time must be a positive integer.");
+  }
+  if (!Number.isInteger(cycleSeconds) || cycleSeconds < 1 || cycleSeconds > FURNACE_CYCLE_SECONDS) {
+    throw new RangeError("Furnace cycle must be between 1 and the base cycle duration.");
   }
   let next = {
     ...state,
@@ -172,7 +175,7 @@ export function advanceFurnace(state, inventoryState, elapsedSeconds = 1) {
     }
 
     next.fuelRemainingSeconds -= 1;
-    next.progressSeconds = Math.min(FURNACE_CYCLE_SECONDS, next.progressSeconds + 1);
+    next.progressSeconds = Math.min(cycleSeconds, next.progressSeconds + 1);
     changed = true;
 
     if (next.fuelRemainingSeconds === 0) {
@@ -186,7 +189,7 @@ export function advanceFurnace(state, inventoryState, elapsedSeconds = 1) {
       }
     }
 
-    if (next.progressSeconds >= FURNACE_CYCLE_SECONDS) {
+    if (next.progressSeconds >= cycleSeconds) {
       next.inputs = next.inputs.map((slot, index) => {
         if (!slot || slot.count < 1) return null;
         const resultId = FURNACE_RECIPES[slot.itemId];
