@@ -5,37 +5,71 @@ async function openGoogleAccount(page) {
   await page.locator("#more-option-account").click();
 }
 
-async function emitAuthUser(page, user) {
-  await page.evaluate(nextUser => {
-    const auth = window.__TB_E2E_FIREBASE_AUTH__;
-    auth.currentUser = nextUser;
-    for (const callback of auth.listeners) callback(nextUser);
-  }, user);
+async function signOutAndAccept(page) {
+  let confirmation = "";
+  page.once("dialog", async dialog => {
+    confirmation = dialog.message();
+    await dialog.accept();
+  });
+  await page.locator("#cloud-sign-out").click();
+  await expect(page.locator("#cloud-account-user")).toHaveText("Not signed in");
+  expect(confirmation).toContain("game session will be cleared");
 }
 
-test("Google Account page signs out and signs in with the selected account", async ({ page }) => {
+async function signInAs(page, user) {
+  await page.evaluate(nextUser => {
+    window.__TB_E2E_NEXT_AUTH_USER__ = nextUser;
+  }, user);
+  await page.locator("#cloud-sign-in").click();
+  await expect(page.locator("#cloud-account-user")).toHaveText(user.displayName);
+}
+
+async function readAccountSave(page, uid) {
+  return page.evaluate(accountId => {
+    const raw = localStorage.getItem("__tb_e2e_firestore_user_save:" + accountId);
+    return raw ? JSON.parse(raw) : null;
+  }, uid);
+}
+
+test("each Google Account keeps its own progress and sign out clears the current session after confirmation", async ({ page }) => {
   await page.goto("/");
   await openGoogleAccount(page);
 
+  const firstUid = "terra-beyond-e2e-user";
+  const secondUid = "terra-beyond-second-e2e-user";
   await expect(page.locator("#cloud-account-user")).toHaveText("Test Player");
-  await page.locator("#cloud-sign-out").click();
-  await expect(page.locator("#cloud-account-user")).toHaveText("Not signed in");
+  await expect.poll(async () => (await readAccountSave(page, firstUid))?.gameProgress?.blockHp).toBe(5);
+
+  await page.locator("#mine-button").click();
+  await expect(page.locator("#hp-current")).toHaveText("4");
+  await expect.poll(async () => (await readAccountSave(page, firstUid))?.gameProgress?.blockHp).toBe(4);
+
+  await signOutAndAccept(page);
   await expect(page.locator("#cloud-sign-in")).toBeVisible();
+  await expect(page.locator("#hp-current")).toHaveText("5");
 
-  await page.evaluate(() => {
-    window.__TB_E2E_NEXT_AUTH_USER__ = {
-      uid: "terra-beyond-second-e2e-user",
-      displayName: "Second Player",
-      email: "second@example.com",
-    };
+  await signInAs(page, {
+    uid: secondUid,
+    displayName: "Second Player",
+    email: "second@example.com",
   });
-  await page.locator("#cloud-sign-in").click();
-
-  await expect(page.locator("#cloud-account-user")).toHaveText("Second Player");
   await expect(page.locator("#cloud-account-status")).toContainText("saved");
+  await expect(page.locator("#hp-current")).toHaveText("5");
+  await expect.poll(async () => (await readAccountSave(page, secondUid))?.gameProgress?.blockHp).toBe(5);
+
+  await signOutAndAccept(page);
+  await expect(page.locator("#hp-current")).toHaveText("5");
+
+  await signInAs(page, {
+    uid: firstUid,
+    displayName: "Test Player",
+    email: "test@example.com",
+  });
+  await expect(page.locator("#cloud-account-status")).toContainText("loaded");
+  await expect(page.locator("#hp-current")).toHaveText("4");
 });
 
-test("out-of-order Cloud Save reads never replace the active account's conflict", async ({ page }) => {
+test("out-of-order Cloud Save reads never replace the active account's progress", async ({ page }) => {
   await page.goto("/");
   await expect.poll(() => page.evaluate(() => Boolean(
     localStorage.getItem("__tb_e2e_firestore_user_save:terra-beyond-e2e-user")
@@ -56,7 +90,7 @@ test("out-of-order Cloud Save reads never replace the active account's conflict"
     localStorage.setItem("__tb_e2e_firestore_user_save:" + uidA, JSON.stringify(saveFor(Math.max(1, fullHp - 1))));
     localStorage.setItem("__tb_e2e_firestore_user_save:" + uidB, JSON.stringify(saveFor(fullHp)));
     window.__TB_E2E_FIRESTORE_GET_DOC_DELAY__ = { [uidA]: 180, [uidB]: 15 };
-    return { oldAccountHp: Math.max(1, fullHp - 1), activeAccountHp: fullHp };
+    return { previousAccountHp: Math.max(1, fullHp - 1), activeAccountHp: fullHp };
   }, accounts);
 
   await emitAuthUser(page, {
@@ -72,39 +106,28 @@ test("out-of-order Cloud Save reads never replace the active account's conflict"
 
   await openGoogleAccount(page);
   await expect(page.locator("#cloud-account-user")).toHaveText("Current Player");
-  await expect(page.locator("#cloud-conflict")).toBeVisible();
+  await expect(page.locator("#cloud-account-status")).toContainText("loaded");
+  await expect(page.locator("#hp-current")).toHaveText(String(hpValues.activeAccountHp));
   // Let the slower response for account A arrive after account B's response.
   await page.waitForTimeout(220);
-
-  await page.locator("#cloud-use-remote").click();
   await expect(page.locator("#hp-current")).toHaveText(String(hpValues.activeAccountHp));
-  expect(hpValues.activeAccountHp).not.toBe(hpValues.oldAccountHp);
-  await expect(page.locator("#cloud-conflict")).toBeHidden();
+  expect(hpValues.activeAccountHp).not.toBe(hpValues.previousAccountHp);
 });
 
-test("signing out clears a pending Cloud Save conflict from the previous account", async ({ page }) => {
+test("cancelling the sign-out confirmation keeps the current account and progress", async ({ page }) => {
   await page.goto("/");
-  await expect.poll(() => page.evaluate(() => Boolean(
-    localStorage.getItem("__tb_e2e_firestore_user_save:terra-beyond-e2e-user")
-  ))).toBe(true);
-
-  await page.evaluate(() => {
-    const base = JSON.parse(localStorage.getItem("__tb_e2e_firestore_user_save:terra-beyond-e2e-user"));
-    localStorage.setItem("__tb_e2e_firestore_user_save:terra-beyond-logout-account", JSON.stringify({
-      ...base,
-      updatedAt: null,
-    }));
-  });
-  await emitAuthUser(page, {
-    uid: "terra-beyond-logout-account",
-    displayName: "Cloud Player",
-    email: "cloud@example.com",
-  });
-
   await openGoogleAccount(page);
-  await expect(page.locator("#cloud-conflict")).toBeVisible();
-  await emitAuthUser(page, null);
+  await expect(page.locator("#cloud-account-user")).toHaveText("Test Player");
 
-  await expect(page.locator("#cloud-account-user")).toHaveText("Not signed in");
-  await expect(page.locator("#cloud-conflict")).toBeHidden();
+  let confirmation = "";
+  page.once("dialog", async dialog => {
+    confirmation = dialog.message();
+    await dialog.dismiss();
+  });
+  await page.locator("#cloud-sign-out").click();
+
+  expect(confirmation).toContain("game session will be cleared");
+  await expect(page.locator("#cloud-account-user")).toHaveText("Test Player");
+  await expect(page.locator("#cloud-sign-out")).toBeVisible();
+  await expect(page.locator("#cloud-sign-in")).toBeHidden();
 });
