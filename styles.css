@@ -1044,7 +1044,7 @@ body[data-biome] .navigation-panel[data-nav-panel="more"] .more-section {
 .setting-row strong { color: #f3e9fa; font-size: 13px; }
 .setting-row small { color: #cdbbd8; font-size: 11px; line-height: 1.4; }
 .setting-row input { flex: 0 0 auto; width: 20px; height: 20px; accent-color: #b99acb; }
-.more-secondary-button, .more-danger-button {
+.more-secondary-button {
   width: 100%; min-height: 42px; padding: 10px 13px; border: 1px solid #9273a5; border-radius: 9px;
   background: #49345a; color: #f3e9fa; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
 }
@@ -1053,16 +1053,8 @@ body[data-biome] .navigation-panel[data-nav-panel="more"] .more-section {
 .more-danger-section .more-section-heading h3 { color: #ffe8eb; }
 .more-danger-section .more-section-heading p, .more-warning { color: #e4bdc4; }
 .more-warning { margin: 0; font-size: 11px; line-height: 1.5; }
-.more-danger-button { border-color: #c16d78; background: #713744; color: #fff0f2; }
-.more-secondary-button:focus-visible, .more-danger-button:focus-visible, .setting-row input:focus-visible { outline: 2px solid #e3c7f1; outline-offset: 3px; }
-.reset-data-overlay { position: fixed; z-index: 80; inset: 0; display: grid; place-items: center; padding: 20px; background: #08060bd9; }
-.reset-data-overlay[hidden] { display: none; }
-.reset-data-dialog { width: min(100%, 390px); padding: 22px; border: 1px solid #a75e68; border-radius: 14px; background: linear-gradient(160deg, #49303a, #241b25); color: #fff0f2; box-shadow: 0 18px 60px #000b; }
-.reset-data-dialog h2 { margin: 0 0 9px; font-size: 18px; }
-.reset-data-dialog p { margin: 0; color: #e4cbd0; font-size: 13px; line-height: 1.5; }
-.reset-data-actions { display: flex; gap: 9px; margin-top: 20px; }
-.reset-data-actions button { flex: 1; min-height: 42px; border: 1px solid #9d7f87; border-radius: 9px; background: #382c34; color: #fff0f2; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
-.reset-data-actions #reset-data-confirm { border-color: #c16d78; background: #713744; }
+.more-secondary-button:focus-visible, .setting-row input:focus-visible { outline: 2px solid #e3c7f1; outline-offset: 3px; }
+
 
 
 /* Wide, clearly visible water pool filling the lower part of the mining stage. */
@@ -1422,16 +1414,7 @@ body[data-biome] .navigation-panel[data-nav-panel="furnace"] > .inventory-headin
 .more-option-status { color: #cdbbd8; font-size: 9px; font-weight: 850; white-space: nowrap; }
 .more-option-arrow { color: #e3c7f1; font-size: 24px; line-height: 1; }
 .more-page-intro { margin: 0; color: #cdbbd8; font-size: 11px; line-height: 1.5; }
-.backup-save-status {
-  margin: 0; padding: 10px 11px; border: 1px solid #765d87; border-radius: 8px;
-  background: #2b2036; color: #e3d4eb; font-size: 11px; line-height: 1.45;
-}
-.backup-save-status[data-state="saved"] { border-color: #718d69; background: #26382b; color: #d7ebcf; }
-.backup-save-status[data-state="error"] { border-color: #a75e68; background: #38232d; color: #ffe0e5; }
-.backup-action-list { display: grid; gap: 8px; }
-.backup-file-label { position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-.backup-file-label .backup-file-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.backup-footnote { margin: 0; color: #cdbbd8; font-size: 10px; line-height: 1.45; }
+
 .navigation-panel[data-nav-panel="more"] .inventory-heading-actions { gap: 7px; }
 @media (max-width: 380px) {
   .more-option { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 8px; padding: 9px; }

@@ -207,3 +207,25 @@ test("cancelling the sign-out confirmation keeps the current account and progres
   await expect(page.locator("#cloud-sign-out")).toBeVisible();
   await expect(page.locator("#cloud-sign-in")).toBeHidden();
 });
+
+test("Google Account page manually saves current progress to the connected account", async ({ page }) => {
+  await page.addInitScript(() => { Math.random = () => 0.3; });
+  await page.goto("/");
+  await openGoogleAccount(page);
+  await expect(page.locator("#cloud-account-user")).toHaveText("Test Player");
+
+  await page.locator("#mine-button").click();
+  const currentHp = Number(await page.locator("#hp-current").textContent());
+  await page.evaluate(() => {
+    const key = "__tb_e2e_firestore_user_save:terra-beyond-e2e-user";
+    const accountSave = JSON.parse(localStorage.getItem(key));
+    accountSave.gameProgress.blockHp = 5;
+    localStorage.setItem(key, JSON.stringify(accountSave));
+  });
+
+  await page.locator("#save-game-now").click();
+  await expect.poll(async () => (await readAccountSave(page, "terra-beyond-e2e-user"))?.gameProgress?.blockHp)
+    .toBe(currentHp);
+  await expect(page.locator("#cloud-save-action-status"))
+    .toContainText("Game progress saved to your Google Account");
+});
