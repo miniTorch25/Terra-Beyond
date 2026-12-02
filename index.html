@@ -211,7 +211,7 @@
             <button class="more-secondary-button" id="cloud-sign-in" type="button">Sign in with Google</button>
             <button class="more-secondary-button" id="cloud-sign-out" type="button" hidden>Sign Out</button>
           </div>
-          <p class="cloud-account-note">New gameplay progress is stored in Cloud Firestore only. While signed out or offline, progress is temporary for the current session and is not written to this device. Your existing device save, if any, is kept only until it has been transferred to Cloud Save.</p>
+          <p class="cloud-account-note">Game progress is stored separately for each Google Account. Signing in loads that account\u2019s Cloud Save; a new account receives its first save automatically. While signed out, progress is temporary for the current session and will be cleared when you sign out.</p>
           <p class="cloud-account-note">Gameplay settings and interface layout preferences remain on this device.</p>
         </div>
         <section class="cloud-conflict" id="cloud-conflict" hidden aria-labelledby="cloud-conflict-title">
