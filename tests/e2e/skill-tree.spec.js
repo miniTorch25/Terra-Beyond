@@ -15,7 +15,7 @@ test("Skill Tree opens the Living Root overview and layered paths", async ({ pag
   for(const branch of branches){
     await inventory.locator('[data-skill-branch="'+branch+'"]').click();
     await expect(inventory.locator(".skill-tree-detail")).toBeVisible();
-    await expect(inventory.locator(".skill-node-card")).toHaveCount(3);
+    await expect(inventory.locator(".skill-node-tile")).toHaveCount(3);
     await inventory.locator("[data-skill-back]").click();
     await expect(inventory.locator(".skill-tree-overview")).toBeVisible();
   }
