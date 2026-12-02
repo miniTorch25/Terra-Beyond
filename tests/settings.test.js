@@ -31,6 +31,7 @@ test("settings load valid saved values and safely default missing options", () =
     hideUpcomingBiomes: true,
     showCraftedRecipe: false,
     hideDuplicateMode: true,
+    cloudSaveIntervalMinutes: 1,
   });
 });
 
@@ -41,7 +42,7 @@ test("invalid stored settings fall back to defaults", () => {
 test("saveSettings persists only supported boolean settings", () => {
   const storage = createStorage();
   const saved = saveSettings(storage, { showMiningFeedback: false, unknownOption: true });
-  assert.deepEqual(saved, { showMiningFeedback: false, showDropNotifications: true, showDiscoveryToast: true, showDamageOverlay: true, protectLiquidSources: false, liquidSourceHeight: 48, liquidSourceOffset: 0, magnetizeWorldItems: false, alwaysShowArtifacts: true, hideLockedBiomeItems: true, hideLockedBiomeRecipe: true, hideUpcomingBiomes: true, showCraftedRecipe: false, hideDuplicateMode: true });
+  assert.deepEqual(saved, { showMiningFeedback: false, showDropNotifications: true, showDiscoveryToast: true, showDamageOverlay: true, protectLiquidSources: false, liquidSourceHeight: 48, liquidSourceOffset: 0, magnetizeWorldItems: false, alwaysShowArtifacts: true, hideLockedBiomeItems: true, hideLockedBiomeRecipe: true, hideUpcomingBiomes: true, showCraftedRecipe: false, hideDuplicateMode: true, cloudSaveIntervalMinutes: 1 });
   assert.deepEqual(loadSettings(storage), saved);
 });
 
@@ -178,4 +179,20 @@ test("Duplicate Click Mode is hidden by default and can be revealed persistently
 test("legacy settings without a Duplicate Mode choice keep it hidden", () => {
   const storage = createStorage({ [SETTINGS_STORAGE_KEY]: JSON.stringify({ showDropNotifications: false }) });
   assert.equal(loadSettings(storage).hideDuplicateMode, true);
+});
+
+
+test("Cloud Save interval defaults to one minute and accepts only supported choices", () => {
+  const storage = createStorage();
+  assert.equal(loadSettings(storage).cloudSaveIntervalMinutes, 1);
+
+  for (const minutes of [1, 3, 5, 15]) {
+    const saved = saveSettings(storage, { cloudSaveIntervalMinutes: minutes });
+    assert.equal(saved.cloudSaveIntervalMinutes, minutes);
+    assert.equal(loadSettings(storage).cloudSaveIntervalMinutes, minutes);
+  }
+
+  for (const invalid of [0, 2, 10, "3", null]) {
+    assert.equal(normalizeSettings({ cloudSaveIntervalMinutes: invalid }).cloudSaveIntervalMinutes, 1);
+  }
 });
