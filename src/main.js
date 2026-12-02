@@ -801,6 +801,54 @@ function render() {
   persistGameProgress();
 }
 
+function renderSkillTree() {
+  const totalLevels = SKILL_TREE_BRANCHES.reduce((sum, branch) => sum + branch.nodes.reduce((nodeSum, node) => nodeSum + getSkillNodeLevel(skillTreeState, node.id), 0), 0);
+  const totalMax = SKILL_TREE_BRANCHES.reduce((sum, branch) => sum + branch.nodes.reduce((nodeSum, node) => nodeSum + node.maxLevel, 0), 0);
+  const branch = SKILL_TREE_BRANCHES.find(entry => entry.id === activeSkillBranchId);
+  if (!branch) {
+    activeSkillBranchId = null;
+    elements.inventoryContent.innerHTML =
+      '<section class="skill-tree-view skill-tree-overview">' +
+        '<div class="skill-tree-topline"><div><p class="eyebrow">PLAYER PROGRESSION</p><h3>Living Root Network</h3><p class="skill-tree-intro">Grow your knowledge from the Origin Core. Choose a path to reveal its layered skills.</p></div>' +
+        '<div class="skill-point-wallet"><span>AVAILABLE SP</span><strong>' + formatItemCount(skillTreePoints) + '</strong></div></div>' +
+        '<div class="skill-tree-origin"><span class="skill-origin-glyph">✧</span><strong>ORIGIN CORE</strong><small>' + totalLevels + ' / ' + totalMax + ' skill levels learned</small></div>' +
+        '<div class="skill-tree-roots">' + SKILL_TREE_BRANCHES.map(entry => {
+          const learned = entry.nodes.reduce((sum, node) => sum + getSkillNodeLevel(skillTreeState, node.id), 0);
+          const max = entry.nodes.reduce((sum, node) => sum + node.maxLevel, 0);
+          return '<button class="skill-branch-card" type="button" data-skill-branch="' + entry.id + '" style="--branch-color:' + entry.color + '">' +
+            '<span class="skill-branch-symbol">' + entry.symbol + '</span><span class="skill-branch-copy"><strong>' + entry.name + '</strong><small>' + entry.subtitle + '</small></span>' +
+            '<span class="skill-branch-progress"><b>' + learned + '/' + max + '</b><i><span style="width:' + (learned / max * 100) + '%"></span></i></span><span class="skill-branch-arrow">›</span></button>';
+        }).join('') + '</div>' +
+        '<p class="skill-tree-footnote">Skill Points are earned through Prestige and discoveries. Upgrades are permanent and saved to your Google Account.</p>' +
+      '</section>';
+    return;
+  }
+  const branchIndex = SKILL_TREE_BRANCHES.findIndex(entry => entry.id === branch.id);
+  const branchLevels = branch.nodes.reduce((sum, node) => sum + getSkillNodeLevel(skillTreeState, node.id), 0);
+  elements.inventoryContent.innerHTML =
+    '<section class="skill-tree-view skill-tree-detail" style="--branch-color:' + branch.color + '">' +
+      '<div class="skill-detail-heading"><button class="skill-back-button" type="button" data-skill-back>← All paths</button><div class="skill-detail-title"><span class="skill-branch-symbol">' + branch.symbol + '</span><div><p class="eyebrow">SKILL PATH ' + String(branchIndex + 1).padStart(2, "0") + '</p><h3>' + branch.name + '</h3><small>' + branch.subtitle + '</small></div></div>' +
+      '<div class="skill-point-wallet compact"><span>AVAILABLE SP</span><strong>' + formatItemCount(skillTreePoints) + '</strong></div></div>' +
+      '<div class="skill-layer-stack">' + branch.nodes.map((node, index) => {
+        const availability = getSkillUpgradeAvailability(skillTreeState, skillTreePoints, node.id);
+        const level = getSkillNodeLevel(skillTreeState, node.id);
+        const completed = level >= node.maxLevel;
+        const locked = !availability.prerequisiteMet;
+        const status = completed ? "MASTERED" : locked ? "LOCKED" : "TIER " + (index + 1);
+        const costLabel = completed ? "Fully upgraded" : locked ? "Upgrade the previous tier to level " + node.maxLevel : "Upgrade cost: " + availability.cost + " SP";
+        const buttonLabel = completed ? "Mastered" : locked ? "Locked" : availability.canUpgrade ? "Upgrade · " + availability.cost + " SP" : "Need " + availability.cost + " SP";
+        const icon = completed ? "✦" : locked ? "◇" : (index === 0 ? "✧" : index === 1 ? "✦" : "❋");
+        return '<article class="skill-node-card' + (completed ? ' is-mastered' : '') + (locked ? ' is-locked' : '') + '" data-skill-node="' + node.id + '">' +
+          '<div class="skill-node-tier"><span>TIER ' + (index + 1) + '</span><b>' + status + '</b></div>' +
+          '<div class="skill-node-main"><div class="skill-node-icon">' + icon + '</div><div class="skill-node-info"><h4>' + node.name + '</h4><p>' + node.description + '</p><strong>' + node.effectLabel + '</strong><small>' + node.costs.map((cost, rank) => 'Lv.' + (rank + 1) + ': ' + cost + ' SP').join(' · ') + '</small></div></div>' +
+          '<div class="skill-node-footer"><div class="skill-rank-meter" aria-label="Level ' + level + ' of ' + node.maxLevel + '">' + [1,2,3].map(rank => '<i class="' + (rank <= level ? 'is-filled' : '') + '"></i>').join('') + '<span>Lv. ' + level + ' / ' + node.maxLevel + '</span></div>' +
+          '<div class="skill-node-action"><small>' + costLabel + '</small><button type="button" data-skill-upgrade="' + node.id + '"' + (availability.canUpgrade ? '' : ' disabled') + '>' + buttonLabel + '</button></div></div>' +
+        '</article>';
+      }).join('') + '</div>' +
+      '<p class="skill-tree-footnote">' + branchLevels + ' skill levels unlocked in this path. Complete each layer to grow into the next one.</p>' +
+    '</section>';
+}
+
 function renderInventory() {
   const allowedActions = getInventoryActions();
   if (!allowedActions.includes(selectedInventoryAction)) {
@@ -833,7 +881,7 @@ function renderInventory() {
   }
 
   if (activeCategory === "skill_tree") {
-    elements.inventoryContent.innerHTML = '<section class="inventory-coming-soon" role="status"><strong>Coming Soon</strong></section>';
+    renderSkillTree();
     return;
   }
 
