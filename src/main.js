@@ -18,7 +18,7 @@ import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enque
 import { loadSettings, saveSettings } from "./settings.js?v=hide-duplicate-mode-20261201";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=panel-layout-defaults-20261130";
 import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=volcano-biome-20261201";
-import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, upgradeSkill } from "./skill-tree.js?v=layered-skill-tree-20261202";
+import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillResetPreview, getSkillNodeTotalEffect, upgradeSkill, resetSkill } from "./skill-tree.js?v=skill-tree-icon-path-20261202";
 import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady } from "./cloud-save.js?v=account-bound-restore-20261202";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=ocean-biome-20261201";
 import { ALLOY_SMELTER_RECIPES, ALLOY_QUEUE_SLOTS, createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter } from "./alloy-smelter.js?v=ocean-biome-20261201";
@@ -90,6 +90,26 @@ const elements = {
   inventoryTabs: [...document.querySelectorAll(".inventory-tabs .inventory-tab")],
   inventoryClickModeButton: document.querySelector("#inventory-click-mode"),
   inventoryModeControl: document.querySelector(".inventory-mode-control"),
+  skillInfoOverlay: document.querySelector("#skill-info-overlay"),
+  skillInfoCard: document.querySelector("#skill-info-card"),
+  skillInfoIcon: document.querySelector("#skill-info-icon"),
+  skillInfoName: document.querySelector("#skill-info-name"),
+  skillInfoDescription: document.querySelector("#skill-info-description"),
+  skillInfoBranch: document.querySelector("#skill-info-branch"),
+  skillInfoLevel: document.querySelector("#skill-info-level"),
+  skillInfoProgressLabel: document.querySelector("#skill-info-progress-label"),
+  skillInfoProgress: document.querySelector("#skill-info-progress"),
+  skillInfoProgressTrack: document.querySelector("#skill-info-progress-track"),
+  skillInfoEffect: document.querySelector("#skill-info-effect"),
+  skillInfoTotalEffect: document.querySelector("#skill-info-total-effect"),
+  skillInfoLatest: document.querySelector("#skill-info-latest"),
+  skillInfoNextCost: document.querySelector("#skill-info-next-cost"),
+  skillInfoUpgrade: document.querySelector("#skill-info-upgrade"),
+  skillInfoReset: document.querySelector("#skill-info-reset"),
+  skillResetConfirm: document.querySelector("#skill-reset-confirm"),
+  skillResetMessage: document.querySelector("#skill-reset-message"),
+  skillResetConfirmButton: document.querySelector("#skill-reset-confirm-button"),
+  skillResetCancelButton: document.querySelector("#skill-reset-cancel-button"),
   detailOverlay: document.querySelector("#item-detail-overlay"),
   detailCard: document.querySelector("#item-detail-card"),
   biomeDetailOverlay: document.querySelector("#biome-detail-overlay"),
@@ -232,6 +252,8 @@ let prestigeLevel = 0;
 let skillTreePoints = 0;
 let skillTreeState = createSkillTreeState();
 let activeSkillBranchId = null;
+let activeSkillDetailNodeId = null;
+let skillResetConfirmationOpen = false;
 let toastSequence = 0;
 const toastQueues = { notice: [], drops: [] };
 const toastTimers = new Map();
@@ -829,24 +851,102 @@ function renderSkillTree() {
     '<section class="skill-tree-view skill-tree-detail" style="--branch-color:' + branch.color + '">' +
       '<div class="skill-detail-heading"><button class="skill-back-button" type="button" data-skill-back>← All paths</button><div class="skill-detail-title"><span class="skill-branch-symbol">' + branch.symbol + '</span><div><p class="eyebrow">SKILL PATH ' + String(branchIndex + 1).padStart(2, "0") + '</p><h3>' + branch.name + '</h3><small>' + branch.subtitle + '</small></div></div>' +
       '<div class="skill-point-wallet compact"><span>AVAILABLE SP</span><strong>' + formatItemCount(skillTreePoints) + '</strong></div></div>' +
-      '<div class="skill-layer-stack">' + branch.nodes.map((node, index) => {
-        const availability = getSkillUpgradeAvailability(skillTreeState, skillTreePoints, node.id);
+      '<div class="skill-node-grid">' + branch.nodes.map(node => {
         const level = getSkillNodeLevel(skillTreeState, node.id);
+        const availability = getSkillUpgradeAvailability(skillTreeState, skillTreePoints, node.id);
         const completed = level >= node.maxLevel;
         const locked = !availability.prerequisiteMet;
-        const status = completed ? "MASTERED" : locked ? "LOCKED" : "TIER " + (index + 1);
-        const costLabel = completed ? "Fully upgraded" : locked ? "Upgrade the previous tier to level " + node.maxLevel : "Upgrade cost: " + availability.cost + " SP";
-        const buttonLabel = completed ? "Mastered" : locked ? "Locked" : availability.canUpgrade ? "Upgrade · " + availability.cost + " SP" : "Need " + availability.cost + " SP";
-        const icon = completed ? "✦" : locked ? "◇" : (index === 0 ? "✧" : index === 1 ? "✦" : "❋");
-        return '<article class="skill-node-card' + (completed ? ' is-mastered' : '') + (locked ? ' is-locked' : '') + '" data-skill-node="' + node.id + '">' +
-          '<div class="skill-node-tier"><span>TIER ' + (index + 1) + '</span><b>' + status + '</b></div>' +
-          '<div class="skill-node-main"><div class="skill-node-icon">' + icon + '</div><div class="skill-node-info"><h4>' + node.name + '</h4><p>' + node.description + '</p><strong>' + node.effectLabel + '</strong><small>' + node.costs.map((cost, rank) => 'Lv.' + (rank + 1) + ': ' + cost + ' SP').join(' · ') + '</small></div></div>' +
-          '<div class="skill-node-footer"><div class="skill-rank-meter" aria-label="Level ' + level + ' of ' + node.maxLevel + '">' + [1,2,3].map(rank => '<i class="' + (rank <= level ? 'is-filled' : '') + '"></i>').join('') + '<span>Lv. ' + level + ' / ' + node.maxLevel + '</span></div>' +
-          '<div class="skill-node-action"><small>' + costLabel + '</small><button type="button" data-skill-upgrade="' + node.id + '"' + (availability.canUpgrade ? '' : ' disabled') + '>' + buttonLabel + '</button></div></div>' +
-        '</article>';
+        const status = completed ? "mastered" : locked ? "locked" : "available";
+        return '<button class="skill-node-tile' + (completed ? ' is-mastered' : '') + (locked ? ' is-locked' : '') + '" type="button" data-skill-node-open="' + node.id + '" style="--branch-color:' + branch.color + '" aria-label="' + node.name + ', level ' + level + ' of ' + node.maxLevel + ', ' + status + '" title="' + node.name + '">' +
+          '<span class="skill-node-diamond"><span class="skill-node-glyph">' + (node.icon || "✧") + '</span></span>' +
+          '<span class="skill-node-level">' + level + '/' + node.maxLevel + '</span>' +
+          (locked ? '<span class="skill-node-lock" aria-hidden="true">⌑</span>' : '') +
+        '</button>';
       }).join('') + '</div>' +
-      '<p class="skill-tree-footnote">' + branchLevels + ' skill levels unlocked in this path. Complete each layer to grow into the next one.</p>' +
+      '<p class="skill-tree-footnote">' + branchLevels + ' / ' + (branch.nodes.length * 3) + ' skill levels unlocked in this path. Select an icon to view its details.</p>' +
     '</section>';
+}
+function renderSkillDetails() {
+  const found = SKILL_TREE_BRANCHES.flatMap(branch => branch.nodes.map((node, index) => ({ branch, node, index }))).find(entry => entry.node.id === activeSkillDetailNodeId);
+  if (!found) return;
+  const { branch, node, index } = found;
+  const level = getSkillNodeLevel(skillTreeState, node.id);
+  const availability = getSkillUpgradeAvailability(skillTreeState, skillTreePoints, node.id);
+  const resetPreview = getSkillResetPreview(skillTreeState, node.id);
+  elements.skillInfoIcon.textContent = node.icon || "✧";
+  elements.skillInfoName.textContent = node.name;
+  elements.skillInfoDescription.textContent = node.description;
+  elements.skillInfoBranch.textContent = branch.name + " · Tier " + (index + 1);
+  elements.skillInfoLevel.textContent = "Level " + level + " / " + node.maxLevel;
+  elements.skillInfoProgressLabel.textContent = level + " / " + node.maxLevel;
+  elements.skillInfoProgress.style.width = (level / node.maxLevel * 100) + "%";
+  elements.skillInfoProgressTrack.setAttribute("aria-valuenow", String(level));
+  elements.skillInfoProgressTrack.setAttribute("aria-valuemax", String(node.maxLevel));
+  elements.skillInfoEffect.textContent = node.effectLabel + " per level";
+  elements.skillInfoTotalEffect.textContent = getSkillNodeTotalEffect(node, level);
+  elements.skillInfoLatest.textContent = level > 0 ? node.effectLabel : "No upgrade applied";
+  elements.skillInfoNextCost.textContent = availability.canUpgrade ? "Next upgrade cost: " + availability.cost + " SP"
+    : availability.reason === "max-level" ? "Maximum level reached"
+    : availability.reason === "prerequisite" ? "Unlock the previous skill to level " + node.maxLevel + " first"
+    : "Need " + availability.cost + " SP for the next upgrade";
+  elements.skillInfoUpgrade.disabled = !availability.canUpgrade;
+  elements.skillInfoUpgrade.textContent = availability.canUpgrade ? "Upgrade · " + availability.cost + " SP" : availability.reason === "max-level" ? "Max Level" : availability.reason === "prerequisite" ? "Locked" : "Need " + availability.cost + " SP";
+  elements.skillInfoReset.disabled = !resetPreview.canReset;
+  elements.skillInfoReset.setAttribute("aria-label", "Reset " + node.name);
+  elements.skillInfoReset.title = resetPreview.canReset ? "Refund " + resetPreview.refundedPoints + " Skill Points" : "No upgrades to reset";
+  elements.skillResetConfirm.hidden = !skillResetConfirmationOpen;
+  if (skillResetConfirmationOpen) {
+    const dependentCount = Math.max(0, resetPreview.resetNodeIds.length - 1);
+    elements.skillResetMessage.textContent = "Reset " + node.name + " and refund " + resetPreview.refundedPoints + " Skill Points?" + (dependentCount ? " This also resets " + dependentCount + " dependent skill" + (dependentCount > 1 ? "s" : "") + " to preserve unlock requirements." : "");
+  }
+}
+function openSkillDetails(nodeId) {
+  if (!SKILL_TREE_BRANCHES.some(branch => branch.nodes.some(node => node.id === nodeId))) return;
+  activeSkillDetailNodeId = nodeId;
+  skillResetConfirmationOpen = false;
+  renderSkillDetails();
+  elements.skillInfoOverlay.hidden = false;
+  elements.skillInfoOverlay.setAttribute("aria-hidden", "false");
+  elements.skillInfoCard.focus();
+}
+function closeSkillDetails() {
+  elements.skillInfoOverlay.hidden = true;
+  elements.skillInfoOverlay.setAttribute("aria-hidden", "true");
+  skillResetConfirmationOpen = false;
+  const previousNodeId = activeSkillDetailNodeId;
+  activeSkillDetailNodeId = null;
+  if (previousNodeId) elements.inventoryContent.querySelector('[data-skill-node-open="' + previousNodeId + '"]')?.focus();
+}
+function upgradeActiveSkill() {
+  if (!activeSkillDetailNodeId) return;
+  const result = upgradeSkill(skillTreeState, skillTreePoints, activeSkillDetailNodeId);
+  if (!result.success) {
+    showToast("warning", result.reason === "not-enough-points" ? "Not enough Skill Points." : "Unlock the previous tier first.");
+    renderSkillDetails();
+    return;
+  }
+  skillTreeState = result.skillTreeState;
+  skillTreePoints = result.skillTreePoints;
+  persistGameProgress();
+  renderSkillTree();
+  renderSkillDetails();
+  showToast("notice", "Skill upgraded to level " + result.level + ".");
+}
+function confirmActiveSkillReset() {
+  if (!activeSkillDetailNodeId) return;
+  const result = resetSkill(skillTreeState, skillTreePoints, activeSkillDetailNodeId);
+  skillResetConfirmationOpen = false;
+  if (!result.success) {
+    renderSkillDetails();
+    showToast("warning", "This skill has no upgrades to reset.");
+    return;
+  }
+  skillTreeState = result.skillTreeState;
+  skillTreePoints = result.skillTreePoints;
+  persistGameProgress();
+  renderSkillTree();
+  renderSkillDetails();
+  showToast("notice", "Skill reset. Refunded " + result.refundedPoints + " Skill Points.");
 }
 
 function renderInventory() {
@@ -2570,20 +2670,8 @@ elements.inventoryContent.addEventListener("click", (event) => {
   if (skillBranchButton) { activeSkillBranchId = skillBranchButton.dataset.skillBranch; renderSkillTree(); return; }
   const skillBackButton = event.target.closest("[data-skill-back]");
   if (skillBackButton) { activeSkillBranchId = null; renderSkillTree(); return; }
-  const skillUpgradeButton = event.target.closest("[data-skill-upgrade]");
-  if (skillUpgradeButton && !skillUpgradeButton.disabled) {
-    const result = upgradeSkill(skillTreeState, skillTreePoints, skillUpgradeButton.dataset.skillUpgrade);
-    if (!result.success) {
-      showToast("warning", result.reason === "not-enough-points" ? "Not enough Skill Points." : "Unlock the previous tier first.");
-      return;
-    }
-    skillTreeState = result.skillTreeState;
-    skillTreePoints = result.skillTreePoints;
-    persistGameProgress();
-    renderSkillTree();
-    showToast("notice", "Skill upgraded to level " + result.level + ".");
-    return;
-  }
+  const skillNodeButton = event.target.closest("[data-skill-node-open]");
+  if (skillNodeButton) { openSkillDetails(skillNodeButton.dataset.skillNodeOpen); return; }
   const itemButton = event.target.closest(".inventory-item-button");
   if (!itemButton || itemButton.disabled) return;
   const item = inventoryItems.find(entry => entry.id === itemButton.dataset.itemId);
@@ -2783,6 +2871,35 @@ document.addEventListener("visibilitychange", () => {
     finishWorldDrag(null, true);
   }
 });
+elements.skillInfoUpgrade.addEventListener("click", upgradeActiveSkill);
+elements.skillInfoReset.addEventListener("click", () => {
+  const preview = activeSkillDetailNodeId ? getSkillResetPreview(skillTreeState, activeSkillDetailNodeId) : null;
+  if (!preview?.canReset) return;
+  skillResetConfirmationOpen = true;
+  renderSkillDetails();
+  elements.skillResetCancelButton.focus();
+});
+elements.skillResetCancelButton.addEventListener("click", () => {
+  skillResetConfirmationOpen = false;
+  renderSkillDetails();
+  elements.skillInfoReset.focus();
+});
+elements.skillResetConfirmButton.addEventListener("click", confirmActiveSkillReset);
+elements.skillInfoOverlay.addEventListener("click", event => {
+  if (event.target === elements.skillInfoOverlay) closeSkillDetails();
+});
+elements.skillInfoCard.addEventListener("click", event => event.stopPropagation());
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !elements.skillInfoOverlay.hidden) {
+    if (skillResetConfirmationOpen) {
+      skillResetConfirmationOpen = false;
+      renderSkillDetails();
+    } else {
+      closeSkillDetails();
+    }
+  }
+});
+
 elements.detailOverlay.addEventListener("click", (event) => {
   if (event.target === elements.detailOverlay) closeItemDetails();
 });
