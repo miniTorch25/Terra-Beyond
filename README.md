@@ -1,18 +1,19 @@
 # Terra Beyond
 
-## Saving, backup, and restore
+## Game progress and Google Cloud Save
 
-Terra Beyond stores gameplay progress in Cloud Firestore under the signed-in Google Account. Progress is loaded from the cloud at startup and synchronized automatically while online. New progress is not written to browser LocalStorage. While signed out or offline, the active session remains in memory only and will not survive a page reload.
+Terra Beyond stores gameplay progress in Cloud Firestore under the signed-in Google Account. On startup, the game loads the save associated with the connected account and synchronizes progress automatically while online.
 
-The cloud game save includes the current biome and block health, unlocked biomes, inventory, world drops and their remaining lifetime, Infinity Catalyst balance, Workbench stations and crafted recipes, equipment, Furnace and Alloy Smelter contents and progress, Prestige progress, and Artifact ability charges and cooldowns.
+Open **More → Google Account** to manage progress:
+- **Sign in with Google** loads the selected account's Cloud Save. A newly used account receives its initial game save automatically.
+- **Save Game Now** immediately sends the current progress to the connected Google Account. Normal gameplay progress is also synchronized automatically.
+- **Sign Out** asks for confirmation, saves the current progress before disconnecting, then clears the active game session.
 
-Open **More → Backup and Delete** to:
-- Select **Save Game Now** to write the current progress to Cloud Firestore (Google sign-in required).
-- Select **Download Backup (.json)** to export game progress, gameplay settings, and panel layout preferences into one portable JSON file.
-- Select **Restore Backup (.json)** to import a previously downloaded Terra Beyond backup. Sign in with Google first. Confirming the restore uploads game progress to Cloud Firestore, updates gameplay settings and panel layouts on this device, then reloads the game. Invalid or unsupported files are rejected.
-- Select **Reset Game Progress** to start a fresh Plains run. This reset does not delete gameplay settings or panel layout preferences.
+The cloud game save includes the current biome and block health, unlocked biomes, inventory, world drops and their remaining lifetime, Infinity Catalyst balance, Workbench stations and crafted recipes, equipment, Furnace and Alloy Smelter contents and progress, Prestige progress, Skill Tree levels and Skill Points, and Artifact ability charges and cooldowns.
 
-**Cloud Save:** Open **More → Google Account** and sign in with Google to sync progress between devices. Older LocalStorage game saves are transferred to Cloud Firestore when you sign in and are removed from LocalStorage after a successful transfer. If both an older device save and a Cloud Save exist, the game asks which one to keep. While signed out or offline, new progress is temporary in the current session and is not stored on the device. Gameplay settings and panel layout preferences remain local. Keep a downloaded JSON backup before replacing a save.
+While signed out or offline, the active game session is kept in memory only. It is not saved to the device and will be lost when the page reloads. Gameplay settings and panel layout preferences remain stored locally on the device. Older LocalStorage game saves are migrated to Cloud Firestore when the player signs in and are removed after a successful transfer. If both a legacy device save and an account Cloud Save need to be reconciled, the game presents a choice before replacing progress.
+
+The former **Backup and Delete** page and its **Download Backup** and **Restore Backup** actions are no longer part of the interface. **Save Game Now** is the only manual game-progress action on the Google Account page.
 
 ## Toast notifications
 
@@ -44,7 +45,7 @@ Jungle Spike Trap blocks are handled separately from percentage-based sources. U
 
 The **Preserve Liquid Sources** option in **More → Setting** is disabled by default. When enabled, it prevents mining blocks that contain a finite percentage-based liquid source, avoiding accidental loss. Turn it off to mine those blocks; the attached source is lost when the block breaks. Unlimited 101% sources can still be mined regardless of this setting. The preference is saved locally, so an explicitly saved player choice is preserved between sessions.
 
-Liquid Source appearance can be adjusted from **More → Setting**. The size control changes the background height from 5% to 100% of the block stage. The vertical position uses percentages: positive values move the source upward and negative values move it downward. Both values are saved with local settings and included in JSON backups.
+Liquid Source appearance can be adjusted from **More → Setting**. The size control changes the background height from 5% to 100% of the block stage. The vertical position uses percentages: positive values move the source upward and negative values move it downward. Both values are saved with local gameplay settings on this device.
 
 ## Deep Caverns
 
@@ -74,7 +75,7 @@ Smelting recipes:
 
 Fuel is loaded into slots F, G and H and is consumed in order. When a fuel stack in the first slot is exhausted, the remaining fuel stacks shift forward. Fuel durations are Grass 1 second, Wood Scrap 2 seconds, Spruce Wood 4 seconds, and Coal 8 seconds. If fuel runs out during a cycle, smelting progress drains by one second per second until it reaches zero. Completed bars are added to Inventory automatically, with one combined smelting toast for all input slots completed in that cycle.
 
-To load the Furnace, select an item from Inventory while the Furnace view is active, then choose an available input or fuel slot. Only registered smelting materials and fuels can be inserted. Clicking an occupied slot returns its stack to Inventory; the currently burning fuel cannot be removed until its burn time ends. Furnace contents and progress are included in the local game save.
+To load the Furnace, select an item from Inventory while the Furnace view is active, then choose an available input or fuel slot. Only registered smelting materials and fuels can be inserted. Clicking an occupied slot returns its stack to Inventory; the currently burning fuel cannot be removed until its burn time ends. Furnace contents and progress are included in the account's Cloud Save.
 
 
 ## Duplicate Click Mode

@@ -13,7 +13,7 @@ import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, get
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState } from "./artifact-abilities.js?v=artifact-uses-10s-20261201";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=artifact-uses-10s-20261201";
-import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, isPointWithinLiquidSourceArea } from "./liquid-system.js?v=volcano-slag-reaction-20261201";
+import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, isPointWithinLiquidSourceArea, applyLiquidYieldMultiplier } from "./liquid-system.js?v=liquid-yield-sync-20261202";
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
 import { loadSettings, saveSettings } from "./settings.js?v=hide-duplicate-mode-20261201";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=panel-layout-defaults-20261130";
@@ -21,7 +21,7 @@ import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./sav
 import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillResetPreview, getSkillNodeTotalEffect, upgradeSkill, resetSkill } from "./skill-tree.js?v=skill-tree-icon-path-20261202";
 import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady } from "./cloud-save.js?v=account-bound-restore-20261202";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=ocean-biome-20261201";
-import { ALLOY_SMELTER_RECIPES, ALLOY_QUEUE_SLOTS, createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter } from "./alloy-smelter.js?v=ocean-biome-20261201";
+import { ALLOY_SMELTER_RECIPES, ALLOY_QUEUE_SLOTS, createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter, getAlloySmelterEffectiveDuration } from "./alloy-smelter.js?v=alloy-duration-ui-20261202";
 
 const discardDeviceSaveForNewSession = (() => {
   const resetKey = "terra-beyond-reset-game-session";
@@ -351,7 +351,6 @@ function applySkillDropBonus(drops) {
   if (Math.random() >= getSkillBonuses().bonusDropChance) return drops;
   return drops.map((drop, index) => index === 0 ? { ...drop, amount: drop.amount + 1 } : drop);
 }
-function applyLiquidYieldBonus(amount) { return Math.max(0, Math.ceil(amount * getSkillBonuses().liquidYieldMultiplier)); }
 function awardBiomeUnlockPoints() {
   const amount = getSkillBonuses().biomeUnlockPoints;
   if (amount > 0) skillTreePoints = Math.min(Number.MAX_SAFE_INTEGER, skillTreePoints + amount);
@@ -1230,7 +1229,10 @@ function renderAlloySmelter() {
     const item=inventoryItems.find(value=>value.id===entry.recipe.itemId),active=index===activeIndex;
     return '<button type="button" class="alloy-queue-slot is-filled'+(active?' is-active':'')+'" data-alloy-cancel="'+index+'" aria-label="Cancel one '+entry.recipe.name+' from slot '+letter+'. '+entry.count+' remaining"><span class="alloy-queue-letter">'+letter+'</span><img src="'+(item?.image||entry.recipe.image||'')+'" alt=""><strong>'+entry.recipe.name+'</strong><small>×'+entry.count+'</small></button>';
   }).join("");
-  const active=activeIndex===null?null:queue[activeIndex],duration=active?.recipe.durationSeconds||1,progress=active?Math.min(duration,alloySmelterState.progressSeconds):0;
+  const alloyTimeReduction = getSkillBonuses().alloyTimeReduction;
+  const active=activeIndex===null?null:queue[activeIndex];
+  const duration=active?getAlloySmelterEffectiveDuration(active.recipe,alloyTimeReduction):1;
+  const progress=active?Math.min(duration,alloySmelterState.progressSeconds):0;
   elements.alloyProgressFill.style.width=(progress/duration*100)+"%";
   elements.alloyProgressTrack.setAttribute("aria-valuemax",String(duration));elements.alloyProgressTrack.setAttribute("aria-valuenow",String(progress));
   elements.alloyProgressLabel.textContent=active?active.recipe.name+" · "+Math.max(0,duration-progress)+"s remaining":"Idle";
@@ -1243,7 +1245,8 @@ function renderAlloySmelter() {
     const canMaterials=Object.entries(recipe.materials).every(([id,amount])=>getInventoryCount(inventoryState,id)>=amount);
     const canFuel=Object.entries(recipe.fuel).every(([id,amount])=>getInventoryCount(inventoryState,id)>=amount);
     const queued=queue.reduce((sum,entry)=>sum+(entry?.recipe.id===recipe.id?entry.count:0),0);
-    return '<button type="button" class="alloy-recipe-card" data-alloy-recipe="'+recipe.id+'"'+(!workbenchState.unlockedStations.has("alloy_smelter")||!canMaterials||!canFuel?' disabled':'')+'><img class="alloy-recipe-image" src="'+(recipe.image||inventoryItems.find(value=>value.id===recipe.itemId)?.image||'')+'" alt=""><span class="alloy-recipe-details"><strong>'+recipe.name+'</strong><span><b>Materials</b> '+renderCosts(recipe.materials)+'</span><span><b>Fuel</b> '+renderCosts(recipe.fuel)+'</span><small>'+recipe.durationSeconds+'s · Queue: '+queued+'</small></span></button>';
+    const effectiveDuration=getAlloySmelterEffectiveDuration(recipe,alloyTimeReduction);
+    return '<button type="button" class="alloy-recipe-card" data-alloy-recipe="'+recipe.id+'"'+(!workbenchState.unlockedStations.has("alloy_smelter")||!canMaterials||!canFuel?' disabled':'')+'><img class="alloy-recipe-image" src="'+(recipe.image||inventoryItems.find(value=>value.id===recipe.itemId)?.image||'')+'" alt=""><span class="alloy-recipe-details"><strong>'+recipe.name+'</strong><span><b>Materials</b> '+renderCosts(recipe.materials)+'</span><span><b>Fuel</b> '+renderCosts(recipe.fuel)+'</span><small>'+effectiveDuration+'s · Queue: '+queued+'</small></span></button>';
   }).join("");
 }
 function handleAlloyRecipe(recipeId){
@@ -1912,8 +1915,10 @@ function recordDestroyedBlock(block) {
     discoveredBlockIds.add(block.id);
     enqueueEncyclopediaDiscoveryToast(block);
     if (prestigeLevel >= 1) {
+      const pointsBeforeDiscovery = skillTreePoints;
       skillTreePoints = Math.min(Number.MAX_SAFE_INTEGER, skillTreePoints + 1 + getSkillBonuses().discoveryPoints);
-      showToast("warning", "Skill Tree Point +1.");
+      const pointsAwarded = skillTreePoints - pointsBeforeDiscovery;
+      if (pointsAwarded > 0) showToast("warning", "Skill Tree Points +" + pointsAwarded + ".");
     }
   }
 
@@ -2413,19 +2418,25 @@ function finishArtifactDrag(event, cancelled = false) {
     if (result.blockConsumed) {
       recordDestroyedBlock(state.block);
       state = createInitialState(Math.random, currentBiomeId, currentSubbiomeId);
-      for (const drop of result.drops) {
+      const collectedDrops = result.drops.map(drop => drop.itemId === "liquid_poison"
+        ? { ...drop, amount: applyLiquidYieldMultiplier(drop.amount, getSkillBonuses().liquidYieldMultiplier) }
+        : drop);
+      for (const drop of collectedDrops) {
         inventoryState = addInventoryItem(inventoryState, drop.itemId, drop.amount);
         if (gameSettings.showDropNotifications) showDropLog(drop);
       }
+      const poisonAmount = collectedDrops.find(drop => drop.itemId === "liquid_poison")?.amount || 0;
+      const ironAmount = collectedDrops.find(drop => drop.itemId === "raw_iron")?.amount || 0;
       elements.helper.textContent = "Wood Bucket dismantled the Spike Trap Block and collected " +
-        result.drops[0].amount + " Liquid Poison and 1 Raw Iron.";
+        poisonAmount + " Liquid Poison and " + ironAmount + " Raw Iron.";
     } else {
       state = result.state;
-      inventoryState = addInventoryItem(inventoryState, result.itemId, applyLiquidYieldBonus(result.amount));
+      const collectedAmount = applyLiquidYieldMultiplier(result.amount, getSkillBonuses().liquidYieldMultiplier);
+      inventoryState = addInventoryItem(inventoryState, result.itemId, collectedAmount);
       const liquidName = getLiquidDisplayName(result.itemId);
-      elements.helper.textContent = "Wood Bucket collected " + result.amount + " " + liquidName
+      elements.helper.textContent = "Wood Bucket collected " + collectedAmount + " " + liquidName
         + " (" + result.percentTaken + "% taken; " + result.remainingPercent + "% remaining).";
-      if (gameSettings.showDropNotifications) showDropLog({ itemId: result.itemId, amount: result.amount });
+      if (gameSettings.showDropNotifications) showDropLog({ itemId: result.itemId, amount: collectedAmount });
     }
     render();
     renderArtifactHotbarSlots();
@@ -2445,18 +2456,24 @@ function finishArtifactDrag(event, cancelled = false) {
   if (result.success && result.blockConsumed) {
     recordDestroyedBlock(state.block);
     state = createInitialState(Math.random, currentBiomeId);
-    for (const drop of result.drops) {
+    const collectedDrops = result.drops.map(drop => drop.itemId === "liquid_poison"
+      ? { ...drop, amount: applyLiquidYieldMultiplier(drop.amount, getSkillBonuses().liquidYieldMultiplier) }
+      : drop);
+    for (const drop of collectedDrops) {
       inventoryState = addInventoryItem(inventoryState, drop.itemId, drop.amount);
       showDropLog(drop);
     }
-    elements.helper.textContent = "Spike Trap Block dismantled. Collected Liquid Poison and Raw Iron.";
+    const poisonAmount = collectedDrops.find(drop => drop.itemId === "liquid_poison")?.amount || 0;
+    const ironAmount = collectedDrops.find(drop => drop.itemId === "raw_iron")?.amount || 0;
+    elements.helper.textContent = "Spike Trap Block dismantled. Collected " + poisonAmount + " Liquid Poison and " + ironAmount + " Raw Iron.";
   } else if (result.success) {
     state = result.state;
-    inventoryState = addInventoryItem(inventoryState, result.itemId, applyLiquidYieldBonus(result.amount));
+    const collectedAmount = applyLiquidYieldMultiplier(result.amount, getSkillBonuses().liquidYieldMultiplier);
+    inventoryState = addInventoryItem(inventoryState, result.itemId, collectedAmount);
     const liquidName = getLiquidDisplayName(result.itemId);
-    elements.helper.textContent = "Omnidraw Syringe collected " + result.amount + " " + liquidName
+    elements.helper.textContent = "Omnidraw Syringe collected " + collectedAmount + " " + liquidName
       + " (" + result.percentTaken + "% taken; " + result.remainingPercent + "% remaining).";
-    if (gameSettings.showDropNotifications) showDropLog({ itemId: result.itemId, amount: result.amount });
+    if (gameSettings.showDropNotifications) showDropLog({ itemId: result.itemId, amount: collectedAmount });
   } else {
     showToast("warning", "There is no active liquid source or usable Spike Trap Block here.");
     elements.helper.textContent = "No extractable liquid source. Omnidraw Syringe remains available.";

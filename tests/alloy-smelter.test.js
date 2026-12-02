@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter, serializeAlloySmelterState, restoreAlloySmelterState, ALLOY_QUEUE_SLOTS, ALLOY_SMELTER_RECIPES } from "../src/alloy-smelter.js";
+import { createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter, getAlloySmelterEffectiveDuration, serializeAlloySmelterState, restoreAlloySmelterState, ALLOY_QUEUE_SLOTS, ALLOY_SMELTER_RECIPES } from "../src/alloy-smelter.js";
 import { createInventoryState, addInventoryItem } from "../src/inventory-state.js";
 import { INVENTORY_ITEMS } from "../src/inventory.js";
 const inventory=items=>Object.entries(items).reduce((state,[id,count])=>addInventoryItem(state,id,count),createInventoryState(INVENTORY_ITEMS));
@@ -105,4 +105,13 @@ test("legacy Fuel queue entries restore as Petrol Can", () => {
  assert.equal(restored.queue[0].recipe.itemId, "petrol_can");
  assert.equal(restored.queue[0].count, 2);
  assert.equal(restored.progressSeconds, 5);
+});
+
+test("Alloy Mind effective duration matches the progress display", () => {
+  const recipe={durationSeconds:18};
+  assert.equal(getAlloySmelterEffectiveDuration(recipe,0),18);
+  assert.equal(getAlloySmelterEffectiveDuration(recipe,1),17);
+  assert.equal(getAlloySmelterEffectiveDuration(recipe,3),15);
+  assert.equal(getAlloySmelterEffectiveDuration(recipe,99),1);
+  assert.equal(getAlloySmelterEffectiveDuration(recipe,-5),18);
 });
