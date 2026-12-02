@@ -15,10 +15,12 @@ on:
       - '.github/workflows/**'
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 concurrency:
-  group: tests-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: terra-beyond-${{ github.ref }}
+  # Cancel outdated PR checks, but let a main-branch deployment finish safely.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
@@ -39,3 +41,33 @@ jobs:
         run: npm test
       - name: Run browser tests
         run: npm run test:e2e
+
+  deploy:
+    name: Deploy website
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    needs: test
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - name: Allow Pages artifact metadata to become available
+        run: sleep 5
+      - name: Deploy website
+        id: deployment
+        uses: actions/deploy-pages@v4
