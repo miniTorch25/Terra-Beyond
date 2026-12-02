@@ -23,6 +23,30 @@ import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFrom
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=ocean-biome-20261201";
 import { ALLOY_SMELTER_RECIPES, ALLOY_QUEUE_SLOTS, createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter, getAlloySmelterEffectiveDuration } from "./alloy-smelter.js?v=alloy-duration-ui-20261202";
 
+const gameLoadingScreen = document.querySelector("#game-loading-screen");
+const gameLoadingMessage = document.querySelector("#game-loading-message");
+const gameLoadingDetail = document.querySelector("#game-loading-detail");
+
+function setGameLoadingStage(message, detail) {
+  if (gameLoadingMessage) gameLoadingMessage.textContent = message;
+  if (gameLoadingDetail) gameLoadingDetail.textContent = detail;
+  if (gameLoadingScreen) gameLoadingScreen.setAttribute("aria-label", message + " " + detail);
+}
+
+function finishGameLoading() {
+  const gameAppContent = document.querySelector("#game-app-content");
+  gameAppContent?.removeAttribute("inert");
+  gameAppContent?.removeAttribute("aria-hidden");
+  document.body.classList.remove("is-game-loading");
+  document.body.removeAttribute("aria-busy");
+  if (gameLoadingScreen) {
+    gameLoadingScreen.setAttribute("aria-hidden", "true");
+    gameLoadingScreen.hidden = true;
+  }
+}
+
+setGameLoadingStage("Loading game data...", "Loading biome, block, item and recipe data.");
+
 const discardDeviceSaveForNewSession = (() => {
   const resetKey = "terra-beyond-reset-game-session";
   try {
@@ -47,6 +71,7 @@ const legacyLocalSave = (() => {
     return loadGameProgress(testStorage, INVENTORY_ITEMS) ? parsed : null;
   } catch { return null; }
 })();
+setGameLoadingStage("Checking your saved progress...", "Checking your Google Account and available saved data.");
 const cloudBootSession = await Promise.race([
   prepareCloudSession(legacyLocalSave),
   new Promise(resolve => window.setTimeout(() => resolve({
@@ -59,6 +84,16 @@ const cloudBootSession = await Promise.race([
     error: "Cloud connection is taking longer than expected. The game can still open; sign in again to retry Cloud Save.",
   }), 5000)),
 ]);
+setGameLoadingStage(
+  "Restoring your world...",
+  cloudBootSession.source === "cloud"
+    ? "Loading your world from Cloud Save."
+    : cloudBootSession.source === "legacy"
+      ? "Restoring the saved progress found on this device."
+      : cloudBootSession.error
+        ? "Cloud Save is unavailable. Opening the available game data so you can retry later."
+        : "Preparing a new world for this session."
+);
 if (cloudBootSession.legacyMigrated) localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
 const gameSaveMemoryStorage = (() => {
   let value = cloudBootSession.gameSave ? JSON.stringify(cloudBootSession.gameSave) : null;
@@ -307,6 +342,7 @@ function applyRestoredGameProgress(restoredGameProgress) {
   lastFurnaceTickAt = Date.now();
   return true;
 }
+setGameLoadingStage("Preparing the game...", "Applying your biome, inventory, equipment and crafting progress.");
 applyRestoredGameProgress(loadGameProgress(gameSaveMemoryStorage, inventoryItems));
 
 function applyCloudSaveToGame(save) {
@@ -3044,6 +3080,7 @@ window.addEventListener("online", () => {
   else retryCloudConnection().catch(error => setCloudStatus(error instanceof Error ? error.message : "Could not reconnect to Cloud Save.", "error"));
 });
 
+setGameLoadingStage("Finishing setup...", "Preparing the world view and game controls.");
 applyAllPanelLayouts();
 renderGameSettings();
 renderCurrency();
@@ -3084,3 +3121,7 @@ if (
 ) {
   restoreLastWorkbenchPage();
 }
+
+// Let the restored interface paint behind the loading screen before allowing input.
+await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+finishGameLoading();
