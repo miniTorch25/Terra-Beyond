@@ -1,6 +1,5 @@
 // Consolidated entry point for progression, persistence, and crafting unit tests.
 // The imported files remain the source of truth for the individual test cases.
-import "../backup.test.js";
 import "../biomes.test.js";
 import "../game.test.js";
 import "../panel-layout.test.js";

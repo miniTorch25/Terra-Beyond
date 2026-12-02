@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#18251f">
   <title>Terra Beyond — Block Mining Prototype</title>
-  <link rel="stylesheet" href="./styles.css?v=cloud-sign-out-confirmation-20261202">
+  <link rel="stylesheet" href="./styles.css?v=google-account-manual-save-20261202">
   <link rel="stylesheet" href="./artifact-hotbar.css?v=dynamite-count-position-20261201">
 <link rel="stylesheet" href="./workbench.css?v=craft-quantity-by-category-20261130">
 </head>
@@ -187,11 +187,6 @@
           <span class="more-option-copy"><strong>Language</strong><small>Choose the game display language.</small></span>
           <span class="more-option-status">Coming Soon</span>
         </button>
-        <button class="more-option" id="more-option-backup" type="button" data-more-page="backup">
-          <span class="more-option-icon" aria-hidden="true">▣</span>
-          <span class="more-option-copy"><strong>Backup and Delete</strong><small>Save, download, or reset your game data.</small></span>
-          <span class="more-option-arrow" aria-hidden="true">›</span>
-        </button>
         <button class="more-option" id="more-option-settings" type="button" data-more-page="settings">
           <span class="more-option-icon" aria-hidden="true">⚙</span>
           <span class="more-option-copy"><strong>Setting</strong><small>Configure gameplay and interface options.</small></span>
@@ -201,7 +196,7 @@
     </div>
 
     <div class="more-page" data-more-content="account" hidden>
-      <p class="more-page-intro">Sign in with Google to save game progress to Cloud Firestore and continue on another device.</p>
+      <p class="more-page-intro">Sign in with Google to sync game progress across devices. You can also save your current progress manually.</p>
       <section class="more-section" aria-labelledby="cloud-account-title">
         <div class="more-section-heading"><span class="more-section-icon" aria-hidden="true">◉</span><div><h3 id="cloud-account-title">Google Account</h3><p>Game progress is stored in your private Cloud Save.</p></div></div>
         <div class="cloud-account-card">
@@ -210,6 +205,10 @@
           <div class="cloud-account-actions">
             <button class="more-secondary-button" id="cloud-sign-in" type="button">Sign in with Google</button>
             <button class="more-secondary-button" id="cloud-sign-out" type="button" hidden>Sign Out</button>
+          </div>
+          <div class="cloud-save-actions">
+            <button class="more-secondary-button" id="save-game-now" type="button">Save Game Now</button>
+            <p class="cloud-account-status" id="cloud-save-action-status" role="status" aria-live="polite">Use this button to save your current progress to the connected Google Account.</p>
           </div>
           <p class="cloud-account-note">Game progress is stored separately for each Google Account. Signing in loads that account's Cloud Save; a new account receives its first save automatically. While signed out, progress stays in this session only and is not saved to the device.</p>
           <p class="cloud-account-note">Gameplay settings and interface layout preferences remain on this device.</p>
@@ -282,28 +281,6 @@
         <button class="more-secondary-button" id="reset-panel-layouts" type="button">Restore Default Panel Layouts</button>
       </section>
     </div>
-
-    <div class="more-page" data-more-content="backup" hidden>
-      <p class="more-page-intro">Save your progress to Cloud Save, export a portable JSON backup, or restore a previous backup.</p>
-      <section class="more-section" aria-labelledby="backup-title">
-        <div class="more-section-heading"><span class="more-section-icon" aria-hidden="true">▣</span><div><h3 id="backup-title">Save and Backup</h3><p>Save progress to Cloud Firestore or download a portable backup.</p></div></div>
-        <p class="backup-save-status" id="backup-save-status" role="status" aria-live="polite">Checking saved game data…</p>
-        <div class="backup-action-list">
-          <button class="more-secondary-button" id="save-game-now" type="button">Save Game Now</button>
-          <button class="more-secondary-button" id="download-game-backup" type="button">Download Backup (.json)</button>
-          <label class="more-secondary-button backup-file-label" id="restore-game-backup">Restore Backup (.json)
-            <input id="restore-game-backup-file" class="backup-file-input" type="file" accept=".json,application/json">
-          </label>
-        </div>
-        <p class="backup-footnote">The backup includes your current game progress, gameplay settings, and panel layout preferences. Game progress is stored in Cloud Firestore, not in this browser.</p>
-        <p class="backup-footnote">Restoring replaces the current progress, settings, and panel layouts. Download a backup of your current game first if you may need it later. The game reloads after a successful restore.</p>
-      </section>
-      <section class="more-section more-danger-section" aria-labelledby="data-title">
-        <div class="more-section-heading"><span class="more-section-icon" aria-hidden="true">⌫</span><div><h3 id="data-title">Delete Game Data</h3><p>Reset your current gameplay progress.</p></div></div>
-        <p class="more-warning">This resets your inventory, equipment, currency, biome unlocks, crafting progress, and mining progress. Your settings and panel layout preferences will remain unchanged. This action cannot be undone.</p>
-        <button class="more-danger-button" id="delete-game-data" type="button">Reset Game Progress</button>
-      </section>
-    </div>
   </section>
 
   <section class="biome-unlock-overlay" id="biome-unlock-overlay" aria-hidden="true" hidden>
@@ -361,18 +338,6 @@
       </div>
     </article>
   </section>
-
-  <section class="reset-data-overlay" id="reset-data-overlay" aria-hidden="true" hidden>
-    <article class="reset-data-dialog" role="dialog" aria-modal="true" aria-labelledby="reset-data-title" aria-describedby="reset-data-description">
-      <h2 id="reset-data-title">Reset Game Progress?</h2>
-      <p id="reset-data-description">All current gameplay progress will be reset. This action cannot be undone.</p>
-      <div class="reset-data-actions">
-        <button id="reset-data-cancel" type="button">Cancel</button>
-        <button id="reset-data-confirm" type="button">Reset Progress</button>
-      </div>
-    </article>
-  </section>
-
   <div class="world-items" id="world-items" aria-label="Items placed in the world"></div>
   <section class="item-detail-overlay" id="item-detail-overlay" aria-hidden="true" hidden>
     <article class="item-detail-card" id="item-detail-card" role="dialog" aria-modal="true" aria-labelledby="detail-item-name" tabindex="-1">
@@ -423,6 +388,6 @@
     <button class="menu-button" id="more-open" type="button" data-nav-target="more" aria-label="Open More" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⚙</span><span>More</span></button>
     <button class="menu-button" id="map-open" type="button" data-nav-target="map" aria-label="Open Map" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⌖</span><span>Map</span></button>
   </nav>
-  <script type="module" src="./src/main.js?v=cloud-sign-out-confirmation-20261202"></script>
+  <script type="module" src="./src/main.js?v=google-account-manual-save-20261202"></script>
 </body>
 </html>

@@ -18,7 +18,6 @@ import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enque
 import { loadSettings, saveSettings } from "./settings.js?v=hide-duplicate-mode-20261201";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=panel-layout-defaults-20261130";
 import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=volcano-biome-20261201";
-import { validateGameBackup } from "./backup.js?v=restore-game-backup-20261130";
 import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady } from "./cloud-save.js?v=account-bound-restore-20261202";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=ocean-biome-20261201";
 import { ALLOY_SMELTER_RECIPES, ALLOY_QUEUE_SLOTS, createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter } from "./alloy-smelter.js?v=ocean-biome-20261201";
@@ -143,11 +142,7 @@ const elements = {
   moreMenu: document.querySelector("#more-menu"),
   moreTitle: document.querySelector("#more-title"),
   moreBack: document.querySelector("#more-back"),
-  backupSaveStatus: document.querySelector("#backup-save-status"),
   baseDamage:document.querySelector("#base-damage"),blockDamage:document.querySelector("#block-damage"),mobDamage:document.querySelector("#mob-damage"),workbenchCrafting:document.querySelector("#workbench-crafting"),workbenchRecipes:document.querySelector("#workbench-recipes"),workbenchTabs:[...document.querySelectorAll(".workbench-tab")],craftQuantityControls:document.querySelector("#craft-quantity-controls"),equippedToolLabel:document.querySelector("#equipped-tool-label"),
-  resetDataOverlay: document.querySelector("#reset-data-overlay"),
-  resetDataCancel: document.querySelector("#reset-data-cancel"),
-  resetDataConfirm: document.querySelector("#reset-data-confirm"),
   prestigeOverlay: document.querySelector("#prestige-confirm-overlay"),
   prestigeConfirm: document.querySelector("#prestige-confirm-button"),
   prestigeCancel: document.querySelector("#prestige-cancel-button"),
@@ -307,7 +302,6 @@ function applyCloudSaveToGame(save) {
   renderWorkbench();
   renderGear();
 }
-let isRestoringGameBackup = false;
 let gameSettings = loadSettings(localStorage);
 let panelLayouts = loadPanelLayouts(localStorage);
 function getCurrentGameSave() {
@@ -1731,19 +1725,6 @@ function renderGameSettings() {
   elements.waterPuddle.style.setProperty("--liquid-source-offset", gameSettings.liquidSourceOffset + "%");
 }
 
-function renderBackupStatus() {
-  const saved = getCurrentGameSave();
-  if (!saved) {
-    elements.backupSaveStatus.textContent = "No game progress snapshot is available in this session.";
-    elements.backupSaveStatus.dataset.state = "empty";
-    return;
-  }
-  const time = Number.isFinite(saved.savedAt) ? new Date(saved.savedAt).toLocaleTimeString() : "just now";
-  elements.backupSaveStatus.textContent = isCloudSyncReady()
-    ? "Cloud Save is connected. Current session snapshot: " + time + "."
-    : "Current session snapshot: " + time + ". Sign in with Google to keep it in Cloud Save.";
-  elements.backupSaveStatus.dataset.state = isCloudSyncReady() ? "saved" : "empty";
-}
 
 function getDestroyedBlockCount(blockId) {
   const count = destroyedBlockCounts?.[blockId];
@@ -1830,9 +1811,9 @@ function setEncyclopediaView(view = "menu") {
 }
 
 function setMorePage(page = "menu") {
-  const pages = ["menu", "settings", "backup", "encyclopedia", "account"];
+  const pages = ["menu", "settings", "encyclopedia", "account"];
   activeMorePage = pages.includes(page) ? page : "menu";
-  const titles = { menu: "More", settings: "Setting", backup: "Backup and Delete", encyclopedia: "Encyclopedia", account: "Google Account" };
+  const titles = { menu: "More", settings: "Setting", encyclopedia: "Encyclopedia", account: "Google Account" };
   elements.moreTitle.textContent = titles[activeMorePage];
   elements.moreBack.hidden = activeMorePage === "menu";
   elements.moreMenu.hidden = activeMorePage !== "menu";
@@ -1840,7 +1821,6 @@ function setMorePage(page = "menu") {
     if (section.dataset.moreContent !== "menu") section.hidden = section.dataset.moreContent !== activeMorePage;
   });
   if (activeMorePage === "settings") renderGameSettings();
-  if (activeMorePage === "backup") renderBackupStatus();
   if (activeMorePage === "encyclopedia") setEncyclopediaView("menu");
   elements.morePanel.scrollTop = 0;
 }
@@ -1849,6 +1829,8 @@ const cloudAccountStatus = document.querySelector("#cloud-account-status");
 const cloudAccountUser = document.querySelector("#cloud-account-user");
 const cloudSignInButton = document.querySelector("#cloud-sign-in");
 const cloudSignOutButton = document.querySelector("#cloud-sign-out");
+const saveGameButton = document.querySelector("#save-game-now");
+const cloudSaveActionStatus = document.querySelector("#cloud-save-action-status");
 const cloudSignOutOverlay = document.querySelector("#cloud-sign-out-overlay");
 const cloudSignOutConfirmButton = document.querySelector("#cloud-sign-out-confirm");
 const cloudSignOutCancelButton = document.querySelector("#cloud-sign-out-cancel");
@@ -2016,152 +1998,35 @@ document.querySelector("#cloud-import-legacy").addEventListener("click", async (
 });
 
 async function saveGameNow() {
+  if (saveGameButton.disabled) return;
+  saveGameButton.disabled = true;
+  cloudSaveActionStatus.textContent = "Saving current progress to your Google Account…";
+  cloudSaveActionStatus.dataset.state = "loading";
   const save = getCurrentGameSave();
   if (!save) {
-    elements.backupSaveStatus.textContent = "The current game progress could not be prepared for saving.";
-    elements.backupSaveStatus.dataset.state = "error";
+    cloudSaveActionStatus.textContent = "The current game progress could not be prepared for saving.";
+    cloudSaveActionStatus.dataset.state = "error";
+    saveGameButton.disabled = false;
     return;
   }
   if (!isCloudSyncReady()) {
-    elements.backupSaveStatus.textContent = "Sign in with Google to save this progress to Cloud Firestore. Until then, it remains only in this session.";
-    elements.backupSaveStatus.dataset.state = "empty";
+    cloudSaveActionStatus.textContent = "Sign in with Google before saving. While signed out, progress is temporary and is not stored in an account.";
+    cloudSaveActionStatus.dataset.state = "empty";
+    saveGameButton.disabled = false;
     return;
   }
   try {
     await uploadCloudSave(save);
-    elements.backupSaveStatus.textContent = "Game progress saved to Cloud Firestore at " + new Date().toLocaleTimeString() + ".";
-    elements.backupSaveStatus.dataset.state = "saved";
+    cloudSaveActionStatus.textContent = "Game progress saved to your Google Account at " + new Date().toLocaleTimeString() + ".";
+    cloudSaveActionStatus.dataset.state = "saved";
   } catch (error) {
-    elements.backupSaveStatus.textContent = error instanceof Error ? error.message : "Cloud Save failed. Your current session is still active.";
-    elements.backupSaveStatus.dataset.state = "error";
+    cloudSaveActionStatus.textContent = error instanceof Error ? error.message : "Cloud Save failed. Your current session is still active.";
+    cloudSaveActionStatus.dataset.state = "error";
+  } finally {
+    saveGameButton.disabled = false;
   }
 }
 
-function downloadGameBackup() {
-  if (!persistGameProgress()) {
-    elements.backupSaveStatus.textContent = "Backup could not be created because saving failed.";
-    elements.backupSaveStatus.dataset.state = "error";
-    return;
-  }
-  try {
-    const gameProgress = getCurrentGameSave();
-    if (!gameProgress) throw new Error("Missing game save");
-    const backup = {
-      format: "terra-beyond-backup",
-      version: 1,
-      createdAt: new Date().toISOString(),
-      gameProgress,
-      settings: gameSettings,
-      panelLayouts,
-    };
-    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "terra-beyond-backup-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
-    document.body.append(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    elements.backupSaveStatus.textContent = "Backup download started. Keep the JSON file somewhere safe.";
-    elements.backupSaveStatus.dataset.state = "saved";
-  } catch {
-    elements.backupSaveStatus.textContent = "Backup could not be created. Please try again.";
-    elements.backupSaveStatus.dataset.state = "error";
-  }
-}
-
-async function restoreGameBackupFile(file) {
-  if (!file) return;
-  if (file.size > 5 * 1024 * 1024) {
-    elements.backupSaveStatus.textContent = "Backup file is too large. Choose a JSON file smaller than 5 MB.";
-    elements.backupSaveStatus.dataset.state = "error";
-    return;
-  }
-  if (!window.confirm("Restore this backup? It will replace the current game progress, settings, and panel layouts.")) {
-    elements.backupSaveStatus.textContent = "Backup restore cancelled. Your current data was not changed.";
-    elements.backupSaveStatus.dataset.state = "empty";
-    return;
-  }
-  try {
-    const contents = await file.text();
-    if (!isCloudSyncReady()) throw new Error("Sign in with Google before restoring a backup. Game progress is stored in Cloud Save only.");
-    const backup = validateGameBackup(contents, inventoryItems);
-    await uploadCloudSave(backup.gameProgress);
-    gameSettings = saveSettings(localStorage, backup.settings);
-    panelLayouts = backup.panelLayouts;
-    saveStoredPanelLayouts(localStorage, panelLayouts);
-    localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
-    // Cloud Save is updated before reloading, so no device game save is needed.
-    isRestoringGameBackup = true;
-    elements.backupSaveStatus.textContent = "Backup restored to Cloud Save. Reloading Terra Beyond…";
-    elements.backupSaveStatus.dataset.state = "saved";
-    window.setTimeout(() => window.location.reload(), 350);
-  } catch (error) {
-    elements.backupSaveStatus.textContent = error instanceof Error
-      ? error.message
-      : "Backup could not be restored. Your current data was not changed.";
-    elements.backupSaveStatus.dataset.state = "error";
-  }
-}
-
-function openResetDataConfirmation() {
-  elements.resetDataOverlay.hidden = false;
-  elements.resetDataOverlay.setAttribute("aria-hidden", "false");
-  elements.resetDataConfirm.focus();
-}
-
-function closeResetDataConfirmation() {
-  elements.resetDataOverlay.hidden = true;
-  elements.resetDataOverlay.setAttribute("aria-hidden", "true");
-  document.querySelector("#delete-game-data")?.focus();
-}
-
-function resetGameProgress() {
-  // Reset also discards any legacy device save still waiting to be migrated.
-  localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
-  state = createInitialState(Math.random, "plains");
-  currentBiomeId = "plains";
-  currentSubbiomeId = null;
-  unlockedSubbiomeIds.clear();
-  prestigeLevel = 0;
-  skillTreePoints = 0;
-  unlockedBiomeIds.clear();
-  BIOMES.filter(biome => biome.unlocked).forEach(biome => unlockedBiomeIds.add(biome.id));
-  inventoryState = createInventoryState(inventoryItems);
-  destroyedBlockCounts = {};
-  discoveredBlockIds.clear();
-  catalystBalance = STARTING_IC;
-  workbenchState = createWorkbenchState(); workbenchState.unlockedStations.add("alloy_smelter"); workbenchView="list"; furnaceState = createFurnaceState(); alloySmelterState = createAlloySmelterState(); activeWorkbenchPage = "craft"; localStorage.setItem(WORKBENCH_PAGE_KEY, "craft"); lastFurnaceTickAt = Date.now();
-  equipmentState = createEquipmentState();
-  equippedToolId = null;
-  activeCategory = "item";
-  activeCraftCategory = "item";
-  expandedBiomeDrawers.clear();
-  expandedInventoryItemDrawers.clear();
-  INVENTORY_DRAWER_IDS.forEach(id => expandedInventoryItemDrawers.add(id));
-  localStorage.removeItem(INVENTORY_ITEM_DRAWERS_STORAGE_KEY);
-  pendingDuplicateItemId = null;
-  elements.worldItems.replaceChildren();
-  closeResetDataConfirmation();
-  closeDuplicateConfirmation();
-  closeActivePanel();
-  for (const timer of toastTimers.values()) clearTimeout(timer);
-  toastTimers.clear();
-  clearEncyclopediaDiscoveryToasts();
-  toastQueues.notice = [];
-  toastQueues.drops = [];
-  renderToastQueue("notice");
-  renderToastQueue("drops");
-  renderCurrency();
-  renderInventoryCounts();
-  render();
-  renderMap();
-  renderWorkbench();
-  renderGear();
-  elements.helper.textContent = "A new adventure begins. Start mining!";
-  persistGameProgress();
-}
 
 function restoreDefaultPanelLayouts() {
   panelLayouts = createDefaultPanelLayouts();
@@ -2554,12 +2419,6 @@ elements.moreBack.addEventListener("click", () => {
   setMorePage("menu");
 });
 document.querySelector("#save-game-now").addEventListener("click", saveGameNow);
-document.querySelector("#download-game-backup").addEventListener("click", downloadGameBackup);
-document.querySelector("#restore-game-backup-file").addEventListener("change", async event => {
-  const input = event.currentTarget;
-  await restoreGameBackupFile(input.files?.[0]);
-  input.value = "";
-});
 function returnToWorkbenchList(){
   activeWorkbenchPage="craft";
   workbenchView="list";
@@ -2600,18 +2459,12 @@ document.querySelectorAll("[data-game-setting-range]").forEach(input => {
   });
 });
 document.querySelector("#reset-panel-layouts").addEventListener("click", restoreDefaultPanelLayouts);
-document.querySelector("#delete-game-data").addEventListener("click", openResetDataConfirmation);
-elements.resetDataCancel.addEventListener("click", closeResetDataConfirmation);
-elements.resetDataConfirm.addEventListener("click", resetGameProgress);
 elements.prestigeConfirm.addEventListener("click", performPrestige);
 elements.prestigeCancel.addEventListener("click", closePrestigeConfirmation);
 elements.prestigeOverlay.addEventListener("click", event => { if (event.target === elements.prestigeOverlay) closePrestigeConfirmation(); });
 elements.biomeUnlockConfirm.addEventListener("click", confirmBiomeUnlock);
 elements.biomeUnlockCancel.addEventListener("click", closeBiomeUnlockConfirmation);
 elements.biomeUnlockOverlay.addEventListener("click", event => { if (event.target === elements.biomeUnlockOverlay) closeBiomeUnlockConfirmation(); });
-elements.resetDataOverlay.addEventListener("click", event => {
-  if (event.target === elements.resetDataOverlay) closeResetDataConfirmation();
-});
 elements.inventoryTabs.forEach((tab) => {
   tab.addEventListener("click", () => {
     const nextCategory = INVENTORY_CATEGORIES.find((category) => category.id === tab.dataset.category)?.id ?? "item";
@@ -2947,7 +2800,6 @@ elements.biomeList.addEventListener("click", (event) => {
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !elements.prestigeOverlay.hidden) closePrestigeConfirmation();
-  else if (event.key === "Escape" && !elements.resetDataOverlay.hidden) closeResetDataConfirmation();
   else if (event.key === "Escape" && !elements.biomeUnlockOverlay.hidden) closeBiomeUnlockConfirmation();
   else if (event.key === "Escape" && !elements.duplicateOverlay.hidden) closeDuplicateConfirmation();
   else if (event.key === "Escape" && !elements.biomeDetailOverlay.hidden) closeBiomeDetails();
@@ -2959,10 +2811,10 @@ for (const [index, entry] of inventoryState.detached.entries()) {
   renderWorldItem(entry, 72 + (index % 6) * 54, 120 + Math.floor(index / 6) * 54);
 }
 window.addEventListener("pagehide", () => {
-  if (!isRestoringGameBackup) persistGameProgress({ flush: true });
+  persistGameProgress({ flush: true });
 });
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && !isRestoringGameBackup) persistGameProgress({ flush: true });
+  if (document.hidden) persistGameProgress({ flush: true });
 });
 window.addEventListener("online", () => {
   if (isCloudSyncReady()) persistGameProgress({ flush: true });
