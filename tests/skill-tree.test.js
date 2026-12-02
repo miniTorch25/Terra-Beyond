@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillResetPreview, getSkillNodeTotalEffect, upgradeSkill, resetSkill } from "../src/skill-tree.js";
+import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, upgradeSkill } from "../src/skill-tree.js";
 
 test("five branches contain three layered nodes each", () => {
   assert.equal(SKILL_TREE_BRANCHES.length,5);
@@ -42,32 +42,4 @@ test("skill bonuses reflect purchased levels", () => {
   assert.equal(bonus.biomeDiscount,0.15);
   assert.equal(bonus.artifactCooldownReduction,0.15);
   assert.equal(bonus.liquidYieldMultiplier,1.2);
-});
-
-test("reset refunds every invested point and clears dependent lower layers", () => {
-  const state=createSkillTreeState({levels:{strong_hands:3,lucky_break:2,field_notes:1}});
-  const preview=getSkillResetPreview(state,"lucky_break");
-  assert.equal(preview.canReset,true);
-  assert.equal(preview.refundedPoints,5);
-  assert.deepEqual(preview.resetNodeIds,["lucky_break","field_notes"]);
-  const result=resetSkill(state,7,"lucky_break");
-  assert.equal(result.success,true);
-  assert.equal(result.refundedPoints,5);
-  assert.equal(result.skillTreePoints,12);
-  assert.equal(getSkillNodeLevel(result.skillTreeState,"strong_hands"),3);
-  assert.equal(getSkillNodeLevel(result.skillTreeState,"lucky_break"),0);
-  assert.equal(getSkillNodeLevel(result.skillTreeState,"field_notes"),0);
-});
-test("reset of a skill with no purchased levels is a no-op", () => {
-  const result=resetSkill(createSkillTreeState(),4,"strong_hands");
-  assert.equal(result.success,false);
-  assert.equal(result.skillTreePoints,4);
-  assert.equal(result.refundedPoints,0);
-});
-test("skill detail total effect scales with purchased levels", () => {
-  const node=SKILL_TREE_BRANCHES[0].nodes[0];
-  assert.equal(getSkillNodeTotalEffect(node,0),"No effect yet");
-  assert.equal(getSkillNodeTotalEffect(node,1),"+0.5 mining damage");
-  assert.equal(getSkillNodeTotalEffect(node,2),"+1 mining damage");
-  assert.equal(node.icon,"⛏");
 });

@@ -2889,17 +2889,6 @@ elements.skillInfoOverlay.addEventListener("click", event => {
   if (event.target === elements.skillInfoOverlay) closeSkillDetails();
 });
 elements.skillInfoCard.addEventListener("click", event => event.stopPropagation());
-document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && !elements.skillInfoOverlay.hidden) {
-    if (skillResetConfirmationOpen) {
-      skillResetConfirmationOpen = false;
-      renderSkillDetails();
-    } else {
-      closeSkillDetails();
-    }
-  }
-});
-
 elements.detailOverlay.addEventListener("click", (event) => {
   if (event.target === elements.detailOverlay) closeItemDetails();
 });
@@ -3012,6 +3001,14 @@ document.addEventListener("keydown", (event) => {
   else if (event.key === "Escape" && !elements.biomeUnlockOverlay.hidden) closeBiomeUnlockConfirmation();
   else if (event.key === "Escape" && !elements.duplicateOverlay.hidden) closeDuplicateConfirmation();
   else if (event.key === "Escape" && !elements.biomeDetailOverlay.hidden) closeBiomeDetails();
+  else if (event.key === "Escape" && !elements.skillInfoOverlay.hidden) {
+    if (skillResetConfirmationOpen) {
+      skillResetConfirmationOpen = false;
+      renderSkillDetails();
+    } else {
+      closeSkillDetails();
+    }
+  }
   else if (event.key === "Escape" && !elements.detailOverlay.hidden) closeItemDetails();
   else if (event.key === "Escape" && activePanels.size > 0) closeActivePanel();
 });

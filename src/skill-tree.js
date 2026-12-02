@@ -1,14 +1,7 @@
 export const SKILL_TREE_MAX_LEVEL = 3;
 
-const SKILL_NODE_ICONS = Object.freeze({
-  strong_hands:"⛏", lucky_break:"🍀", field_notes:"📜",
-  steady_heat:"♨", alloy_mind:"⚒", efficient_recipes:"⚗",
-  trailblazer:"🧭", cartographer:"🗺", first_contact:"✧",
-  liquid_affinity:"💧", deep_reservoir:"🪣", quick_recovery:"⌛",
-  precision_mining:"🎯", treasure_lore:"💎", prestige_wisdom:"✦",
-});
 const makeNode = (id, name, description, effect, costs, effectLabel) => Object.freeze({
-  id, name, description, effect, costs: Object.freeze(costs), effectLabel, icon: SKILL_NODE_ICONS[id] || "✧", maxLevel: SKILL_TREE_MAX_LEVEL,
+  id, name, description, effect, costs: Object.freeze(costs), effectLabel, maxLevel: SKILL_TREE_MAX_LEVEL,
 });
 
 export const SKILL_TREE_BRANCHES = Object.freeze([
@@ -91,34 +84,6 @@ export function getSkillUpgradeAvailability(state, skillPoints, nodeId) {
   if (!prerequisiteMet) return { canUpgrade:false, reason:"prerequisite", cost, level, maxLevel:node.maxLevel, prerequisiteMet };
   if (!Number.isSafeInteger(skillPoints) || skillPoints < cost) return { canUpgrade:false, reason:"not-enough-points", cost, level, maxLevel:node.maxLevel, prerequisiteMet };
   return { canUpgrade:true, reason:null, cost, level, maxLevel:node.maxLevel, prerequisiteMet };
-}
-
-
-export function getSkillResetPreview(state, nodeId) {
-  const branch = SKILL_TREE_BRANCHES.find(entry => entry.nodes.some(node => node.id === nodeId));
-  const index = branch?.nodes.findIndex(node => node.id === nodeId) ?? -1;
-  if (!branch || index < 0) return { canReset:false, refundedPoints:0, resetNodeIds:[] };
-  const affectedNodes = branch.nodes.slice(index);
-  const resetNodeIds = affectedNodes.filter(node => getSkillNodeLevel(state, node.id) > 0).map(node => node.id);
-  const refundedPoints = affectedNodes.reduce((total, node) => {
-    const level = getSkillNodeLevel(state, node.id);
-    return total + node.costs.slice(0, level).reduce((sum, cost) => sum + cost, 0);
-  }, 0);
-  return { canReset:refundedPoints > 0, refundedPoints, resetNodeIds };
-}
-export function resetSkill(state, skillPoints, nodeId) {
-  const current = createSkillTreeState(state);
-  const preview = getSkillResetPreview(current, nodeId);
-  if (!preview.canReset) return { success:false, reason:"no-upgrades", skillTreeState:current, skillTreePoints:skillPoints, refundedPoints:0, resetNodeIds:[] };
-  const next = createSkillTreeState(current);
-  for (const id of preview.resetNodeIds) next.levels[id] = 0;
-  return { success:true, skillTreeState:next, skillTreePoints:skillPoints + preview.refundedPoints, refundedPoints:preview.refundedPoints, resetNodeIds:preview.resetNodeIds };
-}
-export function getSkillNodeTotalEffect(node, level) {
-  if (!node || !Number.isSafeInteger(level) || level <= 0) return "No effect yet";
-  const match = /^([+−-])(\d+(?:\.\d+)?)(.*)$/.exec(node.effectLabel || "");
-  if (!match) return node.effectLabel || "Effect unavailable";
-  return match[1] + Number((Number(match[2]) * level).toFixed(4)).toString() + match[3];
 }
 
 export function upgradeSkill(state, skillPoints, nodeId) {

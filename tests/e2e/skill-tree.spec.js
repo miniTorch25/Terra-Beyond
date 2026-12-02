@@ -35,5 +35,7 @@ test("Skill Tree opens the Living Root overview and layered paths", async ({ pag
   await expect(skillInfo.locator("#skill-info-reset")).toBeDisabled();
   await page.keyboard.press("Escape");
   await expect(skillInfo).toBeHidden();
+  await expect(inventory).toBeVisible();
+  await expect(inventory.locator(".skill-tree-detail")).toBeVisible();
   await expect(inventory.locator('[data-skill-node-open="lucky_break"]')).toHaveAttribute("aria-label", /locked/);
 });
