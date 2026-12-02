@@ -63,6 +63,7 @@ export function getSkillTreeBonuses(state) {
     treasure_lore:["discoveryPoints",1], prestige_wisdom:["prestigePoints",1],
   };
   for (const [nodeId,[key,amount]] of Object.entries(effects)) bonus[key] += getSkillNodeLevel(state,nodeId) * amount;
+  for (const key of Object.keys(bonus)) bonus[key] = Number(bonus[key].toFixed(4));
   bonus.craftingDiscount = Math.min(0.3,bonus.craftingDiscount);
   bonus.biomeDiscount = Math.min(0.3,bonus.biomeDiscount);
   bonus.subbiomeDiscount = Math.min(0.3,bonus.subbiomeDiscount);
