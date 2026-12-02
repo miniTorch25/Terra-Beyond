@@ -3,7 +3,7 @@ import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTOR
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget, loadInventoryUiState, saveInventoryUiState } from "./inventory-state.js?v=inventory-ui-state-memory-20261201";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPickupIds } from "./world-item-physics.js?v=wood-bucket-rock-hopper-20261130";
 import { sortArtifactInventoryItems } from "./artifact-inventory.js";
-import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, getSubbiomeUnlockCosts } from "./biomes.js?v=biome-prestige-requirements-20261201";
+import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts as getBaseBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, getSubbiomeUnlockCosts as getBaseSubbiomeUnlockCosts } from "./biomes.js?v=biome-prestige-requirements-20261201";
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
 import { canUnlockBiome, getPrestigeEligibility, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=biome-prestige-requirements-20261201";
 import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=volcano-biome-20261201";
@@ -18,6 +18,7 @@ import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enque
 import { loadSettings, saveSettings } from "./settings.js?v=hide-duplicate-mode-20261201";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=panel-layout-defaults-20261130";
 import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=volcano-biome-20261201";
+import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, upgradeSkill } from "./skill-tree.js?v=layered-skill-tree-20261202";
 import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady } from "./cloud-save.js?v=account-bound-restore-20261202";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=ocean-biome-20261201";
 import { ALLOY_SMELTER_RECIPES, ALLOY_QUEUE_SLOTS, createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter } from "./alloy-smelter.js?v=ocean-biome-20261201";
@@ -229,6 +230,8 @@ let inventoryState = createInventoryState(inventoryItems);
 let catalystBalance = STARTING_IC;
 let prestigeLevel = 0;
 let skillTreePoints = 0;
+let skillTreeState = createSkillTreeState();
+let activeSkillBranchId = null;
 let toastSequence = 0;
 const toastQueues = { notice: [], drops: [] };
 const toastTimers = new Map();
@@ -272,6 +275,7 @@ function applyRestoredGameProgress(restoredGameProgress) {
   catalystBalance = restoredGameProgress.catalystBalance;
   prestigeLevel = restoredGameProgress.prestigeLevel;
   skillTreePoints = restoredGameProgress.skillTreePoints;
+  skillTreeState = createSkillTreeState(restoredGameProgress.skillTreeState);
   workbenchState = restoredGameProgress.workbenchState;
   workbenchState.unlockedStations.add("alloy_smelter");
   furnaceState = restoredGameProgress.furnaceState || createFurnaceState();
@@ -306,11 +310,29 @@ let gameSettings = loadSettings(localStorage);
 let panelLayouts = loadPanelLayouts(localStorage);
 function getCurrentGameSave() {
   const saved = saveGameProgress(gameSaveMemoryStorage, {
-    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, skillTreePoints, destroyedBlockCounts, discoveredBlockIds, workbenchState, furnaceState, alloySmelterState, equipmentState, artifactAbilityState,
+    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, skillTreePoints, skillTreeState, destroyedBlockCounts, discoveredBlockIds, workbenchState, furnaceState, alloySmelterState, equipmentState, artifactAbilityState,
   });
   if (!saved) return null;
   try { return JSON.parse(gameSaveMemoryStorage.getItem(GAME_SAVE_STORAGE_KEY) || "null"); }
   catch { return null; }
+}
+function getSkillBonuses() { return getSkillTreeBonuses(skillTreeState); }
+function getArtifactCooldownMultiplier() { return Math.max(0.7, 1 - getSkillBonuses().artifactCooldownReduction); }
+function applyUnlockCostDiscount(costs, discount) {
+  const rate = Math.max(0, Math.min(0.5, discount || 0));
+  return costs.map(cost => ({ ...cost, amount: Math.max(1, Math.ceil(cost.amount * (1 - rate))) }));
+}
+function getBiomeUnlockCosts(biome) { return applyUnlockCostDiscount(getBaseBiomeUnlockCosts(biome), getSkillBonuses().biomeDiscount); }
+function getSubbiomeUnlockCosts(subbiome) { return applyUnlockCostDiscount(getBaseSubbiomeUnlockCosts(subbiome), getSkillBonuses().subbiomeDiscount); }
+function applySkillDropBonus(drops) {
+  if (!Array.isArray(drops) || !drops.length) return drops || [];
+  if (Math.random() >= getSkillBonuses().bonusDropChance) return drops;
+  return drops.map((drop, index) => index === 0 ? { ...drop, amount: drop.amount + 1 } : drop);
+}
+function applyLiquidYieldBonus(amount) { return Math.max(0, Math.ceil(amount * getSkillBonuses().liquidYieldMultiplier)); }
+function awardBiomeUnlockPoints() {
+  const amount = getSkillBonuses().biomeUnlockPoints;
+  if (amount > 0) skillTreePoints = Math.min(Number.MAX_SAFE_INTEGER, skillTreePoints + amount);
 }
 function persistGameProgress({ flush = false } = {}) {
   const save = getCurrentGameSave();
