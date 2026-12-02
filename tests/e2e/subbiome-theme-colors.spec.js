@@ -79,7 +79,9 @@ test("Subbiome drawer controls and selection surfaces follow their parent biome 
     for (const biomeId of biomeIds) {
       const row = page.locator('[data-biome-row="' + biomeId + '"]');
       const drawerToggle = row.locator("[data-biome-drawer-toggle]");
-      await drawerToggle.click();
+      if (await drawerToggle.getAttribute("aria-expanded") !== "true") {
+        await drawerToggle.click();
+      }
       const drawer = row.locator(".map-subbiome-drawer");
       const plannedButton = row.locator('[data-subbiome-action="' + plannedSubbiomes[biomeId] + '"]');
 
