@@ -13,6 +13,7 @@ let saveTimer = null;
 let writeQueue = Promise.resolve();
 let statusHandler = () => {};
 let conflictHandler = () => {};
+let restoreHandler = () => {};
 let legacyMigratedHandler = () => {};
 let getCurrentSaveHandler = () => null;
 
@@ -238,11 +239,13 @@ export function initializeCloudSave({
   onAuth,
   onStatus,
   onConflict,
+  onRestore,
   onLegacyMigrated,
   getCurrentSave,
 }) {
   statusHandler = onStatus || (() => {});
   conflictHandler = onConflict || (() => {});
+  restoreHandler = onRestore || (() => {});
   legacyMigratedHandler = onLegacyMigrated || (() => {});
   getCurrentSaveHandler = getCurrentSave || (() => null);
   let firstAuthEvent = true;
@@ -332,8 +335,11 @@ async function handleUserChange(user, changeVersion) {
     }
     validateSave(data.gameProgress);
     if (!isCurrentAuthChange(user, changeVersion)) return;
-    conflictHandler(data.gameProgress, data.updatedAt?.toDate?.() || null, null, false);
-    status("A Cloud Save already exists. Choose which progress to keep.", "conflict");
+    restoreHandler(data.gameProgress, data.updatedAt?.toDate?.() || null);
+    if (!isCurrentAuthChange(user, changeVersion)) return;
+    syncReady = true;
+    legacyMigratedHandler();
+    status("Cloud Save loaded for this Google Account.", "saved");
   } catch (error) {
     if (!isCurrentAuthChange(user, changeVersion)) return;
     status(error instanceof Error ? error.message : "Could not access Cloud Save. Your session has not overwritten it.", "error");
