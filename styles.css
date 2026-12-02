@@ -1044,6 +1044,11 @@ body[data-biome] .navigation-panel[data-nav-panel="more"] .more-section {
 .setting-row strong { color: #f3e9fa; font-size: 13px; }
 .setting-row small { color: #cdbbd8; font-size: 11px; line-height: 1.4; }
 .setting-row input { flex: 0 0 auto; width: 20px; height: 20px; accent-color: #b99acb; }
+.setting-row select {
+  flex: 0 0 auto; min-width: 104px; max-width: 44%; min-height: 36px; padding: 7px 9px;
+  border: 1px solid #9273a5; border-radius: 8px; background: #30233a; color: #f3e9fa;
+  font: inherit; font-size: 12px; font-weight: 700;
+}
 .more-secondary-button {
   width: 100%; min-height: 42px; padding: 10px 13px; border: 1px solid #9273a5; border-radius: 9px;
   background: #49345a; color: #f3e9fa; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
