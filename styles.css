@@ -1236,6 +1236,15 @@ body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] .biome-visit-butt
 #biome-unlock-confirm { border: 1px solid #83bd78; background: linear-gradient(135deg, #347b42, #245b31); color: #f0fff0; }
 #biome-unlock-confirm:disabled { border-color: #536b55; background: #344638; color: #91a08e; cursor: not-allowed; }
 #biome-unlock-cancel { border: 1px solid #bd7770; background: linear-gradient(135deg, #8c403c, #632d2b); color: #fff0ee; }
+.cloud-sign-out-details { display: grid; gap: 8px; margin: 0 0 14px; }
+.cloud-sign-out-item { display: grid; gap: 5px; padding: 10px; border: 1px solid #526b53; border-radius: 9px; background: #1b2a20; }
+.cloud-sign-out-item strong { font-size: 13px; line-height: 1.35; }
+.cloud-sign-out-item span { color: #b8c8b7; font-size: 12px; line-height: 1.5; }
+.cloud-sign-out-item.is-cleared { border-color: #a95e58; background: rgba(115, 45, 39, .2); }
+.cloud-sign-out-item.is-kept { border-color: #78965f; }
+#cloud-sign-out-confirm { border: 1px solid #bd7770; background: linear-gradient(135deg, #8c403c, #632d2b); color: #fff0ee; }
+#cloud-sign-out-cancel { border: 1px solid #83bd78; background: linear-gradient(135deg, #347b42, #245b31); color: #f0fff0; }
+#cloud-sign-out-confirm:disabled { opacity: .65; cursor: wait; }
 
 
 /* Desert: pale orange / warm sand palette. */
