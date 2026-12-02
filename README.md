@@ -37,9 +37,9 @@ Liquid sources are attached to eligible blocks. The percentage is shown on the b
 | Plains River | Water | 25% |
 | Tundra | Cold Water | 35% |
 | Jungle | Liquid Poison from Spike Trap blocks | Direct extraction |
-| Ocean | Seawater | 101% (reserved for the planned Ocean biome) |
+| Sunken Sea | Seawater | 101% |
 
-For percentage-based sources, each 10% collected (or the remaining amount when less than 10% remains) is one extraction unit and yields 1–5 liquid items. The Wood Bucket collects 10% per use. The Omnidraw Syringe collects 30% per use. A 101% source is unlimited: collecting from it does not reduce its amount. Ocean's Seawater source is active and is attached to every Ocean block.
+For percentage-based sources, each 10% collected (or the remaining amount when less than 10% remains) is one extraction unit and yields 1–5 liquid items. The Wood Bucket collects 10% per use. The Omnidraw Syringe collects 30% per use. A 101% source is unlimited: collecting from it does not reduce its amount. Sunken Sea's Seawater source is active and is attached to every Sunken Sea block.
 
 Jungle Spike Trap blocks are handled separately from percentage-based sources. Using either the Wood Bucket or Omnidraw Syringe consumes the Spike Trap block and yields 1–5 Liquid Poison plus 1 Raw Iron.
 
@@ -61,6 +61,21 @@ Deep Caverns uses a dark charcoal-grey visual theme with a subtle blue-grey unde
 ## Desert
 
 Desert unlock cost: 75 Gold Bar, 40 Tungsten Bar, and 24 Diamond. Blocks: Sand (405 HP), Cactus (567 HP), Sandstone (810 HP), Sus Sand (972 HP), and Topaz Ore (1215 HP), with spawn rates of 40%, 25%, 18%, 12%, and 5%. Their drops are Sand, Cactus, Sand Pebble, Ancient Inscription, and Topaz. Sand can be smelted in the Furnace into Glass Shard. Desert uses a pale-orange UI theme.
+
+
+## Sub-biomes
+
+The Map groups sub-biomes under their parent biome. River is currently playable. The following sub-biomes are registered as **Coming Soon** and cannot be unlocked or visited yet; they appear when **Hide Upcoming Biomes** is turned off:
+
+- Tundra: Frozen Cave, Spruce Forest
+- Cave: Stronghold
+- Deep Caverns: Trial Chamber, Ancient City
+- Desert: Desert Pyramid, Mesa, Archaeological Site
+- Jungle: Jungle Temple
+- Sunken Sea: Ocean (a separate sub-biome, not the parent biome), Coral Reef Field, Ocean Monument
+- Volcano: Lava Fields
+
+The former Ocean biome is named **Sunken Sea** in the interface. Its existing internal ID remains `ocean` so saved progress, inventory ownership, and biome theme settings remain compatible.
 
 ## Furnace
 

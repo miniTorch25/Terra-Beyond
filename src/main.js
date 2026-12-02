@@ -1,9 +1,9 @@
-import { createInitialState, mineBlock, detonateDynamite, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, getBlockDrops, reactWaterWithSlag } from "./game.js?v=dynamite-artifact-20261201";
-import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, OCEAN_INVENTORY, VOLCANO_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=artifact-uses-10s-20261201";
+import { createInitialState, mineBlock, detonateDynamite, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, getBlockDrops, reactWaterWithSlag } from "./game.js?v=sunken-sea-subbiomes-20261202";
+import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, SUNKEN_SEA_INVENTORY, VOLCANO_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=sunken-sea-data-ui-copy-20261202";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget, loadInventoryUiState, saveInventoryUiState } from "./inventory-state.js?v=inventory-ui-state-memory-20261201";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPickupIds } from "./world-item-physics.js?v=wood-bucket-rock-hopper-20261130";
 import { sortArtifactInventoryItems } from "./artifact-inventory.js";
-import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts as getBaseBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, getSubbiomeUnlockCosts as getBaseSubbiomeUnlockCosts } from "./biomes.js?v=biome-prestige-requirements-20261201";
+import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts as getBaseBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, getSubbiomeUnlockCosts as getBaseSubbiomeUnlockCosts } from "./biomes.js?v=sunken-sea-subbiomes-20261202";
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
 import { canUnlockBiome, getPrestigeEligibility, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=biome-prestige-requirements-20261201";
 import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=volcano-biome-20261201";
@@ -1025,7 +1025,7 @@ function renderInventory() {
   const deepCavernsSections = DEEP_CAVERNS_INVENTORY[activeCategory];
   const desertSections = DESERT_INVENTORY[activeCategory];
   const jungleSections = JUNGLE_INVENTORY[activeCategory];
-  const oceanSections = OCEAN_INVENTORY[activeCategory];
+  const oceanSections = SUNKEN_SEA_INVENTORY[activeCategory];
   const volcanoSections = VOLCANO_INVENTORY[activeCategory];
   const renderSections = (sections) => Object.entries(sections).map(([sectionName, items]) => {
     const rows = chunkItems(items, 9).map((row) => {
@@ -1239,7 +1239,7 @@ function renderAlloySmelter() {
   elements.alloyCancelAll.disabled=!queue.some(Boolean);
   if(!ALLOY_SMELTER_RECIPES.length){elements.alloyRecipes.innerHTML='<p class="alloy-empty">Recipes will appear here once the production list is configured.</p>';return;}
   const visibleRecipes=ALLOY_SMELTER_RECIPES.filter(recipe=>!recipe.biomeId||unlockedBiomeIds.has(recipe.biomeId));
-  if(!visibleRecipes.length){elements.alloyRecipes.innerHTML='<p class="alloy-empty">Unlock Ocean to discover its Alloy Smelter recipes.</p>';return;}
+  if(!visibleRecipes.length){elements.alloyRecipes.innerHTML='<p class="alloy-empty">Unlock Sunken Sea to discover its Alloy Smelter recipes.</p>';return;}
   elements.alloyRecipes.innerHTML=visibleRecipes.map(recipe=>{
     const renderCosts=costs=>Object.entries(costs).map(([id,amount])=>{const item=inventoryItems.find(value=>value.id===id);return '<span class="alloy-cost-item"><img src="'+(item?.image||'')+'" alt=""><small>×'+amount+' '+(item?.name||id)+'</small></span>';}).join("");
     const canMaterials=Object.entries(recipe.materials).every(([id,amount])=>getInventoryCount(inventoryState,id)>=amount);
@@ -1251,7 +1251,7 @@ function renderAlloySmelter() {
 }
 function handleAlloyRecipe(recipeId){
   const selectedRecipe=ALLOY_SMELTER_RECIPES.find(recipe=>recipe.id===recipeId);
-  if(selectedRecipe?.biomeId&&!unlockedBiomeIds.has(selectedRecipe.biomeId)){showToast("warning","Unlock the Ocean biome to use this recipe.");return;}
+  if(selectedRecipe?.biomeId&&!unlockedBiomeIds.has(selectedRecipe.biomeId)){showToast("warning","Unlock the Sunken Sea biome to use this recipe.");return;}
   const result=enqueueAlloyRecipe(alloySmelterState,inventoryState,recipeId,ALLOY_SMELTER_RECIPES,workbenchState.unlockedStations.has("alloy_smelter"));
   if(!result.success){const messages={"station-locked":"Alloy Smelter is locked.","unknown-recipe":"This recipe is not available.","missing-materials":"Not enough materials.","missing-fuel":"Not enough fuel.","queue-full":"All ten queue slots are occupied."};showToast("warning",messages[result.reason]||"Unable to add this recipe.");return;}
   alloySmelterState=result.alloySmelterState;inventoryState=result.inventoryState;renderAlloySmelter();renderInventoryCounts();persistGameProgress();

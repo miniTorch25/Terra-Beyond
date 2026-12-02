@@ -1,6 +1,6 @@
 import { test, expect } from "./fixtures.js";
-import { BLOCKS_BY_BIOME } from "../../src/game.js";
-import { OCEAN_INVENTORY, LIQUID_INVENTORY } from "../../src/inventory.js";
+import { SUNKEN_SEA_BLOCKS } from "../../src/game.js";
+import { SUNKEN_SEA_INVENTORY, LIQUID_INVENTORY, getItemDetails } from "../../src/inventory.js";
 
 const oceanSave = (prestigeLevel = 1) => ({
   version: 1,
@@ -38,19 +38,20 @@ async function seedOcean(page, prestigeLevel) {
   return page.locator('[data-biome-row="ocean"] .biome-visit-button');
 }
 
-test("Ocean requires Prestige 1 even when all unlock materials are available", async ({ page }) => {
+test("Sunken Sea requires Prestige 1 even when all unlock materials are available", async ({ page }) => {
   const ocean = await seedOcean(page, 0);
   await expect(ocean).toBeDisabled();
   await expect(ocean).toHaveText("Prestige 1 Required");
 });
 
-test("Ocean unlocks at Prestige 1, loads its sprites, and exposes its ordered Inventory items", async ({ page }) => {
+test("Sunken Sea unlocks at Prestige 1, loads its sprites, and exposes its ordered Inventory items", async ({ page }) => {
   const ocean = await seedOcean(page, 1);
+  await expect(page.locator('[data-biome-row="ocean"] h3')).toHaveText("Sunken Sea");
   await expect(ocean).toBeEnabled();
   await expect(ocean).toHaveText("Unlock");
   await ocean.click();
   await expect(page.locator("#biome-unlock-overlay")).toBeVisible();
-  await expect(page.locator("#biome-unlock-title")).toHaveText("Unlock Ocean?");
+  await expect(page.locator("#biome-unlock-title")).toHaveText("Unlock Sunken Sea?");
   for (const [name, amount] of [
     ["Jade", "80"],
     ["Manganese", "60"],
@@ -64,15 +65,19 @@ test("Ocean unlocks at Prestige 1, loads its sprites, and exposes its ordered In
   await page.locator("#biome-unlock-confirm").click();
   await expect(ocean).toHaveText("Visit");
   await ocean.click();
-  await expect(page.locator("#current-biome-label")).toHaveText("OCEAN BIOME");
+  await expect(page.locator("#current-biome-label")).toHaveText("SUNKEN SEA BIOME");
   await expect(page.locator("#block-name")).toHaveText("Sea Sand Block");
   await expect(page.locator("#liquid-source-percent")).toHaveText("101%");
   await expect(page.locator("#water-puddle")).toBeVisible();
   await expect(page.locator("#water-puddle")).toHaveAttribute("data-liquid-type", "seawater");
+  expect(LIQUID_INVENTORY.find(item => item.id === "seawater")?.biome).toBe("Sunken Sea");
+  expect(getItemDetails("sea_sand")?.description).toContain("Sunken Sea");
+  expect(getItemDetails("aquamarine")?.description).toContain("Sunken Sea");
+  expect(getItemDetails("seawater")?.description).toContain("Sunken Sea");
 
   const oceanSpritePaths = [
-    ...BLOCKS_BY_BIOME.ocean.map(block => block.image),
-    ...Object.values(OCEAN_INVENTORY).flatMap(category =>
+    ...SUNKEN_SEA_BLOCKS.map(block => block.image),
+    ...Object.values(SUNKEN_SEA_INVENTORY).flatMap(category =>
       Object.values(category).flat().map(item => item.image)),
     ...LIQUID_INVENTORY.filter(item => item.biomeId === "ocean").map(item => item.image),
   ];
