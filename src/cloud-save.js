@@ -7,6 +7,7 @@ let auth = null;
 let db = null;
 let initialAuthPromise = null;
 let currentUser = null;
+let authChangeVersion = 0;
 let syncReady = false;
 let saveTimer = null;
 let writeQueue = Promise.resolve();
@@ -69,6 +70,10 @@ function stopQueuedSave() {
   if (saveTimer) window.clearTimeout(saveTimer);
   saveTimer = null;
 }
+function isCurrentAuthChange(user, version) {
+  return version === authChangeVersion
+    && (currentUser?.uid || null) === (user?.uid || null);
+}
 
 export async function prepareCloudSession(legacySave = null) {
   try {
@@ -125,16 +130,26 @@ export async function prepareCloudSession(legacySave = null) {
   }
 }
 
-export async function uploadCloudSave(save) {
-  await ensureFirebase();
-  const targetUser = currentUser;
+export async function uploadCloudSave(save, user = currentUser) {
+  const targetUser = user;
   if (!targetUser) throw new Error("Sign in with Google before saving to the cloud.");
+  await ensureFirebase();
+  if ((currentUser?.uid || null) !== targetUser.uid) {
+    throw new Error("The Google Account changed before this save could start. Check the active account and try again.");
+  }
   stopQueuedSave();
-  const write = writeQueue.catch(() => {}).then(() => writeSave(targetUser, save));
+  const write = writeQueue.catch(() => {}).then(() => {
+    if ((currentUser?.uid || null) !== targetUser.uid) {
+      throw new Error("The Google Account changed before this save could finish. Your progress was not sent to another account.");
+    }
+    return writeSave(targetUser, save);
+  });
   writeQueue = write.catch(() => {});
   await write;
-  syncReady = true;
-  status("Cloud Save is up to date.", "saved");
+  if ((currentUser?.uid || null) === targetUser.uid) {
+    syncReady = true;
+    status("Cloud Save is up to date.", "saved");
+  }
 }
 export function queueCloudSave(save) {
   if (!currentUser || !syncReady || !save) return;
@@ -155,15 +170,22 @@ export async function flushCloudSave(save) {
   return true;
 }
 export async function retryCloudConnection() {
-  await ensureFirebase();
-  if (!currentUser) return false;
-  syncReady = false;
-  stopQueuedSave();
-  status("Reconnecting to Cloud Save…", "loading");
+  const user = currentUser;
+  const changeVersion = authChangeVersion;
+  if (!user) return false;
   try {
-    const snapshot = await sdk.getDoc(saveRef(currentUser.uid));
+    await ensureFirebase();
+    if (!isCurrentAuthChange(user, changeVersion)) return false;
+    syncReady = false;
+    stopQueuedSave();
+    status("Reconnecting to Cloud Save…", "loading");
+    const snapshot = await sdk.getDoc(saveRef(user.uid));
+    if (!isCurrentAuthChange(user, changeVersion)) return false;
     if (!snapshot.exists()) {
-      await uploadCloudSave(getCurrentSaveHandler());
+      const save = getCurrentSaveHandler();
+      if (!save) throw new Error("The current game progress could not be prepared for Cloud Save.");
+      await uploadCloudSave(save, user);
+      if (!isCurrentAuthChange(user, changeVersion)) return false;
       legacyMigratedHandler();
       status("Your current session was saved to this Google Account.", "saved");
       return true;
@@ -173,11 +195,14 @@ export async function retryCloudConnection() {
       throw new Error("The Cloud Save format is not supported by this version of Terra Beyond.");
     }
     validateSave(data.gameProgress);
+    if (!isCurrentAuthChange(user, changeVersion)) return false;
     conflictHandler(data.gameProgress, data.updatedAt?.toDate?.() || null, null, false);
     status("A Cloud Save already exists. Choose which progress to keep.", "conflict");
     return true;
   } catch (error) {
-    status(error instanceof Error ? error.message : "Could not reconnect to Cloud Save.", "error");
+    if (isCurrentAuthChange(user, changeVersion)) {
+      status(error instanceof Error ? error.message : "Could not reconnect to Cloud Save.", "error");
+    }
     return false;
   }
 }
@@ -228,6 +253,7 @@ export function initializeCloudSave({
     });
     sdk.onAuthStateChanged(auth, async user => {
       currentUser = user;
+      const changeVersion = ++authChangeVersion;
       if (onAuth) onAuth(user);
       if (firstAuthEvent) {
         firstAuthEvent = false;
@@ -259,35 +285,43 @@ export function initializeCloudSave({
           }
           syncReady = true;
           try {
-            await uploadCloudSave(getCurrentSaveHandler());
+            await uploadCloudSave(getCurrentSaveHandler(), user);
+            if (!isCurrentAuthChange(user, changeVersion)) return;
             legacyMigratedHandler();
             status("Cloud Save created for this Google Account.", "saved");
           } catch (error) {
+            if (!isCurrentAuthChange(user, changeVersion)) return;
             syncReady = false;
             status(error instanceof Error ? error.message : "Could not create the first Cloud Save.", "error");
           }
           return;
         }
       }
-      await handleUserChange(user);
+      await handleUserChange(user, changeVersion);
     });
   }).catch(error => {
     status(error instanceof Error ? error.message : "Firebase could not be initialized.", "error");
   });
 }
 
-async function handleUserChange(user) {
+async function handleUserChange(user, changeVersion) {
   syncReady = false;
   stopQueuedSave();
   if (!user) {
-    status("Signed out. Progress is temporary until you sign in again.", "info");
+    if (isCurrentAuthChange(user, changeVersion)) {
+      status("Signed out. Progress is temporary until you sign in again.", "info");
+    }
     return;
   }
   status("Checking your Cloud Save…", "loading");
   try {
     const snapshot = await sdk.getDoc(saveRef(user.uid));
+    if (!isCurrentAuthChange(user, changeVersion)) return;
     if (!snapshot.exists()) {
-      await uploadCloudSave(getCurrentSaveHandler());
+      const save = getCurrentSaveHandler();
+      if (!save) throw new Error("The current game progress could not be prepared for Cloud Save.");
+      await uploadCloudSave(save, user);
+      if (!isCurrentAuthChange(user, changeVersion)) return;
       legacyMigratedHandler();
       status("Your current session was saved to this Google Account.", "saved");
       return;
@@ -297,9 +331,11 @@ async function handleUserChange(user) {
       throw new Error("The Cloud Save format is not supported by this version of Terra Beyond.");
     }
     validateSave(data.gameProgress);
+    if (!isCurrentAuthChange(user, changeVersion)) return;
     conflictHandler(data.gameProgress, data.updatedAt?.toDate?.() || null, null, false);
     status("A Cloud Save already exists. Choose which progress to keep.", "conflict");
   } catch (error) {
+    if (!isCurrentAuthChange(user, changeVersion)) return;
     status(error instanceof Error ? error.message : "Could not access Cloud Save. Your session has not overwritten it.", "error");
   }
 }

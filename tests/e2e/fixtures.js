@@ -9,8 +9,11 @@ export function initializeApp(config) {
 const authModule = `
 function getState() {
   if (!window.__TB_E2E_FIREBASE_AUTH__) {
+    const hasInitialUser = Object.prototype.hasOwnProperty.call(window, "__TB_E2E_INITIAL_USER__");
     window.__TB_E2E_FIREBASE_AUTH__ = {
-      currentUser: { uid: "terra-beyond-e2e-user", displayName: "Test Player", email: "test@example.com" },
+      currentUser: hasInitialUser
+        ? window.__TB_E2E_INITIAL_USER__
+        : { uid: "terra-beyond-e2e-user", displayName: "Test Player", email: "test@example.com" },
       listeners: new Set(),
     };
   }
@@ -27,7 +30,9 @@ export function onAuthStateChanged(auth, callback) {
 }
 export async function getRedirectResult() { return null; }
 export async function signInWithPopup(auth) {
-  auth.currentUser = { uid: "terra-beyond-e2e-user", displayName: "Test Player", email: "test@example.com" };
+  auth.currentUser = window.__TB_E2E_NEXT_AUTH_USER__
+    || { uid: "terra-beyond-e2e-user", displayName: "Test Player", email: "test@example.com" };
+  delete window.__TB_E2E_NEXT_AUTH_USER__;
   for (const callback of auth.listeners) callback(auth.currentUser);
 }
 export async function signInWithRedirect(auth) {
@@ -41,15 +46,26 @@ export async function signOut(auth) {
 
 const firestoreModule = `
 const CLOUD_KEY = "__tb_e2e_firestore_user_save";
+const USER_SAVE_PREFIX = CLOUD_KEY + ":";
 export function getFirestore() { return {}; }
-export function doc(db, collection, userId) { return { path: collection + "/" + userId }; }
+export function doc(db, collection, userId) {
+  return { path: collection + "/" + userId, userId };
+}
 export async function getDoc(reference) {
-  const raw = localStorage.getItem(CLOUD_KEY);
+  const delays = window.__TB_E2E_FIRESTORE_GET_DOC_DELAY__ || {};
+  const delay = Number(delays[reference.userId] || 0);
+  if (delay > 0) await new Promise(resolve => setTimeout(resolve, delay));
+  const raw = localStorage.getItem(USER_SAVE_PREFIX + reference.userId)
+    || (reference.userId === "terra-beyond-e2e-user" ? localStorage.getItem(CLOUD_KEY) : null);
   const value = raw ? JSON.parse(raw) : null;
   return { exists: () => Boolean(value), data: () => value };
 }
 export async function setDoc(reference, value) {
-  localStorage.setItem(CLOUD_KEY, JSON.stringify(value));
+  const serialized = JSON.stringify(value);
+  localStorage.setItem(USER_SAVE_PREFIX + reference.userId, serialized);
+  // Keep a latest-write alias for existing browser assertions. Production
+  // Cloud Save data is isolated by users/{uid}; this mock mirrors that behavior.
+  localStorage.setItem(CLOUD_KEY, serialized);
   // Legacy key mirror is test-only. Existing browser tests use it to inspect the
   // serialized game save; production code never writes gameplay progress there.
   if (value && value.gameProgress) {

@@ -19,7 +19,7 @@ import { loadSettings, saveSettings } from "./settings.js?v=hide-duplicate-mode-
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=panel-layout-defaults-20261130";
 import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=volcano-biome-20261201";
 import { validateGameBackup } from "./backup.js?v=restore-game-backup-20261130";
-import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady } from "./cloud-save.js?v=google-cloud-save-20261201";
+import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady } from "./cloud-save.js?v=google-cloud-save-account-switch-20261202";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=ocean-biome-20261201";
 import { ALLOY_SMELTER_RECIPES, ALLOY_QUEUE_SLOTS, createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter } from "./alloy-smelter.js?v=ocean-biome-20261201";
 
@@ -1838,11 +1838,23 @@ const cloudSignOutButton = document.querySelector("#cloud-sign-out");
 const cloudConflict = document.querySelector("#cloud-conflict");
 let pendingCloudSave = null;
 let pendingLegacySave = null;
+let renderedCloudAccountId = null;
+let hasRenderedCloudAccount = false;
 function setCloudStatus(message, state = "info") {
   cloudAccountStatus.textContent = message;
   cloudAccountStatus.dataset.state = state;
 }
 function renderCloudAccount(user) {
+  const nextAccountId = user?.uid || null;
+  if (hasRenderedCloudAccount && nextAccountId !== renderedCloudAccountId) {
+    // A conflict belongs to the account that produced it. Never leave an old
+    // account's Cloud Save available after signing out or switching accounts.
+    pendingCloudSave = null;
+    pendingLegacySave = null;
+    cloudConflict.hidden = true;
+  }
+  renderedCloudAccountId = nextAccountId;
+  hasRenderedCloudAccount = true;
   cloudSignInButton.hidden = Boolean(user);
   cloudSignOutButton.hidden = !user;
   cloudAccountUser.textContent = user ? (user.displayName || user.email || "Google account connected") : "Not signed in";
