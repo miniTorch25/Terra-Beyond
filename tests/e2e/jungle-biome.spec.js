@@ -132,7 +132,7 @@ test("Omnidraw Syringe dismantles a Jungle Spike Trap and collects both drops", 
   });
   expect(didExtract).toBe(true);
   await expect(page.locator("#block-name")).toHaveText("Jungle Log");
-  await expect(page.locator("#helper-text")).toContainText("Liquid Poison and Raw Iron");
+  await expect(page.locator("#helper-text")).toMatchAriaSnapshot ? await expect(page.locator("#helper-text")).toContainText(/\\d+ Liquid Poison and \\d+ Raw Iron/) : await expect(page.locator("#helper-text")).toContainText(/\\d+ Liquid Poison and \\d+ Raw Iron/);
 
   await page.locator("#inventory-open").click();
   await page.locator('[data-category="liquid"]').click();
