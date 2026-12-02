@@ -147,7 +147,7 @@ export function extractLiquidSource(state, requestedPercent, random = Math.rando
   };
 }
 
-export function useOmnidrawSyringe(state, itemId, random = Math.random) {
+export function useOmnidrawSyringe(state, itemId, random = Math.random, requestedPercent = 30) {
   if (typeof random !== "function") throw new TypeError("Random source must be a function.");
   if (itemId !== "omnidraw_syringe") return { ...failExtraction(state), blockConsumed: false };
 
@@ -168,10 +168,10 @@ export function useOmnidrawSyringe(state, itemId, random = Math.random) {
     };
   }
 
-  return extractLiquidSource(state, 30, random);
+  return extractLiquidSource(state, requestedPercent, random);
 }
 
-export function useWoodBucket(state, random = Math.random) {
+export function useWoodBucket(state, random = Math.random, requestedPercent = 10) {
   if (typeof random !== "function") throw new TypeError("Random source must be a function.");
 
   // The Jungle Spike Trap is dismantled directly; it is not a percentage-based source.
@@ -193,7 +193,7 @@ export function useWoodBucket(state, random = Math.random) {
     };
   }
 
-  return extractLiquidSource(state, 10, random);
+  return extractLiquidSource(state, requestedPercent, random);
 }
 
 export const WATER_COOLING_TIME = 10_000;
