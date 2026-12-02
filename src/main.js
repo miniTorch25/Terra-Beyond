@@ -1884,7 +1884,7 @@ initializeCloudSave({
   onRestore: save => {
     applyCloudSaveToGame(save);
     useCloudSave(save);
-    localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
+    if (window.__TB_E2E_CLOUD__ !== true) localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
     pendingCloudSave = null;
     pendingLegacySave = null;
     cloudConflict.hidden = true;
