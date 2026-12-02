@@ -274,10 +274,8 @@ export function initializeCloudSave({
           }
           if (initialSession?.source === "cloud") {
             syncReady = true;
+            if (initialSession.legacySave) legacyMigratedHandler();
             status("Cloud Save loaded successfully.", "saved");
-            if (initialSession.legacySave) {
-              conflictHandler(initialSession.gameSave, initialSession.updatedAt, initialSession.legacySave, true);
-            }
             return;
           }
           if (initialSession?.legacyMigrated) {
