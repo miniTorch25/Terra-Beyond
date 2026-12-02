@@ -51,15 +51,33 @@ test("each Google Account keeps its own progress and sign out clears the current
   const firstUid = "terra-beyond-e2e-user";
   const secondUid = "terra-beyond-second-e2e-user";
   await expect(page.locator("#cloud-account-user")).toHaveText("Test Player");
-  await expect.poll(async () => (await readAccountSave(page, firstUid))?.gameProgress?.blockHp).toBe(5);
+  await expect.poll(async () => Boolean(await readAccountSave(page, firstUid))).toBe(true);
 
-  await page.locator("#mine-button").click();
-  await expect(page.locator("#hp-current")).toHaveText("4");
-  await expect.poll(async () => (await readAccountSave(page, firstUid))?.gameProgress?.blockHp).toBe(4);
+  const balances = await page.evaluate(accountId => {
+    const key = "__tb_e2e_firestore_user_save:" + accountId;
+    const accountSave = JSON.parse(localStorage.getItem(key));
+    const startingBalance = accountSave.gameProgress.catalystBalance;
+    const accountBalance = startingBalance + 987654321;
+    accountSave.gameProgress.catalystBalance = accountBalance;
+    localStorage.setItem(key, JSON.stringify(accountSave));
+    return { startingBalance, accountBalance };
+  }, firstUid);
+
+  await page.reload();
+  await openGoogleAccount(page);
+  await expect(page.locator("#cloud-account-user")).toHaveText("Test Player");
+  await expect(page.locator("#cloud-account-status")).toContainText("loaded");
+  await expect(page.locator("#ic-balance")).toHaveAttribute(
+    "title",
+    balances.accountBalance.toLocaleString("en-US") + " Infinity Catalyst",
+  );
 
   await signOutAndAccept(page);
-  await expect(page.locator("#cloud-sign-in")).toBeVisible();
-  await expect(page.locator("#hp-current")).toHaveText("5");
+  await expect(page.locator("#ic-balance")).toHaveAttribute(
+    "title",
+    balances.startingBalance.toLocaleString("en-US") + " Infinity Catalyst",
+  );
+  expect((await readAccountSave(page, firstUid)).gameProgress.catalystBalance).toBe(balances.accountBalance);
 
   await signInAs(page, {
     uid: secondUid,
@@ -67,19 +85,20 @@ test("each Google Account keeps its own progress and sign out clears the current
     email: "second@example.com",
   });
   await expect(page.locator("#cloud-account-status")).toContainText("saved");
-  await expect(page.locator("#hp-current")).toHaveText("5");
-  await expect.poll(async () => (await readAccountSave(page, secondUid))?.gameProgress?.blockHp).toBe(5);
+  await expect.poll(async () => (await readAccountSave(page, secondUid))?.gameProgress?.catalystBalance)
+    .toBe(balances.startingBalance);
 
   await signOutAndAccept(page);
-  await expect(page.locator("#hp-current")).toHaveText("5");
-
   await signInAs(page, {
     uid: firstUid,
     displayName: "Test Player",
     email: "test@example.com",
   });
   await expect(page.locator("#cloud-account-status")).toContainText("loaded");
-  await expect(page.locator("#hp-current")).toHaveText("4");
+  await expect(page.locator("#ic-balance")).toHaveAttribute(
+    "title",
+    balances.accountBalance.toLocaleString("en-US") + " Infinity Catalyst",
+  );
 });
 
 test("out-of-order Cloud Save reads never replace the active account's progress", async ({ page }) => {
@@ -132,15 +151,25 @@ test("switching to an account without a save never copies the previous account's
   await openGoogleAccount(page);
   const firstUid = "terra-beyond-e2e-user";
   const secondUid = "terra-beyond-empty-account";
-  const initialHp = Number(await page.locator("#hp-current").textContent());
-  await expect.poll(async () => (await readAccountSave(page, firstUid))?.gameProgress?.blockHp).toBe(initialHp);
+  await expect.poll(async () => Boolean(await readAccountSave(page, firstUid))).toBe(true);
 
-  // Make the previous account's live progress unmistakable.
-  while (Number(await page.locator("#hp-current").textContent()) > 1) {
-    await page.locator("#mine-button").click();
-  }
-  await expect(page.locator("#hp-current")).toHaveText("1");
-  await expect.poll(async () => (await readAccountSave(page, firstUid))?.gameProgress?.blockHp).toBe(1);
+  const balances = await page.evaluate(accountId => {
+    const key = "__tb_e2e_firestore_user_save:" + accountId;
+    const accountSave = JSON.parse(localStorage.getItem(key));
+    const startingBalance = accountSave.gameProgress.catalystBalance;
+    const accountBalance = startingBalance + 987654321;
+    accountSave.gameProgress.catalystBalance = accountBalance;
+    localStorage.setItem(key, JSON.stringify(accountSave));
+    return { startingBalance, accountBalance };
+  }, firstUid);
+
+  await page.reload();
+  await openGoogleAccount(page);
+  await expect(page.locator("#cloud-account-status")).toContainText("loaded");
+  await expect(page.locator("#ic-balance")).toHaveAttribute(
+    "title",
+    balances.accountBalance.toLocaleString("en-US") + " Infinity Catalyst",
+  );
 
   const reload = page.waitForEvent("load");
   await emitAuthUser(page, {
@@ -152,10 +181,9 @@ test("switching to an account without a save never copies the previous account's
   await openGoogleAccount(page);
   await expect(page.locator("#cloud-account-user")).toHaveText("Empty Account");
   await expect(page.locator("#cloud-account-status")).toContainText("created");
-  const freshHp = Number(await page.locator("#hp-current").textContent());
-  expect(freshHp).toBeGreaterThan(1);
-  await expect.poll(async () => (await readAccountSave(page, secondUid))?.gameProgress?.blockHp).toBe(freshHp);
-  expect((await readAccountSave(page, firstUid)).gameProgress.blockHp).toBe(1);
+  await expect.poll(async () => (await readAccountSave(page, secondUid))?.gameProgress?.catalystBalance)
+    .toBe(balances.startingBalance);
+  expect((await readAccountSave(page, firstUid)).gameProgress.catalystBalance).toBe(balances.accountBalance);
 });
 
 test("cancelling the sign-out confirmation keeps the current account and progress", async ({ page }) => {
