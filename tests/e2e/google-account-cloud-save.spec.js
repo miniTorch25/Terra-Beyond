@@ -214,8 +214,11 @@ test("Google Account page manually saves current progress to the connected accou
   await openGoogleAccount(page);
   await expect(page.locator("#cloud-account-user")).toHaveText("Test Player");
 
+  await expect.poll(async () => Boolean(await readAccountSave(page, "terra-beyond-e2e-user"))).toBe(true);
   await page.locator("#mine-button").click();
   const currentHp = Number(await page.locator("#hp-current").textContent());
+  await expect.poll(async () => (await readAccountSave(page, "terra-beyond-e2e-user"))?.gameProgress?.blockHp)
+    .toBe(currentHp);
   await page.evaluate(() => {
     const key = "__tb_e2e_firestore_user_save:terra-beyond-e2e-user";
     const accountSave = JSON.parse(localStorage.getItem(key));

@@ -1843,6 +1843,7 @@ body[data-biome="lava_fields"] .navigation-panel > .inventory-heading { backgrou
 .cloud-account-status[data-state="error"]{color:#ffaaa0;background:rgba(150,40,30,.16)}
 .cloud-account-status[data-state="saved"]{color:#a9e5b9}
 .cloud-account-actions,.cloud-conflict-actions{display:flex;flex-wrap:wrap;gap:8px}
+.cloud-save-actions{display:grid;gap:8px}
 .cloud-account-actions button,.cloud-conflict-actions button{flex:1 1 145px}
 .cloud-conflict{display:grid;gap:10px;padding:12px;border:1px solid #bd984e;border-radius:12px;background:rgba(130,94,27,.13)}
 .cloud-conflict h3{margin:0;font-size:1rem}

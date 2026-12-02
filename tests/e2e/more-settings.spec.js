@@ -102,10 +102,6 @@ test("Preserve Liquid Sources is off by default on a fresh install", async ({ pa
   await expect(page.locator("#setting-liquid-protection")).not.toBeChecked();
 });
 
-
-
-
-
 test("More menu keeps Google Account save and removes Backup and Delete actions", async ({ page }) => {
   await page.goto("/");
   await page.locator("#more-open").click();
