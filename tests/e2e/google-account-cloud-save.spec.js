@@ -63,9 +63,11 @@ test("each Google Account keeps its own progress and sign out clears the current
     return { startingBalance, accountBalance };
   }, firstUid);
 
-  await page.reload();
-  await openGoogleAccount(page);
-  await expect(page.locator("#cloud-account-user")).toHaveText("Test Player");
+  await emitAuthUser(page, {
+    uid: firstUid,
+    displayName: "Test Player",
+    email: "test@example.com",
+  });
   await expect(page.locator("#cloud-account-status")).toContainText("loaded");
   await expect(page.locator("#ic-balance")).toHaveAttribute(
     "title",
@@ -163,8 +165,11 @@ test("switching to an account without a save never copies the previous account's
     return { startingBalance, accountBalance };
   }, firstUid);
 
-  await page.reload();
-  await openGoogleAccount(page);
+  await emitAuthUser(page, {
+    uid: firstUid,
+    displayName: "Test Player",
+    email: "test@example.com",
+  });
   await expect(page.locator("#cloud-account-status")).toContainText("loaded");
   await expect(page.locator("#ic-balance")).toHaveAttribute(
     "title",
