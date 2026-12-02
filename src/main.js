@@ -1838,11 +1838,23 @@ const cloudSignOutButton = document.querySelector("#cloud-sign-out");
 const cloudConflict = document.querySelector("#cloud-conflict");
 let pendingCloudSave = null;
 let pendingLegacySave = null;
+let renderedCloudAccountId = null;
+let hasRenderedCloudAccount = false;
 function setCloudStatus(message, state = "info") {
   cloudAccountStatus.textContent = message;
   cloudAccountStatus.dataset.state = state;
 }
 function renderCloudAccount(user) {
+  const nextAccountId = user?.uid || null;
+  if (hasRenderedCloudAccount && nextAccountId !== renderedCloudAccountId) {
+    // A conflict belongs to the account that produced it. Never leave an old
+    // account's Cloud Save available after signing out or switching accounts.
+    pendingCloudSave = null;
+    pendingLegacySave = null;
+    cloudConflict.hidden = true;
+  }
+  renderedCloudAccountId = nextAccountId;
+  hasRenderedCloudAccount = true;
   cloudSignInButton.hidden = Boolean(user);
   cloudSignOutButton.hidden = !user;
   cloudAccountUser.textContent = user ? (user.displayName || user.email || "Google account connected") : "Not signed in";
