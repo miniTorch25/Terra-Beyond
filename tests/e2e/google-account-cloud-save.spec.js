@@ -15,18 +15,19 @@ async function emitAuthUser(page, user) {
 }
 
 async function signOutAndAccept(page) {
-  let confirmation = "";
-  page.once("dialog", async dialog => {
-    confirmation = dialog.message();
-    await dialog.accept();
-  });
-  const reload = page.waitForEvent("load");
   await page.locator("#cloud-sign-out").click();
+  const confirmation = page.locator("#cloud-sign-out-overlay");
+  await expect(confirmation).toBeVisible();
+  await expect(confirmation).toContainText("Current game session will be cleared");
+  await expect(confirmation).toContainText("Cloud Save will remain");
+  await expect(confirmation).toContainText("panel layout preferences will remain on this device");
+
+  const reload = page.waitForEvent("load");
+  await confirmation.locator("#cloud-sign-out-confirm").click();
   await reload;
   await openGoogleAccount(page);
   await expect(page.locator("#cloud-account-user")).toHaveText("Not signed in");
   await expect(page.locator("#cloud-sign-in")).toBeVisible();
-  expect(confirmation).toContain("game session will be cleared");
 }
 
 async function signInAs(page, user) {
@@ -196,14 +197,12 @@ test("cancelling the sign-out confirmation keeps the current account and progres
   await openGoogleAccount(page);
   await expect(page.locator("#cloud-account-user")).toHaveText("Test Player");
 
-  let confirmation = "";
-  page.once("dialog", async dialog => {
-    confirmation = dialog.message();
-    await dialog.dismiss();
-  });
+  const confirmation = page.locator("#cloud-sign-out-overlay");
   await page.locator("#cloud-sign-out").click();
+  await expect(confirmation).toBeVisible();
+  await confirmation.locator("#cloud-sign-out-cancel").click();
 
-  expect(confirmation).toContain("game session will be cleared");
+  await expect(confirmation).toBeHidden();
   await expect(page.locator("#cloud-account-user")).toHaveText("Test Player");
   await expect(page.locator("#cloud-sign-out")).toBeVisible();
   await expect(page.locator("#cloud-sign-in")).toBeHidden();
