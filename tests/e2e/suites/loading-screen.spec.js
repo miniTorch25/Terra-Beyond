@@ -7,7 +7,7 @@ test("the startup screen blocks gameplay until saved progress is ready", async (
     };
   });
 
-  const navigation = page.goto("/");
+  const navigation = page.goto("/?__tb_test_loading_delay=true");
   const loadingScreen = page.locator("#game-loading-screen");
   const gameContent = page.locator("#game-app-content");
 
