@@ -258,8 +258,8 @@ test("Cloud Save interval offers four choices, defaults to one minute, and persi
   const interval = page.locator("#setting-cloud-save-interval");
   await expect(interval).toHaveValue("1");
   await expect(interval.locator("option")).toHaveCount(4);
-  await expect(interval.locator("option").evaluateAll(options => options.map(option => option.value)))
-    .resolves.toEqual(["1", "3", "5", "15"]);
+  expect(await interval.locator("option").evaluateAll(options => options.map(option => option.value)))
+    .toEqual(["1", "3", "5", "15"]);
 
   await interval.selectOption("15");
   await expect.poll(() => page.evaluate(() => JSON.parse(
