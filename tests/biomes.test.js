@@ -157,7 +157,7 @@ test("available River sub-biome remains visible while Hide Upcoming Biomes is en
   assert.deepEqual(getSubbiomes("plains").map(entry => entry.name), ["River"]);
   assert.deepEqual(getSubbiomes("plains", true).map(entry => entry.name), ["River"]);
   assert.deepEqual(getSubbiomes("plains", false).map(entry => entry.name), ["River", "Forest", "Flower Field"]);
-  assert.deepEqual(getSubbiomes("tundra", false), []);
+  assert.deepEqual(getSubbiomes("tundra", false).map(entry => entry.name), ["Frozen Cave", "Spruce Forest"]);
 });
 
 test("River unlocks for 60 Grass, 40 Wood Scrap and 5 Emerald", () => {
