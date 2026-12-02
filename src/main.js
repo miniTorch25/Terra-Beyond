@@ -1849,11 +1849,32 @@ const cloudAccountStatus = document.querySelector("#cloud-account-status");
 const cloudAccountUser = document.querySelector("#cloud-account-user");
 const cloudSignInButton = document.querySelector("#cloud-sign-in");
 const cloudSignOutButton = document.querySelector("#cloud-sign-out");
+const cloudSignOutOverlay = document.querySelector("#cloud-sign-out-overlay");
+const cloudSignOutConfirmButton = document.querySelector("#cloud-sign-out-confirm");
+const cloudSignOutCancelButton = document.querySelector("#cloud-sign-out-cancel");
 const cloudConflict = document.querySelector("#cloud-conflict");
 let pendingCloudSave = null;
 let pendingLegacySave = null;
 let renderedCloudAccountId = null;
 let hasRenderedCloudAccount = false;
+let resolveCloudSignOutConfirmation = null;
+function closeCloudSignOutConfirmation(confirmed) {
+  if (!resolveCloudSignOutConfirmation) return;
+  const resolve = resolveCloudSignOutConfirmation;
+  resolveCloudSignOutConfirmation = null;
+  cloudSignOutOverlay.hidden = true;
+  cloudSignOutOverlay.setAttribute("aria-hidden", "true");
+  resolve(confirmed);
+  cloudSignOutButton.focus();
+}
+function requestCloudSignOutConfirmation() {
+  return new Promise(resolve => {
+    resolveCloudSignOutConfirmation = resolve;
+    cloudSignOutOverlay.hidden = false;
+    cloudSignOutOverlay.setAttribute("aria-hidden", "false");
+    cloudSignOutConfirmButton.focus();
+  });
+}
 function setCloudStatus(message, state = "info") {
   cloudAccountStatus.textContent = message;
   cloudAccountStatus.dataset.state = state;
@@ -1920,10 +1941,16 @@ cloudSignInButton.addEventListener("click", async () => {
   catch (error) { setCloudStatus(error instanceof Error ? error.message : "Google sign-in failed.", "error"); }
   finally { cloudSignInButton.disabled = false; }
 });
+cloudSignOutConfirmButton.addEventListener("click", () => closeCloudSignOutConfirmation(true));
+cloudSignOutCancelButton.addEventListener("click", () => closeCloudSignOutConfirmation(false));
+cloudSignOutOverlay.addEventListener("click", event => {
+  if (event.target === cloudSignOutOverlay) closeCloudSignOutConfirmation(false);
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !cloudSignOutOverlay.hidden) closeCloudSignOutConfirmation(false);
+});
 cloudSignOutButton.addEventListener("click", async () => {
-  const confirmed = window.confirm(
-    "Are you sure you want to sign out? Your current game session will be cleared. Progress saved to this Google Account will remain and will be restored the next time you sign in to this same account.",
-  );
+  const confirmed = await requestCloudSignOutConfirmation();
   if (!confirmed) return;
 
   cloudSignOutButton.disabled = true;
