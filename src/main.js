@@ -2227,7 +2227,7 @@ function finishArtifactDrag(event, cancelled = false) {
       showToast("warning", "The block could not be broken. No use was consumed.");
       return;
     }
-    const use = consumePickingGlovesUse(artifactAbilityState);
+    const use = consumePickingGlovesUse(artifactAbilityState, Date.now(), getArtifactCooldownMultiplier());
     if (!use.success) {
       artifactAbilityState = use.state;
       renderArtifactHotbarSlots();
@@ -2260,7 +2260,7 @@ function finishArtifactDrag(event, cancelled = false) {
       renderArtifactHotbarSlots();
       return;
     }
-    const use = consumeDynamiteUse(artifactAbilityState);
+    const use = consumeDynamiteUse(artifactAbilityState, Date.now(), getArtifactCooldownMultiplier());
     if (!use.success) {
       artifactAbilityState = use.state;
       renderArtifactHotbarSlots();
@@ -2303,7 +2303,7 @@ function finishArtifactDrag(event, cancelled = false) {
       elements.helper.textContent = "No extractable liquid source. Wood Bucket remains available.";
       return;
     }
-    const cooldown = consumeWoodBucketUse(artifactAbilityState);
+    const cooldown = consumeWoodBucketUse(artifactAbilityState, Date.now(), getArtifactCooldownMultiplier());
     if (!cooldown.success) {
       artifactAbilityState = cooldown.state;
       renderArtifactHotbarSlots();
