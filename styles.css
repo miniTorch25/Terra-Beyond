@@ -1943,3 +1943,240 @@ body[data-biome="lava_fields"] .navigation-panel > .inventory-heading { backgrou
   .skill-info-actions { grid-template-columns:minmax(0,1fr) 46px; }
   .skill-reset-button { width:46px; height:46px; }
 }
+
+/* Sub-biome drawers inherit the palette of their parent biome, not the active world biome. */
+body[data-biome] .map-biome-row {
+  --subbiome-panel-bg: #263c2b;
+  --subbiome-panel-border: #58764b;
+  --subbiome-divider: #405a40;
+  --subbiome-title: #b8d3a9;
+  --subbiome-text: #e3f2d6;
+  --subbiome-control-bg: #354e35;
+  --subbiome-control-border: #78965f;
+  --subbiome-control-text: #e3f2d6;
+  --subbiome-current-bg: #253d2b;
+  --subbiome-current-border: #4d7254;
+  --subbiome-current-text: #a8d5a3;
+  --subbiome-disabled-bg: #303d31;
+  --subbiome-disabled-border: #536353;
+  --subbiome-disabled-text: #9bac96;
+  --subbiome-toggle-bg: #354e35;
+  --subbiome-toggle-border: #78965f;
+  --subbiome-toggle-text: #e3f2d6;
+  --subbiome-toggle-open-bg: #496b49;
+  --subbiome-toggle-open-border: #a5c18a;
+  --subbiome-focus: #c9ed9c;
+}
+body[data-biome] .map-biome-row[data-biome-row="plains"] {
+  --subbiome-panel-bg: #263c2b;
+  --subbiome-panel-border: #58764b;
+  --subbiome-divider: #405a40;
+  --subbiome-title: #b8d3a9;
+  --subbiome-text: #e3f2d6;
+  --subbiome-control-bg: #354e35;
+  --subbiome-control-border: #78965f;
+  --subbiome-control-text: #e3f2d6;
+  --subbiome-current-bg: #253d2b;
+  --subbiome-current-border: #4d7254;
+  --subbiome-current-text: #a8d5a3;
+  --subbiome-disabled-bg: #303d31;
+  --subbiome-disabled-border: #536353;
+  --subbiome-disabled-text: #9bac96;
+  --subbiome-toggle-bg: #354e35;
+  --subbiome-toggle-border: #78965f;
+  --subbiome-toggle-text: #e3f2d6;
+  --subbiome-toggle-open-bg: #496b49;
+  --subbiome-toggle-open-border: #a5c18a;
+  --subbiome-focus: #c9ed9c;
+}
+body[data-biome] .map-biome-row[data-biome-row="tundra"] {
+  --subbiome-panel-bg: #203d4d;
+  --subbiome-panel-border: #63899b;
+  --subbiome-divider: #496b7e;
+  --subbiome-title: #bfd3dd;
+  --subbiome-text: #edf7fb;
+  --subbiome-control-bg: #3d6579;
+  --subbiome-control-border: #8ab0c2;
+  --subbiome-control-text: #f0f9fc;
+  --subbiome-current-bg: #29495c;
+  --subbiome-current-border: #7097aa;
+  --subbiome-current-text: #c4e6f3;
+  --subbiome-disabled-bg: #263945;
+  --subbiome-disabled-border: #4c6574;
+  --subbiome-disabled-text: #9eb4bf;
+  --subbiome-toggle-bg: #34566a;
+  --subbiome-toggle-border: #7194a7;
+  --subbiome-toggle-text: #e3f2f8;
+  --subbiome-toggle-open-bg: #416b80;
+  --subbiome-toggle-open-border: #b8d9e8;
+  --subbiome-focus: #b8d9e8;
+}
+body[data-biome] .map-biome-row[data-biome-row="cave"] {
+  --subbiome-panel-bg: #333333;
+  --subbiome-panel-border: #656565;
+  --subbiome-divider: #656565;
+  --subbiome-title: #d3d3d3;
+  --subbiome-text: #f1f1f1;
+  --subbiome-control-bg: #5e5e5e;
+  --subbiome-control-border: #a9a9a9;
+  --subbiome-control-text: #f7f7f7;
+  --subbiome-current-bg: #444444;
+  --subbiome-current-border: #909090;
+  --subbiome-current-text: #e0e0e0;
+  --subbiome-disabled-bg: #363636;
+  --subbiome-disabled-border: #616161;
+  --subbiome-disabled-text: #b0b0b0;
+  --subbiome-toggle-bg: #505050;
+  --subbiome-toggle-border: #8e8e8e;
+  --subbiome-toggle-text: #efefef;
+  --subbiome-toggle-open-bg: #646464;
+  --subbiome-toggle-open-border: #d3d3d3;
+  --subbiome-focus: #d3d3d3;
+}
+body[data-biome] .map-biome-row[data-biome-row="deep_caverns"] {
+  --subbiome-panel-bg: #28323a;
+  --subbiome-panel-border: #53636f;
+  --subbiome-divider: #53636f;
+  --subbiome-title: #cbd5dd;
+  --subbiome-text: #edf2f5;
+  --subbiome-control-bg: #3c4a55;
+  --subbiome-control-border: #71828e;
+  --subbiome-control-text: #edf2f5;
+  --subbiome-current-bg: #333e48;
+  --subbiome-current-border: #93a5b2;
+  --subbiome-current-text: #dce5eb;
+  --subbiome-disabled-bg: #29323a;
+  --subbiome-disabled-border: #4b5964;
+  --subbiome-disabled-text: #aebbc4;
+  --subbiome-toggle-bg: #333e48;
+  --subbiome-toggle-border: #687783;
+  --subbiome-toggle-text: #e9eff4;
+  --subbiome-toggle-open-bg: #43515d;
+  --subbiome-toggle-open-border: #93a5b2;
+  --subbiome-focus: #93a5b2;
+}
+body[data-biome] .map-biome-row[data-biome-row="desert"] {
+  --subbiome-panel-bg: #704a34;
+  --subbiome-panel-border: #c18a5e;
+  --subbiome-divider: #966447;
+  --subbiome-title: #f3d5b7;
+  --subbiome-text: #fff0df;
+  --subbiome-control-bg: #a66b43;
+  --subbiome-control-border: #d49a6a;
+  --subbiome-control-text: #fff0df;
+  --subbiome-current-bg: #8c5737;
+  --subbiome-current-border: #ffd0a0;
+  --subbiome-current-text: #ffe8d0;
+  --subbiome-disabled-bg: #72533e;
+  --subbiome-disabled-border: #9e795d;
+  --subbiome-disabled-text: #d6b69c;
+  --subbiome-toggle-bg: #8c5737;
+  --subbiome-toggle-border: #d9a477;
+  --subbiome-toggle-text: #fff0dc;
+  --subbiome-toggle-open-bg: #a66b43;
+  --subbiome-toggle-open-border: #ffd0a0;
+  --subbiome-focus: #ffd0a0;
+}
+body[data-biome] .map-biome-row[data-biome-row="jungle"] {
+  --subbiome-panel-bg: #245642;
+  --subbiome-panel-border: #5a9a7c;
+  --subbiome-divider: #4a8b70;
+  --subbiome-title: #c6ead8;
+  --subbiome-text: #e8fff2;
+  --subbiome-control-bg: #478c6d;
+  --subbiome-control-border: #a4e4c3;
+  --subbiome-control-text: #f0fff7;
+  --subbiome-current-bg: #316f59;
+  --subbiome-current-border: #b8ecd2;
+  --subbiome-current-text: #eafff4;
+  --subbiome-disabled-bg: #264f3e;
+  --subbiome-disabled-border: #527e68;
+  --subbiome-disabled-text: #aacdb8;
+  --subbiome-toggle-bg: #2e7058;
+  --subbiome-toggle-border: #92d2b4;
+  --subbiome-toggle-text: #eafff4;
+  --subbiome-toggle-open-bg: #43886c;
+  --subbiome-toggle-open-border: #b8ecd2;
+  --subbiome-focus: #b8ecd2;
+}
+body[data-biome] .map-biome-row[data-biome-row="ocean"] {
+  --subbiome-panel-bg: #0c3542;
+  --subbiome-panel-border: #286773;
+  --subbiome-divider: #286773;
+  --subbiome-title: #aee3e1;
+  --subbiome-text: #d8f2f0;
+  --subbiome-control-bg: #145d69;
+  --subbiome-control-border: #58aeb5;
+  --subbiome-control-text: #eaffff;
+  --subbiome-current-bg: #0f4653;
+  --subbiome-current-border: #a4f0e9;
+  --subbiome-current-text: #dffffb;
+  --subbiome-disabled-bg: #0d3540;
+  --subbiome-disabled-border: #285761;
+  --subbiome-disabled-text: #8fb7b9;
+  --subbiome-toggle-bg: #145d69;
+  --subbiome-toggle-border: #58aeb5;
+  --subbiome-toggle-text: #eaffff;
+  --subbiome-toggle-open-bg: #1c7782;
+  --subbiome-toggle-open-border: #a4f0e9;
+  --subbiome-focus: #a4f0e9;
+}
+body[data-biome] .map-biome-row[data-biome-row="lava_fields"] {
+  --subbiome-panel-bg: #303030;
+  --subbiome-panel-border: #737373;
+  --subbiome-divider: #656565;
+  --subbiome-title: #d3d3d3;
+  --subbiome-text: #f1f1f1;
+  --subbiome-control-bg: #5e5e5e;
+  --subbiome-control-border: #a9a9a9;
+  --subbiome-control-text: #f7f7f7;
+  --subbiome-current-bg: #444444;
+  --subbiome-current-border: #909090;
+  --subbiome-current-text: #e0e0e0;
+  --subbiome-disabled-bg: #363636;
+  --subbiome-disabled-border: #616161;
+  --subbiome-disabled-text: #b0b0b0;
+  --subbiome-toggle-bg: #505050;
+  --subbiome-toggle-border: #8e8e8e;
+  --subbiome-toggle-text: #efefef;
+  --subbiome-toggle-open-bg: #646464;
+  --subbiome-toggle-open-border: #d3d3d3;
+  --subbiome-focus: #d3d3d3;
+}
+
+body[data-biome] .map-biome-row .biome-drawer-toggle {
+  border-color: var(--subbiome-toggle-border);
+  background: var(--subbiome-toggle-bg);
+  color: var(--subbiome-toggle-text);
+}
+body[data-biome] .map-biome-row .biome-drawer-toggle[aria-expanded="true"] {
+  border-color: var(--subbiome-toggle-open-border);
+  background: var(--subbiome-toggle-open-bg);
+}
+body[data-biome] .map-biome-row .map-subbiome-drawer {
+  border-top-color: var(--subbiome-panel-border);
+  background: var(--subbiome-panel-bg);
+}
+body[data-biome] .map-biome-row .map-subbiome-title { color: var(--subbiome-title); }
+body[data-biome] .map-biome-row .map-subbiome-row { border-top-color: var(--subbiome-divider); }
+body[data-biome] .map-biome-row .map-subbiome-row strong { color: var(--subbiome-text); }
+body[data-biome] .map-biome-row .subbiome-info-toggle,
+body[data-biome] .map-biome-row .subbiome-unlock-button {
+  border-color: var(--subbiome-control-border);
+  background: var(--subbiome-control-bg);
+  color: var(--subbiome-control-text);
+}
+body[data-biome] .map-biome-row .subbiome-unlock-button.is-current {
+  border-color: var(--subbiome-current-border);
+  background: var(--subbiome-current-bg);
+  color: var(--subbiome-current-text);
+}
+body[data-biome] .map-biome-row .subbiome-unlock-button:disabled:not(.is-current) {
+  border-color: var(--subbiome-disabled-border);
+  background: var(--subbiome-disabled-bg);
+  color: var(--subbiome-disabled-text);
+}
+body[data-biome] .map-biome-row .biome-drawer-toggle:focus-visible,
+body[data-biome] .map-biome-row .subbiome-info-toggle:focus-visible {
+  outline-color: var(--subbiome-focus);
+}
