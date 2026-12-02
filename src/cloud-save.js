@@ -186,7 +186,7 @@ export async function retryCloudConnection() {
     if (!isCurrentAuthChange(user, changeVersion)) return false;
     if (!snapshot.exists()) {
       if (sessionOwnerUid && sessionOwnerUid !== user.uid) {
-        legacyMigratedHandler();
+        legacyMigratedHandler(true);
         status("This Google Account has no Cloud Save. Starting a separate game session…", "loading");
         window.location.reload();
         return true;
@@ -339,7 +339,7 @@ async function handleUserChange(user, changeVersion) {
     if (!isCurrentAuthChange(user, changeVersion)) return;
     if (!snapshot.exists()) {
       if (sessionOwnerUid && sessionOwnerUid !== user.uid) {
-        legacyMigratedHandler();
+        legacyMigratedHandler(true);
         status("This Google Account has no Cloud Save. Starting a separate game session…", "loading");
         window.location.reload();
         return;
