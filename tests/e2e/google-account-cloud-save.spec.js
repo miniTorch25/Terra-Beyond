@@ -232,3 +232,63 @@ test("Google Account page manually saves current progress to the connected accou
   await expect(page.locator("#cloud-save-action-status"))
     .toContainText("Game progress saved to your Google Account");
 });
+
+
+test("automatic Cloud Save respects its interval, while Save Now saves immediately and applies a 10-second cooldown", async ({ page }) => {
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now() + 1_000));
+  await page.addInitScript(() => {
+    window.__TB_E2E_CLOUD_SAVE_INTERVAL_SCALE__ = 0.01;
+    Math.random = () => 0.3;
+  });
+
+  await page.goto("/");
+  await openGoogleAccount(page);
+  const uid = "terra-beyond-e2e-user";
+  await expect.poll(async () => Boolean(await readAccountSave(page, uid))).toBe(true);
+
+  await page.locator("#more-back").click();
+  await page.locator("#more-option-settings").click();
+  await page.locator("#setting-cloud-save-interval").selectOption("3");
+  await page.locator("#more-back").click();
+  await page.locator("#more-option-account").click();
+
+  const initialSave = await readAccountSave(page, uid);
+  const initialHp = initialSave.gameProgress.blockHp;
+  await page.locator("#mine-button").click();
+  const firstHp = Number(await page.locator("#hp-current").textContent());
+  expect(firstHp).not.toBe(initialHp);
+
+  // A queued autosave must not write before the selected three-minute interval.
+  await page.clock.fastForward(1_799);
+  await expect.poll(async () => (await readAccountSave(page, uid)).gameProgress.blockHp)
+    .toBe(initialHp);
+
+  await page.clock.fastForward(1);
+  await expect.poll(async () => (await readAccountSave(page, uid)).gameProgress.blockHp)
+    .toBe(firstHp);
+
+  // A manual save bypasses the autosave interval and writes the newest state immediately.
+  await page.locator("#mine-button").click();
+  const secondHp = Number(await page.locator("#hp-current").textContent());
+  await expect.poll(async () => (await readAccountSave(page, uid)).gameProgress.blockHp)
+    .toBe(firstHp);
+
+  const saveNow = page.locator("#save-game-now");
+  await saveNow.click();
+  await expect.poll(async () => (await readAccountSave(page, uid)).gameProgress.blockHp)
+    .toBe(secondHp);
+  await expect(saveNow).toBeDisabled();
+  await expect(saveNow).toHaveText("Save Game Now (10s)");
+
+  const writesAfterSave = await page.evaluate(() => window.__TB_E2E_CLOUD_SET_DOC_COUNT__ || 0);
+  await page.evaluate(() => document.querySelector("#save-game-now").click());
+  await expect.poll(() => page.evaluate(() => window.__TB_E2E_CLOUD_SET_DOC_COUNT__ || 0))
+    .toBe(writesAfterSave);
+
+  await page.clock.fastForward(9_999);
+  await expect(saveNow).toBeDisabled();
+  await page.clock.fastForward(1);
+  await expect(saveNow).toBeEnabled();
+  await expect(saveNow).toHaveText("Save Game Now");
+});

@@ -67,6 +67,7 @@ export async function getDoc(reference) {
   return { exists: () => Boolean(value), data: () => value };
 }
 export async function setDoc(reference, value) {
+  window.__TB_E2E_CLOUD_SET_DOC_COUNT__ = (window.__TB_E2E_CLOUD_SET_DOC_COUNT__ || 0) + 1;
   const serialized = JSON.stringify(value);
   localStorage.setItem(USER_SAVE_PREFIX + reference.userId, serialized);
   // Keep a latest-write alias for existing browser assertions. Production

@@ -5,11 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#18251f">
   <title>Terra Beyond — Block Mining Prototype</title>
-  <link rel="stylesheet" href="./styles.css?v=subbiome-biome-palettes-20261202">
+  <link rel="stylesheet" href="./styles.css?v=cloud-save-settings-20261202">
   <link rel="stylesheet" href="./artifact-hotbar.css?v=dynamite-count-position-20261201">
 <link rel="stylesheet" href="./workbench.css?v=craft-quantity-by-category-20261130">
+  <link rel="stylesheet" href="./loading-screen.css?v=boot-loading-screen-20261202">
 </head>
-<body>
+<body class="is-game-loading" aria-busy="true">
+  <section class="game-loading-screen" id="game-loading-screen" role="status" aria-live="polite" aria-label="Loading Terra Beyond">
+    <div class="game-loading-content">
+      <h1 class="game-loading-title">Loading...</h1>
+      <p class="game-loading-message" id="game-loading-message">Starting Terra Beyond...</p>
+      <p class="game-loading-detail" id="game-loading-detail">Loading biome, block, item and recipe data.</p>
+    </div>
+  </section>
+  <div id="game-app-content" inert aria-hidden="true">
   <button class="ic-balance" type="button" aria-label="Infinity Catalyst balance. Tap to show the full amount" aria-pressed="false"><span class="ic-symbol">✧</span><span id="ic-balance">100M</span><small>IC</small></button>
   <section class="toast-notifications" id="toast-notifications" aria-label="Notifications" aria-live="polite" aria-relevant="additions"></section>
   <section class="toast-encyclopedia-discoveries" id="toast-encyclopedia-discoveries" aria-label="Encyclopedia discoveries" aria-live="polite" aria-relevant="additions"></section>
@@ -256,6 +265,15 @@
       <p class="more-page-intro">Adjust gameplay feedback, world behavior, and interface preferences.</p>
       <section class="more-section" aria-labelledby="settings-title">
         <div class="more-section-heading"><span class="more-section-icon" aria-hidden="true">⚙</span><div><h3 id="settings-title">Gameplay Settings</h3><p>Personalize how Terra Beyond behaves.</p></div></div>
+        <label class="setting-row" for="setting-cloud-save-interval">
+          <span><strong>Cloud Save Interval</strong><small>Automatically save changed progress to your Google Account at this interval. Save Game Now remains available.</small></span>
+          <select id="setting-cloud-save-interval" data-game-setting-select="cloudSaveIntervalMinutes">
+            <option value="1">1 minute</option>
+            <option value="3">3 minutes</option>
+            <option value="5">5 minutes</option>
+            <option value="15">15 minutes</option>
+          </select>
+        </label>
         <label class="setting-row" for="setting-mining-feedback"><span><strong>Mining Feedback</strong><small>Show damage and mining messages below the block.</small></span><input id="setting-mining-feedback" type="checkbox" data-game-setting="showMiningFeedback" checked></label>
         <label class="setting-row" for="setting-drop-notifications"><span><strong>Drop Notifications</strong><small>Show an item notification when a block is mined.</small></span><input id="setting-drop-notifications" type="checkbox" data-game-setting="showDropNotifications" checked></label>
         <label class="setting-row" for="setting-discovery-toast"><span><strong>Discovery Toast</strong><small>Show a green notification when a new block is discovered in the Encyclopedia.</small></span><input id="setting-discovery-toast" type="checkbox" data-game-setting="showDiscoveryToast" checked></label>
@@ -416,6 +434,7 @@
     <button class="menu-button" id="more-open" type="button" data-nav-target="more" aria-label="Open More" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⚙</span><span>More</span></button>
     <button class="menu-button" id="map-open" type="button" data-nav-target="map" aria-label="Open Map" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⌖</span><span>Map</span></button>
   </nav>
-  <script type="module" src="./src/main.js?v=sunken-sea-subbiomes-ui-copy-20261202"></script>
+  </div>
+  <script type="module" src="./src/main.js?v=cloud-save-interval-20261202"></script>
 </body>
 </html>
