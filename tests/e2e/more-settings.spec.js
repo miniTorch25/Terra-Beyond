@@ -248,3 +248,26 @@ test("Liquid Source background size and vertical position adjust by percentage a
   await expect(puddle).toHaveCSS("--liquid-source-height", "7.2%");
   await expect(puddle).toHaveCSS("--liquid-source-offset", "-12%");
 });
+
+
+test("Cloud Save interval offers four choices, defaults to one minute, and persists", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#more-open").click();
+  await page.locator("#more-option-settings").click();
+
+  const interval = page.locator("#setting-cloud-save-interval");
+  await expect(interval).toHaveValue("1");
+  await expect(interval.locator("option")).toHaveCount(4);
+  await expect(interval.locator("option").evaluateAll(options => options.map(option => option.value)))
+    .resolves.toEqual(["1", "3", "5", "15"]);
+
+  await interval.selectOption("15");
+  await expect.poll(() => page.evaluate(() => JSON.parse(
+    localStorage.getItem("terra-beyond-settings")
+  ).cloudSaveIntervalMinutes)).toBe(15);
+
+  await page.reload();
+  await page.locator("#more-open").click();
+  await page.locator("#more-option-settings").click();
+  await expect(page.locator("#setting-cloud-save-interval")).toHaveValue("15");
+});
