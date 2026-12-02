@@ -3122,6 +3122,6 @@ if (
   restoreLastWorkbenchPage();
 }
 
-// Let the restored interface paint behind the loading screen before allowing input.
-await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+// All restored state and the first interface render are complete. Remove the
+// overlay in the same task so startup also works when browser timers are paused.
 finishGameLoading();
