@@ -7,6 +7,7 @@ import { createAlloySmelterState, restoreAlloySmelterState, serializeAlloySmelte
 import { STARTING_IC } from "./economy.js";
 import { createArtifactAbilityState, restoreArtifactAbilityState } from "./artifact-abilities.js?v=liquid-source-percentages-20261130";
 import { getLiquidSourcePercent, getLiquidSourceType } from "./liquid-system.js?v=volcano-slag-reaction-20261201";
+import { createSkillTreeState } from "./skill-tree.js?v=layered-skill-tree-20261202";
 
 export const GAME_SAVE_VERSION = 1;
 export const GAME_SAVE_STORAGE_KEY = "terra-beyond-game-save";
@@ -56,6 +57,7 @@ export function createGameSave({
   alloySmelterState = createAlloySmelterState(),
   prestigeLevel = 0,
   skillTreePoints = 0,
+  skillTreeState = createSkillTreeState(),
   artifactAbilityState = createArtifactAbilityState(),
   destroyedBlockCounts = {},
   discoveredBlockIds = null,
@@ -90,6 +92,7 @@ export function createGameSave({
     catalystBalance,
     prestigeLevel,
     skillTreePoints,
+    skillTree: createSkillTreeState(skillTreeState),
     destroyedBlockCounts: normalizedDestroyedBlockCounts,
     discoveredBlockIds: normalizeDiscoveredBlockIds(discoveredBlockIds, normalizedDestroyedBlockCounts, prestigeLevel),
     artifactAbilityState: restoreArtifactAbilityState(artifactAbilityState, 0),
@@ -285,6 +288,7 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     catalystBalance: validCount(saved.catalystBalance) ? saved.catalystBalance : STARTING_IC,
     prestigeLevel: validCount(saved.prestigeLevel) ? saved.prestigeLevel : 0,
     skillTreePoints: validCount(saved.skillTreePoints) ? saved.skillTreePoints : 0,
+    skillTreeState: createSkillTreeState(saved.skillTree),
     destroyedBlockCounts,
     discoveredBlockIds,
     artifactAbilityState: restoreArtifactAbilityState(saved.artifactAbilityState, now),
