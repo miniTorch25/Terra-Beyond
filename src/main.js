@@ -1111,7 +1111,7 @@ function renderWorkbench(){
         const maxCraftable=getMaxCraftableCount(workbenchState,inventoryState,recipe.id,unlockedBiomeIds,discount);
         const requestedAmount=activeCraftCategory==="item"?(selectedCraftQuantity==="max"?maxCraftable:Number(selectedCraftQuantity)):1;
         const can=requestedAmount>0&&maxCraftable>=requestedAmount;
-        const materials=Object.entries(recipe.materials).map(([id,n])=>icon(id,n)).join("")||'<span class="recipe-none">None</span>';
+        const materials=Object.entries(recipe.materials).map(([id,n])=>icon(id,Math.max(1,Math.ceil(n*(1-discount))))).join("")||'<span class="recipe-none">None</span>';
         const requirements=Object.entries(recipe.requirements).map(([id,n])=>icon(id,n)).join("")||'<span class="recipe-none">None</span>';
         const status=alreadyOwned?"Already crafted":biomeLocked?"Biome locked":!hasRequirements?"Missing requirements":!hasMaterials?"Missing materials":!can?"Not enough materials":"Ready to craft";
         return renderRecipeCard(recipe,inventoryItems,{can,status,materials,requirements,craftAmount:requestedAmount});
@@ -2236,7 +2236,7 @@ function finishArtifactDrag(event, cancelled = false) {
     artifactAbilityState = use.state;
     recordDestroyedBlock(state.block);
     state = result.state;
-    for (const drop of result.drops) {
+    for (const drop of applySkillDropBonus(result.drops)) {
       inventoryState = addInventoryItem(inventoryState, drop.itemId, drop.amount);
       if (gameSettings.showDropNotifications) showDropLog(drop);
     }
@@ -2352,7 +2352,7 @@ function finishArtifactDrag(event, cancelled = false) {
     elements.helper.textContent = "Spike Trap Block dismantled. Collected Liquid Poison and Raw Iron.";
   } else if (result.success) {
     state = result.state;
-    inventoryState = addInventoryItem(inventoryState, result.itemId, result.amount);
+    inventoryState = addInventoryItem(inventoryState, result.itemId, applyLiquidYieldBonus(result.amount));
     const liquidName = getLiquidDisplayName(result.itemId);
     elements.helper.textContent = "Omnidraw Syringe collected " + result.amount + " " + liquidName
       + " (" + result.percentTaken + "% taken; " + result.remainingPercent + "% remaining).";
