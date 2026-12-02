@@ -292,6 +292,7 @@ export function initializeCloudSave({
           if (initialSession?.source === "cloud") {
             syncReady = true;
             sessionOwnerUid = user.uid;
+            restoreHandler(initialSession.gameSave, initialSession.updatedAt);
             if (initialSession.legacySave) legacyMigratedHandler();
             status("Cloud Save loaded successfully.", "saved");
             return;
