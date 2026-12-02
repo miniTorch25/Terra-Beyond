@@ -7,5 +7,6 @@ import "../prestige.test.js";
 import "../save.test.js";
 import "../settings.test.js";
 import "../skill-tree.test.js";
+import "../skill-tree-gameplay.test.js";
 import "../volcano.test.js";
 import "../workbench.test.js";
