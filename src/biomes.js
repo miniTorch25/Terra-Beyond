@@ -63,8 +63,9 @@ export const BIOMES = Object.freeze([
   Object.freeze({
     id: "ocean",
     act: 1,
-    name: "Ocean",
-    description: "A deep-water biome of shifting sea sand, rugged sea rock, living Prismarine crystals, and valuable Cobalt, Chromium, Sodium, and Aquamarine deposits.",
+    // The stable "ocean" ID preserves existing saves and theme selectors.
+    name: "Sunken Sea",
+    description: "A vast sunken ocean biome of shifting sea sand, rugged sea rock, living Prismarine crystals, and valuable Cobalt, Chromium, Sodium, and Aquamarine deposits.",
     unlocked: false,
     requiredPrestige: 1,
     unlockCost: Object.freeze([
@@ -235,6 +236,20 @@ export const SUBBIOMES = Object.freeze([
   }),
   Object.freeze({ id: "plains_forest", biomeId: "plains", name: "Forest", description: "A planned Plains sub-biome. Its environment, unlock requirements, and gameplay will be added in a future update.", planned: true }),
   Object.freeze({ id: "plains_flower_field", biomeId: "plains", name: "Flower Field", description: "A planned Plains sub-biome. Its environment, unlock requirements, and gameplay will be added in a future update.", planned: true }),
+
+  Object.freeze({ id: "tundra_frozen_cave", biomeId: "tundra", name: "Frozen Cave", description: "A planned Tundra sub-biome of ice-lined passages and frozen underground chambers. Its environment and gameplay will be added in a future update.", planned: true }),
+  Object.freeze({ id: "tundra_spruce_forest", biomeId: "tundra", name: "Spruce Forest", description: "A planned Tundra sub-biome of dense snow-covered Spruce trees. Its environment and gameplay will be added in a future update.", planned: true }),
+  Object.freeze({ id: "cave_stronghold", biomeId: "cave", name: "Stronghold", description: "A planned Cave sub-biome containing ancient fortified underground halls. Its environment and gameplay will be added in a future update.", planned: true }),
+  Object.freeze({ id: "deep_caverns_trial_chamber", biomeId: "deep_caverns", name: "Trial Chamber", description: "A planned Deep Caverns sub-biome built around a challenging underground trial complex. Its environment and gameplay will be added in a future update.", planned: true }),
+  Object.freeze({ id: "deep_caverns_ancient_city", biomeId: "deep_caverns", name: "Ancient City", description: "A planned Deep Caverns sub-biome containing the remains of a vast ancient settlement. Its environment and gameplay will be added in a future update.", planned: true }),
+  Object.freeze({ id: "desert_pyramid", biomeId: "desert", name: "Desert Pyramid", description: "A planned Desert sub-biome centered on a buried sandstone pyramid and its hidden chambers. Its environment and gameplay will be added in a future update.", planned: true }),
+  Object.freeze({ id: "desert_mesa", biomeId: "desert", name: "Mesa", description: "A planned Desert sub-biome of layered terracotta plateaus and eroded rock formations. Its environment and gameplay will be added in a future update.", planned: true }),
+  Object.freeze({ id: "desert_archaeological_site", biomeId: "desert", name: "Archaeological Site", description: "A planned Desert sub-biome containing excavation grounds and traces of a lost civilization. Its environment and gameplay will be added in a future update.", planned: true }),
+  Object.freeze({ id: "jungle_temple", biomeId: "jungle", name: "Jungle Temple", description: "A planned Jungle sub-biome featuring an overgrown temple hidden beneath the canopy. Its environment and gameplay will be added in a future update.", planned: true }),
+  Object.freeze({ id: "sunken_sea_ocean", biomeId: "ocean", name: "Ocean", description: "A planned open-water sub-biome within the Sunken Sea. It is separate from the main Sunken Sea biome and will receive its own environment and gameplay in a future update.", planned: true }),
+  Object.freeze({ id: "sunken_sea_coral_reef_field", biomeId: "ocean", name: "Coral Reef Field", description: "A planned Sunken Sea sub-biome of colorful coral formations and reef life. Its environment and gameplay will be added in a future update.", planned: true }),
+  Object.freeze({ id: "sunken_sea_ocean_monument", biomeId: "ocean", name: "Ocean Monument", description: "A planned Sunken Sea sub-biome featuring a massive submerged monument. Its environment and gameplay will be added in a future update.", planned: true }),
+  Object.freeze({ id: "volcano_lava_fields", biomeId: "lava_fields", name: "Lava Fields", description: "A planned Volcano sub-biome of broad molten fields and volcanic terrain. Its environment and gameplay will be added in a future update.", planned: true }),
 ]);
 
 export function getSubbiomes(biomeId, hideUpcomingBiomes = true) {
