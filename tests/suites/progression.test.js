@@ -6,5 +6,6 @@ import "../panel-layout.test.js";
 import "../prestige.test.js";
 import "../save.test.js";
 import "../settings.test.js";
+import "../skill-tree.test.js";
 import "../volcano.test.js";
 import "../workbench.test.js";
