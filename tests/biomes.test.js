@@ -58,8 +58,9 @@ test("Volcano requires Prestige 1 and the six specified unlock materials without
   assert.equal(getBiomeAction(volcano, "jungle"), "Unlock");
 });
 
-test("Ocean requires Prestige 1 and the five specified unlock materials", () => {
+test("Sunken Sea requires Prestige 1 and the five specified unlock materials", () => {
   const ocean = getBiomeById("ocean");
+  assert.equal(ocean.name, "Sunken Sea");
   assert.equal(ocean.planned, undefined);
   assert.equal(ocean.requiredPrestige, 1);
   assert.deepEqual(ocean.unlockCost, [
@@ -174,4 +175,28 @@ test("Forest and Flower Field remain preview-only planned sub-biomes", () => {
   const planned = getSubbiomes("plains", false).filter(entry => entry.planned);
   assert.deepEqual(planned.map(entry => entry.name), ["Forest", "Flower Field"]);
   assert.ok(planned.every(entry => entry.unlockCost === undefined && entry.unlocked === undefined));
+});
+
+test("requested Tundra, Cave, Deep Caverns, Desert, Jungle, Sunken Sea, and Volcano sub-biomes are Coming Soon", () => {
+  const expected = {
+    tundra: ["Frozen Cave", "Spruce Forest"],
+    cave: ["Stronghold"],
+    deep_caverns: ["Trial Chamber", "Ancient City"],
+    desert: ["Desert Pyramid", "Mesa", "Archaeological Site"],
+    jungle: ["Jungle Temple"],
+    ocean: ["Ocean", "Coral Reef Field", "Ocean Monument"],
+    lava_fields: ["Lava Fields"],
+  };
+
+  for (const [biomeId, names] of Object.entries(expected)) {
+    const subbiomes = getSubbiomes(biomeId, false);
+    assert.deepEqual(subbiomes.map(entry => entry.name), names, biomeId);
+    assert.ok(subbiomes.every(entry => entry.planned === true), biomeId);
+    assert.ok(subbiomes.every(entry => entry.unlockCost === undefined), biomeId);
+    assert.deepEqual(getSubbiomes(biomeId), [], `${biomeId} hides upcoming sub-biomes by default`);
+  }
+
+  const oceanSubbiome = getSubbiomeById("sunken_sea_ocean");
+  assert.equal(oceanSubbiome.biomeId, "ocean");
+  assert.notEqual(oceanSubbiome.id, getBiomeById("ocean").id);
 });
