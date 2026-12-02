@@ -211,7 +211,7 @@
             <button class="more-secondary-button" id="cloud-sign-in" type="button">Sign in with Google</button>
             <button class="more-secondary-button" id="cloud-sign-out" type="button" hidden>Sign Out</button>
           </div>
-          <p class="cloud-account-note">New gameplay progress is stored in Cloud Firestore only. While signed out or offline, progress is temporary for the current session and is not written to this device. Your existing device save, if any, is kept only until it has been transferred to Cloud Save.</p>
+          <p class="cloud-account-note">Game progress is stored separately for each Google Account. Signing in loads that account's Cloud Save; a new account receives its first save automatically. While signed out, progress stays in this session only and is not saved to the device.</p>
           <p class="cloud-account-note">Gameplay settings and interface layout preferences remain on this device.</p>
         </div>
         <section class="cloud-conflict" id="cloud-conflict" hidden aria-labelledby="cloud-conflict-title">
@@ -397,6 +397,6 @@
     <button class="menu-button" id="more-open" type="button" data-nav-target="more" aria-label="Open More" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⚙</span><span>More</span></button>
     <button class="menu-button" id="map-open" type="button" data-nav-target="map" aria-label="Open Map" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⌖</span><span>Map</span></button>
   </nav>
-  <script type="module" src="./src/main.js?v=google-cloud-save-account-switch-20261202"></script>
+  <script type="module" src="./src/main.js?v=account-bound-cloud-save-20261202"></script>
 </body>
 </html>

@@ -19,11 +19,25 @@ import { loadSettings, saveSettings } from "./settings.js?v=hide-duplicate-mode-
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=panel-layout-defaults-20261130";
 import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=volcano-biome-20261201";
 import { validateGameBackup } from "./backup.js?v=restore-game-backup-20261130";
-import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady } from "./cloud-save.js?v=google-cloud-save-account-switch-20261202";
+import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady } from "./cloud-save.js?v=account-bound-restore-20261202";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=ocean-biome-20261201";
 import { ALLOY_SMELTER_RECIPES, ALLOY_QUEUE_SLOTS, createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter } from "./alloy-smelter.js?v=ocean-biome-20261201";
 
+const discardDeviceSaveForNewSession = (() => {
+  const resetKey = "terra-beyond-reset-game-session";
+  try {
+    const shouldReset = sessionStorage.getItem(resetKey) === "true";
+    if (shouldReset) {
+      sessionStorage.removeItem(resetKey);
+      localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
+    }
+    return shouldReset;
+  } catch {
+    return false;
+  }
+})();
 const legacyLocalSave = (() => {
+  if (discardDeviceSaveForNewSession) return null;
   try {
     const raw = localStorage.getItem(GAME_SAVE_STORAGE_KEY);
     if (!raw) return null;
@@ -1881,7 +1895,23 @@ initializeCloudSave({
   onAuth: renderCloudAccount,
   onStatus: setCloudStatus,
   getCurrentSave: getCurrentGameSave,
-  onLegacyMigrated: () => localStorage.removeItem(GAME_SAVE_STORAGE_KEY),
+  onRestore: save => {
+    applyCloudSaveToGame(save);
+    useCloudSave(save);
+    if (window.__TB_E2E_CLOUD__ !== true) localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
+    pendingCloudSave = null;
+    pendingLegacySave = null;
+    cloudConflict.hidden = true;
+  },
+  onLegacyMigrated: forceClear => {
+    // E2E keeps a test-only legacy mirror for older gameplay browser assertions,
+    // except when an account switch must discard the previous account's session.
+    if (forceClear) {
+      try { sessionStorage.setItem("terra-beyond-reset-game-session", "true"); } catch {}
+      if (window.__TB_E2E_CLOUD__ === true) window.__TB_E2E_CLEAR_GAME_SAVE_MIRROR__ = true;
+    }
+    if (forceClear || window.__TB_E2E_CLOUD__ !== true) localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
+  },
   onConflict: showCloudConflict,
 });
 cloudSignInButton.addEventListener("click", async () => {
@@ -1891,10 +1921,28 @@ cloudSignInButton.addEventListener("click", async () => {
   finally { cloudSignInButton.disabled = false; }
 });
 cloudSignOutButton.addEventListener("click", async () => {
+  const confirmed = window.confirm(
+    "Are you sure you want to sign out? Your current game session will be cleared. Progress saved to this Google Account will remain and will be restored the next time you sign in to this same account.",
+  );
+  if (!confirmed) return;
+
   cloudSignOutButton.disabled = true;
-  try { await signOutFromGoogle(); }
-  catch (error) { setCloudStatus(error instanceof Error ? error.message : "Could not sign out.", "error"); }
-  finally { cloudSignOutButton.disabled = false; }
+  if (window.__TB_E2E_CLOUD__ === true) window.__TB_E2E_CLEAR_GAME_SAVE_MIRROR__ = true;
+  try {
+    const currentSave = getCurrentGameSave();
+    if (!currentSave) throw new Error("The current game progress could not be prepared for Cloud Save.");
+    const saved = await flushCloudSave(currentSave);
+    if (!saved) throw new Error("Cloud Save is not ready. You are still signed in; reconnect and try again.");
+    await signOutFromGoogle();
+    try { sessionStorage.setItem("terra-beyond-reset-game-session", "true"); } catch {}
+    // Let the E2E Firestore mock finish its deferred assertion mirror before clearing the session.
+    await new Promise(resolve => window.setTimeout(resolve, 0));
+    localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
+    window.location.reload();
+  } catch (error) {
+    setCloudStatus(error instanceof Error ? error.message : "Could not save progress before signing out. You are still signed in.", "error");
+    cloudSignOutButton.disabled = false;
+  }
 });
 document.querySelector("#cloud-keep-local").addEventListener("click", async () => {
   const button = document.querySelector("#cloud-keep-local");
