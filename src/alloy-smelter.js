@@ -91,7 +91,7 @@ export function cancelAllAlloyQueue(state,inventoryState){
   }
   return{alloySmelterState:createAlloySmelterState(),inventoryState:nextInventory};
 }
-export function advanceAlloySmelter(state,inventoryState,elapsedSeconds=1){
+export function advanceAlloySmelter(state,inventoryState,elapsedSeconds=1,timeReductionSeconds=0){
   if(!Number.isSafeInteger(elapsedSeconds)||elapsedSeconds<1)throw new RangeError("Elapsed Alloy Smelter time must be a positive integer.");
   const queue=state.queue.map(entry=>entry?cloneEntry(entry):null);
   let activeSlotIndex=state.activeSlotIndex,progressSeconds=state.progressSeconds,nextInventory=inventoryState;
@@ -100,7 +100,8 @@ export function advanceAlloySmelter(state,inventoryState,elapsedSeconds=1){
     if(activeSlotIndex===null||!queue[activeSlotIndex])activeSlotIndex=firstQueuedSlot(queue);
     if(activeSlotIndex<0){activeSlotIndex=null;progressSeconds=0;break;}
     const entry=queue[activeSlotIndex];progressSeconds++;changed=true;
-    if(progressSeconds<entry.recipe.durationSeconds)continue;
+    const effectiveDuration=Math.max(1,entry.recipe.durationSeconds-Math.max(0,Math.floor(timeReductionSeconds)));
+    if(progressSeconds<effectiveDuration)continue;
     nextInventory=addInventoryItem(nextInventory,entry.recipe.itemId,1);
     completed.push({slot:ALLOY_QUEUE_SLOTS[activeSlotIndex],itemId:entry.recipe.itemId,name:entry.recipe.name,amount:1});
     queue[activeSlotIndex]=entry.count>1?{recipe:entry.recipe,count:entry.count-1}:null;
