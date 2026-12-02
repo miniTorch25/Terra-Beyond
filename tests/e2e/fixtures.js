@@ -10,10 +10,14 @@ const authModule = `
 function getState() {
   if (!window.__TB_E2E_FIREBASE_AUTH__) {
     const hasInitialUser = Object.prototype.hasOwnProperty.call(window, "__TB_E2E_INITIAL_USER__");
+    const authStorageKey = "__tb_e2e_firebase_auth_user";
+    const hasStoredUser = localStorage.getItem(authStorageKey) !== null;
     window.__TB_E2E_FIREBASE_AUTH__ = {
       currentUser: hasInitialUser
         ? window.__TB_E2E_INITIAL_USER__
-        : { uid: "terra-beyond-e2e-user", displayName: "Test Player", email: "test@example.com" },
+        : hasStoredUser
+          ? JSON.parse(localStorage.getItem(authStorageKey))
+          : { uid: "terra-beyond-e2e-user", displayName: "Test Player", email: "test@example.com" },
       listeners: new Set(),
     };
   }
@@ -32,6 +36,7 @@ export async function getRedirectResult() { return null; }
 export async function signInWithPopup(auth) {
   auth.currentUser = window.__TB_E2E_NEXT_AUTH_USER__
     || { uid: "terra-beyond-e2e-user", displayName: "Test Player", email: "test@example.com" };
+  localStorage.setItem("__tb_e2e_firebase_auth_user", JSON.stringify(auth.currentUser));
   delete window.__TB_E2E_NEXT_AUTH_USER__;
   for (const callback of auth.listeners) callback(auth.currentUser);
 }
@@ -40,6 +45,7 @@ export async function signInWithRedirect(auth) {
 }
 export async function signOut(auth) {
   auth.currentUser = null;
+  localStorage.setItem("__tb_e2e_firebase_auth_user", "null");
   for (const callback of auth.listeners) callback(null);
 }
 `;
