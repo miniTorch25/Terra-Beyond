@@ -1892,6 +1892,7 @@ initializeCloudSave({
   onLegacyMigrated: forceClear => {
     // E2E keeps a test-only legacy mirror for older gameplay browser assertions,
     // except when an account switch must discard the previous account's session.
+    if (forceClear && window.__TB_E2E_CLOUD__ === true) window.__TB_E2E_CLEAR_GAME_SAVE_MIRROR__ = true;
     if (forceClear || window.__TB_E2E_CLOUD__ !== true) localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
   },
   onConflict: showCloudConflict,
@@ -1909,6 +1910,7 @@ cloudSignOutButton.addEventListener("click", async () => {
   if (!confirmed) return;
 
   cloudSignOutButton.disabled = true;
+  if (window.__TB_E2E_CLOUD__ === true) window.__TB_E2E_CLEAR_GAME_SAVE_MIRROR__ = true;
   try {
     const currentSave = getCurrentGameSave();
     if (!currentSave) throw new Error("The current game progress could not be prepared for Cloud Save.");
