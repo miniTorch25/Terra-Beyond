@@ -2566,6 +2566,24 @@ elements.duplicateOverlay.addEventListener("click", (event) => {
   if (event.target === elements.duplicateOverlay) closeDuplicateConfirmation();
 });
 elements.inventoryContent.addEventListener("click", (event) => {
+  const skillBranchButton = event.target.closest("[data-skill-branch]");
+  if (skillBranchButton) { activeSkillBranchId = skillBranchButton.dataset.skillBranch; renderSkillTree(); return; }
+  const skillBackButton = event.target.closest("[data-skill-back]");
+  if (skillBackButton) { activeSkillBranchId = null; renderSkillTree(); return; }
+  const skillUpgradeButton = event.target.closest("[data-skill-upgrade]");
+  if (skillUpgradeButton && !skillUpgradeButton.disabled) {
+    const result = upgradeSkill(skillTreeState, skillTreePoints, skillUpgradeButton.dataset.skillUpgrade);
+    if (!result.success) {
+      showToast("warning", result.reason === "not-enough-points" ? "Not enough Skill Points." : "Unlock the previous tier first.");
+      return;
+    }
+    skillTreeState = result.skillTreeState;
+    skillTreePoints = result.skillTreePoints;
+    persistGameProgress();
+    renderSkillTree();
+    showToast("notice", "Skill upgraded to level " + result.level + ".");
+    return;
+  }
   const itemButton = event.target.closest(".inventory-item-button");
   if (!itemButton || itemButton.disabled) return;
   const item = inventoryItems.find(entry => entry.id === itemButton.dataset.itemId);
