@@ -1,5 +1,5 @@
 export const firebaseConfig = {
-  apiKey: "AIzaSyAzWhooba28RVcal60jdJuq1eFxcIQ",
+  apiKey: "AIzaSyAzWhoobaTca28RVcal60jdJuq1eoFxcIQ",
   authDomain: "terra-beyond.firebaseapp.com",
   projectId: "terra-beyond",
   storageBucket: "terra-beyond.firebasestorage.app",
