@@ -23,7 +23,21 @@ import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFrom
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=ocean-biome-20261201";
 import { ALLOY_SMELTER_RECIPES, ALLOY_QUEUE_SLOTS, createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter } from "./alloy-smelter.js?v=ocean-biome-20261201";
 
+const discardDeviceSaveForNewSession = (() => {
+  const resetKey = "terra-beyond-reset-game-session";
+  try {
+    const shouldReset = sessionStorage.getItem(resetKey) === "true";
+    if (shouldReset) {
+      sessionStorage.removeItem(resetKey);
+      localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
+    }
+    return shouldReset;
+  } catch {
+    return false;
+  }
+})();
 const legacyLocalSave = (() => {
+  if (discardDeviceSaveForNewSession) return null;
   try {
     const raw = localStorage.getItem(GAME_SAVE_STORAGE_KEY);
     if (!raw) return null;
@@ -1892,7 +1906,10 @@ initializeCloudSave({
   onLegacyMigrated: forceClear => {
     // E2E keeps a test-only legacy mirror for older gameplay browser assertions,
     // except when an account switch must discard the previous account's session.
-    if (forceClear && window.__TB_E2E_CLOUD__ === true) window.__TB_E2E_CLEAR_GAME_SAVE_MIRROR__ = true;
+    if (forceClear) {
+      try { sessionStorage.setItem("terra-beyond-reset-game-session", "true"); } catch {}
+      if (window.__TB_E2E_CLOUD__ === true) window.__TB_E2E_CLEAR_GAME_SAVE_MIRROR__ = true;
+    }
     if (forceClear || window.__TB_E2E_CLOUD__ !== true) localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
   },
   onConflict: showCloudConflict,
@@ -1917,6 +1934,7 @@ cloudSignOutButton.addEventListener("click", async () => {
     const saved = await flushCloudSave(currentSave);
     if (!saved) throw new Error("Cloud Save is not ready. You are still signed in; reconnect and try again.");
     await signOutFromGoogle();
+    try { sessionStorage.setItem("terra-beyond-reset-game-session", "true"); } catch {}
     // Let the E2E Firestore mock finish its deferred assertion mirror before clearing the session.
     await new Promise(resolve => window.setTimeout(resolve, 0));
     localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
