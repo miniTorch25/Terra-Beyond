@@ -1,4 +1,4 @@
-import { BLOCKS_BY_BIOME } from "./game.js?v=volcano-biome-20261201";
+import { BLOCKS_BY_BIOME } from "./game.js?v=sunken-sea-subbiomes-20261202";
 
 export const INVENTORY_CATEGORIES = Object.freeze([
   Object.freeze({ id: "item", label: "Item" }),
@@ -86,7 +86,7 @@ export const JUNGLE_INVENTORY = Object.freeze({
   ]),
   artifact: craftedOnly(),
 });
-export const OCEAN_INVENTORY = Object.freeze({
+export const SUNKEN_SEA_INVENTORY = Object.freeze({
   item: sections(
     [
       item("sea_sand","Sea Sand","ocean"),
@@ -121,6 +121,8 @@ export const OCEAN_INVENTORY = Object.freeze({
   ]),
   artifact: craftedOnly(),
 });
+// Backward-compatible alias for older modules that still use the former biome name.
+export const OCEAN_INVENTORY = SUNKEN_SEA_INVENTORY;
 export const VOLCANO_INVENTORY = Object.freeze({
   item: sections(
     [
@@ -171,7 +173,7 @@ export const LIQUID_INVENTORY = Object.freeze([
   Object.freeze({id:"cold_water",name:"Cold Water",biomeId:"tundra",category:"liquid",image:"./sprites/liquid/cold_water.png",count:0,biome:"Tundra",tag:"Liquid",unique:false}),
   Object.freeze({id:"petrol_can",name:"Petrol Can",biomeId:"jungle",category:"liquid",image:"./sprites/liquid/petrol_can.png",count:0,biome:"Jungle",tag:"Liquid",unique:false}),
   Object.freeze({id:"liquid_poison",name:"Liquid Poison",biomeId:"jungle",category:"liquid",image:"./sprites/liquid/liquid_poison.png",count:0,biome:"Jungle",tag:"Liquid",unique:false}),
-  Object.freeze({id:"seawater",name:"Seawater",biomeId:"ocean",category:"liquid",image:"./sprites/liquid/seawater.png",count:0,biome:"Ocean",tag:"Liquid",unique:false}),
+  Object.freeze({id:"seawater",name:"Seawater",biomeId:"ocean",category:"liquid",image:"./sprites/liquid/seawater.png",count:0,biome:"Sunken Sea",tag:"Liquid",unique:false}),
   Object.freeze({id:"slag",name:"Slag",biomeId:"lava_fields",category:"liquid",image:"./sprites/liquid/slag.png",count:0,biome:"Volcano",tag:"Liquid",unique:false}),
 ]);
 export const INVENTORY_ITEMS = Object.freeze([
@@ -179,7 +181,7 @@ export const INVENTORY_ITEMS = Object.freeze([
   ...TUNDRA_INVENTORY.item.Natural,...TUNDRA_INVENTORY.item.Crafted,...TUNDRA_INVENTORY.tool.Crafted,...TUNDRA_INVENTORY.sword.Crafted,...TUNDRA_INVENTORY.artifact.Crafted,
   ...CAVE_INVENTORY.item.Natural,...CAVE_INVENTORY.item.Crafted,...CAVE_INVENTORY.tool.Crafted,...CAVE_INVENTORY.sword.Crafted,...CAVE_INVENTORY.artifact.Crafted,
   ...JUNGLE_INVENTORY.item.Natural,...JUNGLE_INVENTORY.item.Crafted,...JUNGLE_INVENTORY.tool.Crafted,...JUNGLE_INVENTORY.sword.Crafted,...JUNGLE_INVENTORY.artifact.Crafted,
-  ...OCEAN_INVENTORY.item.Natural,...OCEAN_INVENTORY.item.Crafted,...OCEAN_INVENTORY.tool.Crafted,...OCEAN_INVENTORY.sword.Crafted,...OCEAN_INVENTORY.artifact.Crafted,
+  ...SUNKEN_SEA_INVENTORY.item.Natural,...SUNKEN_SEA_INVENTORY.item.Crafted,...SUNKEN_SEA_INVENTORY.tool.Crafted,...SUNKEN_SEA_INVENTORY.sword.Crafted,...SUNKEN_SEA_INVENTORY.artifact.Crafted,
   ...VOLCANO_INVENTORY.item.Natural,...VOLCANO_INVENTORY.item.Crafted,...VOLCANO_INVENTORY.tool.Crafted,...VOLCANO_INVENTORY.sword.Crafted,...VOLCANO_INVENTORY.artifact.Crafted,
   ...DEEP_CAVERNS_INVENTORY.item.Natural,...DEEP_CAVERNS_INVENTORY.item.Crafted,...DEEP_CAVERNS_INVENTORY.tool.Crafted,...DEEP_CAVERNS_INVENTORY.sword.Crafted,...DEEP_CAVERNS_INVENTORY.artifact.Crafted,
   ...DESERT_INVENTORY.item.Natural,...DESERT_INVENTORY.item.Crafted,...DESERT_INVENTORY.tool.Crafted,...DESERT_INVENTORY.sword.Crafted,...DESERT_INVENTORY.artifact.Crafted,...LIQUID_INVENTORY,
