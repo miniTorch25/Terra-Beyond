@@ -1,15 +1,15 @@
-name: Cleanup old workflow runs
+name: Clean up failed workflow runs
 
 on:
   workflow_dispatch:
     inputs:
       action:
-        description: "Preview the number of runs, or permanently delete completed runs"
+        description: "Preview failed runs, or permanently delete failed runs"
         required: true
         type: choice
         options:
           - preview
-          - delete_all
+          - delete_failed
         default: preview
 
 permissions:
@@ -17,12 +17,11 @@ permissions:
 
 jobs:
   cleanup:
-    name: Preview or delete completed runs
+    name: Preview or delete failed runs
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
-      - name: Collect completed workflow runs
-        id: collect
+      - name: Collect failed workflow runs
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -34,7 +33,7 @@ jobs:
 
           mapfile -t run_ids < <(
             gh api --paginate "/repos/${GH_REPO}/actions/runs?per_page=100" \
-              --jq '.workflow_runs[] | select(.status == "completed") | .id'
+              --jq '.workflow_runs[] | select(.conclusion == "failure") | .id'
           )
 
           targets=()
@@ -45,11 +44,11 @@ jobs:
           done
 
           {
-            echo "## Workflow run cleanup"
+            echo "## Failed workflow run cleanup"
             echo
-            echo "- Completed runs found: ${#run_ids[@]}"
+            echo "- Failed runs found: ${#run_ids[@]}"
             echo "- Current cleanup run preserved: $CURRENT_RUN_ID"
-            echo "- Runs eligible for cleanup: ${#targets[@]}"
+            echo "- Failed runs eligible for cleanup: ${#targets[@]}"
             echo "- Selected action: $CLEANUP_ACTION"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -67,14 +66,14 @@ jobs:
               ((failed+=1))
               echo "Failed to delete run $run_id" >&2
             fi
-            sleep 0.2
+            sleep 0.5
           done
 
           {
             echo
             echo "### Result"
             echo "- Successfully deleted: $deleted"
-            echo "- Failed: $failed"
+            echo "- Failed to delete: $failed"
           } >> "$GITHUB_STEP_SUMMARY"
 
           if (( failed > 0 )); then
