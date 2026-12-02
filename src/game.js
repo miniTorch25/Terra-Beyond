@@ -116,6 +116,8 @@ export const BLOCKS_BY_BIOME = Object.freeze({
   ]),
 });
 
+// Keep the legacy "ocean" key for save compatibility; this biome is now named Sunken Sea.
+export const SUNKEN_SEA_BLOCKS = BLOCKS_BY_BIOME.ocean;
 export const BLOCKS = BLOCKS_BY_BIOME.plains;
 
 // River reuses Plains blocks and drops, but excludes Oak Log and makes Emerald Ore exceptionally rare.
