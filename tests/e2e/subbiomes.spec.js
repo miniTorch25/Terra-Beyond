@@ -58,6 +58,45 @@ test("River has unlock costs and block spawn details while planned sub-biomes re
   await expect(page.locator("#biome-detail-coming-soon")).toContainText("cannot be unlocked or visited");
 });
 
+
+test("all requested upcoming sub-biomes appear under the correct parent as Coming Soon", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("terra-beyond-settings", JSON.stringify({ hideUpcomingBiomes: false }));
+  });
+  await page.goto("/");
+  await page.locator("#map-open").click();
+
+  const expected = [
+    ["tundra", ["Frozen Cave", "Spruce Forest"], ["tundra_frozen_cave", "tundra_spruce_forest"]],
+    ["cave", ["Stronghold"], ["cave_stronghold"]],
+    ["deep_caverns", ["Trial Chamber", "Ancient City"], ["deep_caverns_trial_chamber", "deep_caverns_ancient_city"]],
+    ["desert", ["Desert Pyramid", "Mesa", "Archaeological Site"], ["desert_pyramid", "desert_mesa", "desert_archaeological_site"]],
+    ["jungle", ["Jungle Temple"], ["jungle_temple"]],
+    ["ocean", ["Ocean", "Coral Reef Field", "Ocean Monument"], ["sunken_sea_ocean", "sunken_sea_coral_reef_field", "sunken_sea_ocean_monument"]],
+    ["lava_fields", ["Lava Fields"], ["volcano_lava_fields"]],
+  ];
+
+  for (const [biomeId, names, ids] of expected) {
+    const parent = page.locator('[data-biome-row="' + biomeId + '"]');
+    await parent.locator("[data-biome-drawer-toggle]").click();
+    const rows = parent.locator(".map-subbiome-row");
+    await expect(rows).toHaveCount(names.length);
+
+    for (let index = 0; index < names.length; index += 1) {
+      const row = parent.locator('[data-subbiome-row="' + ids[index] + '"]');
+      await expect(row).toContainText(names[index]);
+      const action = parent.locator('[data-subbiome-action="' + ids[index] + '"]');
+      await expect(action).toHaveText("Coming Soon");
+      await expect(action).toBeDisabled();
+
+      await parent.locator('[data-subbiome-info="' + ids[index] + '"]').click();
+      await expect(page.locator("#biome-detail-name")).toHaveText(names[index]);
+      await expect(page.locator("#biome-detail-coming-soon")).toBeVisible();
+      await page.locator("#biome-detail-close").click();
+    }
+  }
+});
+
 test("River unlock consumes its materials, becomes visitable, and persists as the active sub-biome", async ({ page }) => {
   await page.addInitScript(() => {
     Math.random = () => 0;
