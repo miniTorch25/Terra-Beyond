@@ -7,6 +7,7 @@ let auth = null;
 let db = null;
 let initialAuthPromise = null;
 let currentUser = null;
+let sessionOwnerUid = null;
 let authChangeVersion = 0;
 let syncReady = false;
 let saveTimer = null;
@@ -149,6 +150,7 @@ export async function uploadCloudSave(save, user = currentUser) {
   await write;
   if ((currentUser?.uid || null) === targetUser.uid) {
     syncReady = true;
+    sessionOwnerUid = targetUser.uid;
     status("Cloud Save is up to date.", "saved");
   }
 }
@@ -183,6 +185,12 @@ export async function retryCloudConnection() {
     const snapshot = await sdk.getDoc(saveRef(user.uid));
     if (!isCurrentAuthChange(user, changeVersion)) return false;
     if (!snapshot.exists()) {
+      if (sessionOwnerUid && sessionOwnerUid !== user.uid) {
+        legacyMigratedHandler();
+        status("This Google Account has no Cloud Save. Starting a separate game session…", "loading");
+        window.location.reload();
+        return true;
+      }
       const save = getCurrentSaveHandler();
       if (!save) throw new Error("The current game progress could not be prepared for Cloud Save.");
       await uploadCloudSave(save, user);
@@ -197,6 +205,14 @@ export async function retryCloudConnection() {
     }
     validateSave(data.gameProgress);
     if (!isCurrentAuthChange(user, changeVersion)) return false;
+    if (sessionOwnerUid && sessionOwnerUid !== user.uid) {
+      restoreHandler(data.gameProgress, data.updatedAt?.toDate?.() || null);
+      if (!isCurrentAuthChange(user, changeVersion)) return false;
+      syncReady = true;
+      legacyMigratedHandler();
+      status("Cloud Save loaded for this Google Account.", "saved");
+      return true;
+    }
     conflictHandler(data.gameProgress, data.updatedAt?.toDate?.() || null, null, false);
     status("A Cloud Save already exists. Choose which progress to keep.", "conflict");
     return true;
@@ -213,6 +229,7 @@ export function useCloudSave(save) {
   validateSave(save);
   stopQueuedSave();
   syncReady = true;
+  sessionOwnerUid = currentUser?.uid || null;
 }
 export async function signInWithGoogle() {
   await ensureFirebase();
@@ -274,12 +291,14 @@ export function initializeCloudSave({
           }
           if (initialSession?.source === "cloud") {
             syncReady = true;
+            sessionOwnerUid = user.uid;
             if (initialSession.legacySave) legacyMigratedHandler();
             status("Cloud Save loaded successfully.", "saved");
             return;
           }
           if (initialSession?.legacyMigrated) {
             syncReady = true;
+            sessionOwnerUid = user.uid;
             legacyMigratedHandler();
             status("Your previous device save was transferred to Cloud Save.", "saved");
             return;
@@ -319,6 +338,12 @@ async function handleUserChange(user, changeVersion) {
     const snapshot = await sdk.getDoc(saveRef(user.uid));
     if (!isCurrentAuthChange(user, changeVersion)) return;
     if (!snapshot.exists()) {
+      if (sessionOwnerUid && sessionOwnerUid !== user.uid) {
+        legacyMigratedHandler();
+        status("This Google Account has no Cloud Save. Starting a separate game session…", "loading");
+        window.location.reload();
+        return;
+      }
       const save = getCurrentSaveHandler();
       if (!save) throw new Error("The current game progress could not be prepared for Cloud Save.");
       await uploadCloudSave(save, user);
