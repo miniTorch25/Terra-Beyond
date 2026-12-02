@@ -5,6 +5,15 @@ async function openGoogleAccount(page) {
   await page.locator("#more-option-account").click();
 }
 
+async function emitAuthUser(page, user) {
+  await page.evaluate(nextUser => {
+    const auth = window.__TB_E2E_FIREBASE_AUTH__;
+    auth.currentUser = nextUser;
+    localStorage.setItem("__tb_e2e_firebase_auth_user", JSON.stringify(nextUser));
+    for (const callback of auth.listeners) callback(nextUser);
+  }, user);
+}
+
 async function signOutAndAccept(page) {
   let confirmation = "";
   page.once("dialog", async dialog => {
