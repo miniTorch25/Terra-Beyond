@@ -19,7 +19,7 @@ import { loadSettings, saveSettings } from "./settings.js?v=hide-duplicate-mode-
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=panel-layout-defaults-20261130";
 import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=volcano-biome-20261201";
 import { validateGameBackup } from "./backup.js?v=restore-game-backup-20261130";
-import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady } from "./cloud-save.js?v=google-cloud-save-account-switch-20261202";
+import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady } from "./cloud-save.js?v=account-bound-restore-20261202";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=ocean-biome-20261201";
 import { ALLOY_SMELTER_RECIPES, ALLOY_QUEUE_SLOTS, createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter } from "./alloy-smelter.js?v=ocean-biome-20261201";
 
@@ -1881,6 +1881,14 @@ initializeCloudSave({
   onAuth: renderCloudAccount,
   onStatus: setCloudStatus,
   getCurrentSave: getCurrentGameSave,
+  onRestore: save => {
+    applyCloudSaveToGame(save);
+    useCloudSave(save);
+    localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
+    pendingCloudSave = null;
+    pendingLegacySave = null;
+    cloudConflict.hidden = true;
+  },
   onLegacyMigrated: () => localStorage.removeItem(GAME_SAVE_STORAGE_KEY),
   onConflict: showCloudConflict,
 });
@@ -1891,10 +1899,24 @@ cloudSignInButton.addEventListener("click", async () => {
   finally { cloudSignInButton.disabled = false; }
 });
 cloudSignOutButton.addEventListener("click", async () => {
+  const confirmed = window.confirm(
+    "Are you sure you want to sign out? Your current game session will be cleared. Progress saved to this Google Account will remain and will be restored the next time you sign in to this same account.",
+  );
+  if (!confirmed) return;
+
   cloudSignOutButton.disabled = true;
-  try { await signOutFromGoogle(); }
-  catch (error) { setCloudStatus(error instanceof Error ? error.message : "Could not sign out.", "error"); }
-  finally { cloudSignOutButton.disabled = false; }
+  try {
+    const currentSave = getCurrentGameSave();
+    if (!currentSave) throw new Error("The current game progress could not be prepared for Cloud Save.");
+    const saved = await flushCloudSave(currentSave);
+    if (!saved) throw new Error("Cloud Save is not ready. You are still signed in; reconnect and try again.");
+    await signOutFromGoogle();
+    localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
+    window.location.reload();
+  } catch (error) {
+    setCloudStatus(error instanceof Error ? error.message : "Could not save progress before signing out. You are still signed in.", "error");
+    cloudSignOutButton.disabled = false;
+  }
 });
 document.querySelector("#cloud-keep-local").addEventListener("click", async () => {
   const button = document.querySelector("#cloud-keep-local");
