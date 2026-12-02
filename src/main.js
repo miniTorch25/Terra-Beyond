@@ -1889,7 +1889,10 @@ initializeCloudSave({
     pendingLegacySave = null;
     cloudConflict.hidden = true;
   },
-  onLegacyMigrated: () => localStorage.removeItem(GAME_SAVE_STORAGE_KEY),
+  onLegacyMigrated: () => {
+    // E2E keeps a test-only legacy mirror for older gameplay browser assertions.
+    if (window.__TB_E2E_CLOUD__ !== true) localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
+  },
   onConflict: showCloudConflict,
 });
 cloudSignInButton.addEventListener("click", async () => {
