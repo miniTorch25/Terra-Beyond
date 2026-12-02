@@ -3,7 +3,7 @@ import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTOR
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget, loadInventoryUiState, saveInventoryUiState } from "./inventory-state.js?v=inventory-ui-state-memory-20261201";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPickupIds } from "./world-item-physics.js?v=wood-bucket-rock-hopper-20261130";
 import { sortArtifactInventoryItems } from "./artifact-inventory.js";
-import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, getSubbiomeUnlockCosts } from "./biomes.js?v=biome-prestige-requirements-20261201";
+import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts as getBaseBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, getSubbiomeUnlockCosts as getBaseSubbiomeUnlockCosts } from "./biomes.js?v=biome-prestige-requirements-20261201";
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
 import { canUnlockBiome, getPrestigeEligibility, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=biome-prestige-requirements-20261201";
 import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=volcano-biome-20261201";
@@ -18,6 +18,7 @@ import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enque
 import { loadSettings, saveSettings } from "./settings.js?v=hide-duplicate-mode-20261201";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=panel-layout-defaults-20261130";
 import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=volcano-biome-20261201";
+import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, upgradeSkill } from "./skill-tree.js?v=layered-skill-tree-20261202";
 import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady } from "./cloud-save.js?v=account-bound-restore-20261202";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=ocean-biome-20261201";
 import { ALLOY_SMELTER_RECIPES, ALLOY_QUEUE_SLOTS, createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter } from "./alloy-smelter.js?v=ocean-biome-20261201";
@@ -229,6 +230,8 @@ let inventoryState = createInventoryState(inventoryItems);
 let catalystBalance = STARTING_IC;
 let prestigeLevel = 0;
 let skillTreePoints = 0;
+let skillTreeState = createSkillTreeState();
+let activeSkillBranchId = null;
 let toastSequence = 0;
 const toastQueues = { notice: [], drops: [] };
 const toastTimers = new Map();
@@ -272,6 +275,7 @@ function applyRestoredGameProgress(restoredGameProgress) {
   catalystBalance = restoredGameProgress.catalystBalance;
   prestigeLevel = restoredGameProgress.prestigeLevel;
   skillTreePoints = restoredGameProgress.skillTreePoints;
+  skillTreeState = createSkillTreeState(restoredGameProgress.skillTreeState);
   workbenchState = restoredGameProgress.workbenchState;
   workbenchState.unlockedStations.add("alloy_smelter");
   furnaceState = restoredGameProgress.furnaceState || createFurnaceState();
@@ -306,11 +310,29 @@ let gameSettings = loadSettings(localStorage);
 let panelLayouts = loadPanelLayouts(localStorage);
 function getCurrentGameSave() {
   const saved = saveGameProgress(gameSaveMemoryStorage, {
-    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, skillTreePoints, destroyedBlockCounts, discoveredBlockIds, workbenchState, furnaceState, alloySmelterState, equipmentState, artifactAbilityState,
+    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, skillTreePoints, skillTreeState, destroyedBlockCounts, discoveredBlockIds, workbenchState, furnaceState, alloySmelterState, equipmentState, artifactAbilityState,
   });
   if (!saved) return null;
   try { return JSON.parse(gameSaveMemoryStorage.getItem(GAME_SAVE_STORAGE_KEY) || "null"); }
   catch { return null; }
+}
+function getSkillBonuses() { return getSkillTreeBonuses(skillTreeState); }
+function getArtifactCooldownMultiplier() { return Math.max(0.7, 1 - getSkillBonuses().artifactCooldownReduction); }
+function applyUnlockCostDiscount(costs, discount) {
+  const rate = Math.max(0, Math.min(0.5, discount || 0));
+  return costs.map(cost => ({ ...cost, amount: Math.max(1, Math.ceil(cost.amount * (1 - rate))) }));
+}
+function getBiomeUnlockCosts(biome) { return applyUnlockCostDiscount(getBaseBiomeUnlockCosts(biome), getSkillBonuses().biomeDiscount); }
+function getSubbiomeUnlockCosts(subbiome) { return applyUnlockCostDiscount(getBaseSubbiomeUnlockCosts(subbiome), getSkillBonuses().subbiomeDiscount); }
+function applySkillDropBonus(drops) {
+  if (!Array.isArray(drops) || !drops.length) return drops || [];
+  if (Math.random() >= getSkillBonuses().bonusDropChance) return drops;
+  return drops.map((drop, index) => index === 0 ? { ...drop, amount: drop.amount + 1 } : drop);
+}
+function applyLiquidYieldBonus(amount) { return Math.max(0, Math.ceil(amount * getSkillBonuses().liquidYieldMultiplier)); }
+function awardBiomeUnlockPoints() {
+  const amount = getSkillBonuses().biomeUnlockPoints;
+  if (amount > 0) skillTreePoints = Math.min(Number.MAX_SAFE_INTEGER, skillTreePoints + amount);
 }
 function persistGameProgress({ flush = false } = {}) {
   const save = getCurrentGameSave();
@@ -655,7 +677,7 @@ window.setInterval(() => {
   }
   renderArtifactHotbarSlots();
 }, 1000);
-window.setInterval(() => { const now=Date.now(),elapsed=Math.floor((now-lastFurnaceTickAt)/1000);if(elapsed<1)return;lastFurnaceTickAt+=elapsed*1000;if(workbenchState.unlockedStations.has("furnace")){const result=advanceFurnace(furnaceState,inventoryState,elapsed);if(result.changed){furnaceState=result.furnaceState;inventoryState=result.inventoryState;if(result.completed.length)showSmeltToast(result.completed);renderInventoryCounts();if(activeWorkbenchPage==="furnace"&&activePanels.has("furnace"))renderFurnace();persistGameProgress();}}{const result=advanceAlloySmelter(alloySmelterState,inventoryState,elapsed);if(result.changed){alloySmelterState=result.alloySmelterState;inventoryState=result.inventoryState;if(result.completed.length)showSmeltToast(result.completed.map(entry=>({...entry,image:inventoryItems.find(item=>item.id===entry.itemId)?.image||""})));renderInventoryCounts();if(activeWorkbenchPage==="alloy_smelter"&&activePanels.has("alloy_smelter"))renderAlloySmelter();persistGameProgress();}}},250);
+window.setInterval(() => { const now=Date.now(),elapsed=Math.floor((now-lastFurnaceTickAt)/1000);if(elapsed<1)return;lastFurnaceTickAt+=elapsed*1000;if(workbenchState.unlockedStations.has("furnace")){const result=advanceFurnace(furnaceState,inventoryState,elapsed,Math.max(5,FURNACE_CYCLE_SECONDS-getSkillBonuses().furnaceCycleReduction));if(result.changed){furnaceState=result.furnaceState;inventoryState=result.inventoryState;if(result.completed.length)showSmeltToast(result.completed);renderInventoryCounts();if(activeWorkbenchPage==="furnace"&&activePanels.has("furnace"))renderFurnace();persistGameProgress();}}{const result=advanceAlloySmelter(alloySmelterState,inventoryState,elapsed,getSkillBonuses().alloyTimeReduction);if(result.changed){alloySmelterState=result.alloySmelterState;inventoryState=result.inventoryState;if(result.completed.length)showSmeltToast(result.completed.map(entry=>({...entry,image:inventoryItems.find(item=>item.id===entry.itemId)?.image||""})));renderInventoryCounts();if(activeWorkbenchPage==="alloy_smelter"&&activePanels.has("alloy_smelter"))renderAlloySmelter();persistGameProgress();}}},250);
 
 function renderInventoryCounts() {
   elements.inventoryContent.querySelectorAll(".inventory-slot").forEach((slot) => {
@@ -779,6 +801,54 @@ function render() {
   persistGameProgress();
 }
 
+function renderSkillTree() {
+  const totalLevels = SKILL_TREE_BRANCHES.reduce((sum, branch) => sum + branch.nodes.reduce((nodeSum, node) => nodeSum + getSkillNodeLevel(skillTreeState, node.id), 0), 0);
+  const totalMax = SKILL_TREE_BRANCHES.reduce((sum, branch) => sum + branch.nodes.reduce((nodeSum, node) => nodeSum + node.maxLevel, 0), 0);
+  const branch = SKILL_TREE_BRANCHES.find(entry => entry.id === activeSkillBranchId);
+  if (!branch) {
+    activeSkillBranchId = null;
+    elements.inventoryContent.innerHTML =
+      '<section class="skill-tree-view skill-tree-overview">' +
+        '<div class="skill-tree-topline"><div><p class="eyebrow">PLAYER PROGRESSION</p><h3>Living Root Network</h3><p class="skill-tree-intro">Grow your knowledge from the Origin Core. Choose a path to reveal its layered skills.</p></div>' +
+        '<div class="skill-point-wallet"><span>AVAILABLE SP</span><strong>' + formatItemCount(skillTreePoints) + '</strong></div></div>' +
+        '<div class="skill-tree-origin"><span class="skill-origin-glyph">✧</span><strong>ORIGIN CORE</strong><small>' + totalLevels + ' / ' + totalMax + ' skill levels learned</small></div>' +
+        '<div class="skill-tree-roots">' + SKILL_TREE_BRANCHES.map(entry => {
+          const learned = entry.nodes.reduce((sum, node) => sum + getSkillNodeLevel(skillTreeState, node.id), 0);
+          const max = entry.nodes.reduce((sum, node) => sum + node.maxLevel, 0);
+          return '<button class="skill-branch-card" type="button" data-skill-branch="' + entry.id + '" style="--branch-color:' + entry.color + '">' +
+            '<span class="skill-branch-symbol">' + entry.symbol + '</span><span class="skill-branch-copy"><strong>' + entry.name + '</strong><small>' + entry.subtitle + '</small></span>' +
+            '<span class="skill-branch-progress"><b>' + learned + '/' + max + '</b><i><span style="width:' + (learned / max * 100) + '%"></span></i></span><span class="skill-branch-arrow">›</span></button>';
+        }).join('') + '</div>' +
+        '<p class="skill-tree-footnote">Skill Points are earned through Prestige and discoveries. Upgrades are permanent and saved to your Google Account.</p>' +
+      '</section>';
+    return;
+  }
+  const branchIndex = SKILL_TREE_BRANCHES.findIndex(entry => entry.id === branch.id);
+  const branchLevels = branch.nodes.reduce((sum, node) => sum + getSkillNodeLevel(skillTreeState, node.id), 0);
+  elements.inventoryContent.innerHTML =
+    '<section class="skill-tree-view skill-tree-detail" style="--branch-color:' + branch.color + '">' +
+      '<div class="skill-detail-heading"><button class="skill-back-button" type="button" data-skill-back>← All paths</button><div class="skill-detail-title"><span class="skill-branch-symbol">' + branch.symbol + '</span><div><p class="eyebrow">SKILL PATH ' + String(branchIndex + 1).padStart(2, "0") + '</p><h3>' + branch.name + '</h3><small>' + branch.subtitle + '</small></div></div>' +
+      '<div class="skill-point-wallet compact"><span>AVAILABLE SP</span><strong>' + formatItemCount(skillTreePoints) + '</strong></div></div>' +
+      '<div class="skill-layer-stack">' + branch.nodes.map((node, index) => {
+        const availability = getSkillUpgradeAvailability(skillTreeState, skillTreePoints, node.id);
+        const level = getSkillNodeLevel(skillTreeState, node.id);
+        const completed = level >= node.maxLevel;
+        const locked = !availability.prerequisiteMet;
+        const status = completed ? "MASTERED" : locked ? "LOCKED" : "TIER " + (index + 1);
+        const costLabel = completed ? "Fully upgraded" : locked ? "Upgrade the previous tier to level " + node.maxLevel : "Upgrade cost: " + availability.cost + " SP";
+        const buttonLabel = completed ? "Mastered" : locked ? "Locked" : availability.canUpgrade ? "Upgrade · " + availability.cost + " SP" : "Need " + availability.cost + " SP";
+        const icon = completed ? "✦" : locked ? "◇" : (index === 0 ? "✧" : index === 1 ? "✦" : "❋");
+        return '<article class="skill-node-card' + (completed ? ' is-mastered' : '') + (locked ? ' is-locked' : '') + '" data-skill-node="' + node.id + '">' +
+          '<div class="skill-node-tier"><span>TIER ' + (index + 1) + '</span><b>' + status + '</b></div>' +
+          '<div class="skill-node-main"><div class="skill-node-icon">' + icon + '</div><div class="skill-node-info"><h4>' + node.name + '</h4><p>' + node.description + '</p><strong>' + node.effectLabel + '</strong><small>' + node.costs.map((cost, rank) => 'Lv.' + (rank + 1) + ': ' + cost + ' SP').join(' · ') + '</small></div></div>' +
+          '<div class="skill-node-footer"><div class="skill-rank-meter" aria-label="Level ' + level + ' of ' + node.maxLevel + '">' + [1,2,3].map(rank => '<i class="' + (rank <= level ? 'is-filled' : '') + '"></i>').join('') + '<span>Lv. ' + level + ' / ' + node.maxLevel + '</span></div>' +
+          '<div class="skill-node-action"><small>' + costLabel + '</small><button type="button" data-skill-upgrade="' + node.id + '"' + (availability.canUpgrade ? '' : ' disabled') + '>' + buttonLabel + '</button></div></div>' +
+        '</article>';
+      }).join('') + '</div>' +
+      '<p class="skill-tree-footnote">' + branchLevels + ' skill levels unlocked in this path. Complete each layer to grow into the next one.</p>' +
+    '</section>';
+}
+
 function renderInventory() {
   const allowedActions = getInventoryActions();
   if (!allowedActions.includes(selectedInventoryAction)) {
@@ -811,7 +881,7 @@ function renderInventory() {
   }
 
   if (activeCategory === "skill_tree") {
-    elements.inventoryContent.innerHTML = '<section class="inventory-coming-soon" role="status"><strong>Coming Soon</strong></section>';
+    renderSkillTree();
     return;
   }
 
@@ -1035,12 +1105,13 @@ function renderWorkbench(){
         const wasCrafted=Boolean(recipe.unique&&workbenchState.craftedRecipes?.has(recipe.id));
         const alreadyOwned=Boolean(recipe.unique&&(wasCrafted||owned>0));
         const biomeLocked=!unlockedBiomeIds.has(recipe.biomeId||"plains");
-        const hasMaterials=Object.entries(recipe.materials).every(([id,n])=>getInventoryCount(inventoryState,id)>=n);
+        const hasMaterials=Object.entries(recipe.materials).every(([id,n])=>getInventoryCount(inventoryState,id)>=Math.max(1,Math.ceil(n*(1-getSkillBonuses().craftingDiscount))));
         const hasRequirements=Object.entries(recipe.requirements).every(([id,n])=>getInventoryCount(inventoryState,id)>=n);
-        const maxCraftable=getMaxCraftableCount(workbenchState,inventoryState,recipe.id,unlockedBiomeIds);
+        const discount=getSkillBonuses().craftingDiscount;
+        const maxCraftable=getMaxCraftableCount(workbenchState,inventoryState,recipe.id,unlockedBiomeIds,discount);
         const requestedAmount=activeCraftCategory==="item"?(selectedCraftQuantity==="max"?maxCraftable:Number(selectedCraftQuantity)):1;
         const can=requestedAmount>0&&maxCraftable>=requestedAmount;
-        const materials=Object.entries(recipe.materials).map(([id,n])=>icon(id,n)).join("")||'<span class="recipe-none">None</span>';
+        const materials=Object.entries(recipe.materials).map(([id,n])=>icon(id,Math.max(1,Math.ceil(n*(1-discount))))).join("")||'<span class="recipe-none">None</span>';
         const requirements=Object.entries(recipe.requirements).map(([id,n])=>icon(id,n)).join("")||'<span class="recipe-none">None</span>';
         const status=alreadyOwned?"Already crafted":biomeLocked?"Biome locked":!hasRequirements?"Missing requirements":!hasMaterials?"Missing materials":!can?"Not enough materials":"Ready to craft";
         return renderRecipeCard(recipe,inventoryItems,{can,status,materials,requirements,craftAmount:requestedAmount});
@@ -1152,7 +1223,7 @@ function handleWorldItemToFurnace(instanceId, slotType, slotIndex, node) {
   return true;
 }
 function handleCraftRecipe(id, quantity = 1) {
-  const result = craftRecipe(workbenchState, inventoryState, id, unlockedBiomeIds, quantity);
+  const result = craftRecipe(workbenchState, inventoryState, id, unlockedBiomeIds, quantity, getSkillBonuses().craftingDiscount);
   if (!result.success) {
     elements.helper.textContent = "Cannot craft this recipe: " + result.reason + ".";
     showToast("warning", getCraftFailureAdvice(result.reason));
@@ -1475,6 +1546,7 @@ function confirmBiomeUnlock() {
   for (const cost of costs) nextCounts[cost.itemId] = (nextCounts[cost.itemId] || 0) - cost.amount;
   inventoryState = { ...inventoryState, counts: nextCounts };
   unlockedBiomeIds.add(biome.id);
+  awardBiomeUnlockPoints();
   closeBiomeUnlockConfirmation();
   renderInventoryCounts();
   if (activePanels.has("inventory")) renderInventory();
@@ -1672,7 +1744,7 @@ function performPrestige() {
   finishEquipmentDrag(null, true);
   finishWorldDrag(null, true);
   prestigeLevel += 1;
-  skillTreePoints += 5;
+  skillTreePoints += 5 + getSkillBonuses().prestigePoints;
   discoveredBlockIds.clear();
   lastFurnaceTickAt = Date.now();
   const biomeProgress = createPrestigeBiomeReset();
@@ -1740,7 +1812,7 @@ function recordDestroyedBlock(block) {
     discoveredBlockIds.add(block.id);
     enqueueEncyclopediaDiscoveryToast(block);
     if (prestigeLevel >= 1) {
-      skillTreePoints = Math.min(Number.MAX_SAFE_INTEGER, skillTreePoints + 1);
+      skillTreePoints = Math.min(Number.MAX_SAFE_INTEGER, skillTreePoints + 1 + getSkillBonuses().discoveryPoints);
       showToast("warning", "Skill Tree Point +1.");
     }
   }
@@ -2155,7 +2227,7 @@ function finishArtifactDrag(event, cancelled = false) {
       showToast("warning", "The block could not be broken. No use was consumed.");
       return;
     }
-    const use = consumePickingGlovesUse(artifactAbilityState);
+    const use = consumePickingGlovesUse(artifactAbilityState, Date.now(), getArtifactCooldownMultiplier());
     if (!use.success) {
       artifactAbilityState = use.state;
       renderArtifactHotbarSlots();
@@ -2164,7 +2236,7 @@ function finishArtifactDrag(event, cancelled = false) {
     artifactAbilityState = use.state;
     recordDestroyedBlock(state.block);
     state = result.state;
-    for (const drop of result.drops) {
+    for (const drop of applySkillDropBonus(result.drops)) {
       inventoryState = addInventoryItem(inventoryState, drop.itemId, drop.amount);
       if (gameSettings.showDropNotifications) showDropLog(drop);
     }
@@ -2188,7 +2260,7 @@ function finishArtifactDrag(event, cancelled = false) {
       renderArtifactHotbarSlots();
       return;
     }
-    const use = consumeDynamiteUse(artifactAbilityState);
+    const use = consumeDynamiteUse(artifactAbilityState, Date.now(), getArtifactCooldownMultiplier());
     if (!use.success) {
       artifactAbilityState = use.state;
       renderArtifactHotbarSlots();
@@ -2225,13 +2297,13 @@ function finishArtifactDrag(event, cancelled = false) {
       renderArtifactHotbarSlots();
       return;
     }
-    const result = useWoodBucket(state, Math.random);
+    const result = useWoodBucket(state, Math.random, 10 + getSkillBonuses().bucketExtractionBonus);
     if (!result.success) {
       showToast("warning", "There is no active liquid source to collect.");
       elements.helper.textContent = "No extractable liquid source. Wood Bucket remains available.";
       return;
     }
-    const cooldown = consumeWoodBucketUse(artifactAbilityState);
+    const cooldown = consumeWoodBucketUse(artifactAbilityState, Date.now(), getArtifactCooldownMultiplier());
     if (!cooldown.success) {
       artifactAbilityState = cooldown.state;
       renderArtifactHotbarSlots();
@@ -2249,7 +2321,7 @@ function finishArtifactDrag(event, cancelled = false) {
         result.drops[0].amount + " Liquid Poison and 1 Raw Iron.";
     } else {
       state = result.state;
-      inventoryState = addInventoryItem(inventoryState, result.itemId, result.amount);
+      inventoryState = addInventoryItem(inventoryState, result.itemId, applyLiquidYieldBonus(result.amount));
       const liquidName = getLiquidDisplayName(result.itemId);
       elements.helper.textContent = "Wood Bucket collected " + result.amount + " " + liquidName
         + " (" + result.percentTaken + "% taken; " + result.remainingPercent + "% remaining).";
@@ -2269,7 +2341,7 @@ function finishArtifactDrag(event, cancelled = false) {
     return;
   }
 
-  const result = useOmnidrawSyringe(state, drag.itemId);
+  const result = useOmnidrawSyringe(state, drag.itemId, Math.random, 30);
   if (result.success && result.blockConsumed) {
     recordDestroyedBlock(state.block);
     state = createInitialState(Math.random, currentBiomeId);
@@ -2280,7 +2352,7 @@ function finishArtifactDrag(event, cancelled = false) {
     elements.helper.textContent = "Spike Trap Block dismantled. Collected Liquid Poison and Raw Iron.";
   } else if (result.success) {
     state = result.state;
-    inventoryState = addInventoryItem(inventoryState, result.itemId, result.amount);
+    inventoryState = addInventoryItem(inventoryState, result.itemId, applyLiquidYieldBonus(result.amount));
     const liquidName = getLiquidDisplayName(result.itemId);
     elements.helper.textContent = "Omnidraw Syringe collected " + result.amount + " " + liquidName
       + " (" + result.percentTaken + "% taken; " + result.remainingPercent + "% remaining).";
@@ -2318,7 +2390,7 @@ elements.artifactHotbarSlots.addEventListener("pointerdown", event => {
 });
 
 function mineCurrentBlock() {
-  const damage = getBlockDamage(equippedToolId, state.block);
+  const damage = getBlockDamage(equippedToolId, state.block) + getSkillBonuses().miningDamage;
   const result = mineBlock(state, damage, Math.random, currentBiomeId, equippedToolId, {
     protectLiquidSources: gameSettings.protectLiquidSources,
     subBiomeId: currentSubbiomeId,
@@ -2329,7 +2401,7 @@ function mineCurrentBlock() {
   }
   if (result.broken) recordDestroyedBlock(state.block);
   state = result.state;
-  for (const drop of result.drops) {
+  for (const drop of applySkillDropBonus(result.drops)) {
     inventoryState = addInventoryItem(inventoryState, drop.itemId, drop.amount);
     if (result.broken && gameSettings.showDropNotifications) showDropLog(drop);
   }
@@ -2471,6 +2543,7 @@ elements.inventoryTabs.forEach((tab) => {
     if (nextCategory !== activeCategory) {
       finishEquipmentDrag(null, true);
       activeCategory = nextCategory;
+      if (activeCategory === "skill_tree") activeSkillBranchId = null;
       selectedInventoryAction = inventoryActionsByCategory[activeCategory]
         || (["item", "liquid"].includes(activeCategory) ? "drop" : "info");
       persistInventoryUiState();
@@ -2493,6 +2566,24 @@ elements.duplicateOverlay.addEventListener("click", (event) => {
   if (event.target === elements.duplicateOverlay) closeDuplicateConfirmation();
 });
 elements.inventoryContent.addEventListener("click", (event) => {
+  const skillBranchButton = event.target.closest("[data-skill-branch]");
+  if (skillBranchButton) { activeSkillBranchId = skillBranchButton.dataset.skillBranch; renderSkillTree(); return; }
+  const skillBackButton = event.target.closest("[data-skill-back]");
+  if (skillBackButton) { activeSkillBranchId = null; renderSkillTree(); return; }
+  const skillUpgradeButton = event.target.closest("[data-skill-upgrade]");
+  if (skillUpgradeButton && !skillUpgradeButton.disabled) {
+    const result = upgradeSkill(skillTreeState, skillTreePoints, skillUpgradeButton.dataset.skillUpgrade);
+    if (!result.success) {
+      showToast("warning", result.reason === "not-enough-points" ? "Not enough Skill Points." : "Unlock the previous tier first.");
+      return;
+    }
+    skillTreeState = result.skillTreeState;
+    skillTreePoints = result.skillTreePoints;
+    persistGameProgress();
+    renderSkillTree();
+    showToast("notice", "Skill upgraded to level " + result.level + ".");
+    return;
+  }
   const itemButton = event.target.closest(".inventory-item-button");
   if (!itemButton || itemButton.disabled) return;
   const item = inventoryItems.find(entry => entry.id === itemButton.dataset.itemId);
@@ -2773,6 +2864,7 @@ elements.biomeList.addEventListener("click", (event) => {
           return;
         }
         unlockedBiomeIds.add(biome.id);
+        awardBiomeUnlockPoints();
         currentBiomeId = biome.id;
         currentSubbiomeId = null;
         state = createInitialState(Math.random, currentBiomeId);

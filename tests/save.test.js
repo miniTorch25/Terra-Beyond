@@ -8,6 +8,7 @@ import { createWorkbenchState } from "../src/workbench.js";
 import { createFurnaceState } from "../src/furnace.js";
 import { STARTING_IC } from "../src/economy.js";
 import { GAME_SAVE_STORAGE_KEY, GAME_SAVE_VERSION, loadGameProgress, saveGameProgress } from "../src/save.js";
+import { createSkillTreeState } from "../src/skill-tree.js";
 
 function createStorage(initial = {}) {
   const values = new Map(Object.entries(initial));
@@ -36,6 +37,7 @@ function createProgress(overrides = {}) {
     workbenchState,
     equipmentState,
     savedAt: 1234,
+    skillTreeState: createSkillTreeState({ levels: { strong_hands: 2, steady_heat: 1 } }),
     destroyedBlockCounts: { grass: 2, emerald_ore: 1 },
     ...overrides,
   };
@@ -56,6 +58,7 @@ test("save and load restore mining, inventory, biome, economy, workbench and equ
   assert.ok(restored.workbenchState.unlockedStations.has("crafting_table"));
   assert.ok(restored.workbenchState.craftedRecipes.has("ice_pick"));
   assert.equal(restored.equipmentState.tool[0], "ice_pick");
+  assert.deepEqual(restored.skillTreeState.levels, { strong_hands: 2, steady_heat: 1 });
 });
 
 test("world drops survive reload with remaining lifetime and unique instance IDs", () => {

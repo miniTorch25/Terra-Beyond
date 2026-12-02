@@ -75,13 +75,13 @@ export function getPickingGlovesStatus(state, now = Date.now()) {
     cooldownRemainingMs, cooldownSeconds: Math.ceil(cooldownRemainingMs / 1000) };
 }
 
-export function consumePickingGlovesUse(state, now = Date.now()) {
+export function consumePickingGlovesUse(state, now = Date.now(), cooldownMultiplier = 1) {
   const current = restoreArtifactAbilityState(state, now).picking_gloves;
   if (current.usesRemaining < 1) return { success: false, state: restoreArtifactAbilityState(state, now) };
   const usesRemaining = current.usesRemaining - 1;
   return { success: true, state: {
     ...restoreArtifactAbilityState(state, now),
-    picking_gloves: { usesRemaining, cooldownEndsAt: usesRemaining === 0 ? now + PICKING_GLOVES_COOLDOWN_MS : null },
+    picking_gloves: { usesRemaining, cooldownEndsAt: usesRemaining === 0 ? now + PICKING_GLOVES_COOLDOWN_MS * cooldownMultiplier : null },
   } };
 }
 
@@ -97,7 +97,7 @@ export function getWoodBucketStatus(state, now = Date.now()) {
   };
 }
 
-export function consumeWoodBucketUse(state, now = Date.now()) {
+export function consumeWoodBucketUse(state, now = Date.now(), cooldownMultiplier = 1) {
   const currentState = restoreArtifactAbilityState(state, now);
   const status = getWoodBucketStatus(currentState, now);
   if (status.onCooldown || status.usesRemaining < 1) {
@@ -110,7 +110,7 @@ export function consumeWoodBucketUse(state, now = Date.now()) {
       ...currentState,
       wood_bucket: {
         usesRemaining,
-        cooldownEndsAt: usesRemaining === 0 ? now + WOOD_BUCKET_COOLDOWN_MS : null,
+        cooldownEndsAt: usesRemaining === 0 ? now + WOOD_BUCKET_COOLDOWN_MS * cooldownMultiplier : null,
       },
     },
   };
@@ -128,7 +128,7 @@ export function getDynamiteStatus(state, now = Date.now()) {
   };
 }
 
-export function consumeDynamiteUse(state, now = Date.now()) {
+export function consumeDynamiteUse(state, now = Date.now(), cooldownMultiplier = 1) {
   const currentState = restoreArtifactAbilityState(state, now);
   const current = currentState.dynamite;
   if (current.usesRemaining < 1 || (current.cooldownEndsAt !== null && current.cooldownEndsAt > now)) {
@@ -141,7 +141,7 @@ export function consumeDynamiteUse(state, now = Date.now()) {
       ...currentState,
       dynamite: {
         usesRemaining,
-        cooldownEndsAt: now + (usesRemaining === 0 ? DYNAMITE_COOLDOWN_MS : DYNAMITE_USE_COOLDOWN_MS),
+        cooldownEndsAt: now + (usesRemaining === 0 ? DYNAMITE_COOLDOWN_MS : DYNAMITE_USE_COOLDOWN_MS) * cooldownMultiplier,
       },
     },
   };

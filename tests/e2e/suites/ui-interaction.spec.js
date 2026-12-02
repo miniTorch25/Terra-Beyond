@@ -13,6 +13,7 @@ import "../inventory-sticky-tabs.spec.js";
 import "../mining-click-area.spec.js";
 import "../more-settings.spec.js";
 import "../panel-layout.spec.js";
+import "../skill-tree.spec.js";
 import "../toast-notifications.spec.js";
 import "../workbench.spec.js";
 import "../world-item-magnet.spec.js";

@@ -61,7 +61,7 @@ export function unlockFurnace(wb,inv){
   const counts={...inv.counts};for(const[id,n]of Object.entries(FURNACE_COST))counts[id]-=n;
   return{success:true,workbenchState:{...wb,unlockedStations:new Set([...wb.unlockedStations,"furnace"])},inventoryState:{...inv,counts}};
 }
-export function getMaxCraftableCount(wb, inv, id, unlockedBiomeIds = null) {
+export function getMaxCraftableCount(wb, inv, id, unlockedBiomeIds = null, materialDiscount = 0) {
   if (!wb?.unlockedStations?.has("crafting_table")) return 0;
   const recipe = Object.values(RECIPES).flat().find(entry => entry.id === id);
   if (!recipe) return 0;
@@ -75,17 +75,19 @@ export function getMaxCraftableCount(wb, inv, id, unlockedBiomeIds = null) {
   for (const [itemId, amount] of Object.entries(recipe.requirements)) {
     if ((inv.counts[itemId] ?? 0) < amount) return 0;
   }
+  const discount = Math.max(0, Math.min(0.5, Number(materialDiscount) || 0));
   const materialEntries = Object.entries(recipe.materials);
   if (!materialEntries.length) return 0;
   const maxFromMaterials = Math.min(...materialEntries.map(([itemId, amount]) => {
     if (!Number.isFinite(amount) || amount <= 0) return 0;
-    return Math.floor((inv.counts[itemId] ?? 0) / amount);
+    const cost = Math.max(1, Math.ceil(amount * (1 - discount)));
+    return Math.floor((inv.counts[itemId] ?? 0) / cost);
   }));
   const materialLimit = Math.max(0, Number.isFinite(maxFromMaterials) ? maxFromMaterials : 0);
   return recipe.unique ? Math.min(1, materialLimit) : materialLimit;
 }
 
-export function craftRecipe(wb, inv, id, unlockedBiomeIds = null, quantity = 1) {
+export function craftRecipe(wb, inv, id, unlockedBiomeIds = null, quantity = 1, materialDiscount = 0) {
   const failure = reason => ({ success: false, reason, workbenchState: wb, inventoryState: inv });
   if (!Number.isSafeInteger(quantity) || quantity < 1) return failure("invalid-quantity");
   if (!wb?.unlockedStations?.has("crafting_table")) return failure("station-locked");
@@ -103,11 +105,13 @@ export function craftRecipe(wb, inv, id, unlockedBiomeIds = null, quantity = 1) 
   for (const [itemId, amount] of Object.entries(recipe.requirements)) {
     if ((inv.counts[itemId] ?? 0) < amount) return failure("missing-requirements");
   }
-  for (const [itemId, amount] of Object.entries(recipe.materials)) {
+  const discount = Math.max(0, Math.min(0.5, Number(materialDiscount) || 0));
+  const discountedMaterials = Object.entries(recipe.materials).map(([itemId, amount]) => [itemId, Math.max(1, Math.ceil(amount * (1 - discount)))]);
+  for (const [itemId, amount] of discountedMaterials) {
     if ((inv.counts[itemId] ?? 0) < amount * quantity) return failure("missing-materials");
   }
   const counts = { ...inv.counts };
-  for (const [itemId, amount] of Object.entries(recipe.materials)) counts[itemId] -= amount * quantity;
+  for (const [itemId, amount] of discountedMaterials) counts[itemId] -= amount * quantity;
   counts[recipe.itemId] = recipe.unique ? 1 : (counts[recipe.itemId] ?? 0) + quantity;
   return {
     success: true,
