@@ -147,6 +147,32 @@ export function consumeDynamiteUse(state, now = Date.now(), cooldownMultiplier =
   };
 }
 
+export function refreshArtifactAbilityCooldowns(state, previousMultiplier = 1, nextMultiplier = 1, now = Date.now()) {
+  const normalized = restoreArtifactAbilityState(state, now);
+  const from = Number.isFinite(previousMultiplier) && previousMultiplier > 0 ? Math.min(1, previousMultiplier) : 1;
+  const to = Number.isFinite(nextMultiplier) && nextMultiplier > 0 ? Math.min(1, nextMultiplier) : 1;
+  if (from === to) return normalized;
+
+  const rescale = (ability, baseDuration) => {
+    const deadline = ability.cooldownEndsAt;
+    if (deadline === null || deadline <= now) return ability;
+    const startedAt = deadline - baseDuration * from;
+    const nextDeadline = Math.ceil(startedAt + baseDuration * to);
+    return { ...ability, cooldownEndsAt: nextDeadline > now ? nextDeadline : null };
+  };
+
+  const refreshed = {
+    ...normalized,
+    picking_gloves: rescale(normalized.picking_gloves, PICKING_GLOVES_COOLDOWN_MS),
+    wood_bucket: rescale(normalized.wood_bucket, WOOD_BUCKET_COOLDOWN_MS),
+    dynamite: rescale(
+      normalized.dynamite,
+      normalized.dynamite.usesRemaining === 0 ? DYNAMITE_COOLDOWN_MS : DYNAMITE_USE_COOLDOWN_MS,
+    ),
+  };
+  return refreshArtifactAbilityState(refreshed, now);
+}
+
 export function refreshArtifactAbilityState(state, now = Date.now()) {
   const normalized = restoreArtifactAbilityState(state, now);
   const currentGloves = state?.picking_gloves;
