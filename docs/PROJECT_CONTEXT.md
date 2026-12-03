@@ -1,0 +1,160 @@
+# Terra Beyond — Project Context
+
+This is the living engineering reference for future Terra Beyond updates. Read it and the repository README before changing code, content, balancing, saves, or UI. These notes summarize contracts that are easy to miss when working on a single feature; the current source and tests remain the final authority.
+
+## Required workflow for every update
+
+1. Check the latest `main` commit, open Pull Requests, and recent GitHub Actions runs before editing.
+2. Read this file and `README.md`, then inspect the specific implementation and related tests on the current branch.
+3. Preserve stable IDs, save compatibility, DOM hooks, and the established UI decisions below unless the task explicitly changes them.
+4. Add or update unit and Playwright tests for behavior changes. Run `npm test` and `npm run test:e2e` through the repository workflow.
+5. Create a focused branch and Pull Request. Merge only after the required checks complete successfully; never treat a pending, canceled, or skipped run as a pass.
+6. Update this guide and the README when a rule, balance value, migration, or user-facing behavior changes.
+
+## Project structure
+
+The game is a browser-based JavaScript application using native ES modules and CSS. `index.html` owns the page structure and DOM hooks; `src/main.js` coordinates UI rendering, event handling, and gameplay state.
+
+| Path | Responsibility |
+|---|---|
+| `src/main.js` | Application orchestration, rendering, user interactions, mining actions, and panel navigation |
+| `src/game.js` | Block definitions, biome block pools, HP, spawning, mining state, and drops |
+| `src/biomes.js` | Biome and sub-biome metadata, stable IDs, names, and unlock information |
+| `src/damage.js` | Base damage, tool bonuses, Pick progression, and special damage cases |
+| `src/furnace.js` | Unified Furnace production queue, recipe costs, fuel slots, cycle timing, and legacy migration |
+| `src/legacy-alloy-smelter.js` | Legacy Alloy Smelter recipe/state compatibility; retain while old saves need migration |
+| `src/save.js` | Game-save serialization, restoration, compatibility migration, and inventory refunds |
+| `src/cloud-save.js` | Google Account / Cloud Firestore save sessions and synchronization |
+| `src/skill-tree.js`, `src/skill-points.js` | Skill Tree layout, upgrades, effects, and Skill Point accounting |
+| `src/settings.js`, `src/panel-layout.js` | Local gameplay preferences and panel layout |
+| `styles.css` | Shared UI styling and biome palettes |
+| `workbench.css` | Workbench and Furnace layout, Production Queue and Fuel slot styling |
+| `index.html` | DOM IDs, data attributes, stylesheet links, and app entry point |
+| `tests/` | Node unit tests and Playwright browser tests |
+
+The large `src/main.js` file is the UI coordinator, not the source of truth for every system. Prefer the focused module for rules and calculations, then update the main UI only when needed.
+
+## Stable biome IDs and theme coverage
+
+These IDs are compatibility keys used by gameplay, saves, selectors, and themes. Display names may change without renaming their IDs.
+
+| Stable ID | Display name |
+|---|---|
+| `plains` | Plains |
+| `tundra` | Tundra |
+| `cave` | Cave |
+| `deep_caverns` | Deep Caverns |
+| `desert` | Desert |
+| `jungle` | Jungle |
+| `ocean` | Sunken Sea |
+| `lava_fields` | Volcano |
+
+- The former Ocean biome is displayed as **Sunken Sea**, but its internal ID must remain `ocean` so existing saves and theme settings continue to work.
+- The Volcano biome uses the stable internal ID `lava_fields`.
+- River (`plains_river`) is a playable Plains sub-biome. It reuses the Plains block set but has a different spawn distribution: Grass 60%, Cobblestone 39%, Emerald Ore 1%; Oak Logs do not spawn.
+- Most other registered sub-biomes are currently marked Coming Soon. Do not make them visitable or unlockable unless the gameplay data and task explicitly require it.
+- Biome-aware UI styling is driven by `body[data-biome]`. Whenever adding a playable biome or theme-sensitive component, check all eight playable IDs, not just the biome being worked on. The IC balance is one such component and must have an explicit theme rule for each ID.
+
+## Block HP and spawn baseline
+
+These values are the current gameplay baseline from `src/game.js`. Use them when evaluating mining time, tool progression, and future block additions. Keep names, IDs, HP, spawn weights, and drop mappings aligned.
+
+| Biome | Block progression: maximum HP (spawn rate) |
+|---|---|
+| Plains | Grass 5 (40%), Oak Log 7 (30%), Cobblestone 10 (25%), Emerald Ore 15 (5%) |
+| Tundra | Berry Bush 15 (40%), Snow 21 (25%), Ice Block 30 (20%), Spruce Log 36 (10%), Sapphire Ore 45 (5%) |
+| Cave | Stone 45 (40%), Coal Ore 63 (25%), Copper Ore 90 (18%), Iron Ore 108 (12%), Lead Ore 135 (5%) |
+| Deep Caverns | Deepslate 135 (40%), Lapis Ore 189 (25%), Gold Ore 270 (18%), Tungsten Ore 324 (12%), Diamond Ore 405 (5%) |
+| Desert | Sand 405 (40%), Cactus 567 (25%), Sandstone 810 (18%), Sus Sand 972 (12%), Topaz Ore 1215 (5%) |
+| Jungle | Jungle Log 1215 (28%), Spike Trap Block 1458 (22%), Peat 1701 (14%), Nickel Ore 2187 (11%), Jade Ore 2430 (9%), Titanium Ore 2916 (9%), Manganese Ore 3645 (7%) |
+| Sunken Sea | Sea Sand 3645 (28%), Sea Rock 4374 (22%), Budding Prismarine Crystal 5103 (14%), Cobalt Ore 6561 (11%), Chromium Ore 7290 (9%), Sodium Ore 8748 (9%), Aquamarine Ore 10935 (7%) |
+| Volcano | Tuff 12000 (55%), Rose Quartz 13500 (15%), Brimstone 15000 (15%), Cinnabar Ore 18000 (14%), Obsidian 22500 (1%) |
+
+## Mining damage and Pick balance
+
+- Base hit damage is `1`. Pick Block Damage bonuses are defined in `src/damage.js`; the mining action also adds the Skill Tree mining-damage bonus separately. Do not accidentally apply that skill bonus twice.
+- The player-facing item detail's **Block Dmg** value is the total base-plus-Pick hit damage. The Gear/player summary displays the Pick's bonus value. Unit tests must distinguish these two presentations.
+- Current total Block Damage by Pick against an ordinary block:
+
+| Pick | Total Block Damage |
+|---|---:|
+| Oak Pick | 2 |
+| Rock Pick | 3 |
+| Emerald Pick | 3 |
+| Ice Pick | 5 |
+| Sapphire Pick | 9 |
+| Stone Pick | 9 |
+| Copper Pick | 10 |
+| Iron Pick | 12 |
+| Gold Pick | 13 |
+| Tungsten Pick | 15 |
+| Diamond Pick | 18 |
+| Cactus Pick | 20 |
+| Sand Pick | 23 |
+| Topaz Pick | 25 |
+| Nickel Alloy Pick | 38 |
+| Jade Pick | 50 |
+| Titanium Pick | 63 |
+| Prismarine Pick | 75 |
+| Sodium Pick | 88 |
+| Aquamarine Pick | 100 |
+| Chromarine Pick | 125 |
+| Tuff Pick | 138 |
+| Rose Quartz Pick | 150 |
+| Cinnabar Pick | 163 |
+| Obsidian Pick | 175 |
+
+The tuning above is intended to cut repeated mining clicks by about one fifth compared with the previous late-game values, without making the starter tools much stronger. Preserve these special cases unless a balance task explicitly changes them:
+
+- Sharp Stone has 2 base damage and deals 2 extra damage against Oak Logs.
+- Oak Pick deals 1 less damage against Emerald Ore.
+- Diamond Pick doubles its total damage only against Diamond Ore (36 damage with the current tuning).
+
+When balancing mining, compare damage to the block HP progression above, spawn rarity, biome unlock order, and the player's available tools. Do not judge a Pick only by its displayed bonus. Update `tests/damage.test.js` and the relevant Playwright damage-detail tests whenever values change.
+
+## Unified Furnace and old-save migration
+
+The Furnace replaced the former separate Alloy Smelter station.
+
+- The Production Queue has ten positions, A–J. A, B, and C are available initially; D–J remain locked.
+- Re-queueing the same recipe stacks its count in the same position. Different recipes use separate positions and process in queue order, one product per completed cycle.
+- The common recipe base cycle is 20 seconds before applicable Skill Tree reductions. Alloy recipes may define a different duration.
+- Common outputs include Copper, Iron, Lead, Gold, and Tungsten Bars; Glass Shard; Nickel Ingot; Titanium Bar; Cobalt Ingot; and Chromium Plate.
+- Fuel is managed separately in three slots. Burn durations: Grass 1s, Wood Scrap 2s, Spruce Wood 4s, Coal 8s, Peat 8s, Petrol Can 20s.
+- Fuel stacks are consumed in order and remaining stacks compact forward. With no fuel available, active recipe progress drains by 1 second per second until zero.
+- Canceling queued recipes refunds their recipe costs. Cancel Fuel returns queued fuel, not fuel currently burning.
+- `migrateLegacyFurnaceState` combines old Furnace input data and `alloySmelterState` into the unified queue. Duplicate recipes stack. If the queue exceeds ten distinct jobs, the extra queued costs are refunded to Inventory.
+- Keep `src/legacy-alloy-smelter.js` and the old-save migration until removing them is demonstrably safe. Do not restore an Alloy Smelter station to the active UI as a side effect of unrelated changes.
+
+## Cloud Save and local preferences
+
+- Gameplay progress is stored in Cloud Firestore for the signed-in Google Account. The cloud save includes biome/block state, unlocks, inventory, world drops and lifetime, IC, Workbench station/recipe state, equipment, Furnace state, Prestige, Skill Tree levels/points, and Artifact charges/cooldowns.
+- While signed out or offline, the current game session is kept in memory only and is lost on reload. Gameplay settings and panel layout preferences are stored locally on the device.
+- Legacy LocalStorage game saves migrate to the signed-in account's Cloud Save. If a local save and account save conflict, preserve the explicit reconciliation choice.
+- `Save Game Now` is the only manual game-progress save action. The former Backup and Delete / Download Backup / Restore Backup interface is intentionally removed.
+- Save schema or migration changes must include tests for restoring old saves, preserving inventory, Furnace queue/fuel state, and account-session boundaries.
+
+## UI and interaction decisions to preserve
+
+- Navigation button palettes: Inventory gray, Workbench brown, Gear teal, More purple. The Map button follows the player's current biome palette.
+- Default mobile panel layout: Inventory lower half; Workbench upper half; Gear upper half; More lower half; Map full available panel height.
+- Skill Tree Path rows use an alternating 3-slot / 4-slot / 3-slot / 4-slot pattern.
+- The IC balance, its border, icon, and label follow the active biome's palette. Keep contrast readable and test all playable biomes.
+- The Furnace Production Queue and Fuel frames are square (1:1), including narrow mobile layouts.
+- Dynamite has a 5-second use interval and a 70-second charge cooldown under the currently agreed settings.
+- Hide Locked Biome Items and Hide Locked Biome Recipe are enabled by default.
+- Preserve stable button IDs, element IDs, and `data-*` attributes. JavaScript listeners and Playwright tests depend on them; rename them only with a coordinated update.
+
+## CSS/module cache-busting
+
+`index.html` and source imports use version query strings (for example `styles.css?v=...` and `damage.js?v=...`). When changing a stylesheet or imported module, bump its query token so browsers do not keep using an older cached version. Keep these tokens descriptive and date-stamped.
+
+## Automated tests and release
+
+The repository uses Node.js 22 in GitHub Actions:
+
+- `npm test` runs the aggregate Node unit-test suites.
+- `npm run test:e2e` runs Playwright browser tests; CI installs Chromium first.
+- The workflow runs both test groups for Pull Requests targeting `main`. The GitHub Pages deployment runs only after successful tests on `main`.
+
+A passing unit test alone is not enough for a UI change. Check the relevant browser tests and the full CI result before merging. If a check fails, inspect its job log, fix the cause, and wait for a new completed green run before proceeding.
