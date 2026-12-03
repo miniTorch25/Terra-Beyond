@@ -4,7 +4,8 @@ import { ALLOY_SMELTER_RECIPES, restoreAlloySmelterState } from "./alloy-smelter
 export const FURNACE_INPUT_SLOTS = Object.freeze(["A","B","C","D","E","F","G","H","I","J"]);
 export const FURNACE_QUEUE_SLOTS = FURNACE_INPUT_SLOTS;
 export const FURNACE_FUEL_SLOTS = Object.freeze(["Fuel 1","Fuel 2","Fuel 3"]);
-export const FURNACE_UNLOCKED_INPUT_COUNT = 3;
+export const FURNACE_UNLOCKED_QUEUE_COUNT = 3;
+export const FURNACE_UNLOCKED_INPUT_COUNT = FURNACE_UNLOCKED_QUEUE_COUNT;
 export const FURNACE_CYCLE_SECONDS = 20;
 export const FURNACE_FUEL_DURATIONS = Object.freeze({
   item_grass:1, wood_scrap:2, spruce_wood:4, coal:8, peat:8, petrol_can:20,
@@ -100,9 +101,9 @@ export function enqueueFurnaceRecipe(state,inventoryState,recipeId,unlockedBiome
     return {success:false,reason:missingMaterials?"missing-materials":"missing-recipe-fuel",furnaceState:state,inventoryState};
   }
   const existingIndex=state.queue.findIndex(entry=>entry?.recipe.id===recipe.id);
-  const slotIndex=existingIndex>=0?existingIndex:state.queue.findIndex((entry,index)=>index<FURNACE_UNLOCKED_INPUT_COUNT&&!entry);
+  const slotIndex=existingIndex>=0?existingIndex:state.queue.findIndex((entry,index)=>index<FURNACE_UNLOCKED_QUEUE_COUNT&&!entry);
   if(slotIndex<0)return {success:false,reason:"queue-full",furnaceState:state,inventoryState};
-  if(slotIndex>=FURNACE_UNLOCKED_INPUT_COUNT&&existingIndex<0)
+  if(slotIndex>=FURNACE_UNLOCKED_QUEUE_COUNT&&existingIndex<0)
     return {success:false,reason:"queue-full",furnaceState:state,inventoryState};
   const nextCount=(state.queue[slotIndex]?.count??0)+1;
   if(!Number.isSafeInteger(nextCount))return {success:false,reason:"queue-limit",furnaceState:state,inventoryState};
@@ -167,7 +168,11 @@ export function advanceFurnace(state,inventoryState,elapsedSeconds=1,timeReducti
     if(!next.burningFuelItemId||next.fuelRemainingSeconds<=0){
       next.burningFuelItemId=null;next.fuelRemainingSeconds=0;next.fuels=compactFuelSlots(next.fuels);
       const queuedFuel=next.fuels[0];
-      if(!queuedFuel)break;
+      if(!queuedFuel){
+        const drained=Math.max(0,next.progressSeconds-1);
+        if(drained!==next.progressSeconds){next.progressSeconds=drained;changed=true;}
+        continue;
+      }
       const remainingCount=queuedFuel.count-1;
       next.fuels=compactFuelSlots([{itemId:queuedFuel.itemId,count:remainingCount},...next.fuels.slice(1)]);
       if(remainingCount<=0)next.fuels=compactFuelSlots(next.fuels.map((slot,index)=>index===0?null:slot));
@@ -251,7 +256,7 @@ export function restoreFurnaceState(saved){
   const active=activeSlotIndex>=0?queue[activeSlotIndex]:null;
   const progressSeconds=active&&Number.isFinite(saved.progressSeconds)
     ?Math.max(0,Math.min(getFurnaceEffectiveDuration(active.recipe,{})-1,Math.floor(saved.progressSeconds))):0;
-  const fuels=cloneSlots(saved.fuels,FURNACE_FUEL_SLOTS.length).filter(Boolean);
+  const fuels=cloneSlots(saved.fuels,FURNACE_FUEL_SLOTS.length).filter(slot=>slot&&Object.hasOwn(FURNACE_FUEL_DURATIONS,slot.itemId));
   const normalizedFuels=[...fuels,...emptySlots(FURNACE_FUEL_SLOTS.length-fuels.length)];
   const burningFuelItemId=Object.hasOwn(FURNACE_FUEL_DURATIONS,saved.burningFuelItemId)?saved.burningFuelItemId:null;
   const maxFuel=burningFuelItemId?FURNACE_FUEL_DURATIONS[burningFuelItemId]:0;
