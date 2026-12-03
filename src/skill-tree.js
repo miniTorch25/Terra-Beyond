@@ -1,4 +1,21 @@
 export const SKILL_TREE_MAX_LEVEL = 3;
+export const SKILL_TREE_UPGRADES_ENABLED = false;
+// Each Path lays out its skills in repeating rows of three and four slots.
+const SKILL_TREE_ROW_PATTERN = Object.freeze([3, 4]);
+
+export function getSkillTreeRows(nodes) {
+  const entries = Array.isArray(nodes) ? nodes : [];
+  const rows = [];
+  let offset = 0;
+  let rowIndex = 0;
+  while (offset < entries.length) {
+    const capacity = SKILL_TREE_ROW_PATTERN[rowIndex % SKILL_TREE_ROW_PATTERN.length];
+    rows.push({ capacity, nodes: entries.slice(offset, offset + capacity) });
+    offset += capacity;
+    rowIndex += 1;
+  }
+  return rows;
+}
 
 const SKILL_NODE_ICONS = Object.freeze({
   strong_hands:"⛏", lucky_break:"🍀", field_notes:"📜",
@@ -88,6 +105,21 @@ export function getSkillTreePointsSpent(state) {
   return Number.isSafeInteger(spent) ? spent : Number.MAX_SAFE_INTEGER;
 }
 
+export function refundAllSkillPoints(state, skillPoints) {
+  const current = createSkillTreeState(state);
+  const available = Number.isSafeInteger(skillPoints) && skillPoints >= 0 ? skillPoints : 0;
+  const invested = getSkillTreePointsSpent(current);
+  if (invested > Number.MAX_SAFE_INTEGER - available) {
+    return { success: false, reason: "points-overflow", skillTreeState: current, skillTreePoints: available, refundedPoints: 0 };
+  }
+  return {
+    success: invested > 0,
+    skillTreeState: createSkillTreeState(),
+    skillTreePoints: available + invested,
+    refundedPoints: invested,
+  };
+}
+
 export function getSkillUpgradeAvailability(state, skillPoints, nodeId) {
   const branch = SKILL_TREE_BRANCHES.find(entry => entry.nodes.some(node => node.id === nodeId));
   const index = branch?.nodes.findIndex(node => node.id === nodeId) ?? -1;
@@ -98,6 +130,7 @@ export function getSkillUpgradeAvailability(state, skillPoints, nodeId) {
   const cost = node.costs[level] ?? 0;
   if (level >= node.maxLevel) return { canUpgrade:false, reason:"max-level", cost:0, level, maxLevel:node.maxLevel, prerequisiteMet };
   if (!prerequisiteMet) return { canUpgrade:false, reason:"prerequisite", cost, level, maxLevel:node.maxLevel, prerequisiteMet };
+  if (!SKILL_TREE_UPGRADES_ENABLED) return { canUpgrade:false, reason:"disabled", cost, level, maxLevel:node.maxLevel, prerequisiteMet };
   if (!Number.isSafeInteger(skillPoints) || skillPoints < cost) return { canUpgrade:false, reason:"not-enough-points", cost, level, maxLevel:node.maxLevel, prerequisiteMet };
   return { canUpgrade:true, reason:null, cost, level, maxLevel:node.maxLevel, prerequisiteMet };
 }

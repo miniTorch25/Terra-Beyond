@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   DYNAMITE_COOLDOWN_MS, DYNAMITE_MAX_USES, DYNAMITE_USE_COOLDOWN_MS, PICKING_GLOVES_COOLDOWN_MS, PICKING_GLOVES_MAX_USES, WOOD_BUCKET_COOLDOWN_MS, WOOD_BUCKET_MAX_USES,
   consumePickingGlovesUse, consumeWoodBucketUse, createArtifactAbilityState,
-  getDynamiteStatus, consumeDynamiteUse, getPickingGlovesStatus, getWoodBucketStatus, refreshArtifactAbilityState, restoreArtifactAbilityState,
+  getDynamiteStatus, consumeDynamiteUse, getPickingGlovesStatus, getWoodBucketStatus, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState,
 } from "../src/artifact-abilities.js";
 
 test("Picking Gloves start with five uses and no cooldown", () => {
@@ -135,4 +135,42 @@ test("legacy Dynamite cooldown saves restore safely", () => {
   assert.deepEqual(legacy.dynamite, { usesRemaining: DYNAMITE_MAX_USES, cooldownEndsAt: 20_000 });
   const expired = restoreArtifactAbilityState({ dynamite: { cooldownEndsAt: 9_999 } }, 10_000);
   assert.deepEqual(expired.dynamite, { usesRemaining: 10, cooldownEndsAt: null });
+});
+
+
+test("removing Quick Recovery restores the remaining duration of active cooldowns", () => {
+  const startedAt = 1_000;
+  const now = 6_000;
+  const oldMultiplier = 0.85;
+  const state = createArtifactAbilityState();
+  state.picking_gloves = {
+    usesRemaining: 0,
+    cooldownEndsAt: startedAt + PICKING_GLOVES_COOLDOWN_MS * oldMultiplier,
+  };
+  state.wood_bucket = {
+    usesRemaining: 0,
+    cooldownEndsAt: startedAt + WOOD_BUCKET_COOLDOWN_MS * oldMultiplier,
+  };
+  state.dynamite = {
+    usesRemaining: 7,
+    cooldownEndsAt: startedAt + DYNAMITE_USE_COOLDOWN_MS * oldMultiplier,
+  };
+
+  const refreshed = refreshArtifactAbilityCooldowns(state, oldMultiplier, 1, now);
+  assert.equal(refreshed.picking_gloves.cooldownEndsAt, startedAt + PICKING_GLOVES_COOLDOWN_MS);
+  assert.equal(refreshed.wood_bucket.cooldownEndsAt, startedAt + WOOD_BUCKET_COOLDOWN_MS);
+  assert.equal(refreshed.dynamite.cooldownEndsAt, startedAt + DYNAMITE_USE_COOLDOWN_MS);
+});
+
+test("Quick Recovery refund refreshes Dynamite's full recharge duration", () => {
+  const startedAt = 2_000;
+  const now = 10_000;
+  const oldMultiplier = 0.7;
+  const state = createArtifactAbilityState();
+  state.dynamite = {
+    usesRemaining: 0,
+    cooldownEndsAt: startedAt + DYNAMITE_COOLDOWN_MS * oldMultiplier,
+  };
+  const refreshed = refreshArtifactAbilityCooldowns(state, oldMultiplier, 1, now);
+  assert.equal(refreshed.dynamite.cooldownEndsAt, startedAt + DYNAMITE_COOLDOWN_MS);
 });
