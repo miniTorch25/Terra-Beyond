@@ -2,7 +2,7 @@ import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=volcano-slag-re
 import { BIOMES, SUBBIOMES } from "./biomes.js";
 import { EQUIPMENT_SLOT_COUNTS, createEquipmentState, getEquipmentSlot, isEquipmentSlotUnlocked } from "./equipment.js";
 import { RECIPES, createWorkbenchState } from "./workbench.js?v=volcano-biome-20261201";
-import { createFurnaceState, restoreFurnaceState, serializeFurnaceState } from "./furnace.js";
+import { createFurnaceState, migrateLegacyFurnaceState, serializeFurnaceState } from "./furnace.js";
 import { createAlloySmelterState, restoreAlloySmelterState, serializeAlloySmelterState } from "./alloy-smelter.js";
 import { STARTING_IC } from "./economy.js";
 import { createArtifactAbilityState, restoreArtifactAbilityState } from "./artifact-abilities.js?v=liquid-source-percentages-20261130";
@@ -55,7 +55,6 @@ export function createGameSave({
   workbenchState,
   equipmentState,
   furnaceState = createFurnaceState(),
-  alloySmelterState = createAlloySmelterState(),
   prestigeLevel = 0,
   skillTreePoints = 0,
   skillTreeState = createSkillTreeState(),
@@ -105,7 +104,6 @@ export function createGameSave({
     unlockedStations: [...workbenchState.unlockedStations],
     craftedRecipes: [...workbenchState.craftedRecipes],
     furnaceState: serializeFurnaceState(furnaceState),
-    alloySmelterState: serializeAlloySmelterState(alloySmelterState),
     equipment: Object.fromEntries(Object.entries(equipmentState).map(([slot, items]) => [slot, [...items]])),
   };
 }
@@ -226,6 +224,12 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     detached: detachedItems,
     nextId,
   };
+  const furnaceMigration = migrateLegacyFurnaceState(saved.furnaceState, saved.alloySmelterState);
+  for (const [itemId, amount] of Object.entries(furnaceMigration.refunds)) {
+    if (Object.hasOwn(inventoryState.counts, itemId) && Number.isSafeInteger(amount) && amount > 0) {
+      inventoryState.counts[itemId] += amount;
+    }
+  }
 
   const workbenchState = createWorkbenchState();
   workbenchState.unlockedStations = new Set(
@@ -308,8 +312,7 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     discoveredBlockIds,
     artifactAbilityState: restoreArtifactAbilityState(saved.artifactAbilityState, now),
     workbenchState,
-    furnaceState: restoreFurnaceState(saved.furnaceState),
-    alloySmelterState: restoreAlloySmelterState(saved.alloySmelterState),
+    furnaceState: furnaceMigration.state,
     equipmentState,
     savedAt: Number.isFinite(saved.savedAt) ? saved.savedAt : null,
   };
