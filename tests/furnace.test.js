@@ -134,7 +134,7 @@ test("fuel exhaustion drains idle progress as the previous Furnace did",()=>{
   let loaded=insertFurnaceFuel(queued.furnaceState,queued.inventoryState,"wood_scrap");
   let burning=advanceFurnace(loaded.furnaceState,loaded.inventoryState,1);
   assert.equal(burning.furnaceState.progressSeconds,1);
-  let exhausted=advanceFurnace(burning.furnaceState,burning.inventoryState,2);
+  let exhausted=advanceFurnace(burning.furnaceState,burning.inventoryState,3);
   assert.equal(exhausted.furnaceState.fuelRemainingSeconds,0);
   assert.equal(exhausted.furnaceState.progressSeconds,0);
 });
