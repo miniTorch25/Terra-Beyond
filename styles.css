@@ -1895,7 +1895,12 @@ body[data-biome="lava_fields"] .navigation-panel > .inventory-heading { backgrou
 .skill-detail-title small { color:#a9bcad; font-size:10px; }
 .skill-point-wallet.compact { min-width:74px; padding:7px 10px; }
 .skill-point-wallet.compact strong { font-size:20px; }
-.skill-node-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); justify-items:center; align-items:center; gap:22px 12px; padding:24px 4px 28px; }
+.skill-node-grid { display:grid; gap:22px; padding:24px 4px 28px; }
+.skill-node-row { display:grid; justify-items:center; align-items:center; gap:22px 12px; }
+.skill-node-row--3 { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.skill-node-row--4 { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.skill-node-row--4 .skill-node-diamond { width:68px; height:68px; }
+.skill-node-row--4 .skill-node-glyph { font-size:28px; }
 .skill-node-tile { --branch-color:#9bad8a; position:relative; display:grid; width:100%; min-width:0; min-height:112px; place-items:center; padding:4px 0 14px; border:0; border-radius:12px; background:transparent; color:var(--branch-color); cursor:pointer; -webkit-tap-highlight-color:transparent; }
 .skill-node-tile:focus-visible { outline:2px solid #d5edb8; outline-offset:2px; }
 .skill-node-diamond { position:relative; display:grid; width:76px; height:76px; place-items:center; }
@@ -1970,7 +1975,10 @@ body[data-biome="lava_fields"] .navigation-panel > .inventory-heading { backgrou
   .skill-branch-copy strong { font-size:11px; }
   .skill-branch-copy small { font-size:9px; }
   .skill-branch-progress i { width:34px; }
-  .skill-node-grid { gap:14px 6px; padding:18px 0 22px; }
+  .skill-node-grid { gap:14px; padding:18px 0 22px; }
+  .skill-node-row { gap:14px 6px; }
+  .skill-node-row--4 .skill-node-diamond { width:54px; height:54px; }
+  .skill-node-row--4 .skill-node-glyph { font-size:24px; }
   .skill-node-tile { min-height:98px; }
   .skill-node-diamond { width:68px; height:68px; }
   .skill-node-glyph { font-size:27px; }
