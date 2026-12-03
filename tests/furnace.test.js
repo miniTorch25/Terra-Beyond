@@ -161,6 +161,24 @@ test("save serialization and restoration preserve the unified queue, active prog
   assert.equal(restored.fuelRemainingSeconds,5);
 });
 
+test("normal Furnace saves preserve the active slot even when an earlier slot is also queued",()=>{
+  const copper=FURNACE_ALL_RECIPES.find(recipe=>recipe.id==="copper_bar");
+  const iron=FURNACE_ALL_RECIPES.find(recipe=>recipe.id==="iron_bar");
+  const saved={
+    queue:[{recipe:copper,count:1},{recipe:iron,count:1},null,null,null,null,null,null,null,null],
+    activeSlotIndex:1,
+    progressSeconds:7,
+    fuels:[null,null,null],
+    burningFuelItemId:null,
+    fuelRemainingSeconds:0
+  };
+  const restored=migrateLegacyFurnaceState(saved,null).state;
+  assert.equal(restored.activeSlotIndex,1);
+  assert.equal(restored.progressSeconds,7);
+  assert.equal(restored.queue[0].recipe.id,"copper_bar");
+  assert.equal(restored.queue[1].recipe.id,"iron_bar");
+});
+
 test("legacy Alloy Smelter and Furnace jobs migrate into one queue",()=>{
   const oldFurnace={inputs:[{itemId:"raw_copper",count:2},null,null,null,null],fuels:[{itemId:"coal",count:2}],progressSeconds:4,fuelRemainingSeconds:5};
   const oldAlloy={queue:[{recipe:ALLOY_SMELTER_RECIPES.find(entry=>entry.id==="cupronickel_ingot"),count:2}],activeSlotIndex:0,progressSeconds:7};
