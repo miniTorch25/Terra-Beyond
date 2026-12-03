@@ -177,12 +177,19 @@ test("legacy Alloy Smelter and Furnace jobs migrate into one queue",()=>{
   assert.deepEqual(migrated.refunds,{});
 });
 
-test("legacy Alloy queue jobs that exceed Furnace capacity are refunded instead of lost",()=>{
+test("legacy jobs exceeding ten combined queue slots are refunded instead of lost",()=>{
   const legacyQueue=ALLOY_SMELTER_RECIPES.map(recipe=>({recipe,count:1}));
-  const migrated=migrateLegacyFurnaceState({inputs:[],fuels:[]},{queue:legacyQueue,activeSlotIndex:0,progressSeconds:3});
+  const oldFurnace={inputs:[
+    {itemId:"raw_copper",count:1},
+    {itemId:"raw_iron",count:1},
+    {itemId:"raw_lead",count:1},
+    {itemId:"raw_gold",count:1},
+    null
+  ],fuels:[]};
+  const migrated=migrateLegacyFurnaceState(oldFurnace,{queue:legacyQueue,activeSlotIndex:0,progressSeconds:3});
   const occupied=migrated.state.queue.filter(Boolean).length;
   assert.equal(occupied,10);
-  assert.ok(Object.keys(migrated.refunds).length===0);
+  assert.deepEqual(migrated.refunds,{tungsten_bar:1,chromarine_ingot:1,pearl:1,petrol_can:5});
 });
 
 test("legacy Alloy Smelter station is not represented in newly restored station state",()=>{
