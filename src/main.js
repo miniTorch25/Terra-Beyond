@@ -3217,11 +3217,11 @@ if (
 }
 
 // The interface is ready, but the browser may still be decoding and drawing
-// biome images and textures. Keep gameplay blocked for an additional 3 seconds
+// biome images and textures. Keep gameplay blocked for an additional 1.5 seconds
 // so those visual assets have time to settle before revealing the world.
 const shouldWaitForTextureSettle = window.__TB_E2E_CLOUD__ !== true
   || new URLSearchParams(window.location.search).get("__tb_test_loading_delay") === "true";
 if (shouldWaitForTextureSettle) {
-  await new Promise(resolve => window.setTimeout(resolve, 3000));
+  await new Promise(resolve => window.setTimeout(resolve, 1500));
 }
 finishGameLoading();
