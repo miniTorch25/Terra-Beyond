@@ -200,29 +200,39 @@ export function advanceFurnace(state,inventoryState,elapsedSeconds=1,timeReducti
 }
 
 export function migrateLegacyFurnaceState(savedFurnace,savedAlloySmelter){
-  if(savedFurnace&&Array.isArray(savedFurnace.queue)){
-    return {state:restoreFurnaceState(savedFurnace),refunds:{}};
-  }
   const furnace=savedFurnace&&typeof savedFurnace==="object"?savedFurnace:{};
+  const currentFurnaceState=Array.isArray(furnace.queue)?restoreFurnaceState(furnace):null;
   const legacyAlloy=restoreAlloySmelterState(savedAlloySmelter);
   const entries=[];
   const refunds={};
   const addEntry=(recipe,count,progress=0)=>{
     if(!recipe||!Number.isSafeInteger(count)||count<1)return;
     const existing=entries.find(entry=>entry.recipe.id===recipe.id);
-    if(existing)existing.count+=count;
-    else entries.push({recipe,count,progress});
+    if(existing){
+      existing.count+=count;
+      if(existing.progress===0&&progress>0)existing.progress=progress;
+    }else entries.push({recipe,count,progress:Math.max(0,Math.floor(progress||0))});
   };
-  for(const slot of furnace.inputs||[]){
-    if(!slot||!FURNACE_RECIPES[slot.itemId])continue;
-    const itemId=FURNACE_RECIPES[slot.itemId];
-    addEntry(recipeById.get(itemId),slot.count,entries.length===0?Math.max(0,Math.floor(furnace.progressSeconds||0)):0);
+
+  if(currentFurnaceState){
+    for(let index=0;index<currentFurnaceState.queue.length;index++){
+      const entry=currentFurnaceState.queue[index];
+      if(entry)addEntry(entry.recipe,entry.count,index===currentFurnaceState.activeSlotIndex?currentFurnaceState.progressSeconds:0);
+    }
+  }else{
+    for(const slot of furnace.inputs||[]){
+      if(!slot||!FURNACE_RECIPES[slot.itemId])continue;
+      const itemId=FURNACE_RECIPES[slot.itemId];
+      addEntry(recipeById.get(itemId),slot.count,entries.length===0?Math.max(0,Math.floor(furnace.progressSeconds||0)):0);
+    }
   }
+
   const activeLegacyIndex=legacyAlloy.activeSlotIndex;
   for(let index=0;index<legacyAlloy.queue.length;index++){
     const entry=legacyAlloy.queue[index];
-    if(entry)addEntry(recipeById.get(entry.recipe.id),entry.count,index===activeLegacyIndex&&entries.length===0?legacyAlloy.progressSeconds:0);
+    if(entry)addEntry(recipeById.get(entry.recipe.id),entry.count,index===activeLegacyIndex?legacyAlloy.progressSeconds:0);
   }
+
   const queue=emptySlots(FURNACE_QUEUE_SLOTS.length);
   entries.forEach((entry,index)=>{
     if(index<FURNACE_QUEUE_SLOTS.length)queue[index]={recipe:entry.recipe,count:entry.count};
@@ -231,18 +241,33 @@ export function migrateLegacyFurnaceState(savedFurnace,savedAlloySmelter){
       for(const[id,amount]of Object.entries(costs))refunds[id]=(refunds[id]??0)+amount*entry.count;
     }
   });
-  let fuels=cloneSlots(furnace.fuels,FURNACE_FUEL_SLOTS.length);
-  let burningFuelItemId=null,fuelRemainingSeconds=0;
-  const firstFuel=fuels[0];
-  if(firstFuel&&Number.isSafeInteger(furnace.fuelRemainingSeconds)&&furnace.fuelRemainingSeconds>0
-    &&furnace.fuelRemainingSeconds<=FURNACE_FUEL_DURATIONS[firstFuel.itemId]){
-    burningFuelItemId=firstFuel.itemId;fuelRemainingSeconds=furnace.fuelRemainingSeconds;
-    fuels[0]=firstFuel.count>1?{...firstFuel,count:firstFuel.count-1}:null;
-    fuels=compactFuelSlots(fuels);
+
+  let fuels,burningFuelItemId=null,fuelRemainingSeconds=0;
+  if(currentFurnaceState){
+    fuels=cloneSlots(currentFurnaceState.fuels,FURNACE_FUEL_SLOTS.length)
+      .filter(slot=>slot&&Object.hasOwn(FURNACE_FUEL_DURATIONS,slot.itemId));
+    burningFuelItemId=currentFurnaceState.burningFuelItemId;
+    fuelRemainingSeconds=currentFurnaceState.fuelRemainingSeconds;
+  }else{
+    fuels=cloneSlots(furnace.fuels,FURNACE_FUEL_SLOTS.length)
+      .filter(slot=>slot&&Object.hasOwn(FURNACE_FUEL_DURATIONS,slot.itemId));
+    const firstFuel=fuels[0];
+    if(firstFuel&&Number.isSafeInteger(furnace.fuelRemainingSeconds)&&furnace.fuelRemainingSeconds>0
+      &&furnace.fuelRemainingSeconds<=FURNACE_FUEL_DURATIONS[firstFuel.itemId]){
+      burningFuelItemId=firstFuel.itemId;
+      fuelRemainingSeconds=furnace.fuelRemainingSeconds;
+      fuels[0]=firstFuel.count>1?{...firstFuel,count:firstFuel.count-1}:null;
+      fuels=compactFuelSlots(fuels);
+    }
   }
+
   const activeSlotIndex=queue.findIndex(Boolean);
-  const progressSeconds=activeSlotIndex>=0?Math.min(getFurnaceEffectiveDuration(entries[activeSlotIndex]?.recipe,{} )-1,Math.max(0,Math.floor(entries[activeSlotIndex]?.progress||0))):0;
-  return {state:{queue,activeSlotIndex:activeSlotIndex<0?null:activeSlotIndex,progressSeconds,fuels,burningFuelItemId,fuelRemainingSeconds},refunds};
+  const activeEntry=activeSlotIndex>=0?entries[activeSlotIndex]:null;
+  const progressSeconds=activeEntry
+    ?Math.min(getFurnaceEffectiveDuration(activeEntry.recipe,{})-1,Math.max(0,Math.floor(activeEntry.progress||0)))
+    :0;
+  return {state:{queue,activeSlotIndex:activeSlotIndex<0?null:activeSlotIndex,progressSeconds,fuels,
+    burningFuelItemId,fuelRemainingSeconds},refunds};
 }
 
 export function restoreFurnaceState(saved){
