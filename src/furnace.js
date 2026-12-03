@@ -1,11 +1,9 @@
 import { addInventoryItem, getInventoryCount } from "./inventory-state.js";
 import { ALLOY_SMELTER_RECIPES, restoreAlloySmelterState } from "./legacy-alloy-smelter.js";
 
-export const FURNACE_INPUT_SLOTS = Object.freeze(["A","B","C","D","E","F","G","H","I","J"]);
-export const FURNACE_QUEUE_SLOTS = FURNACE_INPUT_SLOTS;
+export const FURNACE_QUEUE_SLOTS = Object.freeze(["A","B","C","D","E","F","G","H","I","J"]);
 export const FURNACE_FUEL_SLOTS = Object.freeze(["Fuel 1","Fuel 2","Fuel 3"]);
 export const FURNACE_UNLOCKED_QUEUE_COUNT = 3;
-export const FURNACE_UNLOCKED_INPUT_COUNT = FURNACE_UNLOCKED_QUEUE_COUNT;
 export const FURNACE_CYCLE_SECONDS = 20;
 export const FURNACE_FUEL_DURATIONS = Object.freeze({
   item_grass:1, wood_scrap:2, spruce_wood:4, coal:8, peat:8, petrol_can:20,
