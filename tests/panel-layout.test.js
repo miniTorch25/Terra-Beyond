@@ -18,21 +18,21 @@ function createStorage(initial = {}) {
   };
 }
 
-test("Inventory and Alloy Smelter default to the lower half when opened alone", () => {
+test("Inventory and Furnace default to the lower half when opened alone", () => {
   const layouts = createDefaultPanelLayouts();
   assert.deepEqual(
     { half: layouts.inventory.half, position: layouts.inventory.position },
     { half: true, position: "bottom" },
   );
   assert.deepEqual(
-    { half: layouts.alloy_smelter.half, position: layouts.alloy_smelter.position },
+    { half: layouts.furnace.half, position: layouts.furnace.position },
     { half: true, position: "bottom" },
   );
 });
 
 test("Inventory defaults to the top and each supported companion defaults to the bottom", () => {
   const layouts = createDefaultPanelLayouts();
-  for (const partner of ["craft", "furnace", "alloy_smelter", "gear", "more"]) {
+  for (const partner of ["craft", "furnace", "gear", "more"]) {
     const effective = getEffectivePanelLayouts(layouts, new Set(["inventory", partner]));
     assert.equal(effective.inventory.half, true);
     assert.equal(effective.inventory.position, "top");
@@ -45,9 +45,9 @@ test("a manually customized Inventory position takes precedence over the default
   const layouts = createDefaultPanelLayouts();
   layouts.inventory.position = "bottom";
   layouts.inventory.positionCustomized = true;
-  const effective = getEffectivePanelLayouts(layouts, new Set(["inventory", "alloy_smelter"]));
+  const effective = getEffectivePanelLayouts(layouts, new Set(["inventory", "furnace"]));
   assert.equal(effective.inventory.position, "bottom");
-  assert.equal(effective.alloy_smelter.position, "top");
+  assert.equal(effective.furnace.position, "top");
 });
 
 test("a manually customized companion position places Inventory on the opposite half", () => {
@@ -73,15 +73,15 @@ test("manual panel preferences persist through local storage", () => {
   const layouts = createDefaultPanelLayouts();
   layouts.inventory.position = "top";
   layouts.inventory.positionCustomized = true;
-  layouts.alloy_smelter.half = false;
-  layouts.alloy_smelter.halfCustomized = true;
+  layouts.furnace.half = false;
+  layouts.furnace.halfCustomized = true;
   savePanelLayouts(storage, layouts);
 
   const restored = loadPanelLayouts(storage);
   assert.equal(restored.inventory.position, "top");
   assert.equal(restored.inventory.positionCustomized, true);
-  assert.equal(restored.alloy_smelter.half, false);
-  assert.equal(restored.alloy_smelter.halfCustomized, true);
+  assert.equal(restored.furnace.half, false);
+  assert.equal(restored.furnace.halfCustomized, true);
 });
 
 test("legacy default layouts migrate to the new defaults instead of being mistaken for manual choices", () => {
@@ -89,15 +89,14 @@ test("legacy default layouts migrate to the new defaults instead of being mistak
     inventory: { half: true, position: "bottom" },
     craft: { half: true, position: "top" },
     furnace: { half: true, position: "bottom" },
-    alloy_smelter: { half: true, position: "top" },
     gear: { half: true, position: "top" },
     more: { half: true, position: "bottom" },
   };
   const storage = createStorage({ [PANEL_LAYOUT_STORAGE_KEY]: JSON.stringify(legacy) });
   const restored = loadPanelLayouts(storage);
   assert.equal(restored.inventory.position, "bottom");
-  assert.equal(restored.alloy_smelter.position, "bottom");
-  assert.equal(restored.alloy_smelter.positionCustomized, false);
+  assert.equal(restored.furnace.position, "bottom");
+  assert.equal(restored.furnace.positionCustomized, false);
 });
 
 test("legacy automatic Inventory and Furnace split migrates to runtime pairing, not a saved custom position", () => {
@@ -105,8 +104,7 @@ test("legacy automatic Inventory and Furnace split migrates to runtime pairing, 
     inventory: { half: true, position: "top" },
     craft: { half: true, position: "top" },
     furnace: { half: true, position: "bottom" },
-    alloy_smelter: { half: true, position: "top" },
-    gear: { half: true, position: "top" },
+      gear: { half: true, position: "top" },
     more: { half: true, position: "bottom" },
   };
   const storage = createStorage({ [PANEL_LAYOUT_STORAGE_KEY]: JSON.stringify(legacy) });

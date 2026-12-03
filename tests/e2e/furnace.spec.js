@@ -1,147 +1,118 @@
 import { test, expect } from "./fixtures.js";
 
-async function seedUnlockedFurnace(page, overrides = {}) {
+async function seedFurnace(page, overrides = {}) {
   await page.addInitScript((extra) => {
     localStorage.setItem("terra-beyond-game-save", JSON.stringify({
       version: 1,
       savedAt: Date.now(),
       currentBiomeId: "cave",
-      unlockedBiomeIds: ["plains", "cave"],
+      unlockedBiomeIds: ["plains", "cave", "jungle", "ocean"],
       blockId: "stone_block",
       blockHp: 15,
-      inventoryCounts: { raw_copper: 1, wood_scrap: 10, item_grass: 1, cobble_rock: 1, ...(extra.inventoryCounts || {}) },
-      detachedItems: extra.detachedItems || [],
-      nextWorldItemId: extra.nextWorldItemId || 1,
+      inventoryCounts: {
+        raw_copper: 1,
+        raw_iron: 1,
+        raw_lead: 1,
+        coal: 12,
+        wood_scrap: 10,
+        petrol_can: 3,
+        nickel_rod: 1,
+        ...(extra.inventoryCounts || {})
+      },
+      detachedItems: [],
+      nextWorldItemId: 1,
       catalystBalance: 100,
       unlockedStations: ["crafting_table", "furnace"],
       craftedRecipes: [],
       equipment: {},
-      furnaceState: { inputs: [], fuels: [], progressSeconds: 0, fuelRemainingSeconds: 0 }
+      furnaceState: { inputs: [], fuels: [], progressSeconds: 0, fuelRemainingSeconds: 0 },
+      ...(extra.save || {})
     }));
   }, overrides);
 }
 
-test("Furnace displays five input slots with the last three locked and three fuel slots", async ({ page }) => {
-  await seedUnlockedFurnace(page);
+async function openFurnace(page) {
   await page.goto("/");
   await page.locator("#craft-open").click();
   await page.locator('#craft-panel [data-station="furnace"]').click();
   await expect(page.locator("#furnace-workspace")).toBeVisible();
-  await expect(page.locator("#furnace-inputs [data-furnace-slot]")).toHaveCount(5);
-  await expect(page.locator('#furnace-inputs [data-furnace-slot="input"]').nth(0)).toBeEnabled();
-  await expect(page.locator('#furnace-inputs [data-furnace-slot="input"]').nth(1)).toBeEnabled();
-  await expect(page.locator('#furnace-inputs [data-furnace-slot="input"]').nth(2)).toBeDisabled();
-  await expect(page.locator("#furnace-fuels [data-furnace-slot]")).toHaveCount(3);
+}
+
+test("Furnace displays ten queue positions with seven locked and three Fuel slots", async ({ page }) => {
+  await seedFurnace(page);
+  await openFurnace(page);
+  await expect(page.locator("#furnace-queue .furnace-queue-slot")).toHaveCount(10);
+  await expect(page.locator("#furnace-queue .furnace-queue-slot.is-locked")).toHaveCount(7);
+  await expect(page.locator("#furnace-queue .furnace-queue-slot.is-empty")).toHaveCount(10);
+  await expect(page.locator("#furnace-fuels .furnace-fuel-slot")).toHaveCount(3);
+  await expect(page.locator("#furnace-cancel-all")).toBeDisabled();
+  await expect(page.locator("#furnace-cancel-fuel")).toBeDisabled();
+  await expect(page.locator(".furnace-tab")).toHaveCount(3);
 });
 
-test("Furnace defaults to the lower half of the screen", async ({ page }) => {
-  await seedUnlockedFurnace(page);
-  await page.goto("/");
-  await page.locator("#craft-open").click();
-  await page.locator('#craft-panel [data-station="furnace"]').click();
-  await expect(page.locator("#furnace-panel")).toHaveClass(/is-half/);
-  await expect(page.locator("#furnace-panel")).toHaveClass(/is-bottom/);
-});
-
-test("Inventory and Furnace can remain open together in separate halves", async ({ page }) => {
-  await seedUnlockedFurnace(page);
-  await page.goto("/");
-  await page.locator("#craft-open").click();
-  await page.locator('#craft-panel [data-station="furnace"]').click();
-  await page.locator("#inventory-open").click();
-
-  await expect(page.locator("#inventory-panel")).toBeVisible();
-  await expect(page.locator("#furnace-panel")).toBeVisible();
-  await expect(page.locator("#inventory-panel")).toHaveClass(/is-half/);
-  await expect(page.locator("#inventory-panel")).toHaveClass(/is-top/);
-  await expect(page.locator("#furnace-panel")).toHaveClass(/is-half/);
-  await expect(page.locator("#furnace-panel")).toHaveClass(/is-bottom/);
-});
-
-test("Inventory Drop mode items can be dragged into Furnace slots and smelt after 20 seconds", async ({ page }) => {
+test("Common recipe can be queued, supplied with actual Fuel, and smelted", async ({ page }) => {
   await page.clock.install();
   await page.clock.pauseAt(new Date(Date.now() + 1_000));
-  await seedUnlockedFurnace(page);
-  await page.goto("/");
-  await page.locator("#craft-open").click();
-  await page.locator('#craft-panel [data-station="furnace"]').click();
+  await seedFurnace(page);
+  await openFurnace(page);
 
-  await page.locator("#inventory-open").click();
-  await expect(page.locator("#inventory-panel")).toBeVisible();
-  await expect(page.locator("#furnace-panel")).toBeVisible();
-  await page.locator('[data-item-id="raw_copper"] .inventory-item-button').click();
-  const ore = page.locator(".world-item").last();
-  await expect(ore).toBeVisible();
-  await ore.dragTo(page.locator('#furnace-inputs [data-furnace-slot="input"][data-slot-index="0"]'));
+  await page.locator('[data-furnace-recipe="copper_bar"]').click();
+  await expect(page.locator("#furnace-queue .furnace-queue-slot.is-filled")).toContainText("×1");
+  await page.locator('[data-furnace-category="fuel"]').click();
+  await page.locator('[data-furnace-fuel="wood_scrap"]').click();
+  await expect(page.locator("#furnace-fuels .furnace-fuel-slot").first()).toContainText("×10");
 
-  for (let fuelCount = 0; fuelCount < 10; fuelCount += 1) {
-    await page.locator('[data-item-id="wood_scrap"] .inventory-item-button').click();
-    const fuel = page.locator(".world-item").last();
-    await expect(fuel).toBeVisible();
-    await fuel.dragTo(page.locator('#furnace-fuels [data-furnace-slot="fuel"][data-slot-index="0"]'));
-  }
-  await expect(page.locator('#furnace-fuels [data-furnace-slot="fuel"][data-slot-index="0"]')).toContainText("×10");
-
-  await expect(page.locator('#furnace-inputs [data-furnace-slot="input"][data-slot-index="0"]')).toContainText("×1");
-  await page.clock.fastForward(20000);
+  await page.clock.fastForward(20_000);
   await expect(page.locator("#toast-drop-log .toast-smelt-entry")).toHaveCount(1);
   await expect(page.locator("#toast-drop-log .toast-smelt-item small")).toHaveText("+1");
-  await expect(page.locator('#furnace-inputs [data-furnace-slot="input"][data-slot-index="0"]')).toContainText("+");
-  await expect(page.locator('#furnace-fuels [data-furnace-slot="fuel"][data-slot-index="0"]')).toContainText("+");
+  await expect(page.locator("#furnace-queue .furnace-queue-slot.is-filled")).toHaveCount(0);
 });
 
-test("Drop mode ejects Inventory items while Furnace is open", async ({ page }) => {
-  await seedUnlockedFurnace(page, { inventoryCounts: { raw_copper: 45, coal: 23 } });
-  await page.goto("/");
-  await page.locator("#craft-open").click();
-  await page.locator('#craft-panel [data-station="furnace"]').click();
+test("Cancel All queue refunds recipes independently from Cancel All Fuel", async ({ page }) => {
+  await seedFurnace(page);
+  await openFurnace(page);
+
+  await page.locator('[data-furnace-recipe="copper_bar"]').click();
+  await page.locator('[data-furnace-category="fuel"]').click();
+  await page.locator('[data-furnace-fuel="coal"]').click();
+  await expect(page.locator("#furnace-fuels .furnace-fuel-slot").first()).toContainText("×12");
+
+  await page.locator("#furnace-cancel-fuel").click();
+  await expect(page.locator("#furnace-fuels .furnace-fuel-slot").first()).toContainText("+");
+  await expect(page.locator("#furnace-queue .furnace-queue-slot.is-filled")).toHaveCount(1);
+
+  await page.locator("#furnace-cancel-all").click();
+  await expect(page.locator("#furnace-queue .furnace-queue-slot.is-filled")).toHaveCount(0);
   await page.locator("#inventory-open").click();
-
-  await page.locator('[data-item-id="raw_copper"] .inventory-item-button').click();
-  const firstOre = page.locator(".world-item").last();
-  await firstOre.dragTo(page.locator('#furnace-inputs [data-slot-index="0"]'));
-  await expect(page.locator('#furnace-inputs [data-slot-index="0"]')).toContainText("×1");
-  await page.locator('[data-item-id="raw_copper"] .inventory-item-button').click();
-  const secondOre = page.locator(".world-item").last();
-  await secondOre.dragTo(page.locator('#furnace-inputs [data-slot-index="1"]'));
-  await expect(page.locator('[data-item-id="raw_copper"] .item-count')).toHaveText("43");
-
-  await page.locator('[data-item-id="coal"] .inventory-item-button').click();
-  const firstFuel = page.locator(".world-item").last();
-  await firstFuel.dragTo(page.locator('#furnace-fuels [data-slot-index="0"]'));
-  await expect(page.locator('#furnace-fuels [data-slot-index="0"]')).toContainText("×1");
-  await page.locator('[data-item-id="coal"] .inventory-item-button').click();
-  const secondFuel = page.locator(".world-item").last();
-  await secondFuel.dragTo(page.locator('#furnace-fuels [data-slot-index="1"]'));
-  await expect(page.locator('[data-item-id="coal"] .item-count')).toHaveText("21");
+  await expect(page.locator("#inventory-panel")).toBeVisible();
+  await expect(page.locator('[data-item-id="raw_copper"] .item-count')).toHaveText("1");
 });
 
-test("Dropped ore and fuel stacks can be dragged into Furnace slots in batches of 20", async ({ page }) => {
-  await seedUnlockedFurnace(page, {
-    detachedItems: [
-      { instanceId: 10, itemId: "raw_iron", stackCount: 25, expiresAt: Date.now() + 90000 },
-      { instanceId: 11, itemId: "coal", stackCount: 22, expiresAt: Date.now() + 90000 }
-    ],
-    nextWorldItemId: 12
+test("legacy Alloy Smelter queue is moved into Furnace on load", async ({ page }) => {
+  await seedFurnace(page, {
+    save: {
+      alloySmelterState: {
+        queue: [{
+          recipe: {
+            id: "cupronickel_ingot",
+            name: "Cupronickel Ingot",
+            itemId: "cupronickel_ingot",
+            image: "./sprites/cupronickel_ingot.png",
+            materials: { raw_copper: 1, nickel_rod: 1 },
+            fuel: { petrol_can: 1 },
+            durationSeconds: 18
+          },
+          count: 2
+        }],
+        activeSlotIndex: 0,
+        progressSeconds: 5
+      }
+    },
+    inventoryCounts: { raw_copper: 0, nickel_rod: 0, petrol_can: 0 }
   });
-  await page.goto("/");
-  await page.locator("#craft-open").click();
-  await page.locator('#craft-panel [data-station="furnace"]').click();
-
-  const ore = page.locator('[data-world-item-id="10"]');
-  await expect(ore).toBeVisible();
-  await ore.dragTo(page.locator('#furnace-inputs [data-slot-index="0"]'));
-  await expect(page.locator('#furnace-inputs [data-slot-index="0"]')).toContainText("×20");
-  await expect(ore).toContainText("x5");
-  await ore.dragTo(page.locator('#furnace-inputs [data-slot-index="1"]'));
-  await expect(page.locator('#furnace-inputs [data-slot-index="1"]')).toContainText("×5");
-  await expect(ore).toHaveCount(0);
-
-  const fuel = page.locator('[data-world-item-id="11"]');
-  await fuel.dragTo(page.locator('#furnace-fuels [data-slot-index="0"]'));
-  await expect(page.locator('#furnace-fuels [data-slot-index="0"]')).toContainText("×20");
-  await expect(fuel).toContainText("x2");
-  await fuel.dragTo(page.locator('#furnace-fuels [data-slot-index="1"]'));
-  await expect(page.locator('#furnace-fuels [data-slot-index="1"]')).toContainText("×2");
-  await expect(fuel).toHaveCount(0);
+  await openFurnace(page);
+  await expect(page.locator("#furnace-queue .furnace-queue-slot.is-filled")).toHaveCount(1);
+  await expect(page.locator("#furnace-queue .furnace-queue-slot.is-filled").first()).toContainText("×2");
+  await expect(page.locator("#furnace-progress-label")).toContainText("13s");
+  await expect(page.locator('#craft-panel [data-station="alloy_smelter"]')).toHaveCount(0);
 });

@@ -2,12 +2,12 @@ import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=volcano-slag-re
 import { BIOMES, SUBBIOMES } from "./biomes.js";
 import { EQUIPMENT_SLOT_COUNTS, createEquipmentState, getEquipmentSlot, isEquipmentSlotUnlocked } from "./equipment.js";
 import { RECIPES, createWorkbenchState } from "./workbench.js?v=volcano-biome-20261201";
-import { createFurnaceState, restoreFurnaceState, serializeFurnaceState } from "./furnace.js";
-import { createAlloySmelterState, restoreAlloySmelterState, serializeAlloySmelterState } from "./alloy-smelter.js";
+import { createFurnaceState, migrateLegacyFurnaceState, serializeFurnaceState } from "./furnace.js?v=unified-furnace-20261204";
+import { restoreAlloySmelterState } from "./legacy-alloy-smelter.js";
 import { STARTING_IC } from "./economy.js";
 import { createArtifactAbilityState, restoreArtifactAbilityState } from "./artifact-abilities.js?v=liquid-source-percentages-20261130";
 import { getLiquidSourcePercent, getLiquidSourceType } from "./liquid-system.js?v=volcano-slag-reaction-20261201";
-import { createSkillTreeState, refundAllSkillPoints } from "./skill-tree.js?v=skill-tree-refund-layout-20261203";
+import { createSkillTreeState, refundAllSkillPoints } from "./skill-tree.js?v=unified-furnace-20261204";
 import { createSkillPointSources } from "./skill-points.js?v=skill-point-breakdown-20261203";
 
 export const GAME_SAVE_VERSION = 1;
@@ -18,7 +18,7 @@ const activeSubbiomeIds = new Set(SUBBIOMES.filter(subbiome => !subbiome.planned
 const subbiomeById = new Map(SUBBIOMES.map(subbiome => [subbiome.id, subbiome]));
 const blockById = new Map(Object.values(BLOCKS_BY_BIOME).flat().map((block) => [block.id, block]));
 const recipeIds = new Set(Object.values(RECIPES).flat().map((recipe) => recipe.id));
-const stationIds = new Set(["crafting_table", "furnace", "alloy_smelter"]);
+const stationIds = new Set(["crafting_table", "furnace"]);
 
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -55,7 +55,6 @@ export function createGameSave({
   workbenchState,
   equipmentState,
   furnaceState = createFurnaceState(),
-  alloySmelterState = createAlloySmelterState(),
   prestigeLevel = 0,
   skillTreePoints = 0,
   skillTreeState = createSkillTreeState(),
@@ -105,7 +104,6 @@ export function createGameSave({
     unlockedStations: [...workbenchState.unlockedStations],
     craftedRecipes: [...workbenchState.craftedRecipes],
     furnaceState: serializeFurnaceState(furnaceState),
-    alloySmelterState: serializeAlloySmelterState(alloySmelterState),
     equipment: Object.fromEntries(Object.entries(equipmentState).map(([slot, items]) => [slot, [...items]])),
   };
 }
@@ -226,6 +224,12 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     detached: detachedItems,
     nextId,
   };
+  const furnaceMigration = migrateLegacyFurnaceState(saved.furnaceState, saved.alloySmelterState);
+  for (const [itemId, amount] of Object.entries(furnaceMigration.refunds)) {
+    if (Object.hasOwn(inventoryState.counts, itemId) && Number.isSafeInteger(amount) && amount > 0) {
+      inventoryState.counts[itemId] += amount;
+    }
+  }
 
   const workbenchState = createWorkbenchState();
   workbenchState.unlockedStations = new Set(
@@ -308,8 +312,7 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     discoveredBlockIds,
     artifactAbilityState: restoreArtifactAbilityState(saved.artifactAbilityState, now),
     workbenchState,
-    furnaceState: restoreFurnaceState(saved.furnaceState),
-    alloySmelterState: restoreAlloySmelterState(saved.alloySmelterState),
+    furnaceState: furnaceMigration.state,
     equipmentState,
     savedAt: Number.isFinite(saved.savedAt) ? saved.savedAt : null,
   };

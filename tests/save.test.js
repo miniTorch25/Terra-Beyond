@@ -5,7 +5,7 @@ import { createInitialState } from "../src/game.js";
 import { createInventoryState } from "../src/inventory-state.js";
 import { createEquipmentState } from "../src/equipment.js";
 import { createWorkbenchState } from "../src/workbench.js";
-import { createFurnaceState } from "../src/furnace.js";
+import { createFurnaceState, FURNACE_ALL_RECIPES } from "../src/furnace.js";
 import { STARTING_IC } from "../src/economy.js";
 import { GAME_SAVE_STORAGE_KEY, GAME_SAVE_VERSION, loadGameProgress, saveGameProgress } from "../src/save.js";
 import { createSkillTreeState } from "../src/skill-tree.js";
@@ -210,18 +210,24 @@ test("partially collected Liquid Source percentages survive reload", () => {
 test("Furnace slots, fuel countdown and smelting progress survive reload", () => {
   const storage = createStorage();
   const furnaceState = createFurnaceState();
-  furnaceState.inputs[0] = { itemId: "raw_copper", count: 3 };
-  furnaceState.inputs[1] = { itemId: "raw_gold", count: 1 };
+  furnaceState.queue[0] = { recipe: FURNACE_ALL_RECIPES.find(recipe => recipe.id === "copper_bar"), count: 3 };
+  furnaceState.queue[1] = { recipe: FURNACE_ALL_RECIPES.find(recipe => recipe.id === "gold_bar"), count: 1 };
+  furnaceState.activeSlotIndex = 0;
+  furnaceState.progressSeconds = 12;
   furnaceState.fuels[0] = { itemId: "coal", count: 2 };
   furnaceState.fuels[1] = { itemId: "wood_scrap", count: 4 };
-  furnaceState.progressSeconds = 12;
+  furnaceState.burningFuelItemId = "coal";
   furnaceState.fuelRemainingSeconds = 6;
   saveGameProgress(storage, createProgress({ furnaceState }));
   const restored = loadGameProgress(storage, INVENTORY_ITEMS);
-  assert.deepEqual(restored.furnaceState.inputs[0], { itemId: "raw_copper", count: 3 });
-  assert.deepEqual(restored.furnaceState.inputs[1], { itemId: "raw_gold", count: 1 });
+  assert.equal(restored.furnaceState.queue[0].recipe.id, "copper_bar");
+  assert.equal(restored.furnaceState.queue[0].count, 3);
+  assert.equal(restored.furnaceState.queue[1].recipe.id, "gold_bar");
+  assert.equal(restored.furnaceState.queue[1].count, 1);
+  assert.equal(restored.furnaceState.activeSlotIndex, 0);
   assert.deepEqual(restored.furnaceState.fuels[0], { itemId: "coal", count: 2 });
   assert.deepEqual(restored.furnaceState.fuels[1], { itemId: "wood_scrap", count: 4 });
+  assert.equal(restored.furnaceState.burningFuelItemId, "coal");
   assert.equal(restored.furnaceState.progressSeconds, 12);
   assert.equal(restored.furnaceState.fuelRemainingSeconds, 6);
 });
@@ -296,10 +302,11 @@ test("legacy saves without Prestige fields recover invested SP from the Tree", (
 test("Jungle progress, extracted liquids and Jungle Furnace fuel survive save and reload", () => {
   const storage = createStorage();
   const furnaceState = createFurnaceState();
-  furnaceState.inputs[0] = { itemId: "raw_nickel", count: 2 };
-  furnaceState.fuels[0] = { itemId: "peat", count: 1 };
-  furnaceState.fuels[1] = { itemId: "petrol_can", count: 1 };
+  furnaceState.queue[0] = { recipe: FURNACE_ALL_RECIPES.find(recipe => recipe.id === "nickel_ingot"), count: 2 };
+  furnaceState.activeSlotIndex = 0;
   furnaceState.progressSeconds = 12;
+  furnaceState.fuels[0] = { itemId: "petrol_can", count: 1 };
+  furnaceState.burningFuelItemId = "peat";
   furnaceState.fuelRemainingSeconds = 5;
   const progress = createProgress({
     state: { block: { id: "spike_trap_block" }, hp: 777, waterPuddle: false },
@@ -319,9 +326,11 @@ test("Jungle progress, extracted liquids and Jungle Furnace fuel survive save an
   assert.equal(restored.state.hp, 777);
   assert.equal(restored.inventoryState.counts.liquid_poison, 1);
   assert.equal(restored.inventoryState.counts.raw_iron, 1);
-  assert.deepEqual(restored.furnaceState.inputs[0], { itemId: "raw_nickel", count: 2 });
-  assert.deepEqual(restored.furnaceState.fuels[0], { itemId: "peat", count: 1 });
-  assert.deepEqual(restored.furnaceState.fuels[1], { itemId: "petrol_can", count: 1 });
+  assert.equal(restored.furnaceState.queue[0].recipe.id, "nickel_ingot");
+  assert.equal(restored.furnaceState.queue[0].count, 2);
+  assert.equal(restored.furnaceState.activeSlotIndex, 0);
+  assert.deepEqual(restored.furnaceState.fuels[0], { itemId: "petrol_can", count: 1 });
+  assert.equal(restored.furnaceState.burningFuelItemId, "peat");
   assert.equal(restored.furnaceState.progressSeconds, 12);
   assert.equal(restored.furnaceState.fuelRemainingSeconds, 5);
 });
@@ -355,9 +364,10 @@ test("legacy Fuel inventory, world drops and Alloy Smelter queues migrate to Pet
   assert.deepEqual(restored.inventoryState.detached, [
     { instanceId: 12, itemId: "petrol_can", stackCount: 2, expiresAt: 9000 },
   ]);
-  assert.equal(restored.alloySmelterState.queue[0].recipe.id, "petrol_can");
-  assert.equal(restored.alloySmelterState.queue[0].recipe.itemId, "petrol_can");
-  assert.equal(restored.alloySmelterState.progressSeconds, 4);
+  assert.equal(restored.furnaceState.queue[0].recipe.id, "petrol_can");
+  assert.equal(restored.furnaceState.queue[0].recipe.itemId, "petrol_can");
+  assert.equal(restored.furnaceState.progressSeconds, 4);
+  assert.equal(Object.hasOwn(restored, "alloySmelterState"), false);
 });
 
 
@@ -605,4 +615,48 @@ test("older saves without a source ledger are automatically recovered on load", 
     biomeUnlock: 0,
     recovered: 0,
   });
+});
+
+
+test("legacy Alloy Smelter queue is migrated into Furnace and omitted from new saves", () => {
+  const storage = createStorage();
+  saveGameProgress(storage, createProgress());
+  const raw = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  raw.unlockedStations.push("alloy_smelter");
+  raw.alloySmelterState = {
+    queue: [{
+      recipe: {
+        id: "cupronickel_ingot",
+        name: "Cupronickel Ingot",
+        itemId: "cupronickel_ingot",
+        image: "./sprites/cupronickel_ingot.png",
+        materials: { raw_copper: 1, nickel_rod: 1 },
+        fuel: { petrol_can: 1 },
+        durationSeconds: 18
+      },
+      count: 2
+    }],
+    activeSlotIndex: 0,
+    progressSeconds: 5
+  };
+  raw.inventoryCounts.raw_copper = 0;
+  raw.inventoryCounts.nickel_rod = 0;
+  raw.inventoryCounts.petrol_can = 0;
+  storage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(raw));
+
+  const migrated = loadGameProgress(storage, INVENTORY_ITEMS, 1000);
+  assert.equal(migrated.furnaceState.queue[0].recipe.id, "cupronickel_ingot");
+  assert.equal(migrated.furnaceState.queue[0].count, 2);
+  assert.equal(migrated.furnaceState.progressSeconds, 5);
+  assert.equal(migrated.workbenchState.unlockedStations.has("alloy_smelter"), false);
+  assert.equal(migrated.inventoryState.counts.raw_copper, 0);
+  assert.equal(migrated.inventoryState.counts.nickel_rod, 0);
+  assert.equal(migrated.inventoryState.counts.petrol_can, 0);
+
+  saveGameProgress(storage, {
+    ...createProgress(),
+    furnaceState: migrated.furnaceState,
+  });
+  const newSave = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  assert.equal(Object.hasOwn(newSave, "alloySmelterState"), false);
 });

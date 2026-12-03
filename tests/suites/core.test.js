@@ -1,6 +1,5 @@
 // Consolidated entry point for core game-system unit tests.
 // The imported files remain the source of truth for the individual test cases.
-import "../alloy-smelter.test.js";
 import "../artifact-abilities.test.js";
 import "../artifact-hotbar.test.js";
 import "../artifact-inventory.test.js";

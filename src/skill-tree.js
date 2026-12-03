@@ -36,7 +36,7 @@ export const SKILL_TREE_BRANCHES = Object.freeze([
   ])}),
   Object.freeze({ id:"crafting", name:"Crafting", subtitle:"Refine materials with greater skill", symbol:"⚒", color:"#d0a875", nodes:Object.freeze([
     makeNode("steady_heat","Steady Heat","Keep the Furnace burning at an efficient pace.","Furnace cycle is 2 seconds shorter per level.",[1,1,2],"−2s Furnace cycle"),
-    makeNode("alloy_mind","Alloy Mind","Understand the balance of advanced alloys.","Alloy Smelter recipes finish 1 second sooner per level.",[1,2,2],"−1s Alloy Smelter time"),
+    makeNode("alloy_mind","Alloy Mind","Understand the balance of advanced alloys.","Alloy recipes finish 1 second sooner per level.",[1,2,2],"−1s Alloy recipe time"),
     makeNode("efficient_recipes","Efficient Recipes","Waste fewer materials while crafting.","Crafting material costs are reduced by 5% per level.",[2,2,3],"−5% recipe materials"),
   ])}),
   Object.freeze({ id:"exploration", name:"Exploration", subtitle:"Read the land and find new paths", symbol:"⌖", color:"#84b7a6", nodes:Object.freeze([
