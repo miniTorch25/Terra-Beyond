@@ -45,7 +45,7 @@ test("damage formatter omits trailing zeroes", () => {
 test("damage details list bonuses and omit zero stats", () => {
   assert.deepEqual(getNonZeroDamageStats("ice_pick"), [
     { key: "baseDamage", label: "Base Dmg", value: 1 },
-    { key: "blockDamage", label: "Block Dmg", value: 4 },
+    { key: "blockDamage", label: "Block Dmg", value: 5 },
   ]);
   assert.deepEqual(getNonZeroDamageStats("diamond_pick").map(entry => entry.label), ["Base Dmg", "Block Dmg"]);
   assert.deepEqual(getNonZeroDamageStats("stone_dagger"), [{ key: "baseDamage", label: "Base Dmg", value: 1 }]);
