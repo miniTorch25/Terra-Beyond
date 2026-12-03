@@ -328,6 +328,38 @@ let artifactAbilityState=createArtifactAbilityState();
 let equippedToolId=null;
 let destroyedBlockCounts = {};
 let discoveredBlockIds = new Set();
+function refreshSkillTreeProductionTimers(previousTreeState, nextTreeState) {
+  const previousBonuses = getSkillTreeBonuses(previousTreeState);
+  const nextBonuses = getSkillTreeBonuses(nextTreeState);
+  const previousFurnaceCycle = Math.max(5, FURNACE_CYCLE_SECONDS - previousBonuses.furnaceCycleReduction);
+  const nextFurnaceCycle = Math.max(5, FURNACE_CYCLE_SECONDS - nextBonuses.furnaceCycleReduction);
+  if (furnaceState.progressSeconds > 0 && previousFurnaceCycle !== nextFurnaceCycle) {
+    furnaceState = {
+      ...furnaceState,
+      progressSeconds: Math.min(
+        nextFurnaceCycle - 1,
+        Math.floor(furnaceState.progressSeconds / previousFurnaceCycle * nextFurnaceCycle),
+      ),
+    };
+  }
+
+  const activeAlloy = Number.isInteger(alloySmelterState.activeSlotIndex)
+    ? alloySmelterState.queue[alloySmelterState.activeSlotIndex]
+    : null;
+  if (activeAlloy && alloySmelterState.progressSeconds > 0) {
+    const previousDuration = getAlloySmelterEffectiveDuration(activeAlloy.recipe, previousBonuses.alloyTimeReduction);
+    const nextDuration = getAlloySmelterEffectiveDuration(activeAlloy.recipe, nextBonuses.alloyTimeReduction);
+    if (previousDuration !== nextDuration) {
+      alloySmelterState = {
+        ...alloySmelterState,
+        progressSeconds: Math.min(
+          nextDuration - 1,
+          Math.floor(alloySmelterState.progressSeconds / previousDuration * nextDuration),
+        ),
+      };
+    }
+  }
+}
 function applyRestoredGameProgress(restoredGameProgress) {
   if (!restoredGameProgress) return false;
   state = restoredGameProgress.state;
@@ -358,6 +390,7 @@ function applyRestoredGameProgress(restoredGameProgress) {
       getArtifactCooldownMultiplier(skillTreeState),
       Date.now(),
     );
+    refreshSkillTreeProductionTimers(restoredGameProgress.skillTreePreviousState, skillTreeState);
   }
   pendingSkillTreeMigration = restoredGameProgress.skillTreeRefundedPoints > 0;
   lastFurnaceTickAt = Date.now();
@@ -450,35 +483,7 @@ function refreshSkillTreeEffects(previousSkillTreeState = skillTreeState) {
     Date.now(),
   );
 
-  // Keep already-running production timers consistent with the new skill effects.
-  const previousFurnaceCycle = Math.max(5, FURNACE_CYCLE_SECONDS - previousBonuses.furnaceCycleReduction);
-  const currentFurnaceCycle = Math.max(5, FURNACE_CYCLE_SECONDS - currentBonuses.furnaceCycleReduction);
-  if (furnaceState.progressSeconds > 0 && previousFurnaceCycle !== currentFurnaceCycle) {
-    furnaceState = {
-      ...furnaceState,
-      progressSeconds: Math.min(
-        currentFurnaceCycle - 1,
-        Math.floor(furnaceState.progressSeconds / previousFurnaceCycle * currentFurnaceCycle),
-      ),
-    };
-  }
-
-  const activeAlloy = Number.isInteger(alloySmelterState.activeSlotIndex)
-    ? alloySmelterState.queue[alloySmelterState.activeSlotIndex]
-    : null;
-  if (activeAlloy && alloySmelterState.progressSeconds > 0) {
-    const previousDuration = getAlloySmelterEffectiveDuration(activeAlloy.recipe, previousBonuses.alloyTimeReduction);
-    const currentDuration = getAlloySmelterEffectiveDuration(activeAlloy.recipe, currentBonuses.alloyTimeReduction);
-    if (previousDuration !== currentDuration) {
-      alloySmelterState = {
-        ...alloySmelterState,
-        progressSeconds: Math.min(
-          currentDuration - 1,
-          Math.floor(alloySmelterState.progressSeconds / previousDuration * currentDuration),
-        ),
-      };
-    }
-  }
+  refreshSkillTreeProductionTimers(previousSkillTreeState, skillTreeState);
 
   renderDamageStats();
   renderArtifactHotbarSlots();
