@@ -2,12 +2,12 @@ import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=volcano-slag-re
 import { BIOMES, SUBBIOMES } from "./biomes.js";
 import { EQUIPMENT_SLOT_COUNTS, createEquipmentState, getEquipmentSlot, isEquipmentSlotUnlocked } from "./equipment.js";
 import { RECIPES, createWorkbenchState } from "./workbench.js?v=volcano-biome-20261201";
-import { createFurnaceState, migrateLegacyFurnaceState, serializeFurnaceState } from "./furnace.js";
+import { createFurnaceState, migrateLegacyFurnaceState, serializeFurnaceState } from "./furnace.js?v=unified-furnace-20261204";
 import { restoreAlloySmelterState } from "./alloy-smelter.js";
 import { STARTING_IC } from "./economy.js";
 import { createArtifactAbilityState, restoreArtifactAbilityState } from "./artifact-abilities.js?v=liquid-source-percentages-20261130";
 import { getLiquidSourcePercent, getLiquidSourceType } from "./liquid-system.js?v=volcano-slag-reaction-20261201";
-import { createSkillTreeState, refundAllSkillPoints } from "./skill-tree.js?v=skill-tree-refund-layout-20261203";
+import { createSkillTreeState, refundAllSkillPoints } from "./skill-tree.js?v=unified-furnace-20261204";
 import { createSkillPointSources } from "./skill-points.js?v=skill-point-breakdown-20261203";
 
 export const GAME_SAVE_VERSION = 1;
