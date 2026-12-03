@@ -2229,7 +2229,8 @@ body[data-biome] .map-biome-row .subbiome-info-toggle:focus-visible {
  /* Infinity Catalyst balance follows every playable biome palette. Keep this
     explicit list in sync with the biome IDs in src/biomes.js. */
  body[data-biome="plains"] .ic-balance { border-color:#8b9b65; background:#18251fee; color:#f0f5d9; }
- body[data-biome="plains"] .ic-symbol, body[data-biome="plains"] .ic-balance small { color:#d7ed8d; }
+ body[data-biome="plains"] .ic-symbol { color:#d7ed8d; }
+ body[data-biome="plains"] .ic-balance small { color:#b6c98b; }
  body[data-biome="tundra"] .ic-balance { border-color:#8bb4c7; background:#172b3aee; color:#f0f8fb; }
  body[data-biome="tundra"] .ic-symbol, body[data-biome="tundra"] .ic-balance small { color:#c4e6f3; }
  body[data-biome="cave"] .ic-balance { border-color:#adadad; background:#282828ee; color:#f7f7f7; }
