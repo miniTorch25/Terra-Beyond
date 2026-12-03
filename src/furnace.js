@@ -267,6 +267,7 @@ export function migrateLegacyFurnaceState(savedFurnace,savedAlloySmelter){
       fuels=compactFuelSlots(fuels);
     }
   }
+  fuels=compactFuelSlots(fuels);
 
   const activeSlotIndex=queue.findIndex(Boolean);
   const activeEntry=activeSlotIndex>=0?entries[activeSlotIndex]:null;
