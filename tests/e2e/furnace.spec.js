@@ -50,6 +50,26 @@ test("Furnace displays ten queue positions with seven locked and three Fuel slot
   await expect(page.locator(".furnace-tab")).toHaveCount(3);
 });
 
+test("Production Queue and Fuel item frames remain square on desktop and narrow mobile", async ({ page }) => {
+  await seedFurnace(page);
+  await openFurnace(page);
+
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const dimensions = await page.locator(
+      "#furnace-queue .furnace-queue-slot, #furnace-fuels .furnace-fuel-slot"
+    ).evaluateAll((slots) => slots.map((slot) => {
+      const rect = slot.getBoundingClientRect();
+      return { width: rect.width, height: rect.height };
+    }));
+
+    expect(dimensions).toHaveLength(13);
+    for (const frame of dimensions) {
+      expect(Math.abs(frame.width - frame.height)).toBeLessThanOrEqual(1);
+    }
+  }
+});
+
 test("Common recipe can be queued, supplied with actual Fuel, and smelted", async ({ page }) => {
   await page.clock.install();
   await page.clock.pauseAt(new Date(Date.now() + 1_000));

@@ -69,10 +69,10 @@ test("Sulfer Dust uses exactly three Brimstone and one Tuff Rock", () => {
 
 test("Volcano pick recipes match the requested costs and Block Damage values", () => {
   const expected = [
-    ["tuff_pick", { deepslate_item: 6, titanium_bar: 6, sea_rock: 6, tuff_rock: 50 }, 110],
-    ["rose_quartz_pick", { deepslate_item: 7, titanium_bar: 6, sea_rock: 6, rose_quartz: 16 }, 120],
-    ["cinnabar_pick", { deepslate_item: 8, titanium_bar: 7, sea_rock: 6, cinnabar_crystal: 24 }, 130],
-    ["obsidian_pick", { deepslate_item: 8, titanium_bar: 8, sea_rock: 7, obsidian_shards: 14 }, 140],
+    ["tuff_pick", { deepslate_item: 6, titanium_bar: 6, sea_rock: 6, tuff_rock: 50 }, 138],
+    ["rose_quartz_pick", { deepslate_item: 7, titanium_bar: 6, sea_rock: 6, rose_quartz: 16 }, 150],
+    ["cinnabar_pick", { deepslate_item: 8, titanium_bar: 7, sea_rock: 6, cinnabar_crystal: 24 }, 163],
+    ["obsidian_pick", { deepslate_item: 8, titanium_bar: 8, sea_rock: 7, obsidian_shards: 14 }, 175],
   ];
   for (const [id, materials, damage] of expected) {
     const recipe = RECIPES.tool.find(entry => entry.id === id);

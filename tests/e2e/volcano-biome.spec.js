@@ -96,7 +96,7 @@ test("Volcano unlocks at Prestige 1 by consuming its six material costs and load
     { deepslate_item: 8, titanium_bar: 7, sea_rock: 6, cinnabar_crystal: 24 },
     { deepslate_item: 8, titanium_bar: 8, sea_rock: 7, obsidian_shards: 14 },
   ]);
-  expect(["tuff_pick", "rose_quartz_pick", "cinnabar_pick", "obsidian_pick"].map(id => getBlockDamage(id))).toEqual([110, 120, 130, 140]);
+  expect(["tuff_pick", "rose_quartz_pick", "cinnabar_pick", "obsidian_pick"].map(id => getBlockDamage(id))).toEqual([138, 150, 163, 175]);
 
   const spritePaths = [
     ...BLOCKS_BY_BIOME.lava_fields.map(block => block.image),

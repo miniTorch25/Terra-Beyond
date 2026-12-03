@@ -7,6 +7,7 @@ import "../damage-overlay.spec.js";
 import "../duplicate-click-mode.spec.js";
 import "../equipment-damage-details.spec.js";
 import "../infinity-catalyst-duplicate.spec.js";
+import "../ic-biome-theme.spec.js";
 import "../inventory-click-interaction.spec.js";
 import "../inventory-sticky-tabs.spec.js";
 import "../mining-click-area.spec.js";

@@ -1,35 +1,35 @@
 export const BASE_DAMAGE = 1;
 
-// Values are bonuses added to Base Damage. The resulting total hit damage
-// matches the pick progression: Ice 4, Sapphire 7, Stone 7, Copper 8,
-// Iron 9, Gold 10, Tungsten 12, and Diamond 14.
+// Bonuses are additive to the base hit. Mining Pick progression is tuned to
+// reduce repeated clicks by roughly 20% while preserving the early-game pace.
+// Diamond Pick retains its separate 2x bonus against Diamond Ore only.
 const BONUS = Object.freeze({
   sharp_stone: { baseDamage: 1 },
   oak_pick: { blockDamage: 1 },
-  rock_pick: { blockDamage: 1.5 },
-  emerald_pick: { blockDamage: 1.5 },
-  ice_pick: { blockDamage: 3 },
-  sapphire_pick: { blockDamage: 6 },
-  stone_pick: { blockDamage: 6 },
-  copper_pick: { blockDamage: 7 },
-  iron_pick: { blockDamage: 8 },
-  gold_pick: { blockDamage: 9 },
-  tungsten_pick: { blockDamage: 11 },
-  diamond_pick: { blockDamage: 13 },
-  cactus_pick: { blockDamage: 15 },
-  sand_pick: { blockDamage: 17 },
-  topaz_pick: { blockDamage: 19 },
-  nickel_alloy_pick: { blockDamage: 29 },
-  jade_pick: { blockDamage: 39 },
-  titanium_pick: { blockDamage: 49 },
-  prismarine_pick: { blockDamage: 59 },
-  sodium_pick: { blockDamage: 69 },
-  aquamarine_pick: { blockDamage: 79 },
-  chromarine_pick: { blockDamage: 99 },
-  tuff_pick: { blockDamage: 109 },
-  rose_quartz_pick: { blockDamage: 119 },
-  cinnabar_pick: { blockDamage: 129 },
-  obsidian_pick: { blockDamage: 139 },
+  rock_pick: { blockDamage: 2 },
+  emerald_pick: { blockDamage: 2 },
+  ice_pick: { blockDamage: 4 },
+  sapphire_pick: { blockDamage: 8 },
+  stone_pick: { blockDamage: 8 },
+  copper_pick: { blockDamage: 9 },
+  iron_pick: { blockDamage: 11 },
+  gold_pick: { blockDamage: 12 },
+  tungsten_pick: { blockDamage: 14 },
+  diamond_pick: { blockDamage: 17 },
+  cactus_pick: { blockDamage: 19 },
+  sand_pick: { blockDamage: 22 },
+  topaz_pick: { blockDamage: 24 },
+  nickel_alloy_pick: { blockDamage: 37 },
+  jade_pick: { blockDamage: 49 },
+  titanium_pick: { blockDamage: 62 },
+  prismarine_pick: { blockDamage: 74 },
+  sodium_pick: { blockDamage: 87 },
+  aquamarine_pick: { blockDamage: 99 },
+  chromarine_pick: { blockDamage: 124 },
+  tuff_pick: { blockDamage: 137 },
+  rose_quartz_pick: { blockDamage: 149 },
+  cinnabar_pick: { blockDamage: 162 },
+  obsidian_pick: { blockDamage: 174 },
 });
 
 export function getPlayerDamageStats(id = null) {

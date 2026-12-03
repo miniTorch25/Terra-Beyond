@@ -1,5 +1,9 @@
 # Terra Beyond
 
+## Project context before future updates
+
+Before every implementation, bug fix, or content update, read [`docs/PROJECT_CONTEXT.md`](docs/PROJECT_CONTEXT.md) together with this README. Then inspect the latest source files, related tests, and GitHub Actions status on `main`. Keep the context guide updated whenever a compatibility rule, design decision, or balance value changes.
+
 ## Game progress and Google Cloud Save
 
 Terra Beyond stores gameplay progress in Cloud Firestore under the signed-in Google Account. On startup, the game loads the save associated with the connected account and synchronizes progress automatically while online.
@@ -9,7 +13,7 @@ Open **More → Google Account** to manage progress:
 - **Save Game Now** immediately sends the current progress to the connected Google Account. Normal gameplay progress is also synchronized automatically.
 - **Sign Out** asks for confirmation, saves the current progress before disconnecting, then clears the active game session.
 
-The cloud game save includes the current biome and block health, unlocked biomes, inventory, world drops and their remaining lifetime, Infinity Catalyst balance, Workbench stations and crafted recipes, equipment, Furnace and Alloy Smelter contents and progress, Prestige progress, Skill Tree levels and Skill Points, and Artifact ability charges and cooldowns.
+The cloud game save includes the current biome and block health, unlocked biomes, inventory, world drops and their remaining lifetime, Infinity Catalyst balance, Workbench stations and crafted recipes, equipment, Furnace production queue, loaded and burning fuel, and processing progress, Prestige progress, Skill Tree levels and Skill Points, and Artifact ability charges and cooldowns.
 
 While signed out or offline, the active game session is kept in memory only. It is not saved to the device and will be lost when the page reloads. Gameplay settings and panel layout preferences remain stored locally on the device. Older LocalStorage game saves are migrated to Cloud Firestore when the player signs in and are removed after a successful transfer. If both a legacy device save and an account Cloud Save need to be reconciled, the game presents a choice before replacing progress.
 
@@ -79,19 +83,26 @@ The former Ocean biome is named **Sunken Sea** in the interface. Its existing in
 
 ## Furnace
 
-The Furnace is unlocked in the Cave biome and smelts raw ores from up to five input slots at the same time. Slots A and B are available by default; slots C, D and E are reserved and remain locked. Each occupied input slot contributes one item to each completed 20-second smelting cycle.
+The Furnace is unlocked in the Cave biome and is the unified production station. Its Production Queue has ten positions (A–J): the first three are available by default and the remaining seven are locked. Re-queueing a recipe adds to that recipe's existing queue count. Different recipes occupy separate positions and are processed in queue order, one product per completed cycle.
 
-Smelting recipes:
+Common recipes use a 20-second base cycle before applicable Skill Tree time reductions:
+
 - Raw Copper → Copper Bar
 - Raw Iron → Iron Bar
 - Raw Lead → Lead Bar
 - Raw Gold → Gold Bar
 - Raw Tungsten → Tungsten Bar
+- Sand → Glass Shard
+- Raw Nickel → Nickel Ingot
+- Raw Titanium → Titanium Bar
+- Raw Cobalt → Cobalt Ingot
+- Raw Chromium → Chromium Plate
 
-Fuel is loaded into slots F, G and H and is consumed in order. When a fuel stack in the first slot is exhausted, the remaining fuel stacks shift forward. Fuel durations are Grass 1 second, Wood Scrap 2 seconds, Spruce Wood 4 seconds, and Coal 8 seconds. If fuel runs out during a cycle, smelting progress drains by one second per second until it reaches zero. Completed bars are added to Inventory automatically, with one combined smelting toast for all input slots completed in that cycle.
+The Alloy category is part of the same Furnace queue; the former Alloy Smelter is no longer a separate station. Recipes can require their listed materials and recipe-specific fuel when added to the queue. Canceling one queued count or using **Cancel All** refunds the corresponding queued costs to Inventory.
 
-To load the Furnace, select an item from Inventory while the Furnace view is active, then choose an available input or fuel slot. Only registered smelting materials and fuels can be inserted. Clicking an occupied slot returns its stack to Inventory; the currently burning fuel cannot be removed until its burn time ends. Furnace contents and progress are included in the account's Cloud Save.
+Fuel is loaded separately into three Fuel slots and is consumed in order. Supported fuels and burn times are Grass 1 second, Wood Scrap 2 seconds, Spruce Wood 4 seconds, Coal 8 seconds, Peat 8 seconds, and Petrol Can 20 seconds. When a fuel stack is exhausted, the remaining queued fuel shifts forward. If no queued fuel is available while a recipe is processing, progress drains by one second per second until it reaches zero. **Cancel Fuel** returns queued fuel to Inventory; fuel that is currently burning is not part of the queued fuel slots.
 
+The Furnace queue, processing progress, queued fuel, burning fuel, and remaining burn time are included in Cloud Save. Older saves are migrated: legacy Furnace input slots and the former Alloy Smelter queue are combined into the unified Production Queue. If a legacy save contains more distinct queued jobs than the ten available positions, overflow costs are returned to Inventory. Keep this migration path intact when changing save or production data structures.
 
 ## Duplicate Click Mode
 
