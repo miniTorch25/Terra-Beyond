@@ -7,7 +7,7 @@ import { createAlloySmelterState, restoreAlloySmelterState, serializeAlloySmelte
 import { STARTING_IC } from "./economy.js";
 import { createArtifactAbilityState, restoreArtifactAbilityState } from "./artifact-abilities.js?v=liquid-source-percentages-20261130";
 import { getLiquidSourcePercent, getLiquidSourceType } from "./liquid-system.js?v=volcano-slag-reaction-20261201";
-import { createSkillTreeState } from "./skill-tree.js?v=skill-point-breakdown-20261203";
+import { createSkillTreeState, refundAllSkillPoints } from "./skill-tree.js?v=skill-tree-refund-layout-20261203";
 import { createSkillPointSources } from "./skill-points.js?v=skill-point-breakdown-20261203";
 
 export const GAME_SAVE_VERSION = 1;
@@ -258,8 +258,11 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
 
   const destroyedBlockCounts = normalizeDestroyedBlockCounts(saved.destroyedBlockCounts);
   const savedPrestigeLevel = validCount(saved.prestigeLevel) ? saved.prestigeLevel : 0;
-  const restoredSkillTreePoints = validCount(saved.skillTreePoints) ? saved.skillTreePoints : 0;
-  const restoredSkillTreeState = createSkillTreeState(saved.skillTree);
+  const savedSkillTreePoints = validCount(saved.skillTreePoints) ? saved.skillTreePoints : 0;
+  const savedSkillTreeState = createSkillTreeState(saved.skillTree);
+  const skillTreeRefund = refundAllSkillPoints(savedSkillTreeState, savedSkillTreePoints);
+  const restoredSkillTreePoints = skillTreeRefund.skillTreePoints;
+  const restoredSkillTreeState = skillTreeRefund.skillTreeState;
   const discoveredBlockIds = new Set(normalizeDiscoveredBlockIds(saved.discoveredBlockIds, destroyedBlockCounts, savedPrestigeLevel));
   const restoredSkillPointSources = createSkillPointSources(saved.skillPointSources, restoredSkillTreePoints, restoredSkillTreeState, { prestigeLevel: savedPrestigeLevel, discoveredBlockIds });
 
@@ -298,6 +301,8 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     prestigeLevel: validCount(saved.prestigeLevel) ? saved.prestigeLevel : 0,
     skillTreePoints: restoredSkillTreePoints,
     skillTreeState: restoredSkillTreeState,
+    skillTreeRefundedPoints: skillTreeRefund.refundedPoints,
+    skillTreePreviousState: skillTreeRefund.refundedPoints > 0 ? savedSkillTreeState : null,
     skillPointSources: restoredSkillPointSources,
     destroyedBlockCounts,
     discoveredBlockIds,
