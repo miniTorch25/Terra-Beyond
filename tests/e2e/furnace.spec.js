@@ -83,6 +83,8 @@ test("Cancel All queue refunds recipes independently from Cancel All Fuel", asyn
 
   await page.locator("#furnace-cancel-all").click();
   await expect(page.locator("#furnace-queue .furnace-queue-slot.is-filled")).toHaveCount(0);
+  await page.locator("#inventory-open").click();
+  await expect(page.locator("#inventory-panel")).toBeVisible();
   await expect(page.locator('[data-item-id="raw_copper"] .item-count')).toHaveText("1");
 });
 
