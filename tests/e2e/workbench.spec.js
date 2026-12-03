@@ -1,5 +1,5 @@
 import{test,expect}from"./fixtures.js";
-test("Workbench keeps the Crafting Table gated and Furnace locked",async({page})=>{await page.goto("/");await page.locator("#craft-open").click();await expect(page.locator("#craft-title")).toHaveText("Workbench");await expect(page.locator('#craft-panel [data-station="crafting_table"]')).toBeVisible();await expect(page.locator('#craft-panel [data-station="furnace"]')).toBeDisabled();await expect(page.locator("#workbench-crafting")).toBeHidden();});
+test("Workbench keeps the Crafting Table gated and opens the unified Furnace",async({page})=>{await page.goto("/");await page.locator("#craft-open").click();await expect(page.locator("#craft-title")).toHaveText("Workbench");await expect(page.locator('#craft-panel [data-station="crafting_table"]')).toBeVisible();await expect(page.locator('#craft-panel [data-station="furnace"]')).toBeEnabled();await expect(page.locator("#workbench-crafting")).toBeHidden();});
 test("Crafting Table shows its unlock requirements",async({page})=>{await page.goto("/");await page.locator("#craft-open").click();await expect(page.locator('#craft-panel [data-station-cost="crafting_table"]')).toContainText("10 Wood Scrap");await expect(page.locator('#craft-panel [data-station-cost="crafting_table"]')).toContainText("2 Cobble Rock");});
 test("Gear panel shows Player Info and damage values",async({page})=>{await page.goto("/");await page.locator("#gear-open").click();await expect(page.locator("#player-equipment")).toContainText("TOOL");await expect(page.locator("#player-equipment")).toContainText("SWORD");await expect(page.locator("#player-base-damage")).toHaveText("1");});
 test("Unowned crafted gear cannot be equipped from item details",async({page})=>{await page.goto("/");await page.locator("#inventory-open").click();await page.locator('[data-category="tool"]').click();await page.locator('.inventory-slot[data-item-id="sharp_stone"] .inventory-item-button').click();await expect(page.locator("#detail-equip-button")).toBeVisible();await expect(page.locator("#detail-equip-button")).toBeDisabled();});
@@ -10,7 +10,7 @@ test("Crafting Table and Furnace are separate screens with station-button naviga
   await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
     version:1,savedAt:Date.now(),currentBiomeId:"cave",unlockedBiomeIds:["plains","cave"],blockId:"stone_block",blockHp:15,
     inventoryCounts:{wood_scrap:10,cobble_rock:2,stone_item:10,coal:1},detachedItems:[],nextWorldItemId:1,catalystBalance:100,
-    unlockedStations:["crafting_table","furnace"],craftedRecipes:[],equipment:{},furnaceState:{inputs:[],fuels:[],progressSeconds:7,fuelRemainingSeconds:3}
+    unlockedStations:["crafting_table","furnace"],craftedRecipes:[],equipment:{},furnaceState:{inputs:[{itemId:"raw_copper",count:1}],fuels:[{itemId:"coal",count:1}],progressSeconds:7,fuelRemainingSeconds:3}
   })));
   await page.goto("/");
   await page.locator("#craft-open").click();
@@ -25,7 +25,7 @@ test("Crafting Table and Furnace are separate screens with station-button naviga
   await expect(page.locator("#furnace-panel")).toBeVisible();
   await expect(page.locator("#furnace-workspace")).toBeVisible();
   await expect(page.locator("#workbench-crafting")).toBeHidden();
-  await expect(page.locator("#furnace-progress-label")).toHaveText("7 / 20s");
+  await expect(page.locator("#furnace-progress-label")).toContainText("Copper Bar · 13s");
   await page.locator('#furnace-panel [data-workbench-back]').click();
   await expect(page.locator("#craft-panel")).toBeVisible();
   await expect(page.locator("#furnace-panel")).toBeHidden();
