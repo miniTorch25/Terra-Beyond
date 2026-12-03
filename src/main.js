@@ -1,5 +1,5 @@
 import { createInitialState, mineBlock, detonateDynamite, canDropDynamiteAtTarget, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, getBlockDrops, reactWaterWithSlag } from "./game.js?v=dynamite-without-liquid-20261203";
-import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, SUNKEN_SEA_INVENTORY, VOLCANO_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=dynamite-target-guidance-20261203";
+import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, SUNKEN_SEA_INVENTORY, VOLCANO_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=dynamite-cooldowns-5s-70s-20261203";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget, loadInventoryUiState, saveInventoryUiState } from "./inventory-state.js?v=inventory-ui-state-memory-20261201";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPickupIds } from "./world-item-physics.js?v=wood-bucket-rock-hopper-20261130";
 import { sortArtifactInventoryItems } from "./artifact-inventory.js";
@@ -12,7 +12,7 @@ import { renderRecipeCard } from "./workbench-ui.js?v=bulk-crafting-20261130";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem } from "./equipment.js?v=auto-equip-replace-20261201";
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns } from "./artifact-abilities.js?v=dynamite-cooldowns-5s-70s-20261203";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
-import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=artifact-uses-10s-20261201";
+import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=dynamite-cooldowns-5s-70s-20261203";
 import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, isPointWithinLiquidSourceArea, applyLiquidYieldMultiplier } from "./liquid-system.js?v=liquid-yield-sync-20261202";
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
 import { loadSettings, saveSettings } from "./settings.js?v=cloud-save-interval-20261202";
@@ -1280,7 +1280,7 @@ function handleArtifactHotbarUse(slotIndex, itemId) {
       showToast("warning", "Dynamite is recharging for " + status.cooldownSeconds + " seconds.");
       return;
     }
-    elements.helper.textContent = "Drag Dynamite onto the block area to destroy 10 blocks. " + status.usesRemaining + " uses remain before a 90-second recharge.";
+    elements.helper.textContent = "Drag Dynamite onto the block area to destroy 10 blocks. " + status.usesRemaining + " uses remain. Cooldown is 5 seconds between uses, with a 70-second recharge after the tenth use.";
     showToast("warning", "Dynamite has " + status.usesRemaining + " of " + status.maxUses + " uses remaining.");
     return;
   }
@@ -2575,8 +2575,8 @@ function finishArtifactDrag(event, cancelled = false) {
     const dynamiteStatus = getDynamiteStatus(artifactAbilityState);
     elements.helper.textContent = "Dynamite destroyed " + blast.destroyedCount + " blocks and collected " + blast.drops.length + " item types. "
       + (dynamiteStatus.usesRemaining === 0
-        ? "Recharges in 90 seconds."
-        : "Next use in 10 seconds. " + dynamiteStatus.usesRemaining + " uses remaining.");
+        ? "Recharges in " + dynamiteStatus.cooldownSeconds + " seconds."
+        : "Next use in " + dynamiteStatus.cooldownSeconds + " seconds. " + dynamiteStatus.usesRemaining + " uses remaining.");
     showGroupedDropToast(blast.drops, "Dynamite");
     render();
     renderArtifactHotbarSlots();
