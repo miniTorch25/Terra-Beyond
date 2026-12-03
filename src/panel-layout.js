@@ -12,7 +12,6 @@ export const PANEL_NAMES = Object.freeze([
 export const INVENTORY_SPLIT_PARTNERS = Object.freeze([
   "craft",
   "furnace",
-  "alloy_smelter",
   "gear",
   "more",
 ]);
