@@ -71,13 +71,13 @@ test("Dynamite Hotbar shows its ten-use charge count independently of inventory 
   assert.match(html, /10 of 10 uses remaining/);
 });
 
-test("Dynamite Hotbar shows the ten-second cooldown overlay after each use", () => {
+test("Dynamite Hotbar shows the five-second cooldown overlay after each use", () => {
   const equipment = { artifact: ["dynamite", null, null, null, null, null] };
   const items = [{ id: "dynamite", name: "Dynamite", image: "./sprites/artifact/dynamite.png" }];
   const used = consumeDynamiteUse(createArtifactAbilityState(), 1000);
   const html = renderArtifactHotbar(equipment, items, used.state, 2000);
   assert.match(html, /is-cooldown/);
   assert.match(html, /artifact-hotbar-count[^>]*>9\/10</);
-  assert.match(html, /artifact-hotbar-cooldown[^>]*>9</);
+  assert.match(html, /artifact-hotbar-cooldown[^>]*>4</);
   assert.match(html, /disabled/);
 });
