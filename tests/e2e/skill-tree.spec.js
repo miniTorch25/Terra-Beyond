@@ -16,6 +16,8 @@ test("Skill Tree opens the Living Root overview and layered paths", async ({ pag
     await inventory.locator('[data-skill-branch="'+branch+'"]').click();
     await expect(inventory.locator(".skill-tree-detail")).toBeVisible();
     await expect(inventory.locator(".skill-node-tile")).toHaveCount(3);
+    await expect(inventory.locator(".skill-node-row")).toHaveCount(1);
+    await expect(inventory.locator(".skill-node-row").first()).toHaveAttribute("data-skill-row-capacity", "3");
     await inventory.locator("[data-skill-back]").click();
     await expect(inventory.locator(".skill-tree-overview")).toBeVisible();
   }
@@ -32,6 +34,8 @@ test("Skill Tree opens the Living Root overview and layered paths", async ({ pag
   await expect(skillInfo.locator("#skill-info-description")).toContainText("greater force");
   await expect(skillInfo.locator("#skill-info-progress-label")).toHaveText("0 / 3");
   await expect(skillInfo.locator("#skill-info-upgrade")).toBeDisabled();
+  await expect(skillInfo.locator("#skill-info-upgrade")).toHaveText("Upgrades Disabled");
+  await expect(skillInfo.locator("#skill-info-next-cost")).toHaveText("Skill Tree upgrades are temporarily disabled.");
   await expect(skillInfo.locator("#skill-info-reset")).toBeDisabled();
   await page.keyboard.press("Escape");
   await expect(skillInfo).toBeHidden();
