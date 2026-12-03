@@ -45,21 +45,21 @@ test("Workbench and More support split and position controls; Map remains unchan
 });
 
 
-test("Alloy Smelter opens in the lower half and pairs below Inventory", async ({ page }) => {
+test("Furnace opens in the lower half and pairs below Inventory", async ({ page }) => {
   await page.goto("/");
   await page.locator("#craft-open").click();
-  await page.locator('#craft-panel [data-station="alloy_smelter"]').click();
-  const alloy = page.locator("#alloy_smelter-panel");
-  await expect(alloy).toHaveClass(/is-half/);
-  await expect(alloy).toHaveClass(/is-bottom/);
+  await page.locator('#craft-panel [data-station="furnace"]').click();
+  const furnace = page.locator("#furnace-panel");
+  await expect(furnace).toHaveClass(/is-half/);
+  await expect(furnace).toHaveClass(/is-bottom/);
 
   await page.locator("#inventory-open").click();
   await expect(page.locator("#inventory-panel")).toHaveClass(/is-top/);
-  await expect(alloy).toHaveClass(/is-bottom/);
-  await expect(alloy).toBeVisible();
+  await expect(furnace).toHaveClass(/is-bottom/);
+  await expect(furnace).toBeVisible();
 
-  await page.locator('[data-ui-position="alloy_smelter"]').click();
-  await expect(alloy).toHaveClass(/is-top/);
+  await page.locator('[data-ui-position="furnace"]').click();
+  await expect(furnace).toHaveClass(/is-top/);
   await expect(page.locator("#inventory-panel")).toHaveClass(/is-bottom/);
 });
 
