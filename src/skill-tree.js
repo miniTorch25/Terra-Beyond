@@ -1,5 +1,6 @@
 export const SKILL_TREE_MAX_LEVEL = 3;
 export const SKILL_TREE_UPGRADES_ENABLED = false;
+// Each Path lays out its skills in repeating rows of three and four slots.
 const SKILL_TREE_ROW_PATTERN = Object.freeze([3, 4]);
 
 export function getSkillTreeRows(nodes) {
