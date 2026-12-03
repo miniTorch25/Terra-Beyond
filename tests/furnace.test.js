@@ -48,7 +48,9 @@ test("Recipe status is green, yellow, or red based on all recipe costs",()=>{
   const recipe=FURNACE_ALL_RECIPES.find(entry=>entry.id==="abyssalite_plate");
   assert.equal(getFurnaceRecipeStatus(inventory({tungsten_bar:1,chromarine_ingot:1,pearl:1,petrol_can:5}),recipe),"ready");
   assert.equal(getFurnaceRecipeStatus(inventory({tungsten_bar:1,chromarine_ingot:1,pearl:1,petrol_can:2}),recipe),"insufficient");
-  assert.equal(getFurnaceRecipeStatus(inventory({tungsten_bar:1,chromarine_ingot:1,pearl:0,petrol_can:5}),recipe),"missing");
+  const missing=inventory({tungsten_bar:1,chromarine_ingot:1,pearl:1,petrol_can:5});
+  missing.counts.pearl=0;
+  assert.equal(getFurnaceRecipeStatus(missing,recipe),"missing");
 });
 
 test("recipe Fuel does not count as the actual Furnace fuel",()=>{
