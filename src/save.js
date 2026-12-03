@@ -3,7 +3,7 @@ import { BIOMES, SUBBIOMES } from "./biomes.js";
 import { EQUIPMENT_SLOT_COUNTS, createEquipmentState, getEquipmentSlot, isEquipmentSlotUnlocked } from "./equipment.js";
 import { RECIPES, createWorkbenchState } from "./workbench.js?v=volcano-biome-20261201";
 import { createFurnaceState, migrateLegacyFurnaceState, serializeFurnaceState } from "./furnace.js";
-import { createAlloySmelterState, restoreAlloySmelterState, serializeAlloySmelterState } from "./alloy-smelter.js";
+import { restoreAlloySmelterState } from "./alloy-smelter.js";
 import { STARTING_IC } from "./economy.js";
 import { createArtifactAbilityState, restoreArtifactAbilityState } from "./artifact-abilities.js?v=liquid-source-percentages-20261130";
 import { getLiquidSourcePercent, getLiquidSourceType } from "./liquid-system.js?v=volcano-slag-reaction-20261201";
@@ -18,7 +18,7 @@ const activeSubbiomeIds = new Set(SUBBIOMES.filter(subbiome => !subbiome.planned
 const subbiomeById = new Map(SUBBIOMES.map(subbiome => [subbiome.id, subbiome]));
 const blockById = new Map(Object.values(BLOCKS_BY_BIOME).flat().map((block) => [block.id, block]));
 const recipeIds = new Set(Object.values(RECIPES).flat().map((recipe) => recipe.id));
-const stationIds = new Set(["crafting_table", "furnace", "alloy_smelter"]);
+const stationIds = new Set(["crafting_table", "furnace"]);
 
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
