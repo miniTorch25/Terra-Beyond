@@ -3226,7 +3226,7 @@ renderArtifactHotbarSlots();
 render();
 
 function restoreLastWorkbenchPage(){
-  const page=activeWorkbenchPage;
+  let page=activeWorkbenchPage;
   if(page==="craft"){
     setActivePanel("craft");
     return;
