@@ -401,6 +401,24 @@
       </section>
     </article>
   </section>
+  <section class="item-detail-overlay skill-points-overlay" id="skill-points-overlay" aria-hidden="true" hidden>
+    <article class="item-detail-card skill-points-card" id="skill-points-card" role="dialog" aria-modal="true" aria-labelledby="skill-points-title" tabindex="-1">
+      <div class="detail-item-heading skill-points-heading">
+        <span class="skill-points-icon" aria-hidden="true">✧</span>
+        <div><h2 id="skill-points-title">Skill Tree Points</h2><small>Point Sources &amp; Usage</small></div>
+      </div>
+      <p class="detail-item-description">A breakdown of every Skill Point earned from gameplay. Skill Tree bonuses are included in the source that triggered them and are not counted twice.</p>
+      <div class="skill-points-source-list" id="skill-points-source-list"></div>
+      <div class="skill-points-summary">
+        <div class="detail-row"><span class="detail-label">SP Used</span><strong id="skill-points-used">0 SP</strong></div>
+        <div class="skill-points-current-row">
+          <div><span class="detail-label">Current Balance</span><small id="skill-points-formula">0 (0 - 0)</small></div>
+          <strong id="skill-points-current">0 SP</strong>
+        </div>
+      </div>
+      <button class="skill-points-close" id="skill-points-close" type="button">Close</button>
+    </article>
+  </section>
   <section class="item-detail-overlay biome-detail-overlay" id="biome-detail-overlay" aria-hidden="true" hidden>
     <article class="item-detail-card biome-detail-card" id="biome-detail-card" role="dialog" aria-modal="true" aria-labelledby="biome-detail-name" tabindex="-1">
       <div class="detail-item-heading"><span class="biome-detail-symbol" aria-hidden="true">!</span><h2 id="biome-detail-name"></h2></div>

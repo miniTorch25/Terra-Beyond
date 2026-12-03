@@ -1375,6 +1375,9 @@ body[data-biome] .navigation-panel[data-nav-panel="furnace"] > .inventory-headin
 .prestige-stat { display: grid; gap: 5px; min-width: 0; padding: 10px 7px; border: 1px solid #665875; border-radius: 9px; background: #30283a; text-align: center; }
 .prestige-stat span { color: #c9b9d4; font-size: 10px; font-weight: 750; }
 .prestige-stat strong { overflow-wrap: anywhere; color: #fff; font-size: 20px; font-variant-numeric: tabular-nums; }
+.prestige-stat-value { justify-self:center; padding:0; border:0; background:transparent; color:#fff; font:inherit; font-size:20px; font-weight:900; font-variant-numeric:tabular-nums; cursor:pointer; }
+.prestige-stat-value:hover { color:#d9edb7; }
+.prestige-stat-value:focus-visible { outline:2px solid #d9edb7; outline-offset:4px; border-radius:4px; }
 .prestige-eligibility { margin: 0; padding: 10px; border: 1px solid #806a54; border-radius: 8px; background: #382e28; color: #f0d2b0; font-size: 12px; line-height: 1.5; }
 .prestige-eligibility.is-eligible { border-color: #648d69; background: #24372b; color: #cce8ce; }
 .prestige-action-button { min-height: 44px; border: 1px solid #b59a69; border-radius: 9px; background: linear-gradient(135deg, #80633b, #574329); color: #fff4dc; font: inherit; font-weight: 900; cursor: pointer; }
@@ -1861,7 +1864,9 @@ body[data-biome="lava_fields"] .navigation-panel > .inventory-heading { backgrou
 .skill-tree-topline { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
 .skill-tree-topline h3,.skill-detail-title h3 { margin:3px 0 5px; font-size:21px; color:#eff8ef; }
 .skill-tree-intro { max-width:430px; margin:0; color:#a9bdb0; font-size:12px; line-height:1.55; }
-.skill-point-wallet { display:flex; flex-direction:column; align-items:flex-end; min-width:86px; padding:9px 12px; border:1px solid #607d68; border-radius:11px; background:#1d3027; }
+.skill-point-wallet { display:flex; flex-direction:column; align-items:flex-end; min-width:86px; padding:9px 12px; border:1px solid #607d68; border-radius:11px; background:#1d3027; color:inherit; font:inherit; text-align:right; cursor:pointer; transition:border-color .15s ease,background .15s ease; }
+.skill-point-wallet:hover { border-color:#a5ce9a; background:#263d30; }
+.skill-point-wallet:focus-visible { outline:2px solid #d5edb8; outline-offset:3px; }
 .skill-point-wallet span { color:#a8c7ad; font-size:9px; font-weight:850; letter-spacing:1px; }
 .skill-point-wallet strong { color:#e5f5d9; font-size:24px; line-height:1.15; font-variant-numeric:tabular-nums; }
 .skill-tree-origin { position:relative; display:flex; width:148px; min-height:112px; flex-direction:column; align-items:center; justify-content:center; gap:3px; margin:4px auto 5px; border:1px solid #91b89a; border-radius:48% 48% 42% 42%; background:radial-gradient(circle at 50% 28%,#41694d,#1a3026 68%); box-shadow:0 0 0 5px #8ab99012,0 0 24px #80bd9155; text-align:center; }
@@ -1903,6 +1908,32 @@ body[data-biome="lava_fields"] .navigation-panel > .inventory-heading { backgrou
 .skill-node-tile:active .skill-node-diamond:before { transform:rotate(45deg) scale(.94); }
 .skill-node-lock { position:absolute; top:4px; right:calc(50% - 43px); z-index:3; display:grid; width:20px; height:20px; place-items:center; border:1px solid #536458; border-radius:50%; background:#19251e; color:#a3b1a5; font-size:12px; }
 .skill-info-overlay { z-index:26; }
+.skill-points-overlay { z-index:27; }
+.skill-points-card { display:grid; gap:0; }
+.skill-points-heading { align-items:center; }
+.skill-points-heading h2 { margin:0; color:#eff8ef; font-size:20px; }
+.skill-points-heading small { color:#a9bcad; font-size:11px; }
+.skill-points-icon { display:grid; width:58px; height:58px; flex:0 0 58px; place-items:center; border:1px solid #739273; border-radius:12px; background:linear-gradient(145deg,#354e39,#1a2b20); color:#c7e3a8; font-size:32px; }
+.skill-points-source-list { display:grid; border-top:1px solid #405744; }
+.skill-points-source-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 0; border-bottom:1px solid #405744; }
+.skill-points-source-row div { display:grid; min-width:0; gap:3px; }
+.skill-points-source-row strong { color:#eaf3e9; font-size:12px; }
+.skill-points-source-row small { color:#9fb3a4; font-size:10px; line-height:1.4; }
+.skill-points-source-row b { flex:0 0 auto; color:#d8eccb; font-size:13px; font-variant-numeric:tabular-nums; }
+.skill-points-summary { margin-top:4px; }
+.skill-points-summary .detail-row { padding:11px 0; }
+.skill-points-current-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:13px 12px; border:1px solid #64866a; border-radius:10px; background:linear-gradient(135deg,#2d4935,#1b3024); }
+.skill-points-current-row div { display:grid; gap:5px; }
+.skill-points-current-row small { color:#a7c4a8; font-size:10px; font-variant-numeric:tabular-nums; }
+.skill-points-current-row strong { color:#e5f5d9; font-size:22px; font-variant-numeric:tabular-nums; }
+.skill-points-close { min-height:42px; margin-top:14px; border:1px solid #64866a; border-radius:9px; background:#263d30; color:#eaf3e9; font:inherit; font-size:12px; font-weight:850; cursor:pointer; }
+.skill-points-close:focus-visible { outline:2px solid #d5edb8; outline-offset:3px; }
+@media(max-width:520px) {
+  .skill-points-card { padding:16px; }
+  .skill-points-source-row { gap:8px; }
+  .skill-points-source-row small { max-width:220px; }
+  .skill-points-current-row strong { font-size:19px; }
+}
 .skill-info-card { display:grid; gap:0; }
 .skill-info-heading { align-items:center; }
 .skill-info-icon { display:grid; width:68px; height:68px; flex:0 0 68px; place-items:center; border:1px solid #739273; border-radius:12px; background:linear-gradient(145deg,#354e39,#1a2b20); color:#c7e3a8; font-size:34px; }

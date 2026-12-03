@@ -548,3 +548,25 @@ test("Dynamite per-use cooldown and remaining charges survive saving and loading
     usesRemaining: 7, cooldownEndsAt: null,
   });
 });
+
+
+test("legacy SP is automatically recovered from Prestige and current Encyclopedia history on load", () => {
+  const storage = createStorage();
+  const progress = createProgress({
+    prestigeLevel: 1,
+    skillTreePoints: 5,
+    skillTreeState: createSkillTreeState({ levels: { strong_hands: 2 } }),
+    discoveredBlockIds: new Set(["grass", "emerald_ore"]),
+  });
+  saveGameProgress(storage, progress);
+  const raw = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  assert.equal(Object.hasOwn(raw.skillPointSources, "legacy"), false);
+  assert.deepEqual(raw.skillPointSources, {
+    prestige: 5,
+    encyclopedia: 2,
+    biomeUnlock: 0,
+    recovered: 0,
+  });
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS, 1000);
+  assert.deepEqual(restored.skillPointSources, raw.skillPointSources);
+});

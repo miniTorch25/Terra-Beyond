@@ -17,8 +17,9 @@ import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisp
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
 import { loadSettings, saveSettings } from "./settings.js?v=cloud-save-interval-20261202";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=panel-layout-defaults-20261130";
-import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=volcano-biome-20261201";
-import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillResetPreview, getSkillNodeTotalEffect, upgradeSkill, resetSkill } from "./skill-tree.js?v=skill-tree-icon-path-20261202";
+import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=skill-point-breakdown-20261203";
+import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillResetPreview, getSkillNodeTotalEffect, upgradeSkill, resetSkill } from "./skill-tree.js?v=skill-point-breakdown-20261203";
+import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown } from "./skill-points.js?v=skill-point-breakdown-20261203";
 import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes } from "./cloud-save.js?v=cloud-save-interval-20261202";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_INPUT_SLOTS, FURNACE_FUEL_SLOTS, isFurnaceInputItem, isFurnaceFuelItem, insertFurnaceItem, removeFurnaceSlotItem, advanceFurnace } from "./furnace.js?v=ocean-biome-20261201";
 import { ALLOY_SMELTER_RECIPES, ALLOY_QUEUE_SLOTS, createAlloySmelterState, enqueueAlloyRecipe, cancelAlloyQueueItem, cancelAllAlloyQueue, advanceAlloySmelter, getAlloySmelterEffectiveDuration } from "./alloy-smelter.js?v=alloy-duration-ui-20261202";
@@ -145,6 +146,13 @@ const elements = {
   skillResetMessage: document.querySelector("#skill-reset-message"),
   skillResetConfirmButton: document.querySelector("#skill-reset-confirm-button"),
   skillResetCancelButton: document.querySelector("#skill-reset-cancel-button"),
+  skillPointsOverlay: document.querySelector("#skill-points-overlay"),
+  skillPointsCard: document.querySelector("#skill-points-card"),
+  skillPointsSourceList: document.querySelector("#skill-points-source-list"),
+  skillPointsUsed: document.querySelector("#skill-points-used"),
+  skillPointsCurrent: document.querySelector("#skill-points-current"),
+  skillPointsFormula: document.querySelector("#skill-points-formula"),
+  skillPointsClose: document.querySelector("#skill-points-close"),
   detailOverlay: document.querySelector("#item-detail-overlay"),
   detailCard: document.querySelector("#item-detail-card"),
   biomeDetailOverlay: document.querySelector("#biome-detail-overlay"),
@@ -286,6 +294,8 @@ let catalystBalance = STARTING_IC;
 let prestigeLevel = 0;
 let skillTreePoints = 0;
 let skillTreeState = createSkillTreeState();
+let skillPointSources = createSkillPointSources(null, skillTreePoints, skillTreeState);
+let skillPointsReturnFocus = null;
 let activeSkillBranchId = null;
 let activeSkillDetailNodeId = null;
 let skillResetConfirmationOpen = false;
@@ -333,6 +343,7 @@ function applyRestoredGameProgress(restoredGameProgress) {
   prestigeLevel = restoredGameProgress.prestigeLevel;
   skillTreePoints = restoredGameProgress.skillTreePoints;
   skillTreeState = createSkillTreeState(restoredGameProgress.skillTreeState);
+  skillPointSources = createSkillPointSources(restoredGameProgress.skillPointSources, skillTreePoints, skillTreeState, { prestigeLevel, discoveredBlockIds });
   workbenchState = restoredGameProgress.workbenchState;
   workbenchState.unlockedStations.add("alloy_smelter");
   furnaceState = restoredGameProgress.furnaceState || createFurnaceState();
@@ -369,13 +380,53 @@ setCloudSaveIntervalMinutes(gameSettings.cloudSaveIntervalMinutes);
 let panelLayouts = loadPanelLayouts(localStorage);
 function getCurrentGameSave() {
   const saved = saveGameProgress(gameSaveMemoryStorage, {
-    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, skillTreePoints, skillTreeState, destroyedBlockCounts, discoveredBlockIds, workbenchState, furnaceState, alloySmelterState, equipmentState, artifactAbilityState,
+    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, skillTreePoints, skillTreeState, skillPointSources, destroyedBlockCounts, discoveredBlockIds, workbenchState, furnaceState, alloySmelterState, equipmentState, artifactAbilityState,
   });
   if (!saved) return null;
   try { return JSON.parse(gameSaveMemoryStorage.getItem(GAME_SAVE_STORAGE_KEY) || "null"); }
   catch { return null; }
 }
 function getSkillBonuses() { return getSkillTreeBonuses(skillTreeState); }
+function awardSkillPoints(source, amount) {
+  if (!Number.isSafeInteger(amount) || amount <= 0) return 0;
+  const previous = skillTreePoints;
+  skillTreePoints = Math.min(Number.MAX_SAFE_INTEGER, skillTreePoints + amount);
+  const awarded = skillTreePoints - previous;
+  if (awarded > 0) skillPointSources = addSkillPointsToSource(skillPointSources, source, awarded);
+  return awarded;
+}
+function renderSkillPointsDetails() {
+  const breakdown = getSkillPointBreakdown(skillPointSources, skillTreePoints, skillTreeState, { prestigeLevel, discoveredBlockIds });
+  const descriptions = {
+    prestige: "Base Prestige rewards. Historical Prestige Wisdom bonuses are recovered separately when older saves lack their history.",
+    encyclopedia: "One base point for each known block discovered in the current post-Prestige cycle.",
+    biomeUnlock: "First Contact rewards from unlocking Biomes.",
+    recovered: "Previously earned points whose exact source or historical skill bonus cannot be reconstructed from the old save.",
+  };
+  const rows = breakdown.sources.map(source => ({ label: source.label, description: descriptions[source.key], points: source.points }));
+  rows.push({ label: "Other Sources", description: "Additional SP sources added by future updates", points: breakdown.otherSources });
+  elements.skillPointsSourceList.innerHTML = rows.map(row =>
+    '<div class="skill-points-source-row"><div><strong>' + row.label + '</strong><small>' + row.description + '</small></div><b>' + formatItemCount(row.points) + ' SP</b></div>'
+  ).join("");
+  elements.skillPointsUsed.textContent = formatItemCount(breakdown.pointsUsed) + " SP";
+  elements.skillPointsCurrent.textContent = formatItemCount(breakdown.currentBalance) + " SP";
+  elements.skillPointsFormula.textContent = formatItemCount(breakdown.currentBalance) + " (" + formatItemCount(breakdown.totalEarned) + " - " + formatItemCount(breakdown.pointsUsed) + ")";
+}
+function openSkillPointsDetails(trigger) {
+  if (!elements.skillPointsOverlay || !elements.skillPointsCard) return;
+  skillPointsReturnFocus = trigger instanceof HTMLElement ? trigger : document.activeElement;
+  renderSkillPointsDetails();
+  elements.skillPointsOverlay.hidden = false;
+  elements.skillPointsOverlay.setAttribute("aria-hidden", "false");
+  elements.skillPointsCard.focus();
+}
+function closeSkillPointsDetails() {
+  elements.skillPointsOverlay.hidden = true;
+  elements.skillPointsOverlay.setAttribute("aria-hidden", "true");
+  const returnFocus = skillPointsReturnFocus;
+  skillPointsReturnFocus = null;
+  if (returnFocus instanceof HTMLElement && returnFocus.isConnected) returnFocus.focus();
+}
 function getArtifactCooldownMultiplier() { return Math.max(0.7, 1 - getSkillBonuses().artifactCooldownReduction); }
 function applyUnlockCostDiscount(costs, discount) {
   const rate = Math.max(0, Math.min(0.5, discount || 0));
@@ -389,8 +440,7 @@ function applySkillDropBonus(drops) {
   return drops.map((drop, index) => index === 0 ? { ...drop, amount: drop.amount + 1 } : drop);
 }
 function awardBiomeUnlockPoints() {
-  const amount = getSkillBonuses().biomeUnlockPoints;
-  if (amount > 0) skillTreePoints = Math.min(Number.MAX_SAFE_INTEGER, skillTreePoints + amount);
+  return awardSkillPoints("biomeUnlock", getSkillBonuses().biomeUnlockPoints);
 }
 function persistGameProgress({ flush = false } = {}) {
   const save = getCurrentGameSave();
@@ -868,7 +918,7 @@ function renderSkillTree() {
     elements.inventoryContent.innerHTML =
       '<section class="skill-tree-view skill-tree-overview">' +
         '<div class="skill-tree-topline"><div><p class="eyebrow">PLAYER PROGRESSION</p><h3>Living Root Network</h3><p class="skill-tree-intro">Grow your knowledge from the Origin Core. Choose a path to reveal its layered skills.</p></div>' +
-        '<div class="skill-point-wallet"><span>AVAILABLE SP</span><strong>' + formatItemCount(skillTreePoints) + '</strong></div></div>' +
+        '<button class="skill-point-wallet" type="button" data-skill-points-open aria-haspopup="dialog" aria-controls="skill-points-overlay" aria-label="View Skill Point breakdown"><span>AVAILABLE SP</span><strong>' + formatItemCount(skillTreePoints) + '</strong></button></div>' +
         '<div class="skill-tree-origin"><span class="skill-origin-glyph">✧</span><strong>ORIGIN CORE</strong><small>' + totalLevels + ' / ' + totalMax + ' skill levels learned</small></div>' +
         '<div class="skill-tree-roots">' + SKILL_TREE_BRANCHES.map(entry => {
           const learned = entry.nodes.reduce((sum, node) => sum + getSkillNodeLevel(skillTreeState, node.id), 0);
@@ -877,7 +927,7 @@ function renderSkillTree() {
             '<span class="skill-branch-symbol">' + entry.symbol + '</span><span class="skill-branch-copy"><strong>' + entry.name + '</strong><small>' + entry.subtitle + '</small></span>' +
             '<span class="skill-branch-progress"><b>' + learned + '/' + max + '</b><i><span style="width:' + (learned / max * 100) + '%"></span></i></span><span class="skill-branch-arrow">›</span></button>';
         }).join('') + '</div>' +
-        '<p class="skill-tree-footnote">Skill Points are earned through Prestige and discoveries. Upgrades are permanent and saved to your Google Account.</p>' +
+        '<p class="skill-tree-footnote">Skill Points are earned through Prestige, discoveries and biome unlocks. Upgrades are saved to your Google Account.</p>' +
       '</section>';
     return;
   }
@@ -886,7 +936,7 @@ function renderSkillTree() {
   elements.inventoryContent.innerHTML =
     '<section class="skill-tree-view skill-tree-detail" style="--branch-color:' + branch.color + '">' +
       '<div class="skill-detail-heading"><button class="skill-back-button" type="button" data-skill-back>← All paths</button><div class="skill-detail-title"><span class="skill-branch-symbol">' + branch.symbol + '</span><div><p class="eyebrow">SKILL PATH ' + String(branchIndex + 1).padStart(2, "0") + '</p><h3>' + branch.name + '</h3><small>' + branch.subtitle + '</small></div></div>' +
-      '<div class="skill-point-wallet compact"><span>AVAILABLE SP</span><strong>' + formatItemCount(skillTreePoints) + '</strong></div></div>' +
+      '<button class="skill-point-wallet compact" type="button" data-skill-points-open aria-haspopup="dialog" aria-controls="skill-points-overlay" aria-label="View Skill Point breakdown"><span>AVAILABLE SP</span><strong>' + formatItemCount(skillTreePoints) + '</strong></button></div>' +
       '<div class="skill-node-grid">' + branch.nodes.map(node => {
         const level = getSkillNodeLevel(skillTreeState, node.id);
         const availability = getSkillUpgradeAvailability(skillTreeState, skillTreePoints, node.id);
@@ -1477,7 +1527,7 @@ function renderMap() {
       '<section class="prestige-overview">' +
         '<div class="prestige-stat-grid">' +
           '<div class="prestige-stat"><span>Prestige Level</span><strong>' + prestigeLevel + '/' + MAX_PRESTIGE_LEVEL + '</strong></div>' +
-          '<div class="prestige-stat"><span>Skill Tree Points</span><strong>' + skillTreePoints + '</strong></div>' +
+          '<div class="prestige-stat"><span>Skill Tree Points</span><button class="prestige-stat-value" type="button" data-skill-points-open aria-haspopup="dialog" aria-controls="skill-points-overlay" aria-label="View Skill Point breakdown">' + formatItemCount(skillTreePoints) + '</button></div>' +
           '<div class="prestige-stat"><span>Infinity Catalyst</span><strong>' + formatItemCount(catalystBalance) + '</strong></div>' +
         '</div>' +
         '<p class="prestige-eligibility' + (eligibility.allowed ? ' is-eligible' : '') + '">' + eligibilityText + '</p>' +
@@ -1884,7 +1934,7 @@ function performPrestige() {
   finishEquipmentDrag(null, true);
   finishWorldDrag(null, true);
   prestigeLevel += 1;
-  skillTreePoints += 5 + getSkillBonuses().prestigePoints;
+  awardSkillPoints("prestige", 5 + getSkillBonuses().prestigePoints);
   discoveredBlockIds.clear();
   lastFurnaceTickAt = Date.now();
   const biomeProgress = createPrestigeBiomeReset();
@@ -1955,9 +2005,7 @@ function recordDestroyedBlock(block) {
     discoveredBlockIds.add(block.id);
     enqueueEncyclopediaDiscoveryToast(block);
     if (prestigeLevel >= 1) {
-      const pointsBeforeDiscovery = skillTreePoints;
-      skillTreePoints = Math.min(Number.MAX_SAFE_INTEGER, skillTreePoints + 1 + getSkillBonuses().discoveryPoints);
-      const pointsAwarded = skillTreePoints - pointsBeforeDiscovery;
+      const pointsAwarded = awardSkillPoints("encyclopedia", 1 + getSkillBonuses().discoveryPoints);
       if (pointsAwarded > 0) showToast("warning", "Skill Tree Points +" + pointsAwarded + ".");
     }
   }
@@ -2805,10 +2853,19 @@ elements.inventoryContent.addEventListener("click", (event) => {
   }
 });
 document.addEventListener("click", event => {
+  const skillPointsButton = event.target.closest("[data-skill-points-open]");
+  if (skillPointsButton) {
+    openSkillPointsDetails(skillPointsButton);
+    return;
+  }
   const halfButton = event.target.closest("[data-ui-half]");
   const positionButton = event.target.closest("[data-ui-position]");
   if (halfButton) setPanelHalf(halfButton.dataset.uiHalf);
   if (positionButton) swapPanelHalf(positionButton.dataset.uiPosition);
+});
+elements.skillPointsClose.addEventListener("click", closeSkillPointsDetails);
+elements.skillPointsOverlay.addEventListener("click", event => {
+  if (event.target === elements.skillPointsOverlay) closeSkillPointsDetails();
 });
 function finishEquipmentDrag(event, cancelled = false) {
   if (!equipmentDrag || (event && equipmentDrag.pointerId !== event.pointerId)) return;
@@ -3084,7 +3141,8 @@ elements.biomeList.addEventListener("click", (event) => {
 });
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !elements.prestigeOverlay.hidden) closePrestigeConfirmation();
+  if (event.key === "Escape" && !elements.skillPointsOverlay.hidden) closeSkillPointsDetails();
+  else if (event.key === "Escape" && !elements.prestigeOverlay.hidden) closePrestigeConfirmation();
   else if (event.key === "Escape" && !elements.biomeUnlockOverlay.hidden) closeBiomeUnlockConfirmation();
   else if (event.key === "Escape" && !elements.duplicateOverlay.hidden) closeDuplicateConfirmation();
   else if (event.key === "Escape" && !elements.biomeDetailOverlay.hidden) closeBiomeDetails();

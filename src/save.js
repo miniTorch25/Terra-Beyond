@@ -7,7 +7,8 @@ import { createAlloySmelterState, restoreAlloySmelterState, serializeAlloySmelte
 import { STARTING_IC } from "./economy.js";
 import { createArtifactAbilityState, restoreArtifactAbilityState } from "./artifact-abilities.js?v=liquid-source-percentages-20261130";
 import { getLiquidSourcePercent, getLiquidSourceType } from "./liquid-system.js?v=volcano-slag-reaction-20261201";
-import { createSkillTreeState } from "./skill-tree.js?v=layered-skill-tree-20261202";
+import { createSkillTreeState } from "./skill-tree.js?v=skill-point-breakdown-20261203";
+import { createSkillPointSources } from "./skill-points.js?v=skill-point-breakdown-20261203";
 
 export const GAME_SAVE_VERSION = 1;
 export const GAME_SAVE_STORAGE_KEY = "terra-beyond-game-save";
@@ -58,11 +59,15 @@ export function createGameSave({
   prestigeLevel = 0,
   skillTreePoints = 0,
   skillTreeState = createSkillTreeState(),
+  skillPointSources = null,
   artifactAbilityState = createArtifactAbilityState(),
   destroyedBlockCounts = {},
   discoveredBlockIds = null,
   savedAt = Date.now(),
 }) {
+  const normalizedSkillTreeState = createSkillTreeState(skillTreeState);
+  const normalizedDiscoveredBlockIds = normalizeDiscoveredBlockIds(discoveredBlockIds, normalizeDestroyedBlockCounts(destroyedBlockCounts), prestigeLevel);
+  const normalizedSkillPointSources = createSkillPointSources(skillPointSources, skillTreePoints, normalizedSkillTreeState, { prestigeLevel, discoveredBlockIds: normalizedDiscoveredBlockIds });
   const normalizedDestroyedBlockCounts = normalizeDestroyedBlockCounts(destroyedBlockCounts);
   const configuredLiquidPercent = getLiquidSourcePercent(currentBiomeId, currentSubbiomeId) ?? 0;
   const rawLiquidPercent = Number.isFinite(state.waterSourcePercent)
@@ -92,9 +97,10 @@ export function createGameSave({
     catalystBalance,
     prestigeLevel,
     skillTreePoints,
-    skillTree: createSkillTreeState(skillTreeState),
+    skillTree: normalizedSkillTreeState,
+    skillPointSources: normalizedSkillPointSources,
     destroyedBlockCounts: normalizedDestroyedBlockCounts,
-    discoveredBlockIds: normalizeDiscoveredBlockIds(discoveredBlockIds, normalizedDestroyedBlockCounts, prestigeLevel),
+    discoveredBlockIds: normalizedDiscoveredBlockIds,
     artifactAbilityState: restoreArtifactAbilityState(artifactAbilityState, 0),
     unlockedStations: [...workbenchState.unlockedStations],
     craftedRecipes: [...workbenchState.craftedRecipes],
@@ -252,7 +258,10 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
 
   const destroyedBlockCounts = normalizeDestroyedBlockCounts(saved.destroyedBlockCounts);
   const savedPrestigeLevel = validCount(saved.prestigeLevel) ? saved.prestigeLevel : 0;
+  const restoredSkillTreePoints = validCount(saved.skillTreePoints) ? saved.skillTreePoints : 0;
+  const restoredSkillTreeState = createSkillTreeState(saved.skillTree);
   const discoveredBlockIds = new Set(normalizeDiscoveredBlockIds(saved.discoveredBlockIds, destroyedBlockCounts, savedPrestigeLevel));
+  const restoredSkillPointSources = createSkillPointSources(saved.skillPointSources, restoredSkillTreePoints, restoredSkillTreeState, { prestigeLevel: savedPrestigeLevel, discoveredBlockIds });
 
   const isRiverBlock = currentSubbiomeId === "plains_river" && BLOCKS_BY_SUBBIOME.plains_river.some(entry => entry.id === selectedBlock.id);
   const hasSavedWaterSource = saved.waterPuddle === true && (
@@ -287,8 +296,9 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     inventoryState,
     catalystBalance: validCount(saved.catalystBalance) ? saved.catalystBalance : STARTING_IC,
     prestigeLevel: validCount(saved.prestigeLevel) ? saved.prestigeLevel : 0,
-    skillTreePoints: validCount(saved.skillTreePoints) ? saved.skillTreePoints : 0,
-    skillTreeState: createSkillTreeState(saved.skillTree),
+    skillTreePoints: restoredSkillTreePoints,
+    skillTreeState: restoredSkillTreeState,
+    skillPointSources: restoredSkillPointSources,
     destroyedBlockCounts,
     discoveredBlockIds,
     artifactAbilityState: restoreArtifactAbilityState(saved.artifactAbilityState, now),
