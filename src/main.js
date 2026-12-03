@@ -2260,6 +2260,7 @@ initializeCloudSave({
       if (window.__TB_E2E_CLOUD__ === true) window.__TB_E2E_CLEAR_GAME_SAVE_MIRROR__ = true;
     }
     if (forceClear || window.__TB_E2E_CLOUD__ !== true) localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
+    if (!forceClear) persistPendingSkillTreeMigration();
   },
   onConflict: showCloudConflict,
 });
