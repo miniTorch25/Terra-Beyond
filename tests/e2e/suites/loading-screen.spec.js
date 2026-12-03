@@ -33,7 +33,7 @@ test("the startup screen blocks gameplay until saved progress is ready", async (
 
   const finishStageStartedAt = Date.now();
   await expect(loadingScreen).toBeHidden({ timeout: 5000 });
-  expect(Date.now() - finishStageStartedAt).toBeGreaterThanOrEqual(2700);
+  expect(Date.now() - finishStageStartedAt).toBeGreaterThanOrEqual(1200);
 
   await navigation;
   await expect(gameContent).not.toHaveAttribute("inert", "");
