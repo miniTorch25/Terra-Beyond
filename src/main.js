@@ -1312,7 +1312,8 @@ function renderFurnace() {
   elements.furnaceProgressFill.style.width=(progress/duration*100)+"%";
   elements.furnaceProgressTrack.setAttribute("aria-valuemax",String(duration));
   elements.furnaceProgressTrack.setAttribute("aria-valuenow",String(progress));
-  elements.furnaceProgressLabel.textContent=active?active.recipe.name+" · "+Math.max(0,duration-progress)+"s":"Idle";
+  const activeItem=active?inventoryItems.find(item=>item.id===active.recipe.itemId):null;
+  elements.furnaceProgressLabel.textContent=active?(activeItem?.name||active.recipe.name)+" · "+Math.max(0,duration-progress)+"s":"Idle";
   elements.furnaceCancelAll.disabled=!queue.some(Boolean);
   elements.furnaceCancelFuel.disabled=!furnaceState.fuels.some(Boolean);
   elements.furnaceFuels.innerHTML=furnaceState.fuels.map((slot,index)=>{
