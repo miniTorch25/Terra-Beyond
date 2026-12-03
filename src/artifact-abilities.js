@@ -156,8 +156,8 @@ export function refreshArtifactAbilityCooldowns(state, previousMultiplier = 1, n
   const rescale = (ability, baseDuration) => {
     const deadline = ability.cooldownEndsAt;
     if (deadline === null || deadline <= now) return ability;
-    const startedAt = deadline - baseDuration * from;
-    const nextDeadline = Math.ceil(startedAt + baseDuration * to);
+    const startedAt = Math.round(deadline - baseDuration * from);
+    const nextDeadline = Math.round(startedAt + baseDuration * to);
     return { ...ability, cooldownEndsAt: nextDeadline > now ? nextDeadline : null };
   };
 
