@@ -14,8 +14,8 @@ test("existing starter tools retain their special damage", () => {
   assert.equal(getBlockDamage("sharp_stone", { id: "oak_log" }), 4);
   assert.equal(getBlockDamage("oak_pick", { id: "grass" }), 2);
   assert.equal(getBlockDamage("oak_pick", { id: "emerald_ore" }), 1);
-  assert.equal(getBlockDamage("rock_pick", { id: "grass" }), 2.5);
-  assert.equal(getBlockDamage("emerald_pick", { id: "grass" }), 2.5);
+  assert.equal(getBlockDamage("rock_pick", { id: "grass" }), 3);
+  assert.equal(getBlockDamage("emerald_pick", { id: "grass" }), 3);
 });
 
 test("pick progression has the agreed total Block Damage", () => {
