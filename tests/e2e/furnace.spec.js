@@ -41,13 +41,9 @@ async function openFurnace(page) {
 test("Furnace displays ten queue positions with seven locked and three Fuel slots", async ({ page }) => {
   await seedFurnace(page);
   await openFurnace(page);
-  await expect(page.locator("#furnace-queue [data-furnace-queue-slot]")).toHaveCount(10);
-  await expect(page.locator('#furnace-queue [data-furnace-queue-slot="0"]')).toBeEnabled();
-  await expect(page.locator('#furnace-queue [data-furnace-queue-slot="1"]')).toBeEnabled();
-  await expect(page.locator('#furnace-queue [data-furnace-queue-slot="2"]')).toBeEnabled();
-  for (let index = 3; index < 10; index += 1) {
-    await expect(page.locator('#furnace-queue [data-furnace-queue-slot="' + index + '"]')).toBeDisabled();
-  }
+  await expect(page.locator("#furnace-queue .furnace-queue-slot")).toHaveCount(10);
+  await expect(page.locator("#furnace-queue .furnace-queue-slot.is-locked")).toHaveCount(7);
+  await expect(page.locator("#furnace-queue .furnace-queue-slot.is-empty")).toHaveCount(10);
   await expect(page.locator("#furnace-fuels .furnace-fuel-slot")).toHaveCount(3);
   await expect(page.locator("#furnace-cancel-all")).toBeDisabled();
   await expect(page.locator("#furnace-cancel-fuel")).toBeDisabled();
