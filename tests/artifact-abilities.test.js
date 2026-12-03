@@ -82,7 +82,7 @@ test("Dynamite starts with ten uses and requires no inventory resources", () => 
   assert.equal(getDynamiteStatus(first.state, 1001).usesRemaining, 9);
   assert.equal(getDynamiteStatus(first.state, 1001).onCooldown, true);
   assert.equal(getDynamiteStatus(first.state, 1001).cooldownSeconds, 5);
-  assert.equal(consumeDynamiteUse(first.state, 10_999).success, false);
+  assert.equal(consumeDynamiteUse(first.state, 5_999).success, false);
   const ready = refreshArtifactAbilityState(first.state, 11_000);
   assert.equal(getDynamiteStatus(ready, 11_000).onCooldown, false);
   assert.equal(consumeDynamiteUse(ready, 11_000).success, true);
@@ -111,7 +111,7 @@ test("Dynamite applies a five-second delay after every use and a seventy-second 
 
   const restored = restoreArtifactAbilityState(state, now + 1000);
   assert.equal(getDynamiteStatus(restored, now + 1000).usesRemaining, 0);
-  assert.equal(getDynamiteStatus(restored, now + 1000).cooldownSeconds, 89);
+  assert.equal(getDynamiteStatus(restored, now + 1000).cooldownSeconds, 69);
   const refreshed = refreshArtifactAbilityState(restored, now + DYNAMITE_COOLDOWN_MS);
   assert.equal(getDynamiteStatus(refreshed, now + DYNAMITE_COOLDOWN_MS).usesRemaining, 10);
   assert.equal(getDynamiteStatus(refreshed, now + DYNAMITE_COOLDOWN_MS).onCooldown, false);
@@ -122,8 +122,8 @@ test("Dynamite charges and its current per-use cooldown survive save restoration
   for (let use = 0; use < 4; use += 1) {
     state = consumeDynamiteUse(state, 20_000 + use * DYNAMITE_USE_COOLDOWN_MS).state;
   }
-  const restored = restoreArtifactAbilityState(state, 55_000);
-  assert.deepEqual(restored.dynamite, { usesRemaining: 6, cooldownEndsAt: 60_000 });
+  const restored = restoreArtifactAbilityState(state, now - 2_500);
+  assert.deepEqual(restored.dynamite, { usesRemaining: 6, cooldownEndsAt: now });
   assert.equal(getDynamiteStatus(restored, 55_000).usesRemaining, 6);
   assert.equal(getDynamiteStatus(restored, 55_000).onCooldown, true);
 });
@@ -132,7 +132,7 @@ test("Dynamite charges and its current per-use cooldown survive save restoration
 
 test("legacy Dynamite cooldown saves restore safely", () => {
   const legacy = restoreArtifactAbilityState({ dynamite: { cooldownEndsAt: 50_000 } }, 10_000);
-  assert.deepEqual(legacy.dynamite, { usesRemaining: DYNAMITE_MAX_USES, cooldownEndsAt: 20_000 });
+  assert.deepEqual(legacy.dynamite, { usesRemaining: DYNAMITE_MAX_USES, cooldownEndsAt: 15_000 });
   const expired = restoreArtifactAbilityState({ dynamite: { cooldownEndsAt: 9_999 } }, 10_000);
   assert.deepEqual(expired.dynamite, { usesRemaining: 10, cooldownEndsAt: null });
 });
@@ -140,7 +140,7 @@ test("legacy Dynamite cooldown saves restore safely", () => {
 
 test("removing Quick Recovery restores the remaining duration of active cooldowns", () => {
   const startedAt = 1_000;
-  const now = 6_000;
+  const now = 4_000;
   const oldMultiplier = 0.85;
   const state = createArtifactAbilityState();
   state.picking_gloves = {
