@@ -550,7 +550,7 @@ test("Dynamite per-use cooldown and remaining charges survive saving and loading
 });
 
 
-test("legacy SP is automatically recovered from Prestige and current Encyclopedia history on load", () => {
+test("older saves without a source ledger are automatically recovered on load", () => {
   const storage = createStorage();
   const progress = createProgress({
     prestigeLevel: 1,
@@ -559,14 +559,17 @@ test("legacy SP is automatically recovered from Prestige and current Encyclopedi
     discoveredBlockIds: new Set(["grass", "emerald_ore"]),
   });
   saveGameProgress(storage, progress);
-  const raw = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
-  assert.equal(Object.hasOwn(raw.skillPointSources, "legacy"), false);
-  assert.deepEqual(raw.skillPointSources, {
+
+  // Simulate a cloud save created before Skill Point sources were recorded.
+  const legacySave = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  delete legacySave.skillPointSources;
+  storage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(legacySave));
+
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS, 1000);
+  assert.deepEqual(restored.skillPointSources, {
     prestige: 5,
     encyclopedia: 2,
     biomeUnlock: 0,
     recovered: 0,
   });
-  const restored = loadGameProgress(storage, INVENTORY_ITEMS, 1000);
-  assert.deepEqual(restored.skillPointSources, raw.skillPointSources);
 });

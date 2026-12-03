@@ -38,7 +38,7 @@ function getDiscoveredBlockCount(value) {
 export function recoverLegacySkillPointSources(totalEarned, progression = {}) {
   const total = validCount(totalEarned) ? totalEarned : 0;
   const prestigeLevel = validCount(progression.prestigeLevel) ? progression.prestigeLevel : 0;
-  const prestige = Math.min(total, prestigeLevel * 5);
+  const prestige = Math.min(total, prestigeLevel > total / 5 ? total : prestigeLevel * 5);
   const discoveredCount = prestigeLevel >= 1 ? getDiscoveredBlockCount(progression.discoveredBlockIds) : 0;
   const encyclopedia = Math.min(Math.max(0, total - prestige), discoveredCount);
   return { prestige, encyclopedia, biomeUnlock: 0, recovered: total - prestige - encyclopedia };

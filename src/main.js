@@ -398,8 +398,8 @@ function awardSkillPoints(source, amount) {
 function renderSkillPointsDetails() {
   const breakdown = getSkillPointBreakdown(skillPointSources, skillTreePoints, skillTreeState, { prestigeLevel, discoveredBlockIds });
   const descriptions = {
-    prestige: "Base Prestige rewards. Historical Prestige Wisdom bonuses are recovered separately when older saves lack their history.",
-    encyclopedia: "One base point for each known block discovered in the current post-Prestige cycle.",
+    prestige: "Base +5 SP per Prestige, plus the Prestige Wisdom bonus at the time of Prestige.",
+    encyclopedia: "Base SP for each new block discovery after Prestige, plus Field Notes and Treasure Lore bonuses.",
     biomeUnlock: "First Contact rewards from unlocking Biomes.",
     recovered: "Previously earned points whose exact source or historical skill bonus cannot be reconstructed from the old save.",
   };
