@@ -32,7 +32,7 @@ test("Inventory and Furnace default to the lower half when opened alone", () => 
 
 test("Inventory defaults to the top and each supported companion defaults to the bottom", () => {
   const layouts = createDefaultPanelLayouts();
-  for (const partner of ["craft", "furnace", "furnace", "gear", "more"]) {
+  for (const partner of ["craft", "furnace", "gear", "more"]) {
     const effective = getEffectivePanelLayouts(layouts, new Set(["inventory", partner]));
     assert.equal(effective.inventory.half, true);
     assert.equal(effective.inventory.position, "top");
@@ -89,7 +89,7 @@ test("legacy default layouts migrate to the new defaults instead of being mistak
     inventory: { half: true, position: "bottom" },
     craft: { half: true, position: "top" },
     furnace: { half: true, position: "bottom" },
-      gear: { half: true, position: "top" },
+    gear: { half: true, position: "top" },
     more: { half: true, position: "bottom" },
   };
   const storage = createStorage({ [PANEL_LAYOUT_STORAGE_KEY]: JSON.stringify(legacy) });
