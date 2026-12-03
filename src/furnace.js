@@ -1,5 +1,5 @@
 import { addInventoryItem, getInventoryCount } from "./inventory-state.js";
-import { ALLOY_SMELTER_RECIPES, restoreAlloySmelterState } from "./alloy-smelter.js";
+import { ALLOY_SMELTER_RECIPES, restoreAlloySmelterState } from "./legacy-alloy-smelter.js";
 
 export const FURNACE_INPUT_SLOTS = Object.freeze(["A","B","C","D","E","F","G","H","I","J"]);
 export const FURNACE_QUEUE_SLOTS = FURNACE_INPUT_SLOTS;
