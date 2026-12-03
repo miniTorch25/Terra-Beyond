@@ -81,14 +81,14 @@ test("Dynamite starts with ten uses and requires no inventory resources", () => 
   assert.deepEqual(first.state.dynamite, { usesRemaining: 9, cooldownEndsAt: 1000 + DYNAMITE_USE_COOLDOWN_MS });
   assert.equal(getDynamiteStatus(first.state, 1001).usesRemaining, 9);
   assert.equal(getDynamiteStatus(first.state, 1001).onCooldown, true);
-  assert.equal(getDynamiteStatus(first.state, 1001).cooldownSeconds, 10);
+  assert.equal(getDynamiteStatus(first.state, 1001).cooldownSeconds, 5);
   assert.equal(consumeDynamiteUse(first.state, 10_999).success, false);
   const ready = refreshArtifactAbilityState(first.state, 11_000);
   assert.equal(getDynamiteStatus(ready, 11_000).onCooldown, false);
   assert.equal(consumeDynamiteUse(ready, 11_000).success, true);
 });
 
-test("Dynamite applies a ten-second delay after every use and a ninety-second recharge after use ten", () => {
+test("Dynamite applies a five-second delay after every use and a seventy-second recharge after use ten", () => {
   let state = createArtifactAbilityState();
   let now = 5000;
   for (let use = 1; use <= 9; use += 1) {
@@ -97,7 +97,7 @@ test("Dynamite applies a ten-second delay after every use and a ninety-second re
     state = result.state;
     assert.equal(getDynamiteStatus(state, now).usesRemaining, 10 - use);
     assert.equal(getDynamiteStatus(state, now).onCooldown, true);
-    assert.equal(getDynamiteStatus(state, now).cooldownSeconds, 10);
+    assert.equal(getDynamiteStatus(state, now).cooldownSeconds, 5);
     assert.equal(consumeDynamiteUse(state, now + DYNAMITE_USE_COOLDOWN_MS - 1).success, false);
     now += DYNAMITE_USE_COOLDOWN_MS;
   }
@@ -106,7 +106,7 @@ test("Dynamite applies a ten-second delay after every use and a ninety-second re
   state = tenth.state;
   assert.deepEqual(state.dynamite, { usesRemaining: 0, cooldownEndsAt: now + DYNAMITE_COOLDOWN_MS });
   assert.equal(getDynamiteStatus(state, now + 1).onCooldown, true);
-  assert.equal(getDynamiteStatus(state, now + 1).cooldownSeconds, 90);
+  assert.equal(getDynamiteStatus(state, now + 1).cooldownSeconds, 70);
   assert.equal(consumeDynamiteUse(state, now + DYNAMITE_COOLDOWN_MS - 1).success, false);
 
   const restored = restoreArtifactAbilityState(state, now + 1000);
