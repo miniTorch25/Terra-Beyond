@@ -5,7 +5,6 @@ export const PANEL_NAMES = Object.freeze([
   "inventory",
   "craft",
   "furnace",
-  "alloy_smelter",
   "gear",
   "more",
 ]);
@@ -22,7 +21,6 @@ const DEFAULT_PANEL_LAYOUT = Object.freeze({
   inventory: Object.freeze({ half: true, position: "bottom" }),
   craft: Object.freeze({ half: true, position: "top" }),
   furnace: Object.freeze({ half: true, position: "bottom" }),
-  alloy_smelter: Object.freeze({ half: true, position: "bottom" }),
   gear: Object.freeze({ half: true, position: "top" }),
   more: Object.freeze({ half: true, position: "bottom" }),
 });
@@ -33,7 +31,6 @@ const LEGACY_DEFAULT_PANEL_LAYOUT = Object.freeze({
   inventory: Object.freeze({ half: true, position: "bottom" }),
   craft: Object.freeze({ half: true, position: "top" }),
   furnace: Object.freeze({ half: true, position: "bottom" }),
-  alloy_smelter: Object.freeze({ half: true, position: "top" }),
   gear: Object.freeze({ half: true, position: "top" }),
   more: Object.freeze({ half: true, position: "bottom" }),
 });
