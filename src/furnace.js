@@ -203,6 +203,8 @@ export function migrateLegacyFurnaceState(savedFurnace,savedAlloySmelter){
   const furnace=savedFurnace&&typeof savedFurnace==="object"?savedFurnace:{};
   const currentFurnaceState=Array.isArray(furnace.queue)?restoreFurnaceState(furnace):null;
   const legacyAlloy=restoreAlloySmelterState(savedAlloySmelter);
+  const hasLegacyAlloyJobs=legacyAlloy.queue.some(Boolean);
+  if(currentFurnaceState&&!hasLegacyAlloyJobs)return {state:currentFurnaceState,refunds:{}};
   const entries=[];
   const refunds={};
   const addEntry=(recipe,count,progress=0)=>{
