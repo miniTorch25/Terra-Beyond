@@ -1,5 +1,5 @@
-import { createInitialState, mineBlock, detonateDynamite, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, getBlockDrops, reactWaterWithSlag } from "./game.js?v=sunken-sea-subbiomes-20261202";
-import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, SUNKEN_SEA_INVENTORY, VOLCANO_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=sunken-sea-data-ui-copy-20261202";
+import { createInitialState, mineBlock, detonateDynamite, canDropDynamiteAtTarget, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, getBlockDrops, reactWaterWithSlag } from "./game.js?v=dynamite-without-liquid-20261203";
+import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, SUNKEN_SEA_INVENTORY, VOLCANO_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=dynamite-target-guidance-20261203";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget, loadInventoryUiState, saveInventoryUiState } from "./inventory-state.js?v=inventory-ui-state-memory-20261201";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPickupIds } from "./world-item-physics.js?v=wood-bucket-rock-hopper-20261130";
 import { sortArtifactInventoryItems } from "./artifact-inventory.js";
@@ -1199,7 +1199,7 @@ function handleArtifactHotbarUse(slotIndex, itemId) {
       showToast("warning", "Dynamite is recharging for " + status.cooldownSeconds + " seconds.");
       return;
     }
-    elements.helper.textContent = "Drag Dynamite into the active Liquid Sources Area to destroy 10 blocks. " + status.usesRemaining + " uses remain before a 90-second recharge.";
+    elements.helper.textContent = "Drag Dynamite onto the block area to destroy 10 blocks. " + status.usesRemaining + " uses remain before a 90-second recharge.";
     showToast("warning", "Dynamite has " + status.usesRemaining + " of " + status.maxUses + " uses remaining.");
     return;
   }
@@ -2462,9 +2462,11 @@ function finishArtifactDrag(event, cancelled = false) {
   }
 
   if (drag.itemId === "dynamite") {
-    if (!overLiquidSourceArea) {
-      showToast("warning", "Drop Dynamite anywhere inside an active Liquid Sources Area.");
-      elements.helper.textContent = "Dynamite can only be used inside an active Liquid Sources Area.";
+    const hasLiquidSource = state.waterPuddle === true;
+    if (!canDropDynamiteAtTarget({ hasLiquidSource, overLiquidSourceArea, overBlock })) {
+      const targetName = hasLiquidSource ? "the active Liquid Sources Area" : "the block area";
+      showToast("warning", "Drop Dynamite inside " + targetName + ".");
+      elements.helper.textContent = "Dynamite can be used inside " + targetName + (hasLiquidSource ? "." : ", even when no Liquid Source is active.");
       return;
     }
     const status = getDynamiteStatus(artifactAbilityState);
