@@ -141,7 +141,7 @@ test("Closed Workbench stays closed after reload while remembering its last page
   await page.reload();
   await expect(page.locator("#craft-panel")).toBeHidden();
   await expect(page.locator("#furnace-panel")).toBeHidden();
-  await expect(page.locator("#alloy_smelter-panel")).toBeHidden();
+  await expect(page.locator("#alloy_smelter-panel")).toHaveCount(0);
   await expect(page.locator("#craft-open")).not.toHaveClass(/is-selected/);
 });
 
