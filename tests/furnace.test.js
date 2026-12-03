@@ -7,7 +7,7 @@ import {
   insertFurnaceFuel, cancelAllFurnaceFuel, advanceFurnace, getFurnaceRecipeStatus,
   serializeFurnaceState, restoreFurnaceState, migrateLegacyFurnaceState,
 } from "../src/furnace.js";
-import { ALLOY_SMELTER_RECIPES } from "../src/alloy-smelter.js";
+import { ALLOY_SMELTER_RECIPES } from "../src/legacy-alloy-smelter.js";
 import { createInventoryState, addInventoryItem } from "../src/inventory-state.js";
 import { INVENTORY_ITEMS } from "../src/inventory.js";
 
