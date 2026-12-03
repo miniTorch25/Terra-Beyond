@@ -2224,3 +2224,24 @@ body[data-biome] .map-biome-row .biome-drawer-toggle:focus-visible,
 body[data-biome] .map-biome-row .subbiome-info-toggle:focus-visible {
   outline-color: var(--subbiome-focus);
 }
+
+ 
+ /* Infinity Catalyst balance follows every playable biome palette. Keep this
+    explicit list in sync with the biome IDs in src/biomes.js. */
+ body[data-biome="plains"] .ic-balance { border-color:#8b9b65; background:#18251fee; color:#f0f5d9; }
+ body[data-biome="plains"] .ic-symbol, body[data-biome="plains"] .ic-balance small { color:#d7ed8d; }
+ body[data-biome="tundra"] .ic-balance { border-color:#8bb4c7; background:#172b3aee; color:#f0f8fb; }
+ body[data-biome="tundra"] .ic-symbol, body[data-biome="tundra"] .ic-balance small { color:#c4e6f3; }
+ body[data-biome="cave"] .ic-balance { border-color:#adadad; background:#282828ee; color:#f7f7f7; }
+ body[data-biome="cave"] .ic-symbol, body[data-biome="cave"] .ic-balance small { color:#e0e0e0; }
+ body[data-biome="deep_caverns"] .ic-balance { border-color:#71828e; background:#20272eee; color:#edf2f5; }
+ body[data-biome="deep_caverns"] .ic-symbol, body[data-biome="deep_caverns"] .ic-balance small { color:#cbd5dd; }
+ body[data-biome="desert"] .ic-balance { border-color:#d9a477; background:#65432fee; color:#fff0df; }
+ body[data-biome="desert"] .ic-symbol, body[data-biome="desert"] .ic-balance small { color:#ffd0a0; }
+ body[data-biome="jungle"] .ic-balance { border-color:#92d2b4; background:#163b30ee; color:#e9fff5; }
+ body[data-biome="jungle"] .ic-symbol, body[data-biome="jungle"] .ic-balance small { color:#b8ecd2; }
+ body[data-biome="ocean"] .ic-balance { border-color:#58aeb5; background:#082b36ee; color:#e8fbfa; }
+ body[data-biome="ocean"] .ic-symbol, body[data-biome="ocean"] .ic-balance small { color:#a4f0e9; }
+ body[data-biome="lava_fields"] .ic-balance { border-color:#adadad; background:#282828ee; color:#f7f7f7; }
+ body[data-biome="lava_fields"] .ic-symbol, body[data-biome="lava_fields"] .ic-balance small { color:#e0e0e0; }
+ 
