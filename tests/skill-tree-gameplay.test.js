@@ -3,8 +3,7 @@ import assert from "node:assert/strict";
 import { INVENTORY_ITEMS } from "../src/inventory.js";
 import { createInventoryState } from "../src/inventory-state.js";
 import { createWorkbenchState, craftRecipe, getMaxCraftableCount } from "../src/workbench.js";
-import { createFurnaceState, advanceFurnace } from "../src/furnace.js";
-import { createAlloySmelterState, enqueueAlloyRecipe, advanceAlloySmelter } from "../src/alloy-smelter.js";
+import { createFurnaceState, enqueueFurnaceRecipe, insertFurnaceFuel, advanceFurnace } from "../src/furnace.js";
 import { useWoodBucket } from "../src/liquid-system.js";
 import { createArtifactAbilityState, consumeWoodBucketUse } from "../src/artifact-abilities.js";
 
@@ -21,24 +20,28 @@ test("Efficient Recipes discount both displayed craft capacity and material spen
 });
 
 test("Steady Heat shortens a Furnace cycle without changing the default duration", () => {
-  const furnace=createFurnaceState();
-  furnace.inputs[0]={itemId:"raw_copper",count:1};
-  furnace.fuels[0]={itemId:"coal",count:3};
   const inventory=createInventoryState(INVENTORY_ITEMS);
-  const result=advanceFurnace(furnace,inventory,18,18);
+  inventory.counts.raw_copper=1;
+  inventory.counts.coal=3;
+  const queued=enqueueFurnaceRecipe(createFurnaceState(),inventory,"copper_bar");
+  const loaded=insertFurnaceFuel(queued.furnaceState,queued.inventoryState,"coal",3);
+  const result=advanceFurnace(loaded.furnaceState,loaded.inventoryState,18,{common:2,alloy:0});
   assert.equal(result.completed.length,1);
   assert.equal(result.inventoryState.counts.copper_bar,1);
 });
 
-test("Alloy Mind shortens the Alloy Smelter recipe duration", () => {
+test("Alloy Mind shortens Alloy recipes in the unified Furnace", () => {
   const inventory=createInventoryState(INVENTORY_ITEMS);
-  inventory.counts.coal=1;
-  inventory.counts.peat=3;
-  const queued=enqueueAlloyRecipe(createAlloySmelterState(),inventory,"petrol_can");
+  inventory.counts.raw_copper=1;
+  inventory.counts.nickel_rod=1;
+  inventory.counts.petrol_can=2;
+  const queued=enqueueFurnaceRecipe(createFurnaceState(),inventory,"cupronickel_ingot");
   assert.equal(queued.success,true);
-  const result=advanceAlloySmelter(queued.alloySmelterState,queued.inventoryState,11,1);
+  const loaded=insertFurnaceFuel(queued.furnaceState,queued.inventoryState,"petrol_can",1);
+  const result=advanceFurnace(loaded.furnaceState,loaded.inventoryState,17,{common:0,alloy:1});
   assert.equal(result.completed.length,1);
-  assert.equal(result.inventoryState.counts.petrol_can,1);
+  assert.equal(result.inventoryState.counts.cupronickel_ingot,1);
+  assert.equal(result.inventoryState.counts.petrol_can,0);
 });
 
 test("Deep Reservoir increases the percentage collected by the Wood Bucket", () => {
