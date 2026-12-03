@@ -521,9 +521,10 @@ function persistGameProgress({ flush = false } = {}) {
 }
 function persistPendingSkillTreeMigration() {
   if (!pendingSkillTreeMigration) return false;
-  const saved = persistGameProgress({ flush: isCloudSyncReady() });
-  pendingSkillTreeMigration = !saved;
-  return saved;
+  const cloudReady = isCloudSyncReady();
+  const saved = persistGameProgress({ flush: cloudReady });
+  pendingSkillTreeMigration = !cloudReady || !saved;
+  return cloudReady && saved;
 }
 
 let activeWorldDrag = null;
