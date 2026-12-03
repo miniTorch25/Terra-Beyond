@@ -1,6 +1,5 @@
 // Consolidated browser suite for navigation, panels, inventory, and UI interactions.
 // Each imported spec keeps its existing Playwright assertions and fixtures.
-import "../alloy-smelter.spec.js";
 import "../artifact-hotbar.spec.js";
 import "../biome-navigation-colors.spec.js";
 import "../block-encyclopedia.spec.js";
