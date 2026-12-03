@@ -125,18 +125,6 @@ test("Furnace is restored after reload",async({page})=>{
   await expect(page.locator("#furnace-workspace")).toBeVisible();
 });
 
-test("Alloy Smelter is restored after reload",async({page})=>{
-  await page.goto("/");
-  await page.locator("#craft-open").click();
-  await page.locator('#craft-panel [data-station="alloy_smelter"]').click();
-  await expect(page.locator("#alloy_smelter-panel")).toBeVisible();
-  await page.reload();
-  await expect(page.locator("#alloy_smelter-panel")).toBeVisible();
-  await expect(page.locator("#alloy-queue")).toBeVisible();
-});
-
-
-
 test("Closed Workbench stays closed after reload while remembering its last page", async ({page})=>{
   await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
     version:1,savedAt:Date.now(),currentBiomeId:"cave",unlockedBiomeIds:["plains","cave"],blockId:"stone_block",blockHp:15,
@@ -274,16 +262,18 @@ test("Workbench navigation closes and reopens the last active station", async ({
   await page.locator("#craft-open").click();
   await expect(page.locator("#furnace-panel")).toBeVisible();
 
-  await page.locator('#furnace-panel [data-workbench-back]').click();
-  await page.locator('#craft-panel [data-station="alloy_smelter"]').click();
-  await expect(page.locator("#alloy_smelter-panel")).toBeVisible();
-  await page.locator("#craft-open").click();
-  await expect(page.locator("#alloy_smelter-panel")).toBeHidden();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("terra-beyond-last-workbench-page"))).toBe("alloy_smelter");
-
   await page.reload();
-  await expect(page.locator("#alloy_smelter-panel")).toBeHidden();
-  await page.locator("#craft-open").click();
-  await expect(page.locator("#alloy_smelter-panel")).toBeVisible();
+  await expect(page.locator("#furnace-panel")).toBeVisible();
+  await expect(page.locator("#alloy_smelter-panel")).toHaveCount(0);
+  await expect(page.locator('#craft-panel [data-station="alloy_smelter"]')).toHaveCount(0);
 });
 
+
+
+test("unified Furnace replaces the separate Alloy Smelter Workbench entry", async ({page})=>{
+  await page.goto("/");
+  await page.locator("#craft-open").click();
+  await expect(page.locator('#craft-panel [data-station="furnace"]')).toBeVisible();
+  await expect(page.locator('#craft-panel [data-station="alloy_smelter"]')).toHaveCount(0);
+  await expect(page.locator("#alloy_smelter-panel")).toHaveCount(0);
+});
