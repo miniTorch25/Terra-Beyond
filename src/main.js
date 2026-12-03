@@ -399,7 +399,7 @@ setCloudSaveIntervalMinutes(gameSettings.cloudSaveIntervalMinutes);
 let panelLayouts = loadPanelLayouts(localStorage);
 function getCurrentGameSave() {
   const saved = saveGameProgress(gameSaveMemoryStorage, {
-    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomesIds, inventoryState, catalystBalance, prestigeLevel, skillTreePoints, skillTreeState, skillPointSources, destroyedBlockCounts, discoveredBlockIds, workbenchState, furnaceState, equipmentState, artifactAbilityState,
+    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, skillTreePoints, skillTreeState, skillPointSources, destroyedBlockCounts, discoveredBlockIds, workbenchState, furnaceState, equipmentState, artifactAbilityState,
   });
   if (!saved) return null;
   try { return JSON.parse(gameSaveMemoryStorage.getItem(GAME_SAVE_STORAGE_KEY) || "null"); }
@@ -464,7 +464,7 @@ function refreshSkillTreeEffects(previousSkillTreeState = skillTreeState) {
   renderDamageStats();
   renderArtifactHotbarSlots();
   renderMap();
-  if (["craft", "furnace", "alloy_smelter"].some(name => activePanels.has(name))) renderWorkbench();
+  if (["craft", "furnace"].some(name => activePanels.has(name))) renderWorkbench();
 }
 function applyUnlockCostDiscount(costs, discount) {
   const rate = Math.max(0, Math.min(0.5, discount || 0));
