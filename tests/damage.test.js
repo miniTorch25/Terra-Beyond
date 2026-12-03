@@ -20,11 +20,12 @@ test("existing starter tools retain their special damage", () => {
 
 test("pick progression has the agreed total Block Damage", () => {
   const values = {
-    ice_pick: 4, sapphire_pick: 7, stone_pick: 7, copper_pick: 8,
-    iron_pick: 9, gold_pick: 10, tungsten_pick: 12, diamond_pick: 14,
-    cactus_pick:16,sand_pick:18,topaz_pick:20,
-    nickel_alloy_pick:30,jade_pick:40,titanium_pick:50,
-    prismarine_pick:60,sodium_pick:70,aquamarine_pick:80,chromarine_pick:100,
+    ice_pick: 5, sapphire_pick: 9, stone_pick: 9, copper_pick: 10,
+    iron_pick: 12, gold_pick: 13, tungsten_pick: 15, diamond_pick: 18,
+    cactus_pick: 20, sand_pick: 23, topaz_pick: 25,
+    nickel_alloy_pick: 38, jade_pick: 50, titanium_pick: 63,
+    prismarine_pick: 75, sodium_pick: 88, aquamarine_pick: 100, chromarine_pick: 125,
+    tuff_pick: 138, rose_quartz_pick: 150, cinnabar_pick: 163, obsidian_pick: 175,
   };
   for (const [id, expected] of Object.entries(values)) {
     assert.equal(getBlockDamage(id, { id: "stone_block" }), expected, id);
@@ -32,8 +33,8 @@ test("pick progression has the agreed total Block Damage", () => {
 });
 
 test("Diamond Pick doubles total Block Damage only against Diamond Ore", () => {
-  assert.equal(getBlockDamage("diamond_pick", { id: "diamond_ore" }), 28);
-  assert.equal(getBlockDamage("diamond_pick", { id: "tungsten_ore" }), 14);
+  assert.equal(getBlockDamage("diamond_pick", { id: "diamond_ore" }), 36);
+  assert.equal(getBlockDamage("diamond_pick", { id: "tungsten_ore" }), 18);
 });
 
 test("damage formatter omits trailing zeroes", () => {
