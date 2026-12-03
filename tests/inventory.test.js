@@ -223,6 +223,18 @@ test("Inventory rows can fit nine items, including a final partial row",()=>{
  assert.deepEqual(chunkItems(items,9).map(row=>row.length),[9,1]);
 });
 
+test("Dynamite inventory descriptions match the five-second use cooldown and seventy-second recharge", () => {
+  const dynamite = INVENTORY_ITEMS.find(item => item.id === "dynamite");
+  const details = getItemDetails("dynamite", "Crafted");
+  assert.ok(dynamite);
+  assert.ok(details);
+  assert.match(dynamite.abilities.join(" "), /5-second cooldown between uses/);
+  assert.match(dynamite.abilities.join(" "), /recharges for 70 seconds after the tenth use/);
+  assert.match(details.description, /5-second cooldown between uses/);
+  assert.match(details.description, /recharges for 70 seconds after the tenth use/);
+  assert.doesNotMatch(dynamite.abilities.join(" ") + " " + details.description, /10-second cooldown|90 seconds/);
+});
+
 test("Artifacts are registered together with explicit biome origins and shared sprite paths", () => {
   const plainsArtifacts = PLAINS_INVENTORY.artifact.Crafted;
   const bucket = plainsArtifacts.find(item => item.id === "wood_bucket");
