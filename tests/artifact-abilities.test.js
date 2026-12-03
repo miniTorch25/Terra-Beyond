@@ -122,10 +122,12 @@ test("Dynamite charges and its current per-use cooldown survive save restoration
   for (let use = 0; use < 4; use += 1) {
     state = consumeDynamiteUse(state, 20_000 + use * DYNAMITE_USE_COOLDOWN_MS).state;
   }
-  const restored = restoreArtifactAbilityState(state, now - 2_500);
-  assert.deepEqual(restored.dynamite, { usesRemaining: 6, cooldownEndsAt: now });
-  assert.equal(getDynamiteStatus(restored, 55_000).usesRemaining, 6);
-  assert.equal(getDynamiteStatus(restored, 55_000).onCooldown, true);
+  const cooldownEndsAt = 20_000 + 4 * DYNAMITE_USE_COOLDOWN_MS;
+  const restoredAt = cooldownEndsAt - 2_500;
+  const restored = restoreArtifactAbilityState(state, restoredAt);
+  assert.deepEqual(restored.dynamite, { usesRemaining: 6, cooldownEndsAt });
+  assert.equal(getDynamiteStatus(restored, restoredAt).usesRemaining, 6);
+  assert.equal(getDynamiteStatus(restored, restoredAt).onCooldown, true);
 });
 
 
