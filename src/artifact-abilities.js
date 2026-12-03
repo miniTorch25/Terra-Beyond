@@ -3,8 +3,8 @@ export const PICKING_GLOVES_COOLDOWN_MS = 30_000;
 export const WOOD_BUCKET_MAX_USES = 5;
 export const WOOD_BUCKET_COOLDOWN_MS = 10_000;
 export const DYNAMITE_MAX_USES = 10;
-export const DYNAMITE_USE_COOLDOWN_MS = 10_000;
-export const DYNAMITE_COOLDOWN_MS = 90_000;
+export const DYNAMITE_USE_COOLDOWN_MS = 5_000;
+export const DYNAMITE_COOLDOWN_MS = 70_000;
 
 function isRecord(value) { return value !== null && typeof value === "object" && !Array.isArray(value); }
 
