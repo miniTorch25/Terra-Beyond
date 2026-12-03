@@ -3244,6 +3244,7 @@ function restoreLastWorkbenchPage(){
     return;
   }
   if(page==="alloy_smelter")page="furnace";
+  if(page==="furnace"&&workbenchState.unlockedStations.has("furnace")){setActivePanel("furnace");return;}
   activeWorkbenchPage="craft";
   workbenchView="list";
   localStorage.setItem(WORKBENCH_PAGE_KEY,"craft");
