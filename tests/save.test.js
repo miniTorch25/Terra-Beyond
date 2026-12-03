@@ -606,3 +606,47 @@ test("older saves without a source ledger are automatically recovered on load", 
     recovered: 0,
   });
 });
+
+
+test("legacy Alloy Smelter queue is migrated into Furnace and omitted from new saves", () => {
+  const storage = createStorage();
+  saveGameProgress(storage, createProgress());
+  const raw = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  raw.unlockedStations.push("alloy_smelter");
+  raw.alloySmelterState = {
+    queue: [{
+      recipe: {
+        id: "cupronickel_ingot",
+        name: "Cupronickel Ingot",
+        itemId: "cupronickel_ingot",
+        image: "./sprites/cupronickel_ingot.png",
+        materials: { raw_copper: 1, nickel_rod: 1 },
+        fuel: { petrol_can: 1 },
+        durationSeconds: 18
+      },
+      count: 2
+    }],
+    activeSlotIndex: 0,
+    progressSeconds: 5
+  };
+  raw.inventoryCounts.raw_copper = 0;
+  raw.inventoryCounts.nickel_rod = 0;
+  raw.inventoryCounts.petrol_can = 0;
+  storage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(raw));
+
+  const migrated = loadGameProgress(storage, INVENTORY_ITEMS, 1000);
+  assert.equal(migrated.furnaceState.queue[0].recipe.id, "cupronickel_ingot");
+  assert.equal(migrated.furnaceState.queue[0].count, 2);
+  assert.equal(migrated.furnaceState.progressSeconds, 5);
+  assert.equal(migrated.workbenchState.unlockedStations.has("alloy_smelter"), false);
+  assert.equal(migrated.inventoryState.counts.raw_copper, 0);
+  assert.equal(migrated.inventoryState.counts.nickel_rod, 0);
+  assert.equal(migrated.inventoryState.counts.petrol_can, 0);
+
+  saveGameProgress(storage, {
+    ...createProgress(),
+    furnaceState: migrated.furnaceState,
+  });
+  const newSave = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  assert.equal(Object.hasOwn(newSave, "alloySmelterState"), false);
+});
