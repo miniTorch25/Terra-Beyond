@@ -548,3 +548,28 @@ test("Dynamite per-use cooldown and remaining charges survive saving and loading
     usesRemaining: 7, cooldownEndsAt: null,
   });
 });
+
+
+test("older saves without a source ledger are automatically recovered on load", () => {
+  const storage = createStorage();
+  const progress = createProgress({
+    prestigeLevel: 1,
+    skillTreePoints: 5,
+    skillTreeState: createSkillTreeState({ levels: { strong_hands: 2 } }),
+    discoveredBlockIds: new Set(["grass", "emerald_ore"]),
+  });
+  saveGameProgress(storage, progress);
+
+  // Simulate a cloud save created before Skill Point sources were recorded.
+  const legacySave = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  delete legacySave.skillPointSources;
+  storage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(legacySave));
+
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS, 1000);
+  assert.deepEqual(restored.skillPointSources, {
+    prestige: 5,
+    encyclopedia: 2,
+    biomeUnlock: 0,
+    recovered: 0,
+  });
+});

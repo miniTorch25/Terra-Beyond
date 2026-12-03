@@ -79,6 +79,15 @@ export function getSkillTreeBonuses(state) {
   return bonus;
 }
 
+export function getSkillTreePointsSpent(state) {
+  const normalized = createSkillTreeState(state);
+  const spent = SKILL_TREE_BRANCHES.reduce((total, branch) => total + branch.nodes.reduce((nodeTotal, node) => {
+    const level = getSkillNodeLevel(normalized, node.id);
+    return nodeTotal + node.costs.slice(0, level).reduce((sum, cost) => sum + cost, 0);
+  }, 0), 0);
+  return Number.isSafeInteger(spent) ? spent : Number.MAX_SAFE_INTEGER;
+}
+
 export function getSkillUpgradeAvailability(state, skillPoints, nodeId) {
   const branch = SKILL_TREE_BRANCHES.find(entry => entry.nodes.some(node => node.id === nodeId));
   const index = branch?.nodes.findIndex(node => node.id === nodeId) ?? -1;

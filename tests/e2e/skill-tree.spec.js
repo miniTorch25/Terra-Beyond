@@ -39,3 +39,33 @@ test("Skill Tree opens the Living Root overview and layered paths", async ({ pag
   await expect(inventory.locator(".skill-tree-detail")).toBeVisible();
   await expect(inventory.locator('[data-skill-node-open="lucky_break"]')).toHaveAttribute("aria-label", /locked/);
 });
+
+
+test("Skill Point breakdown opens from Skill Tree and Prestige and does not show Legacy SP", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#inventory-open").click();
+  await page.locator(".inventory-tabs [data-category=\"skill_tree\"]").click();
+
+  const dialog = page.locator("#skill-points-overlay");
+  await page.locator(".skill-point-wallet").first().click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("#skill-points-title")).toHaveText("Skill Tree Points");
+  await expect(dialog.locator("#skill-points-source-list")).toContainText("Prestige");
+  await expect(dialog.locator("#skill-points-source-list")).toContainText("Encyclopedia");
+  await expect(dialog.locator("#skill-points-source-list")).toContainText("Biome Unlock");
+  await expect(dialog.locator("#skill-points-source-list")).toContainText("Recovered SP");
+  await expect(dialog.locator("#skill-points-source-list")).not.toContainText("Legacy");
+  await expect(dialog.locator("#skill-points-formula")).toHaveText("0 (0 - 0)");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+
+  await page.locator("#map-open").click();
+  await page.locator('[data-map-mode="prestige"]').click();
+  const prestigePoints = page.locator("#biome-list [data-skill-points-open]");
+  await expect(prestigePoints).toBeVisible();
+  await prestigePoints.click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("#skill-points-current")).toHaveText("0 SP");
+  await dialog.locator("#skill-points-close").click();
+  await expect(dialog).toBeHidden();
+});

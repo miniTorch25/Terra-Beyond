@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#18251f">
   <title>Terra Beyond — Block Mining Prototype</title>
-  <link rel="stylesheet" href="./styles.css?v=cloud-save-settings-20261202">
+  <link rel="stylesheet" href="./styles.css?v=skill-point-breakdown-20261203">
   <link rel="stylesheet" href="./artifact-hotbar.css?v=dynamite-count-position-20261201">
 <link rel="stylesheet" href="./workbench.css?v=craft-quantity-by-category-20261130">
   <link rel="stylesheet" href="./loading-screen.css?v=boot-loading-screen-20261202">
@@ -401,6 +401,24 @@
       </section>
     </article>
   </section>
+  <section class="item-detail-overlay skill-points-overlay" id="skill-points-overlay" aria-hidden="true" hidden>
+    <article class="item-detail-card skill-points-card" id="skill-points-card" role="dialog" aria-modal="true" aria-labelledby="skill-points-title" tabindex="-1">
+      <div class="detail-item-heading skill-points-heading">
+        <span class="skill-points-icon" aria-hidden="true">✧</span>
+        <div><h2 id="skill-points-title">Skill Tree Points</h2><small>Point Sources &amp; Usage</small></div>
+      </div>
+      <p class="detail-item-description">A breakdown of every Skill Point earned from gameplay. Skill Tree bonuses are included in the source that triggered them and are not counted twice.</p>
+      <div class="skill-points-source-list" id="skill-points-source-list"></div>
+      <div class="skill-points-summary">
+        <div class="detail-row"><span class="detail-label">SP Used</span><strong id="skill-points-used">0 SP</strong></div>
+        <div class="skill-points-current-row">
+          <div><span class="detail-label">Current Balance</span><small id="skill-points-formula">0 (0 - 0)</small></div>
+          <strong id="skill-points-current">0 SP</strong>
+        </div>
+      </div>
+      <button class="skill-points-close" id="skill-points-close" type="button">Close</button>
+    </article>
+  </section>
   <section class="item-detail-overlay biome-detail-overlay" id="biome-detail-overlay" aria-hidden="true" hidden>
     <article class="item-detail-card biome-detail-card" id="biome-detail-card" role="dialog" aria-modal="true" aria-labelledby="biome-detail-name" tabindex="-1">
       <div class="detail-item-heading"><span class="biome-detail-symbol" aria-hidden="true">!</span><h2 id="biome-detail-name"></h2></div>
@@ -435,6 +453,6 @@
     <button class="menu-button" id="map-open" type="button" data-nav-target="map" aria-label="Open Map" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⌖</span><span>Map</span></button>
   </nav>
   </div>
-  <script type="module" src="./src/main.js?v=loading-texture-delay-e2e-20261202"></script>
+  <script type="module" src="./src/main.js?v=skill-point-breakdown-20261203"></script>
 </body>
 </html>

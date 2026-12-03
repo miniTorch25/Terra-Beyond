@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillResetPreview, getSkillNodeTotalEffect, upgradeSkill, resetSkill } from "../src/skill-tree.js";
+import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillResetPreview, getSkillNodeTotalEffect, getSkillTreePointsSpent, upgradeSkill, resetSkill } from "../src/skill-tree.js";
 
 test("five branches contain three layered nodes each", () => {
   assert.equal(SKILL_TREE_BRANCHES.length,5);
@@ -70,4 +70,10 @@ test("skill detail total effect scales with purchased levels", () => {
   assert.equal(getSkillNodeTotalEffect(node,1),"+0.5 mining damage");
   assert.equal(getSkillNodeTotalEffect(node,2),"+1 mining damage");
   assert.equal(node.icon,"⛏");
+});
+
+
+test("invested Skill Points are calculated from the current level costs", () => {
+  const state = createSkillTreeState({ levels: { strong_hands: 3, lucky_break: 2, steady_heat: 1 } });
+  assert.equal(getSkillTreePointsSpent(state), 1 + 1 + 2 + 1 + 2 + 1);
 });
