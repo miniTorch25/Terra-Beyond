@@ -189,6 +189,14 @@ export function reactWaterWithSlag(state, itemId, biomeId) {
 }
 
 
+/**
+ * Dynamite uses the liquid-source area when one is active. Without a source,
+ * the regular block stage becomes the valid drop target instead.
+ */
+export function canDropDynamiteAtTarget({ hasLiquidSource, overLiquidSourceArea, overBlock } = {}) {
+  return Boolean(overLiquidSourceArea || (!hasLiquidSource && overBlock));
+}
+
 export function detonateDynamite(state, blockCount = 10, random = Math.random, biomeId = "plains", equippedToolId = null, options = {}) {
   if (!Number.isInteger(blockCount) || blockCount < 1) throw new RangeError("Dynamite block count must be a positive integer.");
   let currentState = state;
