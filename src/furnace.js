@@ -23,9 +23,16 @@ const cloneSlots = (slots,length) => Array.from({length},(_,index)=>{
   return slot&&typeof slot.itemId==="string"&&Number.isSafeInteger(slot.count)&&slot.count>0
     ? {itemId:slot.itemId,count:slot.count}:null;
 });
+const COMMON_RECIPE_BIOMES = Object.freeze({
+  raw_copper:"cave",raw_iron:"cave",raw_lead:"cave",
+  raw_gold:"deep_caverns",raw_tungsten:"deep_caverns",
+  item_sand:"desert",
+  raw_nickel:"jungle",raw_titanium:"jungle",
+  raw_cobalt:"ocean",raw_chromium:"ocean",
+});
 const COMMON_RECIPES = Object.freeze(Object.entries(FURNACE_RECIPES).map(([inputId,itemId])=>Object.freeze({
-  id:itemId,name:itemId,itemId,category:"common",materials:Object.freeze({[inputId]:1}),
-  fuel:Object.freeze({}),durationSeconds:FURNACE_CYCLE_SECONDS,
+  id:itemId,name:itemId,itemId,biomeId:COMMON_RECIPE_BIOMES[inputId],category:"common",
+  materials:Object.freeze({[inputId]:1}),fuel:Object.freeze({}),durationSeconds:FURNACE_CYCLE_SECONDS,
 })));
 export const FURNACE_COMMON_RECIPES = COMMON_RECIPES;
 export const FURNACE_ALL_RECIPES = Object.freeze([
