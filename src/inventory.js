@@ -148,7 +148,7 @@ export const VOLCANO_INVENTORY = Object.freeze({
   ]),
   artifact: craftedOnly([Object.freeze({
     id:"dynamite",name:"Dynamite",biomeId:"lava_fields",origin:"Volcano",category:"artifact",
-    image:"./sprites/artifact/dynamite.png",count:0,unique:true,disabled:false,abilities:Object.freeze(["Drag onto the block area to destroy 10 blocks instantly, even without an active Liquid Source.","10 uses per cycle; recharges for 90 seconds after the tenth use."]),
+    image:"./sprites/artifact/dynamite.png",count:0,unique:true,disabled:false,abilities:Object.freeze(["Drag onto the block area to destroy 10 blocks instantly, even without an active Liquid Source.","10 uses per cycle; 5-second cooldown between uses, then recharges for 70 seconds after the tenth use."]),
   })]),
 });
 export const DEEP_CAVERNS_INVENTORY = Object.freeze({
@@ -234,7 +234,7 @@ const ITEM_DESCRIPTIONS = Object.freeze({
  rose_quartz_sword:"A rose-pink sword set with Rose Quartz.",
  cinnabar_sword:"A red mineral blade forged around Cinnabar.",
  obsidian_sword:"A dark, glass-edged sword made from Obsidian.",
- dynamite:"An explosive Artifact that can be used anywhere on the block area, even when no Liquid Source is active, and instantly destroys 10 blocks per use. It has a 10-second cooldown between uses, then recharges for 90 seconds after the tenth use, without consuming other items.",
+ dynamite:"An explosive Artifact that can be used anywhere on the block area, even when no Liquid Source is active, and instantly destroys 10 blocks per use. It has a 5-second cooldown between uses, then recharges for 70 seconds after the tenth use, without consuming other items.",
  slag:"An amber-colored molten liquid collected from the Volcano."
 });
 const ORIGIN_BLOCKS = Object.freeze({
