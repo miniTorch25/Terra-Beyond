@@ -4,7 +4,7 @@ import {
   FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_QUEUE_SLOTS,
   FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES,
   createFurnaceState, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue,
-  insertFurnaceFuel, cancelAllFurnaceFuel, advanceFurnace, getFurnaceRecipeStatus,
+  insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace, getFurnaceRecipeStatus,
   serializeFurnaceState, restoreFurnaceState, migrateLegacyFurnaceState,
 } from "../src/furnace.js";
 import { ALLOY_SMELTER_RECIPES } from "../src/legacy-alloy-smelter.js";
@@ -115,6 +115,30 @@ test("Cancel All Fuel returns unburned fuel but does not cancel queued recipes",
   assert.equal(cancelled.inventoryState.counts.raw_copper,0);
   assert.ok(cancelled.furnaceState.queue[0]);
   assert.deepEqual(cancelled.furnaceState.fuels,[null,null,null]);
+});
+
+test("removing one queued Fuel returns exactly one item from the selected slot",()=>{
+  let inv=inventory({raw_copper:1,coal:3,peat:2});
+  const queued=enqueueFurnaceRecipe(createFurnaceState(),inv,"copper_bar");
+  const coalLoaded=insertFurnaceFuel(queued.furnaceState,queued.inventoryState,"coal",3);
+  const peatLoaded=insertFurnaceFuel(coalLoaded.furnaceState,coalLoaded.inventoryState,"peat",2);
+  const removed=cancelFurnaceFuelItem(peatLoaded.furnaceState,peatLoaded.inventoryState,1);
+  assert.equal(removed.success,true);
+  assert.deepEqual(removed.furnaceState.fuels,[{itemId:"coal",count:3},{itemId:"peat",count:1},null]);
+  assert.equal(removed.inventoryState.counts.peat,1);
+  assert.equal(removed.inventoryState.counts.coal,0);
+  assert.equal(removed.furnaceState.queue[0].recipe.id,"copper_bar");
+});
+
+test("removing the last queued fuel clears only that slot and empty slots cannot be removed",()=>{
+  const coalLoaded=insertFurnaceFuel(createFurnaceState(),inventory({coal:1,peat:1}),"coal",1);
+  const peatLoaded=insertFurnaceFuel(coalLoaded.furnaceState,coalLoaded.inventoryState,"peat",1);
+  const removed=cancelFurnaceFuelItem(peatLoaded.furnaceState,peatLoaded.inventoryState,0);
+  assert.deepEqual(removed.furnaceState.fuels,[null,{itemId:"peat",count:1},null]);
+  assert.equal(removed.inventoryState.counts.coal,1);
+  const invalid=cancelFurnaceFuelItem(removed.furnaceState,removed.inventoryState,0);
+  assert.equal(invalid.success,false);
+  assert.equal(invalid.reason,"empty-slot");
 });
 
 test("Furnace stops without fuel and resumes when actual fuel is loaded",()=>{
