@@ -108,6 +108,24 @@ test("Cancel All queue refunds recipes independently from Cancel All Fuel", asyn
   await expect(page.locator('[data-item-id="raw_copper"] .item-count')).toHaveText("1");
 });
 
+test("clicking a Fuel slot removes one queued item and refunds it to Inventory", async ({ page }) => {
+  await seedFurnace(page);
+  await openFurnace(page);
+
+  await page.locator('[data-furnace-recipe="copper_bar"]').click();
+  await page.locator('[data-furnace-category="fuel"]').click();
+  await page.locator('[data-furnace-fuel="coal"]').click();
+  await expect(page.locator('#furnace-fuels [data-furnace-fuel-slot="0"]')).toContainText("×12");
+
+  await page.locator('#furnace-fuels [data-furnace-fuel-slot="0"]').click();
+  await expect(page.locator('#furnace-fuels [data-furnace-fuel-slot="0"]')).toContainText("×11");
+  await expect(page.locator("#furnace-queue .furnace-queue-slot.is-filled")).toHaveCount(1);
+
+  await page.locator("#inventory-open").click();
+  await expect(page.locator("#inventory-panel")).toBeVisible();
+  await expect(page.locator('[data-item-id="coal"] .item-count')).toHaveText("1");
+});
+
 test("legacy Alloy Smelter queue is moved into Furnace on load", async ({ page }) => {
   await seedFurnace(page, {
     save: {
