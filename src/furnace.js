@@ -150,6 +150,16 @@ export function insertFurnaceFuel(state,inventoryState,itemId,amount=Math.min(20
   return {success:true,slotIndex,furnaceState:{...state,fuels},inventoryState:{...inventoryState,counts:{...inventoryState.counts,[itemId]:owned-amount}}};
 }
 
+export function cancelFurnaceFuelItem(state,inventoryState,slotIndex){
+  if(!Number.isInteger(slotIndex)||slotIndex<0||slotIndex>=FURNACE_FUEL_SLOTS.length||!state.fuels[slotIndex])
+    return {success:false,reason:"empty-slot",furnaceState:state,inventoryState};
+  const slot=state.fuels[slotIndex];
+  const fuels=state.fuels.map(entry=>entry?{...entry}:null);
+  fuels[slotIndex]=slot.count>1?{...slot,count:slot.count-1}:null;
+  return {success:true,slotIndex,itemId:slot.itemId,furnaceState:{...state,fuels},
+    inventoryState:addInventoryItem(inventoryState,slot.itemId,1)};
+}
+
 export function cancelAllFurnaceFuel(state,inventoryState){
   let nextInventory=inventoryState;
   for(const slot of state.fuels)if(slot)nextInventory=addInventoryItem(nextInventory,slot.itemId,slot.count);
