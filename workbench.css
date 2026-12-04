@@ -41,8 +41,11 @@
 .furnace-fuel-heading{margin-top:1px}
 .furnace-cancel-fuel{width:25px;height:22px;padding:0;border:1px solid #a33d49;border-radius:3px;background:#821f2b;color:#fff;font-size:16px;line-height:1;font-weight:900}
 .furnace-cancel-fuel:disabled{opacity:.38;cursor:not-allowed}
-.furnace-fuels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-.furnace-fuel-slot{position:relative;display:flex;width:min(100%,58px);min-width:0;min-height:0;aspect-ratio:1 / 1;justify-self:center;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px;border:1px solid #805887;border-radius:3px;background:#35233a;color:#f5eafa}
+.furnace-fuel-row{display:flex;justify-content:center}
+.furnace-fuels{display:flex;justify-content:center;gap:7px;max-width:100%}
+.furnace-fuel-slot{position:relative;display:flex;flex:0 1 58px;width:58px;min-width:0;min-height:0;aspect-ratio:1 / 1;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px;border:1px solid #805887;border-radius:3px;background:#35233a;color:#f5eafa;font:inherit;cursor:pointer;transition:filter .15s,border-color .15s}
+.furnace-fuel-slot:not(:disabled):hover{border-color:#cdb3d4;filter:brightness(1.15)}
+.furnace-fuel-slot:disabled{cursor:default;opacity:.55}
 .furnace-fuel-slot img{width:27px;height:27px;object-fit:contain;image-rendering:pixelated}
 .furnace-fuel-slot small{font-size:9px;font-weight:850}
 .furnace-fuel-empty{color:#cdb3d4;font-size:18px}
@@ -67,7 +70,7 @@
 @media(max-width:380px){
  .furnace-queue{gap:4px}.furnace-queue-slot{min-height:0;padding:9px 1px 2px}
  .furnace-queue-slot img{width:20px;height:20px}.furnace-queue-slot strong,.furnace-queue-slot small{font-size:7px}
- .furnace-fuels{gap:5px}.furnace-fuel-slot{width:min(100%,54px);min-height:0}.furnace-fuel-slot img{width:22px;height:22px}
+ .furnace-fuels{gap:5px}.furnace-fuel-slot{width:54px;flex-basis:54px;min-height:0}.furnace-fuel-slot img{width:22px;height:22px}
  .furnace-recipe-card{grid-template-columns:32px minmax(0,1fr);gap:6px}.furnace-recipe-card>img{width:30px;height:30px}
 }
 
