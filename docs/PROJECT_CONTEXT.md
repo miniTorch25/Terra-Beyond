@@ -153,6 +153,8 @@ The Furnace replaced the former separate Alloy Smelter station.
 
 The repository uses Node.js 22 in GitHub Actions:
 
+- Preferred delivery workflow: commit directly to `main` without opening a Pull Request when the branch is unprotected and direct writes are permitted. Never bypass branch protection or required checks; use a Pull Request when direct commits are blocked. In either case, verify the resulting commit's GitHub Actions checks before reporting completion.
+
 - `npm test` runs the aggregate Node unit-test suites.
 - `npm run test:e2e` runs Playwright browser tests; CI installs Chromium first. `playwright.config.js` selects only `tests/e2e/suites/*.spec.js`; the suite files import the individual specs. Whenever adding a browser test, also import it from the correct consolidated suite (`gameplay-progression.spec.js`, `ui-interaction.spec.js`, or another appropriate suite), or it will not run in CI.
 - The workflow runs both test groups for Pull Requests targeting `main`. The GitHub Pages deployment runs only after successful tests on `main`.
