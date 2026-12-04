@@ -21,7 +21,7 @@ import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./sav
 import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillResetPreview, getSkillNodeTotalEffect, getSkillTreeRows, upgradeSkill, resetSkill } from "./skill-tree.js?v=unified-furnace-20261204";
 import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown } from "./skill-points.js?v=skill-tree-refund-layout-20261203";
 import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes } from "./cloud-save.js?v=cloud-save-interval-20261202";
-import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=unified-furnace-20261204";
+import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=fuel-load-down-20261204";
 
 const gameLoadingScreen = document.querySelector("#game-loading-screen");
 const gameLoadingMessage = document.querySelector("#game-loading-message");
@@ -1318,7 +1318,8 @@ function renderFurnace() {
   elements.furnaceCancelFuel.disabled=!furnaceState.fuels.some(Boolean);
   elements.furnaceFuels.innerHTML=furnaceState.fuels.map((slot,index)=>{
     const item=slot?inventoryItems.find(value=>value.id===slot.itemId):null;
-    return '<div class="furnace-fuel-slot" data-furnace-fuel-slot="'+index+'">'+(item?'<img src="'+item.image+'" alt="'+item.name+'"><small>×'+formatItemCount(slot.count)+'</small>':'<span class="furnace-fuel-empty">+</span>')+'</div>';
+    const fuelName=item?.name||slot?.itemId||"fuel",fuelCount=slot?.count??0;
+    return '<button type="button" class="furnace-fuel-slot" data-furnace-fuel-slot="'+index+'" aria-label="'+(slot?'Remove one '+fuelName+' from Fuel slot '+(index+1)+'. '+fuelCount+' queued':'Fuel slot '+(index+1)+' empty')+'" title="'+(slot?'Remove one '+fuelName:'Empty Fuel slot')+'"'+(!slot?' disabled':'')+'>'+(slot?(item?'<img src="'+item.image+'" alt="">':'<span class="furnace-fuel-empty">•</span>')+'<small>×'+formatItemCount(fuelCount)+'</small>':'<span class="furnace-fuel-empty">+</span>')+'</button>';
   }).join("");
   const burningItem=furnaceState.burningFuelItemId?inventoryItems.find(item=>item.id===furnaceState.burningFuelItemId):null;
   const fuelMaximum=furnaceState.burningFuelItemId?FURNACE_FUEL_DURATIONS[furnaceState.burningFuelItemId]:0,fuelRemaining=Math.max(0,furnaceState.fuelRemainingSeconds);
@@ -1428,6 +1429,15 @@ function handleFurnaceFuel(itemId){
   const result=insertFurnaceFuel(furnaceState,inventoryState,itemId);
   if(!result.success){const messages={"not-owned":"You do not have this fuel.","fuel-slots-full":"All three Fuel slots are occupied by other fuel types."};showToast("warning",messages[result.reason]||"Unable to load this fuel.");return;}
   furnaceState=result.furnaceState;inventoryState=result.inventoryState;renderFurnace();renderInventoryCounts();persistGameProgress();
+}
+function handleFurnaceFuelCancel(slotIndex){
+  const result=cancelFurnaceFuelItem(furnaceState,inventoryState,slotIndex);
+  if(!result.success)return;
+  const item=inventoryItems.find(entry=>entry.id===result.itemId);
+  furnaceState=result.furnaceState;inventoryState=result.inventoryState;
+  renderFurnace();renderInventoryCounts();
+  showToast("notice","Returned 1 "+(item?.name||result.itemId)+" to Inventory.");
+  persistGameProgress();
 }
 function handleFurnaceCancelFuel(){
   if(!furnaceState.fuels.some(Boolean))return;
@@ -2713,6 +2723,10 @@ elements.furnaceQueue.addEventListener("click",event=>{const button=event.target
 elements.furnaceRecipes.addEventListener("click",event=>{const recipe=event.target.closest("[data-furnace-recipe]"),fuel=event.target.closest("[data-furnace-fuel]");if(recipe&&!recipe.disabled)handleFurnaceRecipe(recipe.dataset.furnaceRecipe);else if(fuel&&!fuel.disabled)handleFurnaceFuel(fuel.dataset.furnaceFuel);});
 elements.furnaceCancelAll.addEventListener("click",handleFurnaceCancelAll);
 elements.furnaceCancelFuel.addEventListener("click",handleFurnaceCancelFuel);
+elements.furnaceFuels.addEventListener("click",event=>{
+  const slot=event.target.closest("[data-furnace-fuel-slot]");
+  if(slot&&!slot.disabled)handleFurnaceFuelCancel(Number(slot.dataset.furnaceFuelSlot));
+});
 elements.furnaceTabs.forEach(tab=>tab.addEventListener("click",()=>{activeFurnaceCategory=tab.dataset.furnaceCategory;renderFurnace();}));
 elements.workbenchTabs.forEach(t=>t.addEventListener("click",()=>{activeCraftCategory=t.dataset.craftCategory;renderWorkbench();}));
 elements.craftQuantityControls?.addEventListener("click",event=>{
