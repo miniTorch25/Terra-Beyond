@@ -112,6 +112,45 @@ The Item and Liquid Inventory categories support a **Duplicate** Click Mode. Whe
 
 This catalog records existing block and liquid names supplied for these areas. Use it as the reference list when proposing future biome content. Do not suggest a new block or liquid that duplicates an existing entry by name or substantially repeats its established concept. Keep Block and Liquid entries separate. This is a planning reference; it does not by itself confirm that every listed entry is currently implemented or obtainable in-game.
 
+### Plains
+
+**Block**
+- Pumpkin
+
+### River (Plains)
+
+**Block**
+- Clay
+- Sugar Cane
+
+### Cave
+
+**Block**
+- Gravel
+
+### Deep Caverns
+
+**Block**
+- Ruby
+
+### Desert
+
+**Block**
+- Death Bush
+
+### Jungle
+
+**Block**
+- Watermelon
+- Cocoa Bean
+
+### Ocean
+
+**Block**
+- Prismarine Shard
+- Dark Prismarine
+- Coral
+
 ### Nether
 
 **Block**
