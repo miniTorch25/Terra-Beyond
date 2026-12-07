@@ -110,91 +110,80 @@ The Item and Liquid Inventory categories support a **Duplicate** Click Mode. Whe
 
 ## Existing Biome Block Catalog
 
-This catalog records existing block and liquid names supplied for these areas. Use it as the reference list when proposing future biome content. Do not suggest a new block or liquid that duplicates an existing entry by name or substantially repeats its established concept. Keep Block and Liquid entries separate. This is a planning reference; it does not by itself confirm that every listed entry is currently implemented or obtainable in-game.
-
-
-### Biome names (from `src/biomes.js`, in source order)
-
-- Plains
-- Tundra
-- Cave
-- Deep Caverns
-- Desert
-- Jungle
-- Sunken Sea
-- Volcano
-- Nether
-- Twilight Forest
-- Wasteland
-- Aether
-- Dwarven Mines
-- The End
-- Dragon Rift
-- Moon
-- Mars
-- Neptune
-- Death Star
-- Primal Earth
-- Sun
-- Cosmos
-
-### Sub-biome names (from `src/biomes.js`, in source order)
-
-- Plains: River
-- Plains: Forest
-- Plains: Flower Field
-- Tundra: Frozen Cave
-- Tundra: Spruce Forest
-- Cave: Stronghold
-- Deep Caverns: Trial Chamber
-- Deep Caverns: Ancient City
-- Desert: Desert Pyramid
-- Desert: Mesa
-- Desert: Archaeological Site
-- Jungle: Jungle Temple
-- Sunken Sea: Ocean
-- Sunken Sea: Coral Reef Field
-- Sunken Sea: Ocean Monument
-- Volcano: Lava Fields
+This catalog follows the biome and sub-biome order in `src/biomes.js`. Each biome is listed once, with its sub-biomes directly beneath it. Block and Liquid entries are retained where supplied; areas without supplied entries are intentionally left with names only. Use this as the reference list when proposing future biome content, avoiding duplicate names or substantially repeated concepts.
 
 ### Plains
+
+**Sub-biomes**
+- River
+- Forest
+- Flower Field
 
 **Block**
 - Pumpkin
 
-### River (Plains)
-
-**Block**
+**River — Block**
 - Clay
 - Sugar Cane
 
+### Tundra
+
+**Sub-biomes**
+- Frozen Cave
+- Spruce Forest
+
 ### Cave
+
+**Sub-biomes**
+- Stronghold
 
 **Block**
 - Gravel
 
 ### Deep Caverns
 
+**Sub-biomes**
+- Trial Chamber
+- Ancient City
+
 **Block**
 - Ruby
 
 ### Desert
+
+**Sub-biomes**
+- Desert Pyramid
+- Mesa
+- Archaeological Site
 
 **Block**
 - Death Bush
 
 ### Jungle
 
+**Sub-biomes**
+- Jungle Temple
+
 **Block**
 - Watermelon
 - Cocoa Bean
 
-### Ocean
+### Sunken Sea
 
-**Block**
+**Sub-biomes**
+- Ocean
+- Coral Reef Field
+- Ocean Monument
+
+**Ocean — Block**
 - Prismarine Shard
 - Dark Prismarine
 - Coral
+
+### Volcano
+
+**Sub-biomes**
+- Lava Fields
 
 ### Nether
 
@@ -331,7 +320,7 @@ This catalog records existing block and liquid names supplied for these areas. U
 - Neptunium
 - Cryofluid
 
-### Death Planet
+### Death Star
 
 **Block**
 - Cursed Moss
@@ -378,3 +367,5 @@ This catalog records existing block and liquid names supplied for these areas. U
 
 **Liquid**
 - Solar Plasma
+
+### Cosmos
