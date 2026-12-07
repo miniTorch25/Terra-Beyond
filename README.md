@@ -112,6 +112,51 @@ The Item and Liquid Inventory categories support a **Duplicate** Click Mode. Whe
 
 This catalog records existing block and liquid names supplied for these areas. Use it as the reference list when proposing future biome content. Do not suggest a new block or liquid that duplicates an existing entry by name or substantially repeats its established concept. Keep Block and Liquid entries separate. This is a planning reference; it does not by itself confirm that every listed entry is currently implemented or obtainable in-game.
 
+
+### Biome names (from `src/biomes.js`, in source order)
+
+- Plains
+- Tundra
+- Cave
+- Deep Caverns
+- Desert
+- Jungle
+- Sunken Sea
+- Volcano
+- Nether
+- Twilight Forest
+- Wasteland
+- Aether
+- Dwarven Mines
+- The End
+- Dragon Rift
+- Moon
+- Mars
+- Neptune
+- Death Star
+- Primal Earth
+- Sun
+- Cosmos
+
+### Sub-biome names (from `src/biomes.js`, in source order)
+
+- Plains: River
+- Plains: Forest
+- Plains: Flower Field
+- Tundra: Frozen Cave
+- Tundra: Spruce Forest
+- Cave: Stronghold
+- Deep Caverns: Trial Chamber
+- Deep Caverns: Ancient City
+- Desert: Desert Pyramid
+- Desert: Mesa
+- Desert: Archaeological Site
+- Jungle: Jungle Temple
+- Sunken Sea: Ocean
+- Sunken Sea: Coral Reef Field
+- Sunken Sea: Ocean Monument
+- Volcano: Lava Fields
+
 ### Plains
 
 **Block**
