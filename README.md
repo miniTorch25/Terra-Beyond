@@ -207,3 +207,90 @@ This catalog records existing block and liquid names supplied for these areas. U
 - Fire Dragon Scale
 - Ice Dragon Scale
 - Storm Dragon Scale
+
+### Moon
+
+**Block**
+- Moon Sand
+- Moon Rock
+- Diorite
+- Meteorite
+- Aluminium
+- Scrap Metal
+- Meteor Runestone
+- Cheese
+
+### Mars
+
+**Block**
+- Martian Sand
+- Martian Stone
+- Granite
+- Carbon Ice
+- Martian Runestone
+- Martian Gem
+- Silicon
+- Malachite
+
+### Neptune
+
+**Block**
+- Hydrogen Sand
+- Hydrostone
+- Towanite
+- Arsenic
+- Azurite
+- Hydro Runestone
+
+**Liquid**
+- Hydrogen
+- Neptunium
+- Cryofluid
+
+### Death Planet
+
+**Block**
+- Cursed Moss
+- Dark Ash
+- Gloom Stone
+- Thornwood
+- Dragon Bone
+- Burnt Wood
+- Dark Runestone
+- Demonium
+- Corrupted Heart
+- Death Dragon Scale
+
+**Liquid**
+- Death Dragon-Blood
+
+### Primal Earth
+
+**Block**
+- Primordial grass
+- Moss Block
+- Limestone
+- Rhyolite
+- Terra Essence
+- Garnet
+- Amber
+- Flame Quartz
+- Rhyolite Runestone
+- Chaos Fragment
+- Primal Magma
+
+**Liquid**
+- Primal Liquid Magma
+
+### Sun
+
+**Block**
+- Solar Dust
+- Solar Stone
+- Sun Crystal
+- Solar Core
+- Tritium
+- Tritium Essence
+
+**Liquid**
+- Solar Plasma
