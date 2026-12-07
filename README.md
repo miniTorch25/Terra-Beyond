@@ -320,7 +320,9 @@ This catalog follows the biome and sub-biome order in `src/biomes.js`. Each biom
 - Neptunium
 - Cryofluid
 
-### Death Star
+### Death Planet
+
+**Internal ID:** `death_star` (retained for existing save compatibility).
 
 **Block**
 - Cursed Moss

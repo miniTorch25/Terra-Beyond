@@ -43,9 +43,10 @@ test("planned biomes are grouped into Acts 1–3 and have no unlock costs", () =
   assert.deepEqual(planned.map(({ name, act }) => [name, act]), [
     ["Nether", 2], ["Twilight Forest", 2], ["Wasteland", 2], ["Aether", 2],
     ["Dwarven Mines", 2], ["The End", 2], ["Dragon Rift", 2],
-    ["Moon", 3], ["Mars", 3], ["Neptune", 3], ["Death Star", 3],
+    ["Moon", 3], ["Mars", 3], ["Neptune", 3], ["Death Planet", 3],
     ["Primal Earth", 3], ["Sun", 3], ["Cosmos", 3],
   ]);
+  assert.equal(getBiomeById("death_star").name, "Death Planet");
   assert.ok(planned.every((biome) => biome.unlockCost === null && biome.unlocked === false));
 });
 

@@ -185,7 +185,7 @@ export const BIOMES = Object.freeze([
   Object.freeze({
     id: "death_star",
     act: 3,
-    name: "Death Star",
+    name: "Death Planet",
     description: "Planned biome. Gameplay, unlock requirements, and biome details will be added in a future update.",
     unlocked: false,
     unlockCost: null,

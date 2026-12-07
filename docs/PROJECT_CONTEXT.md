@@ -55,6 +55,8 @@ These IDs are compatibility keys used by gameplay, saves, selectors, and themes.
 - Most other registered sub-biomes are currently marked Coming Soon. Do not make them visitable or unlockable unless the gameplay data and task explicitly require it.
 - Biome-aware UI styling is driven by `body[data-biome]`. Whenever adding a playable biome or theme-sensitive component, check all eight playable IDs, not just the biome being worked on. The IC balance is one such component and must have an explicit theme rule for each ID.
 
+- The planned biome displayed as **Death Planet** retains the internal ID `death_star` for existing save compatibility. Keep this ID unchanged unless a save migration is implemented and tested.
+
 ## Block HP and spawn baseline
 
 These values are the current gameplay baseline from `src/game.js`. Use them when evaluating mining time, tool progression, and future block additions. Keep names, IDs, HP, spawn weights, and drop mappings aligned.
