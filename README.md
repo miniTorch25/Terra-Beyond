@@ -107,3 +107,103 @@ The Furnace queue, processing progress, queued fuel, burning fuel, and remaining
 ## Duplicate Click Mode
 
 The Item and Liquid Inventory categories support a **Duplicate** Click Mode. When enabled, clicking an item or liquid immediately spends **1 Infinity Catalyst (IC)** and adds **20** copies to Inventory without a confirmation dialog. A red warning toast appears when the player has insufficient IC or does not own at least one copy to use as a prototype. Duplicate Mode is hidden from the Click Mode cycle by default; turn off **Hide Duplicate Mode** in **More → Setting** to make it available. The preference is stored with the other local gameplay settings.
+
+## Existing Biome Block Catalog
+
+This catalog records existing block and liquid names supplied for these areas. Use it as the reference list when proposing future biome content. Do not suggest a new block or liquid that duplicates an existing entry by name or substantially repeats its established concept. Keep Block and Liquid entries separate. This is a planning reference; it does not by itself confirm that every listed entry is currently implemented or obtainable in-game.
+
+### Nether
+
+**Block**
+- Netherrack
+- Blackstone
+- Magma Block
+- Black Quartz
+- White Quartz
+- Ancient Debris
+- Hellstone
+
+**Liquid**
+- Lava
+
+### Twilight Forest
+
+**Block**
+- Mycelium
+- Brown Shroom
+- Red Shroom
+- Glow Shroom
+- Twilight Oak
+- Living Roots
+- Sunstone
+- Moonstone
+
+### Wasteland
+
+**Block**
+- Radrock
+- Radioactive Crystal
+- Irradiated Salt
+- Lithium
+- Cinnabar
+- Uranium
+- Thorium
+
+**Liquid**
+- Nuclear Waste
+
+### Aether
+
+**Block**
+- Aether Grass
+- Quick Sand
+- Skyroot
+- Sky Dust
+- Holy Stone
+- Ambrosium
+- Zanite
+- Gravitite
+- Osmium
+
+**Liquid**
+- Cloud
+
+### Dwarven Mines
+
+**Block**
+- Dwarf Stone
+- Platinum
+- Mana Crystal
+- Silver
+- Mythril
+- Adamantite
+- Fairy Soul
+
+**Liquid**
+- Magma Liquid
+
+### The End
+
+**Block**
+- Endstone
+- Ender Obsidian
+- Ender Pearl
+- Iridescent Diamond
+- Ender Amethyst
+
+**Liquid**
+- Ender Liquid
+- Iridescent Liquid
+- Ender Cloud
+
+### Dragon Rift
+
+**Block**
+- Tearstone
+- Draconium Dust
+- Cthonic Copper
+- Cthonic Silver
+- Cthonic Gold
+- Fire Dragon Scale
+- Ice Dragon Scale
+- Storm Dragon Scale
