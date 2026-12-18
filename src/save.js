@@ -9,6 +9,7 @@ import { createArtifactAbilityState, restoreArtifactAbilityState } from "./artif
 import { getLiquidSourcePercent, getLiquidSourceType } from "./liquid-system.js?v=volcano-slag-reaction-20261201";
 import { createSkillTreeState, refundAllSkillPoints } from "./skill-tree.js?v=unified-furnace-20261204";
 import { createSkillPointSources } from "./skill-points.js?v=skill-point-breakdown-20261203";
+import { createItemHotbarState, normalizeItemHotbarState, ITEM_HOTBAR_SLOT_COUNT } from "./item-hotbar.js?v=item-hotbar-6-slots-20261218";
 
 export const GAME_SAVE_VERSION = 1;
 export const GAME_SAVE_STORAGE_KEY = "terra-beyond-game-save";
@@ -54,6 +55,7 @@ export function createGameSave({
   catalystBalance,
   workbenchState,
   equipmentState,
+  itemHotbarState = createItemHotbarState(),
   furnaceState = createFurnaceState(),
   prestigeLevel = 0,
   skillTreePoints = 0,
@@ -105,6 +107,7 @@ export function createGameSave({
     craftedRecipes: [...workbenchState.craftedRecipes],
     furnaceState: serializeFurnaceState(furnaceState),
     equipment: Object.fromEntries(Object.entries(equipmentState).map(([slot, items]) => [slot, [...items]])),
+    itemHotbar: Array.from({ length: ITEM_HOTBAR_SLOT_COUNT }, (_, index) => typeof itemHotbarState?.[index] === "string" ? itemHotbarState[index] : null),
   };
 }
 
@@ -260,6 +263,8 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     }
   }
 
+  const itemHotbarState = normalizeItemHotbarState(saved.itemHotbar, inventoryItems);
+
   const destroyedBlockCounts = normalizeDestroyedBlockCounts(saved.destroyedBlockCounts);
   const savedPrestigeLevel = validCount(saved.prestigeLevel) ? saved.prestigeLevel : 0;
   const savedSkillTreePoints = validCount(saved.skillTreePoints) ? saved.skillTreePoints : 0;
@@ -314,6 +319,7 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     workbenchState,
     furnaceState: furnaceMigration.state,
     equipmentState,
+    itemHotbarState,
     savedAt: Number.isFinite(saved.savedAt) ? saved.savedAt : null,
   };
 }

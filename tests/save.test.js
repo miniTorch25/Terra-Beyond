@@ -66,6 +66,33 @@ test("save and load restore mining, inventory, biome, economy, workbench and equ
   assert.equal(getSkillPointBreakdown(restored.skillPointSources, restored.skillTreePoints, restored.skillTreeState).currentBalance, 3);
 });
 
+test("Item Hotbar assignments round-trip even when the matching Inventory count is zero", () => {
+  const storage = createStorage();
+  const progress = createProgress({ itemHotbarState: ["emerald", "water", "coal", null, null, null] });
+  progress.inventoryState.counts.emerald = 0;
+  progress.inventoryState.counts.water = 0;
+  saveGameProgress(storage, progress);
+  const raw = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  assert.deepEqual(raw.itemHotbar, ["emerald", "water", "coal", null, null, null]);
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS);
+  assert.deepEqual(restored.itemHotbarState, ["emerald", "water", "coal", null, null, null]);
+  assert.equal(restored.inventoryState.counts.emerald, 0);
+  assert.equal(restored.inventoryState.counts.water, 0);
+});
+
+test("legacy saves default to six empty Item Hotbar slots and invalid assignments are cleared", () => {
+  const storage = createStorage();
+  saveGameProgress(storage, createProgress());
+  const raw = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  delete raw.itemHotbar;
+  storage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(raw));
+  assert.deepEqual(loadGameProgress(storage, INVENTORY_ITEMS).itemHotbarState, [null, null, null, null, null, null]);
+
+  raw.itemHotbar = ["ice_pick", "missing_item", "water", "water", "dynamite", null];
+  storage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(raw));
+  assert.deepEqual(loadGameProgress(storage, INVENTORY_ITEMS).itemHotbarState, [null, null, "water", null, null, null]);
+});
+
 test("legacy Skill Tree refunds preserve lifetime SP and do not refund twice", () => {
   const storage = createStorage();
   const progress = createProgress({

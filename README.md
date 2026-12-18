@@ -13,11 +13,21 @@ Open **More → Google Account** to manage progress:
 - **Save Game Now** immediately sends the current progress to the connected Google Account. Normal gameplay progress is also synchronized automatically.
 - **Sign Out** asks for confirmation, saves the current progress before disconnecting, then clears the active game session.
 
-The cloud game save includes the current biome and block health, unlocked biomes, inventory, world drops and their remaining lifetime, Infinity Catalyst balance, Workbench stations and crafted recipes, equipment, Furnace production queue, loaded and burning fuel, and processing progress, Prestige progress, Skill Tree levels and Skill Points, and Artifact ability charges and cooldowns.
+The cloud game save includes the current biome and block health, unlocked biomes, inventory, world drops and their remaining lifetime, Infinity Catalyst balance, Workbench stations and crafted recipes, equipment, six Item Hotbar assignments, Furnace production queue, loaded and burning fuel, and processing progress, Prestige progress, Skill Tree levels and Skill Points, and Artifact ability charges and cooldowns.
 
 While signed out or offline, the active game session is kept in memory only. It is not saved to the device and will be lost when the page reloads. Gameplay settings and panel layout preferences remain stored locally on the device. Older LocalStorage game saves are migrated to Cloud Firestore when the player signs in and are removed after a successful transfer. If both a legacy device save and an account Cloud Save need to be reconciled, the game presents a choice before replacing progress.
 
 The former **Backup and Delete** page and its **Download Backup** and **Restore Backup** actions are no longer part of the interface. **Save Game Now** is the only manual game-progress action on the Google Account page.
+
+## Item Hotbar
+
+The in-game Hotbar has three rows below the mining area: six Tool/Weapon slots, six Artifact slots, and six Item Hotbar slots. Item Hotbar accepts ordinary Items and Liquids only; Tools, Swords, and Artifacts remain in their dedicated rows.
+
+Each Item Hotbar slot stores an item ID reference and does not reserve or consume inventory. Its number always mirrors the current Inventory quantity. When that quantity reaches zero, the slot remains assigned, shows `0`, and fades its icon; collecting or crafting that item makes the slot usable again automatically.
+
+Assign an Item or Liquid by dragging its dropped world item to an Item Hotbar slot in the game or Gear panel. The entire dropped stack is returned to Inventory and the slot is assigned immediately. The Item Detail **Equip Item Hotbar** action uses the first empty slot, or replaces slot 1 when all six are occupied. Clicking an assigned slot drops one item into the world; dragging from a slot drops one item at the pointer release position and keeps existing liquid interactions.
+
+Older Cloud Saves without an Item Hotbar field load with six empty slots. Item Hotbar assignments are included in future Cloud Saves, including assignments whose current Inventory count is zero.
 
 ## Toast notifications
 

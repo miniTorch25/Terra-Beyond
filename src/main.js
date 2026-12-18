@@ -13,11 +13,12 @@ import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, get
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns } from "./artifact-abilities.js?v=dynamite-cooldowns-5s-70s-20261203";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=dynamite-cooldowns-5s-70s-20261203";
+import { createItemHotbarState, isItemHotbarItem, setItemHotbarSlot, getNextAutoItemHotbarSlotIndex, renderItemHotbar } from "./item-hotbar.js?v=item-hotbar-6-slots-20261218";
 import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, isPointWithinLiquidSourceArea, applyLiquidYieldMultiplier } from "./liquid-system.js?v=liquid-yield-sync-20261202";
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
 import { loadSettings, saveSettings } from "./settings.js?v=cloud-save-interval-20261202";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=unified-furnace-20261204";
-import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=unified-furnace-20261204";
+import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=item-hotbar-6-slots-20261218";
 import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillResetPreview, getSkillNodeTotalEffect, getSkillTreeRows, upgradeSkill, resetSkill } from "./skill-tree.js?v=unified-furnace-20261204";
 import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown } from "./skill-points.js?v=skill-tree-refund-layout-20261203";
 import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes } from "./cloud-save.js?v=cloud-save-interval-20261202";
@@ -182,6 +183,8 @@ const elements = {
   playerBaseDamage: document.querySelector("#player-base-damage"), playerBlockDamage: document.querySelector("#player-block-damage"), playerMobDamage: document.querySelector("#player-mob-damage"),
   artifactHotbarSlots: document.querySelector("#artifact-hotbar-slots"),
   equipmentHotbarSlots: document.querySelector("#equipment-hotbar-slots"),
+  itemHotbarSlots: document.querySelector("#item-hotbar-slots"),
+  gearItemHotbarSlots: document.querySelector("#gear-item-hotbar-slots"),
   biomeUnlockOverlay: document.querySelector("#biome-unlock-overlay"),
   biomeUnlockTitle: document.querySelector("#biome-unlock-title"),
   biomeUnlockCosts: document.querySelector("#biome-unlock-costs"),
@@ -323,6 +326,7 @@ let activeCraftCategory="item";
 let activeFurnaceCategory="common";
 let selectedCraftQuantity="1";
 let equipmentState=createEquipmentState();
+let itemHotbarState=createItemHotbarState();
 let artifactAbilityState=createArtifactAbilityState();
 let equippedToolId=null;
 let destroyedBlockCounts = {};
@@ -358,6 +362,7 @@ function applyRestoredGameProgress(restoredGameProgress) {
   workbenchState.unlockedStations.delete("alloy_smelter");
   furnaceState = restoredGameProgress.furnaceState || createFurnaceState();
   equipmentState = restoredGameProgress.equipmentState;
+  itemHotbarState = restoredGameProgress.itemHotbarState || createItemHotbarState();
   artifactAbilityState = restoredGameProgress.artifactAbilityState || createArtifactAbilityState();
   if (restoredGameProgress.skillTreeRefundedPoints > 0 && restoredGameProgress.skillTreePreviousState) {
     artifactAbilityState = refreshArtifactAbilityCooldowns(
@@ -389,6 +394,7 @@ function applyCloudSaveToGame(save) {
   renderInventoryCounts();
   renderEquipmentHotbarSlots();
   renderArtifactHotbarSlots();
+  renderItemHotbarSlots();
   render();
   renderMap();
   renderWorkbench();
@@ -399,7 +405,7 @@ setCloudSaveIntervalMinutes(gameSettings.cloudSaveIntervalMinutes);
 let panelLayouts = loadPanelLayouts(localStorage);
 function getCurrentGameSave() {
   const saved = saveGameProgress(gameSaveMemoryStorage, {
-    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, skillTreePoints, skillTreeState, skillPointSources, destroyedBlockCounts, discoveredBlockIds, workbenchState, furnaceState, equipmentState, artifactAbilityState,
+    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, skillTreePoints, skillTreeState, skillPointSources, destroyedBlockCounts, discoveredBlockIds, workbenchState, furnaceState, equipmentState, itemHotbarState, artifactAbilityState,
   });
   if (!saved) return null;
   try { return JSON.parse(gameSaveMemoryStorage.getItem(GAME_SAVE_STORAGE_KEY) || "null"); }
@@ -506,6 +512,8 @@ function persistPendingSkillTreeMigration() {
 let activeWorldDrag = null;
 let equipmentDrag = null;
 let artifactDrag = null;
+let itemHotbarDrag = null;
+let suppressItemHotbarClick = false;
 let suppressEquipClickItemId = null;
 
 function renderToastQueue(queueName) {
@@ -860,6 +868,7 @@ function renderInventoryCounts() {
     if (equipped && !marker) { marker=document.createElement("span"); marker.className="equipped-marker"; marker.textContent="E"; slot.append(marker); }
     if (!equipped) marker?.remove();
   });
+  renderItemHotbarSlots();
   persistGameProgress();
 }
 
@@ -912,6 +921,26 @@ function ejectInventoryItem(itemId, slot) {
 
   renderWorldItem(result.detachedItem, x, y);
   renderInventoryCounts();
+}
+
+function ejectItemHotbarItem(slotIndex, slotButton) {
+  const itemId = itemHotbarState[slotIndex];
+  const item = inventoryItems.find(entry => entry.id === itemId);
+  if (!item || !isItemHotbarItem(item) || getInventoryCount(inventoryState, itemId) < 1) return;
+  const result = takeInventoryItem(inventoryState, itemId);
+  if (!result.detachedItem) {
+    showToast("warning", "The ground is full. Pick up dropped items before using the Item Hotbar.");
+    return;
+  }
+  inventoryState = result.state;
+  const rect = slotButton.getBoundingClientRect();
+  const angle = Math.random() * Math.PI * 2;
+  const distance = 76 + Math.random() * 90;
+  const x = Math.min(window.innerWidth - 30, Math.max(30, rect.left + rect.width / 2 + Math.cos(angle) * distance));
+  const y = Math.min(window.innerHeight - 100, Math.max(70, rect.top + rect.height / 2 + Math.sin(angle) * distance));
+  renderWorldItem(result.detachedItem, x, y);
+  renderInventoryCounts();
+  if (!elements.inventory.hidden) renderInventory();
 }
 
 function render() {
@@ -1241,6 +1270,11 @@ function renderEquipmentHotbarSlots() {
   if (!elements.equipmentHotbarSlots) return;
   elements.equipmentHotbarSlots.innerHTML = renderEquipmentHotbar(equipmentState, inventoryItems);
 }
+function renderItemHotbarSlots() {
+  const html = renderItemHotbar(itemHotbarState, inventoryItems, inventoryState.counts, "game");
+  if (elements.itemHotbarSlots) elements.itemHotbarSlots.innerHTML = html;
+  if (elements.gearItemHotbarSlots) elements.gearItemHotbarSlots.innerHTML = renderItemHotbar(itemHotbarState, inventoryItems, inventoryState.counts, "gear");
+}
 function handleArtifactHotbarUse(slotIndex, itemId) {
   const item = inventoryItems.find(entry => entry.id === itemId);
   if (!item || equipmentState.artifact[slotIndex] !== itemId) return;
@@ -1512,6 +1546,34 @@ function handleAutoEquipItem(id) {
 }
 
 function handleEquipItem(id, slotIndex = 0) {
+  const selectedItem = inventoryItems.find(entry => entry.id === id);
+  if (isItemHotbarItem(selectedItem)) {
+    if (getInventoryCount(inventoryState, id) < 1) {
+      elements.helper.textContent = "You must own this item before equipping it.";
+      showToast("warning", elements.helper.textContent);
+      return;
+    }
+    if (itemHotbarState.includes(id)) {
+      elements.helper.textContent = selectedItem.name + " is already in the Item Hotbar.";
+      showToast("warning", elements.helper.textContent);
+      updateDetailEquipButton(id);
+      return;
+    }
+    const targetIndex = getNextAutoItemHotbarSlotIndex(itemHotbarState);
+    const assigned = setItemHotbarSlot(itemHotbarState, id, inventoryItems, targetIndex);
+    if (!assigned.success) {
+      showToast("danger", "This item cannot be assigned to the Item Hotbar.");
+      return;
+    }
+    itemHotbarState = assigned.state;
+    renderItemHotbarSlots();
+    renderInventoryCounts();
+    if (!elements.inventory.hidden) renderInventory();
+    if (activePanels.has("gear")) renderGear();
+    if (!elements.detailOverlay.hidden) updateDetailEquipButton(id);
+    elements.helper.textContent = "Equipped " + selectedItem.name + " in Item Hotbar slot " + (targetIndex + 1) + ".";
+    return;
+  }
   const result = equipItem(equipmentState, id, inventoryState, inventoryItems, slotIndex);
   if (!result.success) {
     elements.helper.textContent = result.reason === "not-owned" ? "You must own this item before equipping it." : result.reason === "locked-slot" ? "This equipment slot is locked." : result.reason === "already-equipped" ? "This item is already equipped in another slot." : "This item cannot be equipped.";
@@ -1527,14 +1589,20 @@ function handleEquipItem(id, slotIndex = 0) {
   elements.helper.textContent = equipmentState[result.slot][slotIndex] ? "Equipped " + item.name + " in " + result.slot + " slot " + (slotIndex + 1) + "." : "Unequipped " + item.name + ".";
 }
 function updateDetailEquipButton(id) {
-  const item = inventoryItems.find(x => x.id === id), slot = getEquipmentSlot(item), available = Boolean(slot);
+  const item = inventoryItems.find(x => x.id === id), slot = getEquipmentSlot(item);
+  const itemHotbarEligible = isItemHotbarItem(item);
+  const alreadyInItemHotbar = itemHotbarEligible && itemHotbarState.includes(id);
+  const available = Boolean(slot || itemHotbarEligible);
   elements.detailEquip.hidden = !available;
-  elements.detailEquip.disabled = !available || getInventoryCount(inventoryState, id) < 1;
+  elements.detailEquip.disabled = !available || getInventoryCount(inventoryState, id) < 1 || alreadyInItemHotbar;
   elements.detailEquip.dataset.itemId = id;
-  elements.detailEquip.textContent = slot ? ((equipmentState[slot] || []).includes(id) ? "Unequip" : "Equip") + " " + slot[0].toUpperCase() + slot.slice(1) : "Equip";
+  elements.detailEquip.textContent = itemHotbarEligible
+    ? alreadyInItemHotbar ? "In Item Hotbar" : "Equip Item Hotbar"
+    : slot ? ((equipmentState[slot] || []).includes(id) ? "Unequip" : "Equip") + " " + slot[0].toUpperCase() + slot.slice(1) : "Equip";
 }
 function renderGear() {
   renderEquipmentHotbarSlots();
+  renderItemHotbarSlots();
   elements.playerEquipment.innerHTML = renderEquipmentSlots(equipmentState, inventoryItems);
   elements.abilityLog.innerHTML = renderAbilityLog(equipmentState, inventoryItems);
   elements.playerEquipment.querySelectorAll("[data-unequip-slot]").forEach(button => {
@@ -2441,6 +2509,34 @@ function closeActivePanel() {
   elements.navButtons.forEach(button => { button.classList.remove("is-selected"); button.setAttribute("aria-expanded", "false"); });
 }
 
+elements.itemHotbarSlots?.addEventListener("click", event => {
+  if (suppressItemHotbarClick) { suppressItemHotbarClick = false; return; }
+  const button = event.target.closest("[data-item-hotbar-use]");
+  if (!button || button.getAttribute("aria-disabled") === "true") return;
+  const slotIndex = Number(button.dataset.itemHotbarSlot);
+  if (itemHotbarState[slotIndex] !== button.dataset.itemHotbarUse) return;
+  ejectItemHotbarItem(slotIndex, button);
+});
+
+elements.itemHotbarSlots?.addEventListener("pointerdown", event => {
+  if (itemHotbarDrag || artifactDrag || equipmentDrag || activeWorldDrag) return;
+  const button = event.target.closest("[data-item-hotbar-use]");
+  if (!button || button.getAttribute("aria-disabled") === "true") return;
+  const slotIndex = Number(button.dataset.itemHotbarSlot);
+  const itemId = button.dataset.itemHotbarUse;
+  if (itemHotbarState[slotIndex] !== itemId || getInventoryCount(inventoryState, itemId) < 1) return;
+  const item = inventoryItems.find(entry => entry.id === itemId);
+  if (!isItemHotbarItem(item)) return;
+  button.setPointerCapture?.(event.pointerId);
+  const ghost = document.createElement("div");
+  ghost.className = "equipment-drag-ghost item-hotbar-drag-ghost";
+  ghost.innerHTML = '<img src="' + item.image + '" alt="">';
+  ghost.style.left = event.clientX + "px";
+  ghost.style.top = event.clientY + "px";
+  document.body.append(ghost);
+  itemHotbarDrag = { itemId, slotIndex, pointerId: event.pointerId, ghost, startX: event.clientX, startY: event.clientY };
+});
+
 elements.artifactHotbarSlots.addEventListener("click", event => {
   const button = event.target.closest("[data-artifact-use]");
   if (!button || button.disabled) return;
@@ -2652,7 +2748,7 @@ function finishArtifactDrag(event, cancelled = false) {
 }
 
 elements.artifactHotbarSlots.addEventListener("pointerdown", event => {
-  if (artifactDrag || equipmentDrag || activeWorldDrag) return;
+  if (artifactDrag || equipmentDrag || activeWorldDrag || itemHotbarDrag) return;
   const button = event.target.closest("[data-artifact-use]");
   if (!button || button.disabled) return;
   const itemId = button.dataset.artifactUse;
@@ -2955,6 +3051,55 @@ function finishEquipmentDrag(event, cancelled = false) {
   }
 }
 
+function installWorldItemIntoHotbar(instanceId, node, slotIndex) {
+  const entry = inventoryState.detached.find(item => item.instanceId === instanceId);
+  const item = entry ? inventoryItems.find(candidate => candidate.id === entry.itemId) : null;
+  if (!entry || !isItemHotbarItem(item)) {
+    showToast("warning", "Only ordinary Items and Liquids can be assigned to the Item Hotbar.");
+    return false;
+  }
+  const assignment = setItemHotbarSlot(itemHotbarState, entry.itemId, inventoryItems, slotIndex);
+  if (!assignment.success) return false;
+  itemHotbarState = assignment.state;
+  inventoryState = returnInventoryItem(inventoryState, instanceId);
+  node?.remove();
+  renderItemHotbarSlots();
+  renderInventoryCounts();
+  if (!elements.inventory.hidden) renderInventory();
+  if (activePanels.has("gear")) renderGear();
+  elements.helper.textContent = "Added " + item.name + " to Item Hotbar slot " + (slotIndex + 1) + ".";
+  return true;
+}
+
+function finishItemHotbarDrag(event, cancelled = false) {
+  if (!itemHotbarDrag || (event && itemHotbarDrag.pointerId !== event.pointerId)) return;
+  const drag = itemHotbarDrag;
+  itemHotbarDrag = null;
+  drag.ghost.remove();
+  if (cancelled || !event || Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) <= 8) return;
+
+  suppressItemHotbarClick = true;
+  window.setTimeout(() => { suppressItemHotbarClick = false; }, 0);
+  const target = document.elementFromPoint(event.clientX, event.clientY)?.closest?.("[data-item-hotbar-slot]");
+  if (target) return;
+  const result = takeInventoryItem(inventoryState, drag.itemId);
+  if (!result.detachedItem) {
+    showToast("warning", "The ground is full. Pick up dropped items before using the Item Hotbar.");
+    return;
+  }
+  inventoryState = result.state;
+  const x = Math.min(window.innerWidth - 30, Math.max(30, event.clientX));
+  const y = Math.min(window.innerHeight - 100, Math.max(70, event.clientY));
+  const node = renderWorldItem(result.detachedItem, x, y);
+  if (!node) {
+    inventoryState = returnInventoryItem(inventoryState, result.detachedItem.instanceId);
+    return;
+  }
+  renderInventoryCounts();
+  activeWorldDrag = { instanceId: result.detachedItem.instanceId, node, pointerId: event.pointerId };
+  finishWorldDrag(event);
+}
+
 function finishWorldDrag(event, cancelled = false) {
   if (!activeWorldDrag || (event && activeWorldDrag.pointerId !== event.pointerId)) return;
   const drag = activeWorldDrag; activeWorldDrag = null; drag.node.classList.remove("is-dragging");
@@ -2965,9 +3110,14 @@ function finishWorldDrag(event, cancelled = false) {
   const dropTarget = document.elementFromPoint(event.clientX, event.clientY);
   const inventorySlot = dropTarget?.closest?.(".inventory-slot");
   const inventoryButton = dropTarget?.closest?.("#inventory-open");
+  const itemHotbarTarget = dropTarget?.closest?.("[data-item-hotbar-slot]");
   const worldTarget = dropTarget?.closest?.(".world-item");
   const miningStage = dropTarget?.closest?.(".block-stage");
   drag.node.style.pointerEvents = "auto";
+  if (itemHotbarTarget) {
+    installWorldItemIntoHotbar(drag.instanceId, drag.node, Number(itemHotbarTarget.dataset.itemHotbarSlot));
+    return;
+  }
   if (miningStage) {
     const placed = inventoryState.detached.find(entry => entry.instanceId === drag.instanceId);
     const stageRect = miningStage.getBoundingClientRect();
@@ -3021,7 +3171,7 @@ elements.inventoryContent.addEventListener("pointerdown", event => {
   if (
     !activePanels.has("inventory") ||
     !activePanels.has("gear") ||
-    equipmentDrag ||
+    equipmentDrag || itemHotbarDrag ||
     selectedInventoryAction !== "drag" ||
     activeCategory === "item"
   ) return;
@@ -3040,6 +3190,10 @@ elements.inventoryContent.addEventListener("pointerdown", event => {
   equipmentDrag = { itemId: item.id, pointerId: event.pointerId, ghost, category: activeCategory };
 });
 document.addEventListener("pointermove", event => {
+  if (itemHotbarDrag && itemHotbarDrag.pointerId === event.pointerId) {
+    itemHotbarDrag.ghost.style.left = event.clientX + "px";
+    itemHotbarDrag.ghost.style.top = event.clientY + "px";
+  }
   if (artifactDrag && artifactDrag.pointerId === event.pointerId) {
     artifactDrag.ghost.style.left = event.clientX + "px";
     artifactDrag.ghost.style.top = event.clientY + "px";
@@ -3056,22 +3210,26 @@ document.addEventListener("pointermove", event => {
 document.addEventListener("pointerup", event => {
   finishArtifactDrag(event);
   finishEquipmentDrag(event);
+  finishItemHotbarDrag(event);
   finishWorldDrag(event);
 });
 document.addEventListener("pointercancel", event => {
   finishArtifactDrag(event, true);
   finishEquipmentDrag(event, true);
+  finishItemHotbarDrag(event, true);
   finishWorldDrag(event, true);
 });
 window.addEventListener("blur", () => {
   finishArtifactDrag(null, true);
   finishEquipmentDrag(null, true);
+  finishItemHotbarDrag(null, true);
   finishWorldDrag(null, true);
 });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     finishArtifactDrag(null, true);
     finishEquipmentDrag(null, true);
+    finishItemHotbarDrag(null, true);
     finishWorldDrag(null, true);
   }
 });
@@ -3238,6 +3396,7 @@ renderGameSettings();
 renderCurrency();
 renderEquipmentHotbarSlots();
 renderArtifactHotbarSlots();
+renderItemHotbarSlots();
 render();
 
 function restoreLastWorkbenchPage(){

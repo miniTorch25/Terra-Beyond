@@ -11,6 +11,7 @@ import "../equipment-ui.test.js";
 import "../equipment.test.js";
 import "../furnace.test.js";
 import "../inventory-state.test.js";
+import "../item-hotbar.test.js";
 import "../inventory.test.js";
 import "../liquid-system.test.js";
 import "../toast-crafting.test.js";

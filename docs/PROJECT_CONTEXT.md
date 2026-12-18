@@ -24,6 +24,7 @@ The game is a browser-based JavaScript application using native ES modules and C
 | `src/furnace.js` | Unified Furnace production queue, recipe costs, fuel slots, cycle timing, and legacy migration |
 | `src/legacy-alloy-smelter.js` | Legacy Alloy Smelter recipe/state compatibility; retain while old saves need migration |
 | `src/save.js` | Game-save serialization, restoration, compatibility migration, and inventory refunds |
+| `src/item-hotbar.js` | Six Item Hotbar slot references, assignment validation, save normalization, and rendering |
 | `src/cloud-save.js` | Google Account / Cloud Firestore save sessions and synchronization |
 | `src/skill-tree.js`, `src/skill-points.js` | Skill Tree layout, upgrades, effects, and Skill Point accounting |
 | `src/settings.js`, `src/panel-layout.js` | Local gameplay preferences and panel layout |
@@ -130,7 +131,7 @@ The Furnace replaced the former separate Alloy Smelter station.
 
 ## Cloud Save and local preferences
 
-- Gameplay progress is stored in Cloud Firestore for the signed-in Google Account. The cloud save includes biome/block state, unlocks, inventory, world drops and lifetime, IC, Workbench station/recipe state, equipment, Furnace state, Prestige, Skill Tree levels/points, and Artifact charges/cooldowns.
+- Gameplay progress is stored in Cloud Firestore for the signed-in Google Account. The cloud save includes biome/block state, unlocks, inventory, world drops and lifetime, IC, Workbench station/recipe state, equipment, six Item Hotbar item-ID assignments (including slots whose inventory count is zero), Furnace state, Prestige, Skill Tree levels/points, and Artifact charges/cooldowns.
 - While signed out or offline, the current game session is kept in memory only and is lost on reload. Gameplay settings and panel layout preferences are stored locally on the device.
 - Legacy LocalStorage game saves migrate to the signed-in account's Cloud Save. If a local save and account save conflict, preserve the explicit reconciliation choice.
 - `Save Game Now` is the only manual game-progress save action. The former Backup and Delete / Download Backup / Restore Backup interface is intentionally removed.
@@ -142,6 +143,10 @@ The Furnace replaced the former separate Alloy Smelter station.
 - Default mobile panel layout: Inventory lower half; Workbench upper half; Gear upper half; More lower half; Map full available panel height.
 - Skill Tree Path rows use an alternating 3-slot / 4-slot / 3-slot / 4-slot pattern.
 - The IC balance, its border, icon, and label follow the active biome's palette. Keep contrast readable and test all playable biomes.
+- The in-game Hotbar has three rows: six Tool/Weapon slots, six Artifact slots, and six Item Hotbar slots. Item Hotbar accepts ordinary Items and Liquids only and references Inventory counts without reserving items.
+- An assigned Item Hotbar slot remains present at quantity zero, displays `0`, and fades its icon. Never clear its item ID because Inventory count reaches zero; legacy saves without the field migrate to six empty slots.
+- World Items can be dragged onto Item Hotbar slots in the game or Gear panel. Return the entire detached stack to Inventory and then assign its item ID. Clicking an Item Hotbar slot drops one item; dragging from it drops one item at the release point and must preserve existing Liquid behavior.
+- Item Detail `Equip Item Hotbar` chooses the first empty slot or replaces slot 1 when all six slots are occupied. Tools, Swords, and Artifacts retain their existing equip flow.
 - The Furnace Production Queue and Fuel frames are square (1:1), including narrow mobile layouts.
 - Dynamite has a 5-second use interval and a 70-second charge cooldown under the currently agreed settings.
 - Hide Locked Biome Items and Hide Locked Biome Recipe are enabled by default.

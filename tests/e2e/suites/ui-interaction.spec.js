@@ -9,6 +9,7 @@ import "../equipment-damage-details.spec.js";
 import "../infinity-catalyst-duplicate.spec.js";
 import "../ic-biome-theme.spec.js";
 import "../inventory-click-interaction.spec.js";
+import "../item-hotbar.spec.js";
 import "../inventory-sticky-tabs.spec.js";
 import "../mining-click-area.spec.js";
 import "../more-settings.spec.js";
