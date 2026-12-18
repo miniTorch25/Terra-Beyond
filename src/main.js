@@ -13,12 +13,12 @@ import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, get
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns } from "./artifact-abilities.js?v=dynamite-cooldowns-5s-70s-20261203";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=dynamite-cooldowns-5s-70s-20261203";
-import { createItemHotbarState, isItemHotbarItem, setItemHotbarSlot, getNextAutoItemHotbarSlotIndex, renderItemHotbar } from "./item-hotbar.js?v=item-hotbar-6-slots-20261218";
+import { createItemHotbarState, isItemHotbarItem, setItemHotbarSlot, removeItemHotbarSlot, getNextAutoItemHotbarSlotIndex, renderItemHotbar } from "./item-hotbar.js?v=item-hotbar-unequip-20261218";
 import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, isPointWithinLiquidSourceArea, applyLiquidYieldMultiplier } from "./liquid-system.js?v=liquid-yield-sync-20261202";
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
 import { loadSettings, saveSettings } from "./settings.js?v=cloud-save-interval-20261202";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=unified-furnace-20261204";
-import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=item-hotbar-6-slots-20261218";
+import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=item-hotbar-unequip-20261218";
 import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillResetPreview, getSkillNodeTotalEffect, getSkillTreeRows, upgradeSkill, resetSkill } from "./skill-tree.js?v=unified-furnace-20261204";
 import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown } from "./skill-points.js?v=skill-tree-refund-layout-20261203";
 import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes } from "./cloud-save.js?v=cloud-save-interval-20261202";
@@ -1548,15 +1548,13 @@ function handleAutoEquipItem(id) {
 function handleEquipItem(id, slotIndex = 0) {
   const selectedItem = inventoryItems.find(entry => entry.id === id);
   if (isItemHotbarItem(selectedItem)) {
+    if (itemHotbarState.includes(id)) {
+      unequipItemHotbarSlot(itemHotbarState.indexOf(id));
+      return;
+    }
     if (getInventoryCount(inventoryState, id) < 1) {
       elements.helper.textContent = "You must own this item before equipping it.";
       showToast("warning", elements.helper.textContent);
-      return;
-    }
-    if (itemHotbarState.includes(id)) {
-      elements.helper.textContent = selectedItem.name + " is already in the Item Hotbar.";
-      showToast("warning", elements.helper.textContent);
-      updateDetailEquipButton(id);
       return;
     }
     const targetIndex = getNextAutoItemHotbarSlotIndex(itemHotbarState);
@@ -1594,12 +1592,26 @@ function updateDetailEquipButton(id) {
   const alreadyInItemHotbar = itemHotbarEligible && itemHotbarState.includes(id);
   const available = Boolean(slot || itemHotbarEligible);
   elements.detailEquip.hidden = !available;
-  elements.detailEquip.disabled = !available || getInventoryCount(inventoryState, id) < 1 || alreadyInItemHotbar;
+  elements.detailEquip.disabled = !available || (!alreadyInItemHotbar && getInventoryCount(inventoryState, id) < 1);
   elements.detailEquip.dataset.itemId = id;
   elements.detailEquip.textContent = itemHotbarEligible
-    ? alreadyInItemHotbar ? "In Item Hotbar" : "Equip Item Hotbar"
+    ? alreadyInItemHotbar ? "Unequip Item Hotbar" : "Equip Item Hotbar"
     : slot ? ((equipmentState[slot] || []).includes(id) ? "Unequip" : "Equip") + " " + slot[0].toUpperCase() + slot.slice(1) : "Equip";
 }
+function unequipItemHotbarSlot(slotIndex) {
+  const result = removeItemHotbarSlot(itemHotbarState, slotIndex, inventoryItems);
+  if (!result.success) return false;
+  itemHotbarState = result.state;
+  const item = inventoryItems.find(entry => entry.id === result.removedItemId);
+  renderItemHotbarSlots();
+  renderInventoryCounts();
+  if (!elements.detailOverlay.hidden && elements.detailEquip.dataset.itemId === result.removedItemId) {
+    updateDetailEquipButton(result.removedItemId);
+  }
+  elements.helper.textContent = "Unequipped " + (item?.name || result.removedItemId) + " from Item Hotbar slot " + (slotIndex + 1) + ".";
+  return true;
+}
+
 function renderGear() {
   renderEquipmentHotbarSlots();
   renderItemHotbarSlots();
@@ -2516,6 +2528,14 @@ elements.itemHotbarSlots?.addEventListener("click", event => {
   const slotIndex = Number(button.dataset.itemHotbarSlot);
   if (itemHotbarState[slotIndex] !== button.dataset.itemHotbarUse) return;
   ejectItemHotbarItem(slotIndex, button);
+});
+
+elements.gearItemHotbarSlots?.addEventListener("click", event => {
+  const button = event.target.closest("[data-item-hotbar-unequip]");
+  if (!button) return;
+  const slotIndex = Number(button.dataset.itemHotbarSlot);
+  if (itemHotbarState[slotIndex] !== button.dataset.itemHotbarUnequip) return;
+  unequipItemHotbarSlot(slotIndex);
 });
 
 elements.itemHotbarSlots?.addEventListener("pointerdown", event => {

@@ -5,6 +5,7 @@ import {
   isItemHotbarItem,
   normalizeItemHotbarState,
   setItemHotbarSlot,
+  removeItemHotbarSlot,
   getNextAutoItemHotbarSlotIndex,
   renderItemHotbar,
 } from "../src/item-hotbar.js";
@@ -44,6 +45,31 @@ test("the same item is kept in one slot when it is assigned elsewhere", () => {
   const state = ["emerald", null, "water", null, null, null];
   const result = setItemHotbarSlot(state, "emerald", items, 2);
   assert.deepEqual(result.state, [null, null, "emerald", null, null, null]);
+});
+
+test("removing an Item Hotbar slot clears only its assignment", () => {
+  const state = ["emerald", "water", null, null, null, null];
+  const result = removeItemHotbarSlot(state, 0, items);
+  assert.equal(result.success, true);
+  assert.equal(result.removedItemId, "emerald");
+  assert.deepEqual(result.state, [null, "water", null, null, null, null]);
+  assert.equal(removeItemHotbarSlot(result.state, 0, items).success, false);
+});
+
+test("Gear rendering exposes unequip actions even when inventory count is zero", () => {
+  const state = ["emerald", "water", null, null, null, null];
+  const html = renderItemHotbar(state, items, { emerald: 0, water: 2 }, "gear");
+  assert.match(html, /data-item-hotbar-unequip="emerald"/);
+  assert.match(html, /data-item-hotbar-unequip="water"/);
+  assert.doesNotMatch(html, /data-item-hotbar-use=/);
+  assert.doesNotMatch(html, /aria-disabled="true"[^>]*data-item-hotbar-item="emerald"/);
+});
+
+test("the in-game Item Hotbar does not expose an unequip action", () => {
+  const state = ["emerald", null, null, null, null, null];
+  const html = renderItemHotbar(state, items, { emerald: 4 }, "game");
+  assert.match(html, /data-item-hotbar-use="emerald"/);
+  assert.doesNotMatch(html, /data-item-hotbar-unequip=/);
 });
 
 test("automatic equip chooses the first empty slot and falls back to slot one", () => {

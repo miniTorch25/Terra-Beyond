@@ -146,7 +146,9 @@ The Furnace replaced the former separate Alloy Smelter station.
 - The in-game Hotbar has three rows: six Tool/Weapon slots, six Artifact slots, and six Item Hotbar slots. Item Hotbar accepts ordinary Items and Liquids only and references Inventory counts without reserving items.
 - An assigned Item Hotbar slot remains present at quantity zero, displays `0`, and fades its icon. Never clear its item ID because Inventory count reaches zero; legacy saves without the field migrate to six empty slots.
 - World Items can be dragged onto Item Hotbar slots in the game or Gear panel. Return the entire detached stack to Inventory and then assign its item ID. Clicking an Item Hotbar slot drops one item; dragging from it drops one item at the release point and must preserve existing Liquid behavior.
-- Item Detail `Equip Item Hotbar` chooses the first empty slot or replaces slot 1 when all six slots are occupied. Tools, Swords, and Artifacts retain their existing equip flow.
+- Item Detail `Equip Item Hotbar` chooses the first empty slot or replaces slot 1 when all six slots are occupied. When the item is already assigned, the same button becomes `Unequip Item Hotbar` and remains enabled even at zero Inventory count.
+- Clicking an assigned Item Hotbar slot in Gear immediately unequips it without changing Inventory. The in-game Item Hotbar has no unequip action. Tools, Swords, and Artifacts retain their existing equip flow.
+- Item Hotbar (game and Gear) always uses the neutral gray Cave palette, regardless of active biome.
 - The Furnace Production Queue and Fuel frames are square (1:1), including narrow mobile layouts.
 - Dynamite has a 5-second use interval and a 70-second charge cooldown under the currently agreed settings.
 - Hide Locked Biome Items and Hide Locked Biome Recipe are enabled by default.

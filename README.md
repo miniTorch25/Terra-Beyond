@@ -25,7 +25,9 @@ The in-game Hotbar has three rows below the mining area: six Tool/Weapon slots, 
 
 Each Item Hotbar slot stores an item ID reference and does not reserve or consume inventory. Its number always mirrors the current Inventory quantity. When that quantity reaches zero, the slot remains assigned, shows `0`, and fades its icon; collecting or crafting that item makes the slot usable again automatically.
 
-Assign an Item or Liquid by dragging its dropped world item to an Item Hotbar slot in the game or Gear panel. The entire dropped stack is returned to Inventory and the slot is assigned immediately. The Item Detail **Equip Item Hotbar** action uses the first empty slot, or replaces slot 1 when all six are occupied. Clicking an assigned slot drops one item into the world; dragging from a slot drops one item at the pointer release position and keeps existing liquid interactions.
+Assign an Item or Liquid by dragging its dropped world item to an Item Hotbar slot in the game or Gear panel. The entire dropped stack is returned to Inventory and the slot is assigned immediately. Clicking an assigned slot in the Gear panel unequips it without changing Inventory. The Item Detail **Equip Item Hotbar** action uses the first empty slot, or replaces slot 1 when all six are occupied; when the item is already assigned, the same button becomes **Unequip Item Hotbar**, including when the Inventory count is zero. The in-game Item Hotbar has no unequip action. Clicking an assigned in-game slot drops one item into the world; dragging from a slot drops one item at the pointer release position and keeps existing liquid interactions.
+
+The Item Hotbar always uses the neutral gray palette from the Cave biome, regardless of the current biome.
 
 Older Cloud Saves without an Item Hotbar field load with six empty slots. Item Hotbar assignments are included in future Cloud Saves, including assignments whose current Inventory count is zero.
 
