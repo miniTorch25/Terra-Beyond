@@ -687,3 +687,16 @@ test("legacy Alloy Smelter queue is migrated into Furnace and omitted from new s
   const newSave = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
   assert.equal(Object.hasOwn(newSave, "alloySmelterState"), false);
 });
+
+
+test("saved world drops with more than 30 seconds remaining are capped on restore", () => {
+  const storage = createStorage();
+  const progress = createProgress();
+  progress.inventoryState.detached = [
+    { instanceId: 4, itemId: "emerald", stackCount: 1, expiresAt: 91_000 },
+  ];
+  saveGameProgress(storage, progress);
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS, 1_000);
+  assert.equal(restored.inventoryState.detached.length, 1);
+  assert.equal(restored.inventoryState.detached[0].expiresAt, 31_000);
+});

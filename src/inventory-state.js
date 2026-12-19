@@ -1,5 +1,5 @@
 export const WORLD_ITEM_LIMIT = 32;
-export const WORLD_ITEM_LIFETIME = 90000;
+export const WORLD_ITEM_LIFETIME = 30_000;
 
 export function createInventoryState(items=[]) {
  const counts={},uniqueIds=[]; for(const item of items){counts[item.id]=item.count??0;if(item.unique)uniqueIds.push(item.id);}

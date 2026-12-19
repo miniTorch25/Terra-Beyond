@@ -1,6 +1,6 @@
 import { test, expect } from "./fixtures.js";
 
-test("dropped items show a 90-second countdown and matching drops stack", async ({ page }) => {
+test("dropped items show a 30-second countdown and matching drops stack", async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => 0.3; });
   await page.goto("/");
   const mine = page.locator("#mine-button");
@@ -11,7 +11,7 @@ test("dropped items show a 90-second countdown and matching drops stack", async 
 
   await grassSlot.locator(".inventory-item-button").click();
   const first = page.locator(".world-item").first();
-  await expect(first.locator(".world-item-timer")).toHaveText("90s");
+  await expect(first.locator(".world-item-timer")).toHaveText(/^(29|30)s$/);
   await first.evaluate(node => { node.style.left = "110px"; node.style.top = "130px"; });
 
   await grassSlot.locator(".inventory-item-button").click();
@@ -26,5 +26,5 @@ test("dropped items show a 90-second countdown and matching drops stack", async 
 
   await expect(page.locator(".world-item")).toHaveCount(1);
   await expect(first.locator(".world-item-stack")).toHaveText("x2");
-  await expect(first.locator(".world-item-timer")).toHaveText("90s");
+  await expect(first.locator(".world-item-timer")).toHaveText(/^(29|30)s$/);
 });

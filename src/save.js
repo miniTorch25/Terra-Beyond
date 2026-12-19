@@ -1,7 +1,7 @@
 import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=volcano-slag-reaction-20261201";
 import { BIOMES, SUBBIOMES } from "./biomes.js";
 import { EQUIPMENT_SLOT_COUNTS, createEquipmentState, getEquipmentSlot, isEquipmentSlotUnlocked } from "./equipment.js";
-import { RECIPES, createWorkbenchState } from "./workbench.js?v=volcano-biome-20261201";
+import { RECIPES, createWorkbenchState } from "./workbench.js?v=crafting-item-icons-20261219";
 import { createFurnaceState, migrateLegacyFurnaceState, serializeFurnaceState } from "./furnace.js?v=unified-furnace-20261204";
 import { restoreAlloySmelterState } from "./legacy-alloy-smelter.js";
 import { STARTING_IC } from "./economy.js";
@@ -10,6 +10,7 @@ import { getLiquidSourcePercent, getLiquidSourceType } from "./liquid-system.js?
 import { createSkillTreeState, refundAllSkillPoints } from "./skill-tree.js?v=unified-furnace-20261204";
 import { createSkillPointSources } from "./skill-points.js?v=skill-point-breakdown-20261203";
 import { createItemHotbarState, normalizeItemHotbarState, ITEM_HOTBAR_SLOT_COUNT } from "./item-hotbar.js?v=item-hotbar-unequip-20261218";
+import { WORLD_ITEM_LIFETIME } from "./inventory-state.js?v=world-item-lifetime-30s-20261219";
 
 export const GAME_SAVE_VERSION = 1;
 export const GAME_SAVE_STORAGE_KEY = "terra-beyond-game-save";
@@ -209,7 +210,7 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
         instanceId: entry.instanceId,
         itemId,
         stackCount: item.unique ? 1 : entry.stackCount,
-        expiresAt: entry.expiresAt,
+        expiresAt: Math.min(entry.expiresAt, now + WORLD_ITEM_LIFETIME),
         ...(itemId === "water" && Number.isFinite(entry.placedAt) && entry.placedBiomeId === "tundra"
           ? { placedAt: entry.placedAt, placedBiomeId: "tundra" } : {}),
       });

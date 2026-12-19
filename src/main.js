@@ -1,13 +1,13 @@
 import { createInitialState, mineBlock, detonateDynamite, canDropDynamiteAtTarget, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, getBlockDrops, reactWaterWithSlag } from "./game.js?v=dynamite-without-liquid-20261203";
 import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, SUNKEN_SEA_INVENTORY, VOLCANO_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=dynamite-cooldowns-5s-70s-20261203";
-import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget, loadInventoryUiState, saveInventoryUiState } from "./inventory-state.js?v=inventory-ui-state-memory-20261201";
+import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget, loadInventoryUiState, saveInventoryUiState } from "./inventory-state.js?v=world-item-lifetime-30s-20261219";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPickupIds } from "./world-item-physics.js?v=wood-bucket-rock-hopper-20261130";
 import { sortArtifactInventoryItems } from "./artifact-inventory.js";
 import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts as getBaseBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, getSubbiomeUnlockCosts as getBaseSubbiomeUnlockCosts } from "./biomes.js?v=sunken-sea-subbiomes-20261202";
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
 import { canUnlockBiome, getPrestigeEligibility, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=biome-prestige-requirements-20261201";
 import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=pick-damage-balance-20261204";
-import { createWorkbenchState, CRAFTING_TABLE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, craftRecipe } from "./workbench.js?v=artifact-recipes-20261201";
+import { createWorkbenchState, CRAFTING_TABLE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, craftRecipe } from "./workbench.js?v=crafting-item-icons-20261219";
 import { renderRecipeCard } from "./workbench-ui.js?v=bulk-crafting-20261130";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem } from "./equipment.js?v=auto-equip-replace-20261201";
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns } from "./artifact-abilities.js?v=dynamite-cooldowns-5s-70s-20261203";
@@ -18,7 +18,7 @@ import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisp
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
 import { loadSettings, saveSettings } from "./settings.js?v=cloud-save-interval-20261202";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=unified-furnace-20261204";
-import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=item-hotbar-unequip-20261218";
+import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=world-item-lifetime-30s-20261219";
 import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillResetPreview, getSkillNodeTotalEffect, getSkillTreeRows, upgradeSkill, resetSkill } from "./skill-tree.js?v=unified-furnace-20261204";
 import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown } from "./skill-points.js?v=skill-tree-refund-layout-20261203";
 import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes } from "./cloud-save.js?v=cloud-save-interval-20261202";
@@ -513,6 +513,9 @@ let activeWorldDrag = null;
 let equipmentDrag = null;
 let artifactDrag = null;
 let itemHotbarDrag = null;
+const ITEM_HOTBAR_DOUBLE_TAP_MS = 340;
+const ITEM_HOTBAR_USE_ACTIONS = new Map();
+let pendingItemHotbarTap = null;
 let suppressItemHotbarClick = false;
 let suppressEquipClickItemId = null;
 
@@ -941,6 +944,46 @@ function ejectItemHotbarItem(slotIndex, slotButton) {
   renderWorldItem(result.detachedItem, x, y);
   renderInventoryCounts();
   if (!elements.inventory.hidden) renderInventory();
+}
+
+function useItemHotbarItem(itemId) {
+  const item = inventoryItems.find(entry => entry.id === itemId);
+  const action = ITEM_HOTBAR_USE_ACTIONS.get(itemId);
+  if (!item || !isItemHotbarItem(item) || getInventoryCount(inventoryState, itemId) < 1 || typeof action !== "function") {
+    return false;
+  }
+  action(item);
+  return true;
+}
+
+function queueItemHotbarTap(slotIndex, slotButton) {
+  const itemId = itemHotbarState[slotIndex];
+  if (!itemId || getInventoryCount(inventoryState, itemId) < 1) return;
+
+  const now = Date.now();
+  const pending = pendingItemHotbarTap;
+  if (pending
+    && pending.slotIndex === slotIndex
+    && pending.itemId === itemId
+    && now - pending.startedAt <= ITEM_HOTBAR_DOUBLE_TAP_MS) {
+    window.clearTimeout(pending.timer);
+    pendingItemHotbarTap = null;
+    ejectItemHotbarItem(slotIndex, slotButton);
+    return;
+  }
+
+  if (pending) {
+    window.clearTimeout(pending.timer);
+    if (itemHotbarState[pending.slotIndex] === pending.itemId) useItemHotbarItem(pending.itemId);
+    pendingItemHotbarTap = null;
+  }
+
+  const nextPending = { slotIndex, itemId, startedAt: now, timer: null };
+  nextPending.timer = window.setTimeout(() => {
+    if (pendingItemHotbarTap === nextPending) pendingItemHotbarTap = null;
+    if (itemHotbarState[slotIndex] === itemId) useItemHotbarItem(itemId);
+  }, ITEM_HOTBAR_DOUBLE_TAP_MS);
+  pendingItemHotbarTap = nextPending;
 }
 
 function render() {
@@ -2527,7 +2570,7 @@ elements.itemHotbarSlots?.addEventListener("click", event => {
   if (!button || button.getAttribute("aria-disabled") === "true") return;
   const slotIndex = Number(button.dataset.itemHotbarSlot);
   if (itemHotbarState[slotIndex] !== button.dataset.itemHotbarUse) return;
-  ejectItemHotbarItem(slotIndex, button);
+  queueItemHotbarTap(slotIndex, button);
 });
 
 elements.gearItemHotbarSlots?.addEventListener("click", event => {

@@ -117,3 +117,23 @@ test("Item Hotbar keeps the Cave gray palette across every biome in game and Gea
   expect(palette.gear.border).toBe("#737373");
   expect(palette.gear.slotBorder).toBe("#777");
 });
+
+
+test("a single tap attempts Use without dropping or consuming an unsupported item", async ({ page }) => {
+  await loadAssignedItemHotbar(page);
+  const slot = page.locator('#item-hotbar-slots [data-item-hotbar-use="item_grass"]');
+  await slot.click();
+  await page.waitForTimeout(450);
+  await expect(page.locator("#item-hotbar-slots .item-hotbar-count").first()).toHaveText("3");
+  await expect(page.locator(".world-item")).toHaveCount(0);
+});
+
+test("double-tapping an Item Hotbar slot drops exactly one matching world item", async ({ page }) => {
+  await loadAssignedItemHotbar(page);
+  const slot = page.locator('#item-hotbar-slots [data-item-hotbar-use="item_grass"]');
+  await slot.dblclick({ delay: 100 });
+  await expect(page.locator("#item-hotbar-slots .item-hotbar-count").first()).toHaveText("2");
+  await expect(page.locator(".world-item")).toHaveCount(1);
+  await expect(page.locator(".world-item img")).toHaveAttribute("src", "./sprites/item/plains/item_grass.png");
+  await expect(page.locator(".world-item-timer")).toHaveText(/^(29|30)s$/);
+});

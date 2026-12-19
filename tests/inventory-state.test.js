@@ -2,11 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, isInventoryDropTarget, WORLD_ITEM_LIMIT, INVENTORY_UI_STORAGE_KEY, loadInventoryUiState, saveInventoryUiState } from "../src/inventory-state.js";
 
-test("taking an item decreases its inventory count and creates a 90-second world item", () => {
+test("taking an item decreases its inventory count and creates a 30-second world item", () => {
   const initial = createInventoryState([{ id: "emerald", count: 3 }]);
   const result = takeInventoryItem(initial, "emerald", 1000);
   assert.equal(getInventoryCount(result.state, "emerald"), 2);
-  assert.equal(result.detachedItem.expiresAt, 91000);
+  assert.equal(result.detachedItem.expiresAt, 31000);
 });
 
 test("the world item can be returned and restores its own item type", () => {
@@ -34,9 +34,9 @@ test("items cannot be taken when inventory count is empty", () => {
 
 test("detached items expire after their lifetime", () => {
   const taken = takeInventoryItem(createInventoryState([{ id: "berry", count: 1 }]), "berry", 500);
-  const beforeExpiry = expireInventoryItem(taken.state, taken.detachedItem.instanceId, 90499);
+  const beforeExpiry = expireInventoryItem(taken.state, taken.detachedItem.instanceId, 30499);
   assert.equal(beforeExpiry.detached.length, 1);
-  const expired = expireInventoryItem(beforeExpiry, taken.detachedItem.instanceId, 90500);
+  const expired = expireInventoryItem(beforeExpiry, taken.detachedItem.instanceId, 30500);
   assert.equal(expired.detached.length, 0);
   assert.equal(getInventoryCount(expired, "berry"), 0);
 });
@@ -90,7 +90,7 @@ test("matching detached items merge into one stack and reset its expiry", () => 
  const merged=mergeDetachedItems(state,a.detachedItem.instanceId,b.detachedItem.instanceId,2500);
  assert.equal(merged.state.detached.length,1);
  assert.equal(merged.mergedItem.stackCount,2);
- assert.equal(merged.mergedItem.expiresAt,92500);
+ assert.equal(merged.mergedItem.expiresAt,32500);
 });
 test("different item types cannot be merged", () => {
  let state=createInventoryState([{id:"stone",count:1},{id:"berry",count:1}]);
@@ -109,15 +109,15 @@ test("returning a stack restores its full quantity", () => {
  assert.equal(getInventoryCount(state,"stone"),2);
  assert.equal(state.detached.length,0);
 });
-test("a stack loses one item after 90 seconds and restarts its timer", () => {
+test("a stack loses one item after 30 seconds and restarts its timer", () => {
  let state=createInventoryState([{id:"stone",count:2}]);
  const a=takeInventoryItem(state,"stone",1000); state=a.state;
  const b=takeInventoryItem(state,"stone",1000); state=b.state;
  state=mergeDetachedItems(state,a.detachedItem.instanceId,b.detachedItem.instanceId,1000).state;
- state=expireInventoryItem(state,a.detachedItem.instanceId,91000);
+ state=expireInventoryItem(state,a.detachedItem.instanceId,31000);
  assert.equal(state.detached[0].stackCount,1);
- assert.equal(state.detached[0].expiresAt,181000);
- state=expireInventoryItem(state,a.detachedItem.instanceId,181000);
+ assert.equal(state.detached[0].expiresAt,61000);
+ state=expireInventoryItem(state,a.detachedItem.instanceId,61000);
  assert.equal(state.detached.length,0);
 });
 
@@ -133,7 +133,7 @@ test("matching detached items merge automatically when their positions are withi
  assert.equal(result.state.detached.length,1);
  assert.equal(result.state.detached[0].stackCount,2);
  assert.deepEqual(result.removedIds,[b.detachedItem.instanceId]);
- assert.equal(result.state.detached[0].expiresAt,92000);
+ assert.equal(result.state.detached[0].expiresAt,32000);
 });
 
 test("automatic nearby merge tolerates subpixel rounding at the merge boundary", async () => {

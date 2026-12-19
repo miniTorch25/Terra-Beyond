@@ -422,3 +422,17 @@ test("Dynamite is a unique Volcano Artifact recipe with the requested ordered ma
  assert.equal(crafted.inventoryState.counts.dynamite, 1);
  assert.ok(crafted.workbenchState.craftedRecipes.has("dynamite"));
 });
+
+
+test("Jungle Crafting Table result icons use the existing Jungle inventory sprites", () => {
+ const itemIds = ["nickel_ingot", "nickel_rod", "titanium_bar", "cupronickel_ingot", "invar_plate"];
+ const inventoryById = new Map(INVENTORY_ITEMS.map(item => [item.id, item]));
+ for (const itemId of itemIds) {
+  const recipe = RECIPES.item.find(entry => entry.id === itemId);
+  const inventoryItem = inventoryById.get(itemId);
+  assert.ok(recipe, itemId + " recipe exists");
+  assert.ok(inventoryItem, itemId + " inventory item exists");
+  assert.equal(recipe.image, "./sprites/item/jungle/" + itemId + ".png", itemId);
+  assert.equal(recipe.image, inventoryItem.image, itemId + " recipe and inventory icons match");
+ }
+});
