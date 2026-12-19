@@ -1756,6 +1756,15 @@ function renderMap() {
 }
 
 
+function renderBiomeSpawnRows(blocks) {
+  return blocks.map(block => {
+    const image = typeof block.image === "string" && block.image
+      ? '<img class="biome-detail-spawn-image" src="' + block.image + '" alt="" decoding="async">'
+      : '<span class="biome-detail-spawn-placeholder" aria-hidden="true"></span>';
+    return '<li>' + image + '<span>' + block.name + '</span><strong>' + block.spawnRate + '%</strong></li>';
+  }).join("");
+}
+
 function openBiomeDetails(biomeId, subbiomeId = null) {
   const subbiome = subbiomeId ? getSubbiomeById(subbiomeId) : null;
   const biome = subbiome ? null : getBiomeById(biomeId);
@@ -1791,9 +1800,7 @@ function openBiomeDetails(biomeId, subbiomeId = null) {
     elements.biomeDetailCosts.innerHTML = renderCostRows(costs);
     elements.biomeDetailCostSection.hidden = costs.length === 0;
     elements.biomeDetailPrestige.textContent = String(biome.requiredPrestige || 0);
-    const spawnRows = (BLOCKS_BY_BIOME[biome.id] || []).map(block =>
-      '<li><span>' + block.name + '</span><strong>' + block.spawnRate + '%</strong></li>'
-    ).join("");
+    const spawnRows = renderBiomeSpawnRows(BLOCKS_BY_BIOME[biome.id] || []);
     elements.biomeDetailSpawn.innerHTML = spawnRows;
     elements.biomeDetailSpawnSection.hidden = !spawnRows;
   } else if (isOperationalSubbiome) {
@@ -1804,9 +1811,7 @@ function openBiomeDetails(biomeId, subbiomeId = null) {
     const costs = getSubbiomeUnlockCosts(subbiome);
     elements.biomeDetailCosts.innerHTML = renderCostRows(costs);
     elements.biomeDetailCostSection.hidden = costs.length === 0;
-    const spawnRows = (BLOCKS_BY_SUBBIOME[subbiome.id] || []).map(block =>
-      '<li><span>' + block.name + '</span><strong>' + block.spawnRate + '%</strong></li>'
-    ).join("");
+    const spawnRows = renderBiomeSpawnRows(BLOCKS_BY_SUBBIOME[subbiome.id] || []);
     elements.biomeDetailSpawn.innerHTML = spawnRows;
     elements.biomeDetailSpawnSection.hidden = !spawnRows;
   } else {
