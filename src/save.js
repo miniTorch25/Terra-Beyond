@@ -157,10 +157,8 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     : null;
 
   const validBlocks = currentSubbiomeId ? BLOCKS_BY_SUBBIOME[currentSubbiomeId] : BLOCKS_BY_BIOME[currentBiomeId];
-  const block = currentSubbiomeId
-    ? (validBlocks || []).find(entry => entry.id === saved.blockId) || blockById.get(saved.blockId)
-    : blockById.get(saved.blockId);
-  const hasValidSavedBlock = Boolean(block && validBlocks.some((entry) => entry.id === block.id));
+  const block = (validBlocks || []).find(entry => entry.id === saved.blockId) || null;
+  const hasValidSavedBlock = Boolean(block);
   const selectedBlock = hasValidSavedBlock ? block : validBlocks[0];
   const blockHp = hasValidSavedBlock
     && typeof saved.blockHp === "number"

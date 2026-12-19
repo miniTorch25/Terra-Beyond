@@ -127,6 +127,7 @@ test("clicking a Fuel slot removes one queued item and refunds it to Inventory",
 });
 
 test("legacy Alloy Smelter queue is moved into Furnace on load", async ({ page }) => {
+  await page.clock.install();
   await seedFurnace(page, {
     save: {
       alloySmelterState: {
