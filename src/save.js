@@ -1,7 +1,7 @@
-import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=volcano-slag-reaction-20261201";
+import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=plains-river-content-20261219";
 import { BIOMES, SUBBIOMES } from "./biomes.js";
 import { EQUIPMENT_SLOT_COUNTS, createEquipmentState, getEquipmentSlot, isEquipmentSlotUnlocked } from "./equipment.js";
-import { RECIPES, createWorkbenchState } from "./workbench.js?v=crafting-item-icons-20261219";
+import { RECIPES, createWorkbenchState } from "./workbench.js?v=plains-river-content-20261219";
 import { createFurnaceState, migrateLegacyFurnaceState, serializeFurnaceState } from "./furnace.js?v=unified-furnace-20261204";
 import { restoreAlloySmelterState } from "./legacy-alloy-smelter.js";
 import { STARTING_IC } from "./economy.js";
@@ -18,7 +18,7 @@ export const GAME_SAVE_STORAGE_KEY = "terra-beyond-game-save";
 const biomeIds = new Set(BIOMES.map((biome) => biome.id));
 const activeSubbiomeIds = new Set(SUBBIOMES.filter(subbiome => !subbiome.planned).map(subbiome => subbiome.id));
 const subbiomeById = new Map(SUBBIOMES.map(subbiome => [subbiome.id, subbiome]));
-const blockById = new Map(Object.values(BLOCKS_BY_BIOME).flat().map((block) => [block.id, block]));
+const blockById = new Map([...Object.values(BLOCKS_BY_BIOME), ...Object.values(BLOCKS_BY_SUBBIOME)].flat().map((block) => [block.id, block]));
 const recipeIds = new Set(Object.values(RECIPES).flat().map((recipe) => recipe.id));
 const stationIds = new Set(["crafting_table", "furnace"]);
 
@@ -156,8 +156,10 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     ? savedCurrentSubbiome.id
     : null;
 
-  const block = blockById.get(saved.blockId);
   const validBlocks = currentSubbiomeId ? BLOCKS_BY_SUBBIOME[currentSubbiomeId] : BLOCKS_BY_BIOME[currentBiomeId];
+  const block = currentSubbiomeId
+    ? (validBlocks || []).find(entry => entry.id === saved.blockId) || blockById.get(saved.blockId)
+    : blockById.get(saved.blockId);
   const hasValidSavedBlock = Boolean(block && validBlocks.some((entry) => entry.id === block.id));
   const selectedBlock = hasValidSavedBlock ? block : validBlocks[0];
   const blockHp = hasValidSavedBlock

@@ -32,9 +32,13 @@ const COMMON_RECIPES = Object.freeze(Object.entries(FURNACE_RECIPES).map(([input
   id:itemId,name:itemId,itemId,biomeId:COMMON_RECIPE_BIOMES[inputId],category:"common",
   materials:Object.freeze({[inputId]:1}),fuel:Object.freeze({}),durationSeconds:FURNACE_CYCLE_SECONDS,
 })));
-export const FURNACE_COMMON_RECIPES = COMMON_RECIPES;
+const BRICK_RECIPE = Object.freeze({
+  id:"brick",name:"Bricks",itemId:"brick",biomeId:"plains",category:"common",
+  materials:Object.freeze({clay_ball:3,wood_scrap:5}),fuel:Object.freeze({}),durationSeconds:10,
+});
+export const FURNACE_COMMON_RECIPES = Object.freeze([...COMMON_RECIPES,BRICK_RECIPE]);
 export const FURNACE_ALL_RECIPES = Object.freeze([
-  ...COMMON_RECIPES,
+  ...FURNACE_COMMON_RECIPES,
   ...ALLOY_SMELTER_RECIPES.map(recipe=>Object.freeze({...recipe,category:"alloy"})),
 ]);
 const recipeById = new Map(FURNACE_ALL_RECIPES.map(recipe=>[recipe.id,recipe]));

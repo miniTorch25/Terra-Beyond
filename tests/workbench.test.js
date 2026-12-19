@@ -1,13 +1,31 @@
-import test from"node:test";import assert from"node:assert/strict";import{createWorkbenchState,CRAFTING_TABLE_COST,FURNACE_COST,RECIPES,getUncraftedToolRecipes,getVisibleRecipes,getMaxCraftableCount,unlockCraftingTable,unlockFurnace,craftRecipe}from"../src/workbench.js";import{createInventoryState,addInventoryItem}from"../src/inventory-state.js";import{INVENTORY_ITEMS}from"../src/inventory.js";
+import test from"node:test";import assert from"node:assert/strict";import{createWorkbenchState,CRAFTING_TABLE_COST,FURNACE_COST,RECIPES,getUncraftedToolRecipes,getVisibleRecipes,getMaxCraftableCount,unlockCraftingTable,unlockFurnace,craftRecipe}from"../src/workbench.js";import{createInventoryState,addInventoryItem}from"../src/inventory-state.js";import{INVENTORY_ITEMS,PLAINS_INVENTORY}from"../src/inventory.js";
 const unlocked=()=>{const w=createWorkbenchState();w.unlockedStations.add("crafting_table");return w;};const invWith=o=>{let s=createInventoryState(INVENTORY_ITEMS);for(const[k,n]of Object.entries(o))s=addInventoryItem(s,k,n);return s;};
 test("Crafting Table costs 10 Wood Scrap and 2 Cobble Rock",()=>{assert.deepEqual(CRAFTING_TABLE_COST,{wood_scrap:10,cobble_rock:2});const r=unlockCraftingTable(createWorkbenchState(),invWith({wood_scrap:10,cobble_rock:2}));assert.equal(r.success,true);assert.equal(r.inventoryState.counts.wood_scrap,0);assert.equal(r.inventoryState.counts.cobble_rock,0);});
 test("Furnace remains locked pending Cave Biome",()=>assert.equal(createWorkbenchState().unlockedStations.has("furnace"),false));
+test("Plains inventory keeps the requested Natural and Crafted order",()=>{
+ assert.deepEqual(PLAINS_INVENTORY.item.Natural.map(item=>item.id),["item_grass","pumpkin","wood_scrap","sugar_cane","clay_ball","cobble_rock","emerald","yarn_ball"]);
+ assert.deepEqual(PLAINS_INVENTORY.item.Crafted.map(item=>item.id),["oak_planks","paper","brick"]);
+ assert.match(PLAINS_INVENTORY.item.Natural.at(-1).origin,/Cotton Plant.*Sheep.*Coming Soon/);
+});
+test("Plains Crafting Table recipes make Oak Planks and Paper",()=>{
+ const oak=RECIPES.item.find(recipe=>recipe.id==="oak_planks");
+ const paper=RECIPES.item.find(recipe=>recipe.id==="paper");
+ assert.deepEqual(oak.materials,{wood_scrap:5});
+ assert.deepEqual(paper.materials,{wood_scrap:5,sugar_cane:10});
+ assert.deepEqual(RECIPES.item.slice(0,2).map(recipe=>recipe.id),["oak_planks","paper"]);
+ const planks=craftRecipe(unlocked(),invWith({wood_scrap:5}),"oak_planks");
+ assert.equal(planks.success,true);
+ assert.equal(planks.inventoryState.counts.oak_planks,1);
+ const paperCraft=craftRecipe(unlocked(),invWith({wood_scrap:5,sugar_cane:10}),"paper");
+ assert.equal(paperCraft.success,true);
+ assert.equal(paperCraft.inventoryState.counts.paper,1);
+});
 test("Tool recipes and categories are defined",()=>{assert.deepEqual(Object.keys(RECIPES),["item","tool","artifact"]);assert.deepEqual(RECIPES.tool.map(r=>r.name),["Sharp Stone","Wood Pick","Rock Pick","Emerald Pick","Ice Pick","Sapphire Pick","Stone Pick","Copper Pick","Iron Pick","Gold Pick","Tungsten Pick","Diamond Pick","Cactus Pick","Sand Pick","Topaz Pick","Nickel Alloy Pick","Jade Pick","Titanium Pick","Prismarine Pick","Sodium Pick","Aquamarine Pick","Chromarine Pick","Tuff Pick","Rose Quartz Pick","Cinnabar Pick","Obsidian Pick"]);});
 test("Sharp Stone consumes two Cobble Rock",()=>{const r=craftRecipe(unlocked(),invWith({cobble_rock:2}),"sharp_stone");assert.equal(r.success,true);assert.equal(r.inventoryState.counts.cobble_rock,0);});
-test("Wood Pick consumes Mat but preserves Sharp Stone Req",()=>{const r=craftRecipe(unlocked(),invWith({wood_scrap:10,item_grass:3,sharp_stone:1}),"wood_pick");assert.equal(r.success,true);assert.equal(r.inventoryState.counts.wood_scrap,0);assert.equal(r.inventoryState.counts.item_grass,0);assert.equal(r.inventoryState.counts.sharp_stone,1);});
-test("Wood Pick requires Sharp Stone without consuming it",()=>{const r=craftRecipe(unlocked(),invWith({wood_scrap:10,item_grass:3}),"wood_pick");assert.equal(r.reason,"missing-requirements");assert.equal(r.inventoryState.counts.wood_scrap,10);});
-test("Rock Pick and Emerald Pick preserve their prerequisite items",()=>{let r=craftRecipe(unlocked(),invWith({wood_scrap:4,cobble_rock:6,item_grass:3,oak_pick:1}),"rock_pick");assert.equal(r.success,true);assert.equal(r.inventoryState.counts.oak_pick,1);r=craftRecipe(unlocked(),invWith({wood_scrap:4,emerald:6,item_grass:5,rock_pick:1}),"emerald_pick");assert.equal(r.success,true);assert.equal(r.inventoryState.counts.rock_pick,1);});
-test("Emerald Pick consumes exactly its materials",()=>{const r=craftRecipe(unlocked(),invWith({wood_scrap:4,emerald:6,item_grass:5,rock_pick:1}),"emerald_pick");for(const id of ["wood_scrap","emerald","item_grass"])assert.equal(r.inventoryState.counts[id],0);});
+test("Wood Pick consumes Mat but preserves Sharp Stone Req",()=>{const r=craftRecipe(unlocked(),invWith({oak_planks:2,item_grass:3,sharp_stone:1}),"wood_pick");assert.equal(r.success,true);assert.equal(r.inventoryState.counts.oak_planks,0);assert.equal(r.inventoryState.counts.item_grass,0);assert.equal(r.inventoryState.counts.sharp_stone,1);});
+test("Wood Pick requires Sharp Stone without consuming it",()=>{const r=craftRecipe(unlocked(),invWith({oak_planks:2,item_grass:3}),"wood_pick");assert.equal(r.reason,"missing-requirements");assert.equal(r.inventoryState.counts.oak_planks,2);});
+test("Rock Pick and Emerald Pick preserve their prerequisite items",()=>{let r=craftRecipe(unlocked(),invWith({oak_planks:1,cobble_rock:6,item_grass:3,oak_pick:1}),"rock_pick");assert.equal(r.success,true);assert.equal(r.inventoryState.counts.oak_pick,1);r=craftRecipe(unlocked(),invWith({oak_planks:1,emerald:6,item_grass:5,rock_pick:1}),"emerald_pick");assert.equal(r.success,true);assert.equal(r.inventoryState.counts.rock_pick,1);});
+test("Emerald Pick consumes exactly its materials",()=>{const r=craftRecipe(unlocked(),invWith({oak_planks:1,emerald:6,item_grass:5,rock_pick:1}),"emerald_pick");for(const id of ["oak_planks","emerald","item_grass"])assert.equal(r.inventoryState.counts[id],0);});
 test("Recipes require unlocked table and prevent duplicate unique crafts",()=>{assert.equal(craftRecipe(createWorkbenchState(),invWith({cobble_rock:2}),"sharp_stone").reason,"station-locked");assert.equal(craftRecipe(unlocked(),invWith({cobble_rock:2,sharp_stone:1}),"sharp_stone").reason,"already-owned");});
 
 test("Crafting recipe preview uses one large result image for all four information rows",async()=>{
@@ -206,6 +224,8 @@ test("crafting a previewed recipe is still blocked until its biome is unlocked",
 
 test("Crafting Table item recipes match the requested order and material costs",()=>{
  const expected=[
+  ["oak_planks",{wood_scrap:5}],
+  ["paper",{wood_scrap:5,sugar_cane:10}],
   ["copper_bar",{raw_copper:4,coal:5}],
   ["iron_bar",{raw_iron:4,coal:6}],
   ["lead_bar",{raw_lead:4,coal:7}],
@@ -254,11 +274,11 @@ test("bulk crafting refuses insufficient materials without changing inventory",(
 });
 
 test("recipe requirements remain present and are not consumed by crafting",()=>{
- const state=invWith({wood_scrap:4,cobble_rock:6,item_grass:3,oak_pick:1});
+ const state=invWith({oak_planks:1,cobble_rock:6,item_grass:3,oak_pick:1});
  const result=craftRecipe(unlocked(),state,"rock_pick");
  assert.equal(result.success,true);
  assert.equal(result.inventoryState.counts.oak_pick,1);
- assert.equal(result.inventoryState.counts.wood_scrap,0);
+ assert.equal(result.inventoryState.counts.oak_planks,0);
  assert.equal(result.inventoryState.counts.cobble_rock,0);
  assert.equal(result.inventoryState.counts.item_grass,0);
 });
@@ -320,10 +340,7 @@ test("Picking Gloves is a unique Plains Artifact recipe with the requested mater
  assert.equal(recipe.category, "artifact");
  assert.equal(recipe.image, "./sprites/artifact/picking_gloves.png");
  assert.deepEqual(recipe.materials, {
-  item_grass: 128,
-  wood_scrap: 16,
-  cobble_rock: 4,
-  emerald: 8,
+  item_grass:128,oak_planks:4,cobble_rock:4,emerald:8,
  });
  assert.deepEqual(recipe.requirements, {});
  assert.equal(recipe.unique, true);
@@ -333,7 +350,7 @@ test("Picking Gloves crafts once in the Artifact category and consumes all four 
  const recipeList = getVisibleRecipes("artifact", new Set(["plains"]), unlocked());
  assert.deepEqual(recipeList.map(recipe => recipe.id), ["wood_bucket", "rock_hopper", "picking_gloves"]);
 
- const materials = { item_grass: 128, wood_scrap: 16, cobble_rock: 4, emerald: 8 };
+ const materials = { item_grass:128,oak_planks:4,cobble_rock:4,emerald:8 };
  const input = invWith(materials);
  const crafted = craftRecipe(unlocked(), input, "picking_gloves", new Set(["plains"]));
  assert.equal(crafted.success, true);
@@ -344,7 +361,7 @@ test("Picking Gloves crafts once in the Artifact category and consumes all four 
 });
 
 test("Picking Gloves recipe cannot craft with one or more missing materials", () => {
- const input = invWith({ item_grass: 128, wood_scrap: 16, cobble_rock: 4, emerald: 7 });
+ const input = invWith({ item_grass: 128, oak_planks: 4, cobble_rock: 4, emerald: 7 });
  const result = craftRecipe(unlocked(), input, "picking_gloves", new Set(["plains"]));
  assert.equal(result.success, false);
  assert.equal(result.reason, "missing-materials");
@@ -359,19 +376,19 @@ test("Wood Bucket and Rock Hopper are unique Plains Artifact recipes with the sp
  assert.equal(recipes.wood_bucket.biomeId, "plains");
  assert.equal(recipes.wood_bucket.itemId, "wood_bucket");
  assert.equal(recipes.wood_bucket.image, "./sprites/artifact/wood_bucket.png");
- assert.deepEqual(recipes.wood_bucket.materials, { wood_scrap: 64, item_grass: 16 });
+ assert.deepEqual(recipes.wood_bucket.materials, { oak_planks:13,item_grass:16 });
  assert.equal(recipes.wood_bucket.unique, true);
  assert.equal(recipes.rock_hopper.biomeId, "plains");
  assert.equal(recipes.rock_hopper.itemId, "rock_hopper");
  assert.equal(recipes.rock_hopper.image, "./sprites/artifact/rock_hopper.png");
- assert.deepEqual(recipes.rock_hopper.materials, { wood_scrap: 32, cobble_rock: 70 });
+ assert.deepEqual(recipes.rock_hopper.materials, { oak_planks:7,cobble_rock:70 });
  assert.equal(recipes.rock_hopper.unique, true);
 });
 
 test("Plains Artifact recipes are presented from easier to harder and craft correctly", () => {
  const materialsByRecipe = {
-  wood_bucket: { wood_scrap: 64, item_grass: 16 },
-  rock_hopper: { wood_scrap: 32, cobble_rock: 70 },
+  wood_bucket: { oak_planks:13,item_grass:16 },
+  rock_hopper: { oak_planks:7,cobble_rock:70 },
  };
  const available = getVisibleRecipes("artifact", new Set(["plains"]), unlocked());
  assert.deepEqual(available.map(recipe => recipe.id), ["wood_bucket","rock_hopper","picking_gloves"]);
@@ -391,9 +408,9 @@ test("Artifact recipes preserve the requested order and exact ingredients", () =
   "wood_bucket", "rock_hopper", "picking_gloves", "omnidraw_syringe", "dynamite",
  ]);
  const materials = Object.fromEntries(RECIPES.artifact.map(recipe => [recipe.id, recipe.materials]));
- assert.deepEqual(materials.wood_bucket, { wood_scrap: 64, item_grass: 16 });
- assert.deepEqual(materials.rock_hopper, { wood_scrap: 32, cobble_rock: 70 });
- assert.deepEqual(materials.picking_gloves, { item_grass: 128, wood_scrap: 16, cobble_rock: 4, emerald: 8 });
+ assert.deepEqual(materials.wood_bucket, { oak_planks:13,item_grass:16 });
+ assert.deepEqual(materials.rock_hopper, { oak_planks:7,cobble_rock:70 });
+ assert.deepEqual(materials.picking_gloves, { item_grass:128,oak_planks:4,cobble_rock:4,emerald:8 });
  assert.deepEqual(materials.omnidraw_syringe, {
   iron_bar: 25, lead_bar: 25, deepslate_item: 25, lapis_cube: 50, tungsten_bar: 50, diamond: 8,
  });

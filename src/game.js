@@ -4,8 +4,11 @@ export const PLAYER_DAMAGE = 1;
 
 export const BLOCK_DROPS = Object.freeze({
   grass: Object.freeze([{ itemId: "item_grass", amount: 1 }]),
+  pumpkin_block: Object.freeze([{ itemId: "pumpkin", amount: 1 }]),
   oak_log: Object.freeze([{ itemId: "wood_scrap", amount: 2 }]),
   cobblestone: Object.freeze([{ itemId: "cobble_rock", amount: 1 }]),
+  sugar_cane_crops: Object.freeze([{ itemId: "sugar_cane", amount: 1 }]),
+  clay: Object.freeze([{ itemId: "clay_ball", amount: 4 }]),
   emerald_ore: Object.freeze([{ itemId: "emerald", amount: 1 }]),
   berry_bush: Object.freeze([{ itemId: "sweet_berry", amount: 2 }]),
   snow: Object.freeze([{ itemId: "snowball", amount: 2 }]),
@@ -57,8 +60,9 @@ export const WATER_PUDDLE_CHANCE = 0.25;
 export const BLOCKS_BY_BIOME = Object.freeze({
   plains: Object.freeze([
     Object.freeze({ id: "grass", name: "Grass", maxHp: 5, spawnRate: 40, image: "./sprites/block/plains/grass.png" }),
-    Object.freeze({ id: "oak_log", name: "Oak Log", maxHp: 7, spawnRate: 30, image: "./sprites/block/plains/oak_log.png" }),
-    Object.freeze({ id: "cobblestone", name: "Cobblestone", maxHp: 10, spawnRate: 25, image: "./sprites/block/plains/cobblestone.png" }),
+    Object.freeze({ id: "pumpkin_block", name: "Pumpkin Block", maxHp: 8, spawnRate: 10, image: "./sprites/block/plains/pumpkin_block.png" }),
+    Object.freeze({ id: "oak_log", name: "Oak Log", maxHp: 7, spawnRate: 25, image: "./sprites/block/plains/oak_log.png" }),
+    Object.freeze({ id: "cobblestone", name: "Cobblestone", maxHp: 10, spawnRate: 20, image: "./sprites/block/plains/cobblestone.png" }),
     Object.freeze({ id: "emerald_ore", name: "Emerald Ore", maxHp: 15, spawnRate: 5, image: "./sprites/block/plains/emerald_ore.png" }),
   ]),
   tundra: Object.freeze([
@@ -120,13 +124,14 @@ export const BLOCKS_BY_BIOME = Object.freeze({
 export const SUNKEN_SEA_BLOCKS = BLOCKS_BY_BIOME.ocean;
 export const BLOCKS = BLOCKS_BY_BIOME.plains;
 
-// River reuses Plains blocks and drops, but excludes Oak Log and makes Emerald Ore exceptionally rare.
+// River is a Plains sub-biome. Its exclusive textures stay in the shared Plains sprite folder.
 const PLAINS_BLOCKS_BY_ID = new Map(BLOCKS_BY_BIOME.plains.map(block => [block.id, block]));
 export const BLOCKS_BY_SUBBIOME = Object.freeze({
   plains_river: Object.freeze([
-    Object.freeze({ ...PLAINS_BLOCKS_BY_ID.get("grass"), spawnRate: 60 }),
-    Object.freeze({ ...PLAINS_BLOCKS_BY_ID.get("cobblestone"), spawnRate: 39 }),
-    Object.freeze({ ...PLAINS_BLOCKS_BY_ID.get("emerald_ore"), spawnRate: 1 }),
+    Object.freeze({ ...PLAINS_BLOCKS_BY_ID.get("grass"), spawnRate: 45 }),
+    Object.freeze({ id: "sugar_cane_crops", name: "Sugar Cane Crops", maxHp: 6, spawnRate: 25, image: "./sprites/block/plains/sugar_cane_crops.png" }),
+    Object.freeze({ id: "clay", name: "Clay", maxHp: 8, spawnRate: 20, image: "./sprites/block/plains/clay.png" }),
+    Object.freeze({ ...PLAINS_BLOCKS_BY_ID.get("cobblestone"), name: "Cobble Rock", spawnRate: 10 }),
   ]),
 });
 const SUBBIOME_PARENT_BIOME_IDS = Object.freeze({ plains_river: "plains" });

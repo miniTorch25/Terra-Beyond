@@ -4,7 +4,7 @@ import { BLOCKS, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, PLAYER_DAMAGE, createIniti
 
 test("Plains blocks use the requested spawn rates", () => {
   assert.deepEqual(BLOCKS.map(({ name, spawnRate }) => [name, spawnRate]), [
-    ["Grass", 40], ["Oak Log", 30], ["Cobblestone", 25], ["Emerald Ore", 5],
+    ["Grass", 40], ["Pumpkin Block", 10], ["Oak Log", 25], ["Cobblestone", 20], ["Emerald Ore", 5],
   ]);
   assert.equal(BLOCKS.reduce((sum, block) => sum + block.spawnRate, 0), 100);
 });
@@ -39,8 +39,9 @@ test("breaking a block respawns from the selected biome", () => {
 test("weighted random selection respects Plains probability intervals", () => {
   assert.equal(randomBlock(() => 0).id, "grass");
   assert.equal(randomBlock(() => 0.399999).id, "grass");
-  assert.equal(randomBlock(() => 0.4).id, "oak_log");
-  assert.equal(randomBlock(() => 0.7).id, "cobblestone");
+  assert.equal(randomBlock(() => 0.4).id, "pumpkin_block");
+  assert.equal(randomBlock(() => 0.5).id, "oak_log");
+  assert.equal(randomBlock(() => 0.75).id, "cobblestone");
   assert.equal(randomBlock(() => 0.95).id, "emerald_ore");
   assert.equal(randomBlock(() => 0.999).id, "emerald_ore");
 });
@@ -109,8 +110,8 @@ test("breaking Grass drops one Grass inventory item", () => {
 });
 
 test("every non-Grass block has a matching resource drop", () => {
-  const expected = { oak_log: "wood_scrap", cobblestone: "cobble_rock", emerald_ore: "emerald", berry_bush: "sweet_berry", snow: "snowball", ice_block: "ice_shard", spruce_log: "spruce_wood", sapphire_ore: "sapphire", stone_block: "stone_item", coal_ore: "coal", copper_ore: "raw_copper", iron_ore: "raw_iron", lead_ore: "raw_lead", deepslate_block: "deepslate_item", lapis_ore: "lapis_cube", gold_ore: "raw_gold", tungsten_ore: "raw_tungsten", diamond_ore: "diamond", sand_block:"item_sand", cactus_block:"item_cactus", sandstone_block:"sand_pebble", suspicious_sand:"ancient_inscription", topaz_ore:"topaz", jungle_log:"jungle_wood", spike_trap_block:"poison_spike", peat_block:"peat", nickel_ore:"raw_nickel", jade_ore:"jade", titanium_ore:"raw_titanium", manganese_ore:"manganese", sea_sand_block:"sea_sand", sea_rock_block:"sea_rock", budding_prismarine_crystal:"prismarine_crystal", cobalt_ore:"raw_cobalt", chromium_ore:"raw_chromium", sodium_ore:"sodium", aquamarine_ore:"aquamarine", tuff_block:"tuff_rock", rose_quartz_block:"rose_quartz", brimstone_block:"brimstone", cinnabar_ore:"cinnabar_crystal", obsidian_block:"obsidian_shards" };
-  for (const blocks of Object.values(BLOCKS_BY_BIOME)) for (const block of blocks) {
+  const expected = { pumpkin_block: "pumpkin", oak_log: "wood_scrap", cobblestone: "cobble_rock", emerald_ore: "emerald", sugar_cane_crops: "sugar_cane", clay: "clay_ball", berry_bush: "sweet_berry", snow: "snowball", ice_block: "ice_shard", spruce_log: "spruce_wood", sapphire_ore: "sapphire", stone_block: "stone_item", coal_ore: "coal", copper_ore: "raw_copper", iron_ore: "raw_iron", lead_ore: "raw_lead", deepslate_block: "deepslate_item", lapis_ore: "lapis_cube", gold_ore: "raw_gold", tungsten_ore: "raw_tungsten", diamond_ore: "diamond", sand_block:"item_sand", cactus_block:"item_cactus", sandstone_block:"sand_pebble", suspicious_sand:"ancient_inscription", topaz_ore:"topaz", jungle_log:"jungle_wood", spike_trap_block:"poison_spike", peat_block:"peat", nickel_ore:"raw_nickel", jade_ore:"jade", titanium_ore:"raw_titanium", manganese_ore:"manganese", sea_sand_block:"sea_sand", sea_rock_block:"sea_rock", budding_prismarine_crystal:"prismarine_crystal", cobalt_ore:"raw_cobalt", chromium_ore:"raw_chromium", sodium_ore:"sodium", aquamarine_ore:"aquamarine", tuff_block:"tuff_rock", rose_quartz_block:"rose_quartz", brimstone_block:"brimstone", cinnabar_ore:"cinnabar_crystal", obsidian_block:"obsidian_shards" };
+  for (const blocks of [...Object.values(BLOCKS_BY_BIOME), ...Object.values(BLOCKS_BY_SUBBIOME)]) for (const block of blocks) {
     if (block.id === "grass") continue;
     assert.deepEqual(getBlockDrops(block).map(({ itemId }) => itemId), [expected[block.id]]);
   }
@@ -120,8 +121,9 @@ test("Emerald Pick grants one bonus Emerald when Emerald Ore breaks",()=>{const 
 test("Tundra block HP is at least three times the corresponding Plains progression",()=>{
  const plains=BLOCKS,tundra=BLOCKS_BY_BIOME.tundra;
  assert.deepEqual(tundra.map(block=>block.maxHp),[15,21,30,36,45]);
- assert.deepEqual([tundra[0].maxHp,tundra[1].maxHp,tundra[2].maxHp,tundra[4].maxHp],plains.map(block=>block.maxHp*3));
- assert.ok(tundra[3].maxHp >= plains[2].maxHp*3);
+ assert.equal(tundra[0].maxHp,plains.find(block=>block.id==="grass").maxHp*3);
+ assert.equal(tundra[4].maxHp,plains.find(block=>block.id==="emerald_ore").maxHp*3);
+ assert.ok(tundra[3].maxHp >= plains.find(block=>block.id==="cobblestone").maxHp*3);
 });
 test("Cave blocks follow Stone to Lead rarity order and descending spawn rates",()=>{
  const cave=BLOCKS_BY_BIOME.cave;
@@ -156,7 +158,7 @@ test("Grass has a 25 percent chance to spawn a water puddle", () => {
 
 test("non-Grass blocks never spawn water puddles", () => {
   const state = createInitialState(() => 0.4, "plains");
-  assert.equal(state.block.id, "oak_log");
+  assert.equal(state.block.id, "pumpkin_block");
   assert.equal(state.waterPuddle, false);
   assert.equal(state.waterSourcePercent, 0);
 });
@@ -193,7 +195,7 @@ test("unprotected liquid source disappears immediately when its block is destroy
   const sourceState = { block: BLOCKS[0], hp: 1, waterPuddle: true };
   const result = mineBlock(sourceState, 1, () => 0.4, "plains", null, { protectLiquidSources: false });
   assert.equal(result.broken, true);
-  assert.equal(result.state.block.id, "oak_log");
+  assert.equal(result.state.block.id, "pumpkin_block");
   assert.equal(result.state.waterPuddle, false);
 });
 
@@ -306,41 +308,46 @@ test("Diamond Pick grants two extra Diamonds when Diamond Ore breaks", () => {
 });
 
 
-test("River only spawns Plains Grass, Cobblestone and extremely rare Emerald Ore", () => {
+test("River follows Grass, Sugar Cane Crops, Clay, and Cobble Rock order", () => {
   const river = BLOCKS_BY_SUBBIOME.plains_river;
-  assert.deepEqual(river.map(({ id, spawnRate }) => [id, spawnRate]), [
-    ["grass", 60], ["cobblestone", 39], ["emerald_ore", 1],
+  assert.deepEqual(river.map(({ id, name, maxHp, spawnRate }) => [id, name, maxHp, spawnRate]), [
+    ["grass", "Grass", 5, 45],
+    ["sugar_cane_crops", "Sugar Cane Crops", 6, 25],
+    ["clay", "Clay", 8, 20],
+    ["cobblestone", "Cobble Rock", 10, 10],
   ]);
   assert.equal(river.reduce((sum, block) => sum + block.spawnRate, 0), 100);
-  assert.equal(river.some(block => block.id === "oak_log"), false);
-  for (const block of river) {
-    assert.equal(block.image, BLOCKS_BY_BIOME.plains.find(entry => entry.id === block.id).image);
-    assert.equal(block.maxHp, BLOCKS_BY_BIOME.plains.find(entry => entry.id === block.id).maxHp);
-  }
+  assert.equal(river.some(block => block.id === "oak_log" || block.id === "emerald_ore"), false);
+  assert.equal(river[0].image, BLOCKS_BY_BIOME.plains.find(entry => entry.id === "grass").image);
+  assert.equal(river[3].image, BLOCKS_BY_BIOME.plains.find(entry => entry.id === "cobblestone").image);
+  assert.equal(river[1].image, "./sprites/block/plains/sugar_cane_crops.png");
+  assert.equal(river[2].image, "./sprites/block/plains/clay.png");
 });
 
-test("River weighted selection never produces Oak Log and Emerald Ore is limited to one percent", () => {
-  const rolls = [0, 0.59999, 0.6, 0.98999, 0.99, 0.999];
+test("River weighted selection follows its four-block spawn rates", () => {
+  const rolls = [0, 0.44999, 0.45, 0.69999, 0.7, 0.89999, 0.9, 0.999];
   assert.deepEqual(rolls.map(roll => randomBlock(() => roll, "plains", "plains_river").id), [
-    "grass", "grass", "cobblestone", "cobblestone", "emerald_ore", "emerald_ore",
+    "grass", "grass", "sugar_cane_crops", "sugar_cane_crops",
+    "clay", "clay", "cobblestone", "cobblestone",
   ]);
   assert.throws(() => randomBlock(() => 0, "tundra", "plains_river"), RangeError);
 });
 
-test("River blocks use the Plains resources when mined", () => {
+test("River blocks drop their matching natural resources when mined", () => {
   const river = BLOCKS_BY_SUBBIOME.plains_river;
   const drops = river.map(block =>
     mineBlock({ block, hp: 1 }, 100, () => 0, "plains", null, { subBiomeId: "plains_river" }).drops
   );
   assert.deepEqual(drops, [
     [{ itemId: "item_grass", amount: 1 }],
+    [{ itemId: "sugar_cane", amount: 1 }],
+    [{ itemId: "clay_ball", amount: 4 }],
     [{ itemId: "cobble_rock", amount: 1 }],
-    [{ itemId: "emerald", amount: 1 }],
   ]);
 });
 
 test("every River block has a 75 percent chance to spawn ordinary Water", () => {
-  const blockRolls = { grass: 0, cobblestone: 0.7, emerald_ore: 0.995 };
+  const blockRolls = { grass: 0, sugar_cane_crops: 0.55, clay: 0.75, cobblestone: 0.95 };
   for (const block of BLOCKS_BY_SUBBIOME.plains_river) {
     let wetIndex = 0;
     const wetRolls = [blockRolls[block.id], 0.749];
@@ -370,7 +377,7 @@ test("breaking a River block rerolls the River table and its 75 percent Water so
     null,
     { subBiomeId: "plains_river" },
   );
-  assert.equal(result.state.block.id, "cobblestone");
+  assert.equal(result.state.block.id, "clay");
   assert.equal(result.state.waterPuddle, true);
   assert.equal(result.state.waterPuddleType, "water");
 });

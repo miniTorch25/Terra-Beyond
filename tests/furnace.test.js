@@ -26,12 +26,28 @@ test("Unified Furnace has ten queue slots with three unlocked and seven locked",
 test("Common and Alloy recipes are combined in one recipe catalogue",()=>{
   const common=FURNACE_ALL_RECIPES.filter(recipe=>recipe.category==="common");
   const alloy=FURNACE_ALL_RECIPES.filter(recipe=>recipe.category==="alloy");
-  assert.equal(common.length,10);
+  assert.equal(common.length,11);
   assert.equal(alloy.length,ALLOY_SMELTER_RECIPES.length);
   assert.ok(alloy.some(recipe=>recipe.id==="cupronickel_ingot"));
   assert.ok(alloy.some(recipe=>recipe.id==="abyssalite_plate"));
 });
 
+test("Bricks is a 10-second Common Furnace recipe",()=>{
+  const recipe=FURNACE_ALL_RECIPES.find(entry=>entry.id==="brick");
+  assert.ok(recipe);
+  assert.equal(recipe.name,"Bricks");
+  assert.equal(recipe.category,"common");
+  assert.equal(recipe.durationSeconds,10);
+  assert.deepEqual(recipe.materials,{clay_ball:3,wood_scrap:5});
+  assert.deepEqual(recipe.fuel,{});
+  assert.equal(getFurnaceRecipeStatus(inventory({clay_ball:3,wood_scrap:5}),recipe),"ready");
+  assert.equal(getFurnaceRecipeStatus(inventory({clay_ball:3,wood_scrap:4}),recipe),"insufficient");
+  const queued=enqueueFurnaceRecipe(createFurnaceState(),inventory({clay_ball:3,wood_scrap:5}),"brick",new Set(["plains"]));
+  assert.equal(queued.success,true);
+  assert.equal(queued.furnaceState.queue[0].recipe.durationSeconds,10);
+  assert.equal(queued.inventoryState.counts.clay_ball,0);
+  assert.equal(queued.inventoryState.counts.wood_scrap,0);
+});
 test("queueing a recipe reserves only its own materials and Recipe Fuel",()=>{
   const before=inventory({raw_copper:1,nickel_rod:1,petrol_can:2,coal:3});
   const result=enqueueFurnaceRecipe(createFurnaceState(),before,"cupronickel_ingot");

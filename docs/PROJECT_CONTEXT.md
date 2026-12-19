@@ -8,7 +8,7 @@ This is the living engineering reference for future Terra Beyond updates. Read i
 2. Read this file and `README.md`, then inspect the specific implementation and related tests on the current branch.
 3. Preserve stable IDs, save compatibility, DOM hooks, and the established UI decisions below unless the task explicitly changes them.
 4. Add or update unit and Playwright tests for behavior changes. Run `npm test` and `npm run test:e2e` through the repository workflow.
-5. Create a focused branch and Pull Request. Merge only after the required checks complete successfully; never treat a pending, canceled, or skipped run as a pass.
+5. When branch rules permit and the user prefers direct updates, commit the focused change to main without a Pull Request. Otherwise, use a focused branch and Pull Request. Merge only after the required checks complete successfully; never treat a pending, canceled, or skipped run as a pass.
 6. Update this guide and the README when a rule, balance value, migration, or user-facing behavior changes.
 
 ## Project structure
@@ -52,7 +52,7 @@ These IDs are compatibility keys used by gameplay, saves, selectors, and themes.
 
 - The former Ocean biome is displayed as **Sunken Sea**, but its internal ID must remain `ocean` so existing saves and theme settings continue to work.
 - The Volcano biome uses the stable internal ID `lava_fields`.
-- River (`plains_river`) is a playable Plains sub-biome. It reuses the Plains block set but has a different spawn distribution: Grass 60%, Cobblestone 39%, Emerald Ore 1%; Oak Logs do not spawn.
+- River (`plains_river`) is a playable Plains sub-biome with its own block pool. Its order is Grass 45%, Sugar Cane Crops 25%, Clay 20%, and Cobble Rock 10%; it does not spawn Oak Logs or Emerald Ore. River-only sprite files stay in the shared Plains directories, not in a River subfolder.
 - Most other registered sub-biomes are currently marked Coming Soon. Do not make them visitable or unlockable unless the gameplay data and task explicitly require it.
 - Biome-aware UI styling is driven by `body[data-biome]`. Whenever adding a playable biome or theme-sensitive component, check all eight playable IDs, not just the biome being worked on. The IC balance is one such component and must have an explicit theme rule for each ID.
 
@@ -64,7 +64,8 @@ These values are the current gameplay baseline from `src/game.js`. Use them when
 
 | Biome | Block progression: maximum HP (spawn rate) |
 |---|---|
-| Plains | Grass 5 (40%), Oak Log 7 (30%), Cobblestone 10 (25%), Emerald Ore 15 (5%) |
+| Plains | Grass 5 (40%), Pumpkin Block 8 (10%), Oak Log 7 (25%), Cobblestone 10 (20%), Emerald Ore 15 (5%) |
+| Plains River | Grass 5 (45%), Sugar Cane Crops 6 (25%), Clay 8 (20%), Cobble Rock 10 (10%) |
 | Tundra | Berry Bush 15 (40%), Snow 21 (25%), Ice Block 30 (20%), Spruce Log 36 (10%), Sapphire Ore 45 (5%) |
 | Cave | Stone 45 (40%), Coal Ore 63 (25%), Copper Ore 90 (18%), Iron Ore 108 (12%), Lead Ore 135 (5%) |
 | Deep Caverns | Deepslate 135 (40%), Lapis Ore 189 (25%), Gold Ore 270 (18%), Tungsten Ore 324 (12%), Diamond Ore 405 (5%) |
@@ -72,6 +73,16 @@ These values are the current gameplay baseline from `src/game.js`. Use them when
 | Jungle | Jungle Log 1215 (28%), Spike Trap Block 1458 (22%), Peat 1701 (14%), Nickel Ore 2187 (11%), Jade Ore 2430 (9%), Titanium Ore 2916 (9%), Manganese Ore 3645 (7%) |
 | Sunken Sea | Sea Sand 3645 (28%), Sea Rock 4374 (22%), Budding Prismarine Crystal 5103 (14%), Cobalt Ore 6561 (11%), Chromium Ore 7290 (9%), Sodium Ore 8748 (9%), Aquamarine Ore 10935 (7%) |
 | Volcano | Tuff 12000 (55%), Rose Quartz 13500 (15%), Brimstone 15000 (15%), Cinnabar Ore 18000 (14%), Obsidian 22500 (1%) |
+
+## Plains, River, and early crafting
+
+- Plains block order is Grass, Pumpkin Block, Oak Log, Cobblestone, Emerald Ore. Spawn rates are 40/10/25/20/5; maximum HP is 5/8/7/10/15.
+- River (plains_river) order is Grass, Sugar Cane Crops, Clay, and Cobble Rock. Spawn rates are 45/25/20/10; maximum HP is 5/6/8/10. River uses the Plains sprite directories.
+- Block drops: Pumpkin Block → Pumpkin; Sugar Cane Crops → Sugar Cane; Clay → 4 Clay Balls. Cobblestone/Cobble Rock → Cobble Rock.
+- Plains Natural Inventory order is Grass, Pumpkin, Wood Scrap, Sugar Cane, Clay Ball, Cobble Rock, Emerald, Yarn Ball. Yarn Ball is currently unobtainable and is reserved for future Cotton Plant blocks and Sheep mobs.
+- Plains Crafted Inventory order is Oak Planks, Paper, Bricks. Crafting Table recipes: 5 Wood Scrap → 1 Oak Plank; Paper uses 5 Wood Scrap + 10 Sugar Cane. Existing Workbench recipes using Wood Scrap now use Oak Planks, except the explicit Paper recipe. Keep the Crafting Table unlock cost unchanged.
+- Furnace Bricks recipe is a 10-second Common recipe with 3 Clay Balls + 5 Wood Scrap. Wood Scrap remains a supported Furnace fuel.
+- Place Plains block textures in sprites/block/plains/, item textures in sprites/item/plains/, and Pick textures in sprites/tool/plains/. Do not create a separate River sprite folder. Preserve existing item IDs and paths for Oak Pick, Rock Pick, and Emerald Pick so existing saves and equipment remain compatible.
 
 ## Mining damage and Pick balance
 
@@ -121,7 +132,7 @@ The Furnace replaced the former separate Alloy Smelter station.
 
 - The Production Queue has ten positions, A–J. A, B, and C are available initially; D–J remain locked.
 - Re-queueing the same recipe stacks its count in the same position. Different recipes use separate positions and process in queue order, one product per completed cycle.
-- The common recipe base cycle is 20 seconds before applicable Skill Tree reductions. Alloy recipes may define a different duration.
+- Common recipes use a 20-second base cycle before applicable Skill Tree reductions, except Bricks which take 10 seconds. Alloy recipes may define a different duration.
 - Common outputs include Copper, Iron, Lead, Gold, and Tungsten Bars; Glass Shard; Nickel Ingot; Titanium Bar; Cobalt Ingot; and Chromium Plate.
 - Fuel is managed separately in three slots. Burn durations: Grass 1s, Wood Scrap 2s, Spruce Wood 4s, Coal 8s, Peat 8s, Petrol Can 20s.
 - Fuel stacks are consumed in order and remaining stacks compact forward. With no fuel available, active recipe progress drains by 1 second per second until zero.

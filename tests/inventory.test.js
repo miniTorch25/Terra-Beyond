@@ -17,10 +17,12 @@ test("inventory categories use the requested six-category order", () => {
   assert.deepEqual(INVENTORY_CATEGORIES.map(({ id }) => id), ["item", "liquid", "tool", "sword", "artifact", "skill_tree"]);
 });
 
-test("Plains contains only its four original items", () => {
+test("Plains Natural and Crafted items use the requested order and shared folder", () => {
   const items = PLAINS_INVENTORY.item.Natural;
-  assert.deepEqual(items.map(({ id }) => id), ["item_grass", "wood_scrap", "cobble_rock", "emerald"]);
-  assert.ok(items.every((entry) => entry.count === 0 && entry.image.startsWith("./sprites/item/plains/")));
+  assert.deepEqual(items.map(({ id }) => id), ["item_grass", "pumpkin", "wood_scrap", "sugar_cane", "clay_ball", "cobble_rock", "emerald", "yarn_ball"]);
+  assert.deepEqual(PLAINS_INVENTORY.item.Crafted.map(({ id }) => id), ["oak_planks", "paper", "brick"]);
+  assert.ok([...items, ...PLAINS_INVENTORY.item.Crafted].every(entry => entry.count === 0 && entry.image.startsWith("./sprites/item/plains/")));
+  assert.match(items.at(-1).origin, /Cotton Plant.*Sheep.*Coming Soon/);
 });
 
 test("Tundra contains Sapphire with its other biome items and tools", () => {
@@ -72,6 +74,14 @@ test("Origin is shown for natural resources but omitted from crafted equipment",
   assert.equal(getItemDetails("item_grass").tag, "Natural");
   assert.equal(getItemDetails("item_grass").origin.image, "./sprites/block/plains/grass.png");
   assert.equal(getItemDetails("item_grass").origin.spawnChance, 40);
+  assert.equal(getItemDetails("pumpkin").origin.image, "./sprites/block/plains/pumpkin_block.png");
+  assert.equal(getItemDetails("pumpkin").origin.spawnChance, 10);
+  assert.equal(getItemDetails("sugar_cane").origin.image, "./sprites/block/plains/sugar_cane_crops.png");
+  assert.equal(getItemDetails("sugar_cane").origin.spawnChance, 25);
+  assert.equal(getItemDetails("clay_ball").origin.image, "./sprites/block/plains/clay.png");
+  assert.equal(getItemDetails("clay_ball").origin.spawnChance, 20);
+  assert.equal(getItemDetails("yarn_ball").origin.name, "Cotton Plant / Sheep (Coming Soon)");
+  assert.equal(getItemDetails("yarn_ball").origin.spawnChance, null);
   assert.equal(getItemDetails("stone_dagger", "Crafted").tag, "Crafted");
   assert.equal(getItemDetails("stone_dagger", "Crafted").origin, null);
 });

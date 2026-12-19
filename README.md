@@ -63,6 +63,18 @@ The **Preserve Liquid Sources** option in **More → Setting** is disabled by de
 
 Liquid Source appearance can be adjusted from **More → Setting**. The size control changes the background height from 5% to 100% of the block stage. The vertical position uses percentages: positive values move the source upward and negative values move it downward. Both values are saved with local gameplay settings on this device.
 
+## Plains and River
+
+Plains block progression is Grass (5 HP, 40%), Pumpkin Block (8 HP, 10%), Oak Log (7 HP, 25%), Cobblestone (10 HP, 20%), and Emerald Ore (15 HP, 5%). Breaking Pumpkin Block drops Pumpkin.
+
+River is a playable Plains sub-biome. Its block order is Grass (5 HP, 45%), Sugar Cane Crops (6 HP, 25%), Clay (8 HP, 20%), and Cobble Rock (10 HP, 10%). Sugar Cane Crops drops Sugar Cane; Clay drops four Clay Balls; Cobble Rock drops Cobble Rock. River-exclusive textures remain in the shared Plains sprite folder.
+
+Plains Natural items are ordered Grass, Pumpkin, Wood Scrap, Sugar Cane, Clay Ball, Cobble Rock, and Emerald, followed by Yarn Ball as a future item. Yarn Ball currently has no obtaining method; Cotton Plant blocks and Sheep mobs are planned for a later update. Crafted items are Oak Planks, Paper, and Bricks.
+
+The Crafting Table turns 5 Wood Scrap into 1 Oak Plank, and Paper costs 5 Wood Scrap plus 10 Sugar Cane. Existing Crafting Table recipes that used Wood Scrap now use Oak Planks instead (Wood Pick 2, Rock Pick 1, Emerald Pick 1, Wood Bucket 13, Rock Hopper 7, and Picking Gloves 4). The Crafting Table station unlock cost remains unchanged. The Furnace retains Wood Scrap as fuel and also uses 3 Clay Balls plus 5 Wood Scrap to produce Bricks in 10 seconds.
+
+Plains textures are grouped by type rather than by sub-biome: blocks in sprites/block/plains/, natural and crafted items in sprites/item/plains/, and Picks in sprites/tool/plains/. The new Emerald, Wood Pick, Rock Pick, and Emerald Pick textures replace their previous images at the existing in-game paths.
+
 ## Deep Caverns
 
 Deep Caverns follows the Cave biome and contains five blocks in increasing rarity order: Deepslate, Lapis Ore, Gold Ore, Tungsten Ore, and Diamond Ore. Their spawn rates are 40%, 25%, 18%, 12%, and 5%, respectively.
@@ -97,7 +109,7 @@ The former Ocean biome is named **Sunken Sea** in the interface. Its existing in
 
 The Furnace is unlocked in the Cave biome and is the unified production station. Its Production Queue has ten positions (A–J): the first three are available by default and the remaining seven are locked. Re-queueing a recipe adds to that recipe's existing queue count. Different recipes occupy separate positions and are processed in queue order, one product per completed cycle.
 
-Common recipes use a 20-second base cycle before applicable Skill Tree time reductions:
+Common recipes use a 20-second base cycle before applicable Skill Tree time reductions, except Bricks which take 10 seconds:
 
 - Raw Copper → Copper Bar
 - Raw Iron → Iron Bar
@@ -109,6 +121,7 @@ Common recipes use a 20-second base cycle before applicable Skill Tree time redu
 - Raw Titanium → Titanium Bar
 - Raw Cobalt → Cobalt Ingot
 - Raw Chromium → Chromium Plate
+- 3 Clay Balls + 5 Wood Scrap → Bricks (10 seconds)
 
 The Alloy category is part of the same Furnace queue; the former Alloy Smelter is no longer a separate station. Recipes can require their listed materials and recipe-specific fuel when added to the queue. Canceling one queued count or using **Cancel All** refunds the corresponding queued costs to Inventory.
 
@@ -132,11 +145,12 @@ This catalog follows the biome and sub-biome order in `src/biomes.js`. Each biom
 - Flower Field
 
 **Block**
-- Pumpkin
+- Pumpkin Block
 
 **River — Block**
+- Sugar Cane Crops
 - Clay
-- Sugar Cane
+- Cobble Rock
 
 ### Tundra
 

@@ -1,4 +1,4 @@
-import { BLOCKS_BY_BIOME } from "./game.js?v=sunken-sea-subbiomes-20261202";
+import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=plains-river-content-20261219";
 
 export const INVENTORY_CATEGORIES = Object.freeze([
   Object.freeze({ id: "item", label: "Item" }),
@@ -14,7 +14,23 @@ const sword = (id, name, biome) => Object.freeze({ id, name, biomeId: biome, cat
 const sections = (natural = [], crafted = []) => Object.freeze({ Natural: Object.freeze(natural), Crafted: Object.freeze(crafted) });
 const craftedOnly = (crafted = []) => Object.freeze({ Crafted: Object.freeze(crafted.map((entry) => Object.freeze({ ...entry, unique: true }))) });
 export const PLAINS_INVENTORY = Object.freeze({
-  item: sections([item("item_grass","Grass","plains"),item("wood_scrap","Wood Scrap","plains"),item("cobble_rock","Cobble Rock","plains"),item("emerald","Emerald","plains")]),
+  item: sections(
+    [
+      item("item_grass","Grass","plains"),
+      item("pumpkin","Pumpkin","plains"),
+      item("wood_scrap","Wood Scrap","plains"),
+      item("sugar_cane","Sugar Cane","plains"),
+      item("clay_ball","Clay Ball","plains"),
+      item("cobble_rock","Cobble Rock","plains"),
+      item("emerald","Emerald","plains"),
+      Object.freeze({ ...item("yarn_ball","Yarn Ball","plains"), origin:"Cotton Plant / Sheep (Coming Soon)" }),
+    ],
+    [
+      item("oak_planks","Oak Planks","plains"),
+      item("paper","Paper","plains"),
+      item("brick","Bricks","plains"),
+    ]
+  ),
   tool: craftedOnly([tool("sharp_stone","Sharp Stone","plains",["Block Dmg +2 when mining Oak Log"]),tool("oak_pick","Wood Pick","plains",["Block Dmg -1 when mining Emerald Ore"]),tool("rock_pick","Rock Pick","plains"),tool("emerald_pick","Emerald Pick","plains",["+1 Emerald when mining Emerald Ore"])]),
   sword: craftedOnly([sword("stone_dagger","Stone Dagger","plains")]),
   artifact: craftedOnly([
@@ -195,7 +211,17 @@ const ITEM_DESCRIPTIONS = Object.freeze({
  wood_bucket:"A wooden bucket that collects one 10% portion of an active liquid source per use, yielding 1–5 items. It has five uses before a 10-second cooldown.",
  rock_hopper:"Automatically collects world drops when 10 seconds or less remain, and immediately collects items when they transform.",
  picking_gloves:"A sturdy pair of gloves that instantly breaks a targeted block. Holds 5 uses and recharges after a 30-second cooldown.",
- item_grass:"A little piece of the world. It looks ordinary, but every journey starts somewhere.",wood_scrap:"A rough piece of timber left behind after gathering wood.",cobble_rock:"A sturdy stone fragment. Useful, dependable, and not very comfortable to carry.",emerald:"A bright green gem that seems far too valuable to leave lying around.",sweet_berry:"A bright berry that brings a little colour to the frozen landscape.",snowball:"A tightly packed ball of snow. Cold, round, and ready to be thrown.",spruce_wood:"A piece of hardy wood gathered from the northern forest.",ice_shard:"A sharp fragment of clear ice that catches the light.",sapphire:"A precious blue gemstone hidden beneath the frozen ground.",sharp_stone:"A carefully sharpened stone that improves your basic damage.",oak_pick:"A simple wooden pick made for getting started. It improves damage against blocks.",rock_pick:"A rough but reliable pick for harder materials.",emerald_pick:"A brilliant pick with an unmistakable green shine.",stone_dagger:"A small stone blade. Better than facing the wilderness empty-handed.",ice_pick:"A cold-forged pick with 4 Block Dmg that instantly shatters Ice Blocks in one click, regardless of their HP.",sapphire_dagger:"A blue gemstone blade with a crisp edge.",sapphire_pick:"A powerful pick fitted with a sapphire head, delivering 7 total Block Dmg.",cold_water:"Water chilled by the frozen air of the Tundra.",water:"A clear and familiar liquid found in the Plains.",omnidraw_syringe:"An artifact that extracts 30% of an active liquid source per use, equal to three Wood Bucket uses. Each 10% portion yields 1–5 items.",
+ item_grass:"A little piece of the world. It looks ordinary, but every journey starts somewhere.",
+  pumpkin:"A ripe pumpkin harvested from a Pumpkin Block in the Plains.",
+  wood_scrap:"A rough piece of timber left behind after gathering wood.",
+  sugar_cane:"A tall river plant gathered from Sugar Cane Crops.",
+  clay_ball:"A soft lump of clay collected from Clay in the River.",
+  cobble_rock:"A sturdy stone fragment. Useful, dependable, and not very comfortable to carry.",
+  emerald:"A bright green gem that seems far too valuable to leave lying around.",
+  yarn_ball:"A natural material planned for future Cotton Plant blocks and Sheep mobs. It cannot be obtained yet.",
+  oak_planks:"Oak Planks crafted from Wood Scrap at the Crafting Table.",
+  paper:"Paper crafted from Wood Scrap and Sugar Cane.",
+  brick:"Bricks fired from Clay Balls and Wood Scrap in the Furnace.",sweet_berry:"A bright berry that brings a little colour to the frozen landscape.",snowball:"A tightly packed ball of snow. Cold, round, and ready to be thrown.",spruce_wood:"A piece of hardy wood gathered from the northern forest.",ice_shard:"A sharp fragment of clear ice that catches the light.",sapphire:"A precious blue gemstone hidden beneath the frozen ground.",sharp_stone:"A carefully sharpened stone that improves your basic damage.",oak_pick:"A simple wooden pick made for getting started. It improves damage against blocks.",rock_pick:"A rough but reliable pick for harder materials.",emerald_pick:"A brilliant pick with an unmistakable green shine.",stone_dagger:"A small stone blade. Better than facing the wilderness empty-handed.",ice_pick:"A cold-forged pick with 4 Block Dmg that instantly shatters Ice Blocks in one click, regardless of their HP.",sapphire_dagger:"A blue gemstone blade with a crisp edge.",sapphire_pick:"A powerful pick fitted with a sapphire head, delivering 7 total Block Dmg.",cold_water:"Water chilled by the frozen air of the Tundra.",water:"A clear and familiar liquid found in the Plains.",omnidraw_syringe:"An artifact that extracts 30% of an active liquid source per use, equal to three Wood Bucket uses. Each 10% portion yields 1–5 items.",
  deepslate_item:"A dense dark stone mined deep underground.",lapis_cube:"A compact piece of blue Lapis mineral.",raw_gold:"Unrefined gold ore ready for smelting.",gold_bar:"A refined gold ingot.",raw_tungsten:"Unrefined tungsten ore ready for smelting.",tungsten_bar:"A refined tungsten ingot.",diamond:"A brilliant diamond mined from the deepest deposits.",gold_pick:"A golden pick for deep mineral deposits with 10 Block Dmg.",tungsten_pick:"A tough tungsten pick with 12 Block Dmg. Grants +3 drops from blocks in Deep Caverns and earlier biomes, reduced to +1 for Gold, Tungsten, and Diamond Ore.",diamond_pick:"A diamond-tipped pick with 14 Block Dmg. Deals double Block Dmg to Diamond Ore and grants +2 extra Diamonds when mining it.",lapis_sword:"A sword set with blue Lapis.",gold_sword:"A bright golden sword.",tungsten_sword:"A heavy tungsten sword.",diamond_sword:"A sharp diamond sword.",stone_item:"A solid piece of stone mined from the Cave.",coal:"A lump of coal mined from a deep deposit.",raw_copper:"Unrefined copper ore ready for smelting.",raw_iron:"Unrefined iron ore ready for smelting.",raw_lead:"Unrefined lead ore ready for smelting.",copper_bar:"A refined copper ingot.",iron_bar:"A refined iron ingot.",lead_bar:"A refined lead ingot.",stone_pick:"A sturdy pick with 7 Block Dmg, made for mining underground stone.",copper_pick:"A copper pick with 8 Block Dmg for deeper mineral deposits.",iron_pick:"A durable iron pick with 9 Block Dmg.",copper_dagger:"A sharp copper dagger.",iron_sword:"A reliable iron sword.",lead_sword:"A heavy sword forged from lead.",item_sand:"Fine desert sand.",item_cactus:"A hardy cactus harvested from the Desert.",jungle_wood:"Timber gathered from the dense Jungle canopy.",poison_spike:"A sharp spike taken from a dangerous Jungle trap.",peat:"Dense organic fuel collected from Jungle peat beds.",raw_nickel:"Unrefined nickel ore ready for smelting.",jade:"A raw piece of deep green Jade.",raw_titanium:"Unrefined titanium ore ready for smelting.",manganese:"A valuable manganese mineral.",cupronickel_ingot:"A refined copper-nickel alloy ingot.",invar_plate:"A durable plate made from iron and nickel alloy.",nickel_ingot:"A refined nickel ingot.",nickel_rod:"A shaped nickel rod used in alloy crafting.",titanium_bar:"A refined titanium bar.",nickel_alloy_pick:"A balanced Nickel Alloy Pick with 30 Block Dmg.",jade_pick:"A Jade Pick with 40 Block Dmg.",titanium_pick:"A Titanium Pick with 50 Block Dmg.",nickel_sword:"A blade forged from nickel alloy.",jade_sword:"A green gemstone sword.",titanium_sword:"A strong sword forged from titanium.",petrol_can:"A portable can of petrol used by the Furnace and Alloy Smelter.",liquid_poison:"A dangerous liquid extracted from a Jungle Spike Trap.",sand_pebble:"A small fragment of weathered sandstone.",ancient_inscription:"An ancient fragment bearing mysterious markings.",topaz:"A precious golden-orange gemstone.",glass_shard:"A sharp fragment of glass made by smelting sand.",cactus_pick:"A cactus-handled pick with 16 Block Dmg.",sand_pick:"A balanced pick with 18 Block Dmg.",topaz_pick:"A Topaz-headed pick with 20 Block Dmg.",cactus_sword:"A blade made from tough cactus material.",sand_sword:"A sword shaped from compacted desert sand.",topaz_sword:"A gemstone sword set with brilliant Topaz.",
  sea_sand:"Fine sand gathered from the Sunken Sea floor.",
  sea_rock:"A dense rock shaped by the movement of the sea.",
@@ -238,8 +264,10 @@ const ITEM_DESCRIPTIONS = Object.freeze({
  slag:"An amber-colored molten liquid collected from the Volcano."
 });
 const ORIGIN_BLOCKS = Object.freeze({
-  item_grass: ["plains", "grass"], wood_scrap: ["plains", "oak_log"],
-  cobble_rock: ["plains", "cobblestone"], emerald: ["plains", "emerald_ore"],
+  item_grass: ["plains", "grass"], pumpkin: ["plains", "pumpkin_block"],
+  wood_scrap: ["plains", "oak_log"], sugar_cane: ["plains", "sugar_cane_crops"],
+  clay_ball: ["plains", "clay"], cobble_rock: ["plains", "cobblestone"],
+  emerald: ["plains", "emerald_ore"],
   sweet_berry: ["tundra", "berry_bush"], snowball: ["tundra", "snow"],
   spruce_wood: ["tundra", "spruce_log"], ice_shard: ["tundra", "ice_block"],
   sapphire: ["tundra", "sapphire_ore"],
@@ -256,7 +284,10 @@ const ORIGIN_BLOCKS = Object.freeze({
 export function getItemDetails(id, fallbackTag="Natural") {
  const entry=INVENTORY_ITEMS.find(candidate=>candidate.id===id); if(!entry)return null;
  const source=ORIGIN_BLOCKS[id];
- const sourceBlock=source?BLOCKS_BY_BIOME[source[0]]?.find(block=>block.id===source[1]):null;
+ const sourceBlock=source
+  ? (BLOCKS_BY_BIOME[source[0]]||[]).find(block=>block.id===source[1])
+    || Object.values(BLOCKS_BY_SUBBIOME).flat().find(block=>block.id===source[1])
+  : null;
  const origin=source?{name:source[1].replaceAll("_"," ").replace(/\b\w/g,letter=>letter.toUpperCase()),image:sourceBlock?.image??`./sprites/block/${source[0]}/${source[1]}.png`,spawnChance:sourceBlock?.spawnRate??null}
   :typeof entry.origin==="string"?{name:entry.origin,image:null,spawnChance:null}:null;
  return {...entry,description:Object.hasOwn(ITEM_DESCRIPTIONS,id)?ITEM_DESCRIPTIONS[id]:entry.disabled?"":"A curious item waiting to be discovered.",tag:entry.tag||fallbackTag,origin};

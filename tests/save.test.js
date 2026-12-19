@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { INVENTORY_ITEMS } from "../src/inventory.js";
-import { createInitialState } from "../src/game.js";
+import { createInitialState, BLOCKS_BY_SUBBIOME } from "../src/game.js";
 import { createInventoryState } from "../src/inventory-state.js";
 import { createEquipmentState } from "../src/equipment.js";
 import { createWorkbenchState } from "../src/workbench.js";
@@ -400,7 +400,8 @@ test("legacy Fuel inventory, world drops and Alloy Smelter queues migrate to Pet
 
 test("River unlock and active sub-biome, current block and Water source survive saving", () => {
   const storage = createStorage();
-  const riverState = createInitialState(() => 0, "plains", "plains_river");
+  const riverBlock = BLOCKS_BY_SUBBIOME.plains_river.find(block => block.id === "sugar_cane_crops");
+  const riverState = { ...createInitialState(() => 0.5, "plains", "plains_river"), block: riverBlock, hp: riverBlock.maxHp };
   const progress = createProgress({
     state: riverState,
     currentBiomeId: "plains",
@@ -416,7 +417,8 @@ test("River unlock and active sub-biome, current block and Water source survive 
   assert.equal(restored.currentBiomeId, "plains");
   assert.equal(restored.currentSubbiomeId, "plains_river");
   assert.ok(restored.unlockedSubbiomeIds.has("plains_river"));
-  assert.equal(restored.state.block.id, "grass");
+  assert.equal(restored.state.block.id, "sugar_cane_crops");
+  assert.equal(restored.state.hp, 6);
   assert.equal(restored.state.waterPuddle, true);
   assert.equal(restored.state.waterPuddleType, "water");
 });
