@@ -277,7 +277,7 @@ test("Tundra Cold Water pools and placed Water timers survive reload", () => {
   assert.equal(restored.state.waterPuddle, true);
   assert.equal(restored.state.waterPuddleType, "cold_water");
   assert.deepEqual(restored.inventoryState.detached[0], {
-    instanceId: 9, itemId: "water", stackCount: 1, expiresAt: 50_000, placedAt: 1_000, placedBiomeId: "tundra",
+    instanceId: 9, itemId: "water", stackCount: 1, expiresAt: 32_000, placedAt: 1_000, placedBiomeId: "tundra",
   });
 });
 
