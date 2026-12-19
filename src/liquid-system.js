@@ -75,7 +75,7 @@ export function getLiquidSourcePercent(biomeId, subBiomeId = null) {
 export const WATER_PUDDLE_CHANCES = Object.freeze({
   plains: Object.freeze({ grass: 0.25 }),
   tundra: Object.freeze({ ice_block: 0.4 }),
-  plains_river: Object.freeze({ grass: 0.75, cobblestone: 0.75, emerald_ore: 0.75 }),
+  plains_river: Object.freeze({ grass: 0.75, sugar_cane_crops: 0.75, clay: 0.75, cobblestone: 0.75 }),
   ocean: Object.freeze({
     sea_sand_block: 1, sea_rock_block: 1, budding_prismarine_crystal: 1,
     cobalt_ore: 1, chromium_ore: 1, sodium_ore: 1, aquamarine_ore: 1,

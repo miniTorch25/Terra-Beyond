@@ -22,7 +22,15 @@ test("block encyclopedia drops resolve to known inventory items", () => {
   }
 });
 
-test("sub-biome blocks are already represented by their parent biome encyclopedia", () => {
+test("River shares existing parent blocks and registers its new exclusive resources", () => {
   const plainsIds = new Set(BLOCKS_BY_BIOME.plains.map(block => block.id));
-  for (const block of BLOCKS_BY_SUBBIOME.plains_river) assert.ok(plainsIds.has(block.id));
+  const river = BLOCKS_BY_SUBBIOME.plains_river;
+  assert.deepEqual(river.map(block => block.id), ["grass", "sugar_cane_crops", "clay", "cobblestone"]);
+  assert.ok(plainsIds.has("grass"));
+  assert.ok(plainsIds.has("cobblestone"));
+  for (const block of river.filter(entry => ["sugar_cane_crops", "clay"].includes(entry.id))) {
+    assert.equal(plainsIds.has(block.id), false);
+    assert.ok(block.image.startsWith("./sprites/block/plains/"));
+    assert.ok(Number.isFinite(block.maxHp) && block.maxHp > 0);
+  }
 });

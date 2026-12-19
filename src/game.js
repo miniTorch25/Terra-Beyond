@@ -1,4 +1,4 @@
-import { getWaterPuddleType, getLiquidSourcePercent } from "./liquid-system.js?v=volcano-slag-reaction-20261201";
+import { getWaterPuddleType, getLiquidSourcePercent } from "./liquid-system.js?v=plains-river-content-20261219";
 
 export const PLAYER_DAMAGE = 1;
 
