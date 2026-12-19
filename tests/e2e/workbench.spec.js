@@ -194,7 +194,7 @@ test("Picking Gloves recipe appears in Artifact and crafts from the exact Plains
  await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
   version:1,savedAt:Date.now(),currentBiomeId:"plains",unlockedBiomeIds:["plains"],
   blockId:"grass",blockHp:15,
-  inventoryCounts:{item_grass:128,wood_scrap:16,cobble_rock:4,emerald:8},
+  inventoryCounts:{item_grass:128,oak_planks:4,cobble_rock:4,emerald:8},
   detachedItems:[],nextWorldItemId:1,catalystBalance:100,
   unlockedStations:["crafting_table"],craftedRecipes:[],equipment:{},
   furnaceState:{inputs:[],fuels:[],progressSeconds:0,fuelRemainingSeconds:0}
@@ -207,14 +207,14 @@ test("Picking Gloves recipe appears in Artifact and crafts from the exact Plains
  const recipe=page.locator('.recipe-card[data-recipe="picking_gloves"]');
  await expect(recipe).toBeVisible();
  await expect(recipe).toContainText("128");
- await expect(recipe).toContainText("16");
+ await expect(recipe).toContainText("Oak Planks");
  await expect(recipe).toContainText("4");
  await expect(recipe).toContainText("8");
  await recipe.click();
  await expect(page.locator("#helper-text")).toContainText("Crafted Picking Gloves ×1");
 
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("terra-beyond-game-save")));
- for(const id of ["item_grass","wood_scrap","cobble_rock","emerald"]) expect(saved.inventoryCounts[id]).toBe(0);
+ for(const id of ["item_grass","oak_planks","cobble_rock","emerald"]) expect(saved.inventoryCounts[id]).toBe(0);
  expect(saved.inventoryCounts.picking_gloves).toBe(1);
  expect(saved.craftedRecipes).toContain("picking_gloves");
 

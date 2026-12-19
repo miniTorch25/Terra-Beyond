@@ -17,7 +17,7 @@ test("Block Encyclopedia uses the Inventory grid and item-detail presentation", 
   await expect(plains).toHaveClass(/biome-drawer/);
   await expect(plains.locator(".inventory-section h3")).toHaveText("Blocks");
   await expect(plains.locator(".item-row")).toHaveCount(1);
-  await expect(plains.locator(".inventory-slot")).toHaveCount(4);
+  await expect(plains.locator(".inventory-slot")).toHaveCount(7);
 
   const grassSlot = plains.locator('[data-block-id="grass"]');
   const grassButton = grassSlot.locator(".inventory-item-button");

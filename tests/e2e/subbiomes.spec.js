@@ -44,12 +44,15 @@ test("River has unlock costs and block spawn details while planned sub-biomes re
     await expect(page.locator("#biome-detail-costs")).toContainText(name);
     await expect(page.locator("#biome-detail-costs")).toContainText(amount);
   }
-  await expect(page.locator("#biome-detail-spawn")).toContainText("Grass");
-  await expect(page.locator("#biome-detail-spawn")).toContainText("60%");
-  await expect(page.locator("#biome-detail-spawn")).toContainText("Cobblestone");
-  await expect(page.locator("#biome-detail-spawn")).toContainText("39%");
-  await expect(page.locator("#biome-detail-spawn")).toContainText("Emerald Ore");
-  await expect(page.locator("#biome-detail-spawn")).toContainText("1%");
+  const riverSpawn = page.locator("#biome-detail-spawn");
+  await expect(riverSpawn).toContainText("Grass");
+  await expect(riverSpawn).toContainText("45%");
+  await expect(riverSpawn).toContainText("Sugar Cane Crops");
+  await expect(riverSpawn).toContainText("25%");
+  await expect(riverSpawn).toContainText("Clay");
+  await expect(riverSpawn).toContainText("20%");
+  await expect(riverSpawn).toContainText("Cobble Rock");
+  await expect(riverSpawn).toContainText("10%");
   await expect(page.locator("#biome-detail-description")).toContainText("75%");
   await page.locator("#biome-detail-close").click();
 

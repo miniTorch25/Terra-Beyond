@@ -61,9 +61,11 @@ test("Biome detail overlay lists each block spawn chance on its own line", async
   await page.locator('[data-biome-info="plains"]').click();
   await expect(page.locator("#biome-detail-overlay")).toBeVisible();
   const info = page.locator("#biome-detail-spawn");
-  await expect(info.locator("li")).toHaveCount(4);
+  await expect(info.locator("li")).toHaveCount(5);
   await expect(info).toContainText("Grass");
   await expect(info).toContainText("40%");
+  await expect(info).toContainText("Pumpkin Block");
+  await expect(info).toContainText("10%");
   await expect(info).toContainText("Emerald Ore");
   await expect(info).toContainText("5%");
 });
