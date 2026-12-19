@@ -578,8 +578,8 @@ body[data-biome="cave"] .world-item-timer,body[data-biome="cave"] .world-item-st
 }
 .toast-drop-amount { font-size: 12px; font-weight: 850; font-variant-numeric: tabular-nums; }
 .toast-drop-entry img { width: 25px; height: 25px; object-fit: contain; image-rendering: pixelated; }
-.toast-smelt-entry { width: max-content; flex-wrap: wrap; max-width: min(50vw, 320px); }
-.toast-smelt-title { flex: 0 0 auto; font-size: 10px; font-weight: 900; letter-spacing: .35px; text-transform: uppercase; }
+.toast-smelt-entry { display: grid; grid-template-columns: repeat(2, max-content); grid-auto-flow: row; align-items: center; gap: 4px 7px; width: max-content; max-width: min(50vw, 320px); padding: 4px 7px; }
+.toast-smelt-title { grid-column: 1 / -1; font-size: 10px; font-weight: 900; letter-spacing: .35px; text-transform: uppercase; }
 .toast-smelt-item { display: inline-flex; align-items: center; gap: 3px; min-width: 0; }
 .toast-smelt-item small { font-size: 10px; font-weight: 850; font-variant-numeric: tabular-nums; }
 @keyframes toast-enter { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
