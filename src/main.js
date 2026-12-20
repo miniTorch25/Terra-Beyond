@@ -1326,7 +1326,7 @@ function renderDamageStats() {
 function renderFurnace() {
   const queue=furnaceState.queue,activeIndex=furnaceState.activeSlotIndex;
   elements.furnaceQueue.innerHTML=FURNACE_QUEUE_SLOTS.map((letter,index)=>{
-    const entry=queue[index],locked=index>=FURNACE_UNLOCKED_QUEUE_COUNT+getSkillBonuses().furnaceSlots&&!entry;
+    const entry=queue[index],locked=index>=FURNACE_UNLOCKED_QUEUE_COUNT+(getSkillBonuses().furnaceSlots||0)&&!entry;
     if(!entry)return '<div class="furnace-queue-slot is-empty'+(locked?' is-locked':'')+'" data-furnace-queue-slot="'+index+'" aria-label="Queue slot '+letter+(locked?', locked':', empty')+'"><span class="furnace-queue-letter">'+letter+'</span><span class="furnace-queue-empty">+</span><small>'+(locked?'Locked':'Empty')+'</small></div>';
     const item=inventoryItems.find(value=>value.id===entry.recipe.itemId),active=index===activeIndex,name=item?.name||entry.recipe.name;
     return '<button type="button" class="furnace-queue-slot is-filled'+(active?' is-active':'')+'" data-furnace-queue-cancel="'+index+'" aria-label="Cancel one '+name+' from slot '+letter+'. '+entry.count+' queued"><span class="furnace-queue-letter">'+letter+'</span><img src="'+(item?.image||'')+'" alt=""><strong>'+name+'</strong><small>×'+entry.count+'</small></button>';
@@ -1367,7 +1367,7 @@ function renderFurnace() {
       elements.furnaceRecipes.innerHTML=recipes.map(recipe=>{
         const status=getFurnaceRecipeStatus(inventoryState,recipe);
         const queued=queue.reduce((sum,entry)=>sum+(entry?.recipe.id===recipe.id?entry.count:0),0);
-        const canAdd=queue.some(entry=>entry?.recipe.id===recipe.id)||queue.some((entry,index)=>index<FURNACE_UNLOCKED_QUEUE_COUNT+getSkillBonuses().furnaceSlots&&!entry);
+        const canAdd=queue.some(entry=>entry?.recipe.id===recipe.id)||queue.some((entry,index)=>index<FURNACE_UNLOCKED_QUEUE_COUNT+(getSkillBonuses().furnaceSlots||0)&&!entry);
         const item=inventoryItems.find(value=>value.id===recipe.itemId),name=item?.name||recipe.name,duration=getFurnaceEffectiveDuration(recipe,reductions);
         return '<button type="button" class="furnace-recipe-card is-'+(status==='ready'?'ready':status==='insufficient'?'insufficient':'missing')+'" data-furnace-recipe="'+recipe.id+'"'+(status!=="ready"||!canAdd?' disabled':'')+'><img src="'+(item?.image||'')+'" alt=""><span class="furnace-recipe-details"><strong>'+name+'</strong><span><b>Materials</b> '+renderCosts(recipe.materials)+'</span><span><b>Recipe Fuel</b> '+renderCosts(recipe.fuel)+'</span><small>'+duration+'s · Queued: '+queued+'</small></span></button>';
       }).join("");
@@ -2070,7 +2070,7 @@ function performPrestige() {
   const preservedArtifactAbilities = keepArtifacts ? artifactAbilityState : null;
   const preservedArtifacts = keepArtifacts ? INVENTORY_ITEMS.filter(item => item.category === "artifact").map(item => ({id:item.id,count:Math.max(getInventoryCount(inventoryState,item.id),(equipmentState.artifact||[]).includes(item.id)?1:0)})).filter(entry => entry.count > 0) : [];
   prestigeLevel += 1;
-  awardSkillPoints("prestige", 5 + getSkillBonuses().extraPrestigeSP);
+  awardSkillPoints("prestige", 5 + getSkillBonuses().prestigePoints);
   discoveredBlockIds.clear();
   lastFurnaceTickAt = Date.now();
   const biomeProgress = createPrestigeBiomeReset();
