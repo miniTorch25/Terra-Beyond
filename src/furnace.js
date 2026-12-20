@@ -11,6 +11,7 @@ export const FURNACE_FUEL_DURATIONS = Object.freeze({
 
 export function getFurnaceFuelDuration(itemId, extraSeconds = 0) {
   const baseDuration = FURNACE_FUEL_DURATIONS[itemId] || 0;
+  if (baseDuration === 0) return 0;
   const bonus = Number.isFinite(extraSeconds) ? Math.max(0, extraSeconds) : 0;
   return baseDuration + bonus;
 }
