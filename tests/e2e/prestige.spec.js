@@ -106,11 +106,15 @@ test("Prestige returns to Plains, resets every unlocked biome, closes the Map an
 
   await page.locator("#map-open").click();
   await expect(page.locator('button[data-map-mode="biome"]')).toHaveClass(/is-active/);
-  for (const biome of ["tundra", "cave", "deep_caverns", "desert", "jungle"]) {
+  for (const biome of ["tundra", "cave", "deep_caverns"]) {
     const unlock = page.locator('[data-biome-row="' + biome + '"] .biome-visit-button');
     await expect(unlock).toBeEnabled();
     await expect(unlock).toHaveText("Unlock");
   }
+  await expect(page.locator('[data-biome-row="desert"] .biome-visit-button')).toBeDisabled();
+  await expect(page.locator('[data-biome-row="desert"] .biome-visit-button')).toHaveText("Prestige 2 Required");
+  await expect(page.locator('[data-biome-row="jungle"] .biome-visit-button')).toBeDisabled();
+  await expect(page.locator('[data-biome-row="jungle"] .biome-visit-button')).toHaveText("Prestige 3 Required");
 });
 
 test("a legacy save with Desert already unlocked can still visit it at Prestige 0", async ({ page }) => {
