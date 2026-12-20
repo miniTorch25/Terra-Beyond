@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { BIOMES } from "../src/biomes.js";
-import { canUnlockBiome, getPrestigeEligibility, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "../src/prestige.js";
+import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "../src/prestige.js";
 
 test("planned biomes do not block Prestige eligibility for current progression", () => {
   const currentBiomeIds = BIOMES.filter((biome) => !biome.planned).map((biome) => biome.id);
@@ -18,10 +18,10 @@ test("planned biomes are not treated as the next Prestige unlock target", () => 
   assert.equal(result.nextBiome.id, "desert");
 });
 
-test("Desert requires Prestige 1 for a new unlock", () => {
+test("Desert requires Prestige 2 for a new unlock", () => {
   const desert = BIOMES.find((biome) => biome.id === "desert");
   assert.equal(canUnlockBiome(desert, 0), false);
-  assert.equal(canUnlockBiome(desert, 1), true);
+  assert.equal(canUnlockBiome(desert, 1), false);\n  assert.equal(canUnlockBiome(desert, 2), true);
 });
 
 test("an already-unlocked Desert remains accessible without Prestige", () => {
@@ -55,9 +55,9 @@ test("Prestige supports twelve levels for Prestige-scaled upgrade passives", () 
   const volcano = BIOMES.find(biome => biome.id === "lava_fields");
   assert.equal(MAX_PRESTIGE_LEVEL,12);
   assert.equal(canUnlockBiome(ocean,0),false);
-  assert.equal(canUnlockBiome(ocean,1),true);
+  assert.equal(canUnlockBiome(ocean,1),false);\n  assert.equal(canUnlockBiome(ocean,5),true);
   assert.equal(canUnlockBiome(volcano,0),false);
-  assert.equal(canUnlockBiome(volcano,1),true);
+  assert.equal(canUnlockBiome(volcano,1),false);\n  assert.equal(canUnlockBiome(volcano,7),true);
   assert.equal(Object.hasOwn(volcano,"requiredBiomeId"),false);
   const unlocked=new Set(BIOMES.filter(biome=>!biome.planned).map(biome=>biome.id));
   assert.equal(getPrestigeEligibility(BIOMES,unlocked,11).allowed,true);
@@ -79,4 +79,53 @@ test("each Prestige reset returns an independent unlocked-biome set", () => {
   const second = createPrestigeBiomeReset();
   first.unlockedBiomeIds.add("tundra");
   assert.deepEqual([...second.unlockedBiomeIds], ["plains"]);
+});
+
+test("main biome Prestige thresholds progress from Deep Caverns 1 to Volcano 7",()=>{
+ const byId=Object.fromEntries(BIOMES.map(biome=>[biome.id,biome]));
+ assert.equal(canUnlockBiome(byId.deep_caverns,0),false);
+ assert.equal(canUnlockBiome(byId.deep_caverns,1),true);
+ assert.equal(canUnlockBiome(byId.desert,2),true);
+ assert.equal(canUnlockBiome(byId.jungle,2),false);
+ assert.equal(canUnlockBiome(byId.jungle,3),true);
+ assert.equal(canUnlockBiome(byId.ocean,4),false);
+ assert.equal(canUnlockBiome(byId.ocean,5),true);
+ assert.equal(canUnlockBiome(byId.lava_fields,6),false);
+ assert.equal(canUnlockBiome(byId.lava_fields,7),true);
+});
+test("Prestige Encyclopedia checklist includes newly available and legacy-unlocked main biomes",()=>{
+ const biomes=[
+  {id:"plains",name:"Plains"},
+  {id:"desert",name:"Desert",requiredPrestige:2},
+  {id:"jungle",name:"Jungle",requiredPrestige:3},
+  {id:"planned",name:"Planned",planned:true},
+ ];
+ const blocks={plains:[{id:"grass",name:"Grass"}],desert:[{id:"sand",name:"Sand"}],jungle:[{id:"vine",name:"Vine"}]};
+ const unlocked=new Set(["plains","desert"]);
+ const result=getPrestigeEncyclopediaProgress(biomes,blocks,{},[],["grass"],unlocked,0);
+ assert.deepEqual(result.entries.map(entry=>entry.biomeId),["plains","desert"]);
+ assert.equal(result.total,2);
+ assert.equal(result.discovered,1);
+ assert.equal(result.complete,false);
+ assert.deepEqual(result.entries[1].missingBlockNames,["Sand"]);
+});
+test("Prestige Encyclopedia merges live sub-biome blocks once and ignores planned sub-biomes",()=>{
+ const biomes=[{id:"plains",name:"Plains"}];
+ const blocks={plains:[{id:"grass",name:"Grass"},{id:"stone",name:"Stone"}]};
+ const children={river:[{id:"grass",name:"Grass from River"},{id:"clay",name:"Clay"}],forest:[{id:"flower",name:"Flower"}]};
+ const subbiomes=[{id:"river",biomeId:"plains",planned:false},{id:"forest",biomeId:"plains",planned:true}];
+ const result=getPrestigeEncyclopediaProgress(biomes,blocks,children,subbiomes,new Set(["grass","stone","clay"]),new Set(["plains"]),0);
+ assert.equal(result.total,3);
+ assert.equal(result.discovered,3);
+ assert.equal(result.complete,true);
+});
+test("Prestige eligibility applies Encyclopedia completion only after biome gates pass",()=>{
+ const biomes=[{id:"plains"},{id:"tundra"}];
+ const unlocked=new Set(["plains"]);
+ const incomplete={complete:false,missing:1};
+ const result=getPrestigeEligibility(biomes,unlocked,0,{encyclopedia:incomplete});
+ assert.equal(result.allowed,false);
+ assert.equal(result.reason,"encyclopedia-incomplete");
+ const locked=getPrestigeEligibility(biomes,new Set(),0,{encyclopedia:incomplete});
+ assert.equal(locked.reason,"unlock-next-biome");
 });
