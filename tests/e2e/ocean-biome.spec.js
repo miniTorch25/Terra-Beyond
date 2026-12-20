@@ -2,7 +2,7 @@ import { test, expect } from "./fixtures.js";
 import { SUNKEN_SEA_BLOCKS } from "../../src/game.js";
 import { SUNKEN_SEA_INVENTORY, LIQUID_INVENTORY, getItemDetails } from "../../src/inventory.js";
 
-const oceanSave = (prestigeLevel = 1) => ({
+const oceanSave = (prestigeLevel = 5) => ({
   version: 1,
   savedAt: Date.now(),
   currentBiomeId: "jungle",
@@ -38,14 +38,14 @@ async function seedOcean(page, prestigeLevel) {
   return page.locator('[data-biome-row="ocean"] .biome-visit-button');
 }
 
-test("Sunken Sea requires Prestige 1 even when all unlock materials are available", async ({ page }) => {
-  const ocean = await seedOcean(page, 0);
+test("Sunken Sea requires Prestige 5 even when all unlock materials are available", async ({ page }) => {
+  const ocean = await seedOcean(page, 4);
   await expect(ocean).toBeDisabled();
-  await expect(ocean).toHaveText("Prestige 1 Required");
+  await expect(ocean).toHaveText("Prestige 5 Required");
 });
 
-test("Sunken Sea unlocks at Prestige 1, loads its sprites, and exposes its ordered Inventory items", async ({ page }) => {
-  const ocean = await seedOcean(page, 1);
+test("Sunken Sea unlocks at Prestige 5, loads its sprites, and exposes its ordered Inventory items", async ({ page }) => {
+  const ocean = await seedOcean(page, 5);
   await expect(page.locator('[data-biome-row="ocean"] h3')).toHaveText("Sunken Sea");
   await expect(ocean).toBeEnabled();
   await expect(ocean).toHaveText("Unlock");
