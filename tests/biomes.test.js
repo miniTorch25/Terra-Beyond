@@ -204,3 +204,11 @@ test("requested Tundra, Cave, Deep Caverns, Desert, Jungle, Sunken Sea, and Volc
   assert.equal(oceanSubbiome.biomeId, "ocean");
   assert.notEqual(oceanSubbiome.id, getBiomeById("ocean").id);
 });
+
+test("sub-biomes require their parent biome but have no Prestige threshold", () => {
+  const river = getSubbiomeById("plains_river");
+  assert.equal(canUnlockSubbiome(river, new Set()), false);
+  assert.equal(canUnlockSubbiome(river, new Set(["plains"])), true);
+  assert.equal(canUnlockSubbiome({ ...river, requiredPrestige: 99 }, new Set(["plains"])), true);
+  assert.equal(canUnlockSubbiome({ ...river, planned: true }, new Set(["plains"])), false);
+});
