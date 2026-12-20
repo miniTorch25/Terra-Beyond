@@ -518,7 +518,10 @@ function refreshSkillTreeEffects(previousSkillTreeState = skillTreeState) {
 
   renderDamageStats();
   renderArtifactHotbarSlots();
-  if (equipmentChanged) renderInventoryCounts();
+  if (equipmentChanged) {
+    renderEquipmentHotbarSlots();
+    renderInventoryCounts();
+  }
   if (queueRefunded) {
     renderInventoryCounts();
     if (activePanels.has("inventory")) renderInventory();
