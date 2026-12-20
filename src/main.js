@@ -2371,6 +2371,7 @@ let pendingLegacySave = null;
 let renderedCloudAccountId = null;
 let hasRenderedCloudAccount = false;
 let resolveCloudSignOutConfirmation = null;
+let gameProgressResetInProgress = false;
 function closeCloudSignOutConfirmation(confirmed) {
   if (!resolveCloudSignOutConfirmation) return;
   const resolve = resolveCloudSignOutConfirmation;
@@ -2589,6 +2590,166 @@ function restoreDefaultPanelLayouts() {
   localStorage.removeItem("terra-beyond-inventory-half-screen");
   savePanelLayouts();
   applyAllPanelLayouts();
+}
+
+function showGameResetOverlay(id) {
+  for (const overlayId of ["game-reset-warning-overlay", "game-reset-final-overlay", "game-reset-type-overlay"]) {
+    const overlay = document.getElementById(overlayId);
+    overlay.hidden = overlayId !== id;
+    overlay.setAttribute("aria-hidden", String(overlayId !== id));
+  }
+  document.getElementById(id)?.querySelector('[role="dialog"]')?.focus();
+}
+function openGameResetWarning() {
+  if (gameProgressResetInProgress) return;
+  showGameResetOverlay("game-reset-warning-overlay");
+}
+function openGameResetFinalWarning() {
+  if (gameProgressResetInProgress) return;
+  showGameResetOverlay("game-reset-final-overlay");
+}
+function openGameResetPhraseConfirmation() {
+  if (gameProgressResetInProgress) return;
+  const phrase = document.querySelector("#game-reset-confirmation-word");
+  const button = document.querySelector("#game-reset-permanent-button");
+  const status = document.querySelector("#game-reset-processing-status");
+  phrase.value = "";
+  button.disabled = true;
+  status.textContent = "Waiting for confirmation.";
+  status.dataset.state = "info";
+  showGameResetOverlay("game-reset-type-overlay");
+  phrase.focus();
+}
+function cancelGameProgressReset() {
+  if (gameProgressResetInProgress) return;
+  for (const overlayId of ["game-reset-warning-overlay", "game-reset-final-overlay", "game-reset-type-overlay"]) {
+    const overlay = document.getElementById(overlayId);
+    overlay.hidden = true;
+    overlay.setAttribute("aria-hidden", "true");
+  }
+}
+function setGameResetStatus(message, state = "info") {
+  const status = document.querySelector("#game-reset-processing-status");
+  status.textContent = message;
+  status.dataset.state = state;
+}
+async function deleteAllGameProgress() {
+  if (gameProgressResetInProgress) return;
+  const phrase = document.querySelector("#game-reset-confirmation-word");
+  const button = document.querySelector("#game-reset-permanent-button");
+  if (phrase.value !== "DELETE") {
+    button.disabled = true;
+    setGameResetStatus('Type "DELETE" exactly to continue.', "error");
+    return;
+  }
+  gameProgressResetInProgress = true;
+  button.disabled = true;
+  document.querySelector("#game-reset-type-back").disabled = true;
+  setGameResetStatus("Pausing Cloud Save and verifying the active Google Account…");
+  let resetSession;
+  try {
+    resetSession = await beginCloudSaveReset();
+  } catch (error) {
+    gameProgressResetInProgress = false;
+    button.disabled = false;
+    document.querySelector("#game-reset-type-back").disabled = false;
+    setGameResetStatus(error instanceof Error ? error.message : "Cloud Save could not be deleted safely. No game progress was reset.", "error");
+    return;
+  }
+
+  try {
+    // Once the active account's cloud document is verified deleted, remove only
+    // the legacy/device game-save key. Settings and layout keys are untouched.
+    if (window.__TB_E2E_CLOUD__ === true) window.__TB_E2E_CLEAR_GAME_SAVE_MIRROR__ = true;
+    localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
+    sessionStorage.removeItem("terra-beyond-reset-game-session");
+
+    const previousSkillTreeState = skillTreeState;
+    state = createInitialState(Math.random, "plains");
+    currentBiomeId = "plains";
+    currentSubbiomeId = null;
+    unlockedBiomeIds.clear();
+    unlockedBiomeIds.add("plains");
+    unlockedSubbiomeIds.clear();
+    inventoryState = createInventoryState(inventoryItems);
+    catalystBalance = STARTING_IC;
+    prestigeLevel = 0;
+    skillTreePoints = 0;
+    skillTreeState = createSkillTreeState();
+    skillPointSources = createSkillPointSources(null, 0, skillTreeState);
+    pendingSkillTreeMigration = false;
+    destroyedBlockCounts = {};
+    discoveredBlockIds.clear();
+    workbenchState = createWorkbenchState();
+    workbenchState.unlockedStations.add("furnace");
+    furnaceState = createFurnaceState();
+    equipmentState = createEquipmentState();
+    itemHotbarState = createItemHotbarState();
+    artifactAbilityState = createArtifactAbilityState();
+    equippedToolId = null;
+    workbenchView = "list";
+    activeWorkbenchPage = "craft";
+    activeCraftCategory = "item";
+    activeFurnaceCategory = "common";
+    selectedCraftQuantity = "1";
+    activeCategory = "item";
+    selectedInventoryAction = "drop";
+    activeSkillBranchId = null;
+    activeSkillDetailNodeId = null;
+    skillResetConfirmationOpen = false;
+    pendingDuplicateItemId = null;
+    pendingBiomeUnlockId = null;
+    pendingSubbiomeUnlockId = null;
+    activeMapMode = "biome";
+    activeMapAct = 1;
+    lastFurnaceTickAt = Date.now();
+    inventoryState.detached = [];
+    elements.worldItems.replaceChildren();
+    for (const timer of toastTimers.values()) window.clearTimeout(timer);
+    toastTimers.clear();
+    toastQueues.notice.length = 0;
+    toastQueues.drops.length = 0;
+    if (encyclopediaDiscoveryTimer !== null) window.clearTimeout(encyclopediaDiscoveryTimer);
+    encyclopediaDiscoveryTimer = null;
+    encyclopediaDiscoveryQueue = [];
+    activeEncyclopediaDiscovery = null;
+    if (pendingCloudSave !== null) pendingCloudSave = null;
+    if (pendingLegacySave !== null) pendingLegacySave = null;
+    cloudConflict.hidden = true;
+    closeCloudSignOutConfirmation(false);
+    closeSkillTreeResetConfirmation();
+    closeSkillPointsDetails();
+    closeSkillDetails();
+    closePrestigeConfirmation();
+    closeBiomeUnlockConfirmation();
+    closeDuplicateConfirmation();
+    closeItemDetails();
+    closeBiomeDetails();
+    closeActivePanel();
+    renderCurrency();
+    renderInventoryCounts();
+    renderEquipmentHotbarSlots();
+    renderArtifactHotbarSlots();
+    renderItemHotbarSlots();
+    renderDamageStats();
+    renderWorkbench();
+    render();
+    renderMap();
+
+    const cleanSave = getCurrentGameSave();
+    if (!cleanSave) throw new Error("The new empty game save could not be created in memory.");
+    setGameResetStatus("Cloud Save was deleted. Writing a new empty game save…");
+    await completeCloudSaveReset(cleanSave, resetSession.userId);
+    setGameResetStatus("All gameplay progress has been reset. Reloading the new game…", "success");
+    window.location.reload();
+  } catch (error) {
+    gameProgressResetInProgress = false;
+    button.disabled = false;
+    document.querySelector("#game-reset-type-back").disabled = false;
+    setGameResetStatus(error instanceof Error
+      ? error.message + " The Cloud Save is protected from old queued data."
+      : "The new empty game save could not be confirmed. The Cloud Save remains protected.", "error");
+  }
 }
 
 function setActivePanel(panelName) {
@@ -3084,6 +3245,23 @@ document.querySelectorAll("[data-game-setting-range]").forEach(input => {
   });
 });
 document.querySelector("#reset-panel-layouts").addEventListener("click", restoreDefaultPanelLayouts);
+document.querySelector("#reset-all-game-progress").addEventListener("click", openGameResetWarning);
+document.querySelector("#game-reset-warning-cancel").addEventListener("click", cancelGameProgressReset);
+document.querySelector("#game-reset-warning-continue").addEventListener("click", openGameResetFinalWarning);
+document.querySelector("#game-reset-final-back").addEventListener("click", cancelGameProgressReset);
+document.querySelector("#game-reset-final-continue").addEventListener("click", openGameResetPhraseConfirmation);
+document.querySelector("#game-reset-type-back").addEventListener("click", cancelGameProgressReset);
+document.querySelector("#game-reset-confirmation-word").addEventListener("input", event => {
+  document.querySelector("#game-reset-permanent-button").disabled = event.target.value !== "DELETE" || gameProgressResetInProgress;
+  if (event.target.value !== "DELETE") setGameResetStatus('Type "DELETE" exactly to enable permanent deletion.');
+  else setGameResetStatus("Final confirmation accepted. Continuing will permanently remove this game's progress.");
+});
+document.querySelector("#game-reset-permanent-button").addEventListener("click", deleteAllGameProgress);
+document.querySelector("#skill-tree-reset-cancel").addEventListener("click", closeSkillTreeResetConfirmation);
+document.querySelector("#skill-tree-reset-confirm").addEventListener("click", performSkillTreeReset);
+document.querySelector("#skill-tree-reset-overlay").addEventListener("click", event => {
+  if (event.target === document.querySelector("#skill-tree-reset-overlay")) closeSkillTreeResetConfirmation();
+});
 elements.prestigeConfirm.addEventListener("click", performPrestige);
 elements.prestigeCancel.addEventListener("click", closePrestigeConfirmation);
 elements.prestigeOverlay.addEventListener("click", event => { if (event.target === elements.prestigeOverlay) closePrestigeConfirmation(); });
@@ -3519,7 +3697,11 @@ elements.biomeList.addEventListener("click", (event) => {
 });
 
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !elements.skillPointsOverlay.hidden) closeSkillPointsDetails();
+  if (event.key === "Escape" && !document.querySelector("#game-reset-warning-overlay").hidden) cancelGameProgressReset();
+  else if (event.key === "Escape" && !document.querySelector("#game-reset-final-overlay").hidden) cancelGameProgressReset();
+  else if (event.key === "Escape" && !document.querySelector("#game-reset-type-overlay").hidden) cancelGameProgressReset();
+  else if (event.key === "Escape" && !document.querySelector("#skill-tree-reset-overlay").hidden) closeSkillTreeResetConfirmation();
+  else if (event.key === "Escape" && !elements.skillPointsOverlay.hidden) closeSkillPointsDetails();
   else if (event.key === "Escape" && !elements.prestigeOverlay.hidden) closePrestigeConfirmation();
   else if (event.key === "Escape" && !elements.biomeUnlockOverlay.hidden) closeBiomeUnlockConfirmation();
   else if (event.key === "Escape" && !elements.duplicateOverlay.hidden) closeDuplicateConfirmation();
