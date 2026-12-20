@@ -91,6 +91,7 @@ export async function deleteDoc(reference) {
     throw new Error("Mock Cloud Save deletion failed.");
   }
   window.__TB_E2E_CLOUD_DELETE_DOC_COUNT__ = (window.__TB_E2E_CLOUD_DELETE_DOC_COUNT__ || 0) + 1;
+  localStorage.setItem(CLOUD_KEY + ":delete-count", String(Number(localStorage.getItem(CLOUD_KEY + ":delete-count") || 0) + 1));
   localStorage.removeItem(USER_SAVE_PREFIX + reference.userId);
   if (localStorage.getItem(CLOUD_KEY + ":owner") === reference.userId) {
     localStorage.removeItem(CLOUD_KEY);
