@@ -405,7 +405,7 @@ test("Inventory and Gear keep their configured top and bottom halves when opened
 test("Biome unlock confirmation shows and consumes the new multi-material costs", async ({ page }) => {
   const save = (inventoryCounts) => ({
     version: 1, savedAt: Date.now(), currentBiomeId: "plains", unlockedBiomeIds: ["plains"],
-    blockId: "grass", blockHp: 5, waterPuddle: false, inventoryCounts,
+    blockId: "grass", blockHp: 5, waterPuddle: false, inventoryCounts, prestigeLevel: 1,
     detachedItems: [], nextWorldItemId: 1, catalystBalance: 100000000,
     unlockedStations: [], craftedRecipes: [],
     equipment: { tool: [null, null, null], sword: [null, null, null], artifact: [null, null, null, null, null, null] },
