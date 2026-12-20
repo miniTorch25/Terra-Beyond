@@ -399,3 +399,13 @@ This catalog follows the biome and sub-biome order in `src/biomes.js`. Each biom
 - Solar Plasma
 
 ### Cosmos
+
+## Current progression rules and data reset
+
+- Main-biome Prestige unlock requirements: Plains, Tundra, and Cave at Prestige 0; Deep Caverns at 1; Desert at 2; Jungle at 3; Sunken Sea at 5; Volcano at 7. Previously unlocked biomes in older Saves remain unlocked.
+- Prestige also requires every currently available main-biome Encyclopedia block to be discovered in the current Prestige cycle. The checklist includes blocks from non-planned sub-biomes that appear under that parent's Encyclopedia and uses current discovery IDs rather than lifetime mining counts.
+- Sub-biomes have no Prestige threshold. Their parent main biome must be unlocked before the sub-biome can be unlocked.
+- Skill Tree reset refunds the exact SP invested in all ranks, restores Available SP to the lifetime earned total, and leaves the SP source ledger unchanged to avoid duplicate awards. Any newly locked Equipment slots are unequipped without consuming items; over-capacity Furnace jobs are cancelled with ingredients returned.
+- Settings has a separate three-stage full-progress reset. It requires typing `DELETE`, removes only the Cloud Save for the currently signed-in Google Account, verifies deletion, then creates a fresh empty Save. Gameplay settings, panel layouts, and UI/display preferences are preserved. Cloud deletion failure must not clear current progress or allow an old queued Save to recreate the deleted data.
+- Implementation details and test expectations are maintained in [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) and [docs/SKILL_UPGRADE_BALANCE.md](docs/SKILL_UPGRADE_BALANCE.md).
+
