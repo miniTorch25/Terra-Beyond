@@ -21,7 +21,8 @@ test("planned biomes are not treated as the next Prestige unlock target", () => 
 test("Desert requires Prestige 2 for a new unlock", () => {
   const desert = BIOMES.find((biome) => biome.id === "desert");
   assert.equal(canUnlockBiome(desert, 0), false);
-  assert.equal(canUnlockBiome(desert, 1), false);\n  assert.equal(canUnlockBiome(desert, 2), true);
+  assert.equal(canUnlockBiome(desert, 1), false);
+  assert.equal(canUnlockBiome(desert, 2), true);
 });
 
 test("an already-unlocked Desert remains accessible without Prestige", () => {
@@ -60,9 +61,11 @@ test("Prestige supports twelve levels for Prestige-scaled upgrade passives", () 
   const volcano = BIOMES.find(biome => biome.id === "lava_fields");
   assert.equal(MAX_PRESTIGE_LEVEL,12);
   assert.equal(canUnlockBiome(ocean,0),false);
-  assert.equal(canUnlockBiome(ocean,1),false);\n  assert.equal(canUnlockBiome(ocean,5),true);
+  assert.equal(canUnlockBiome(ocean,1),false);
+  assert.equal(canUnlockBiome(ocean,5),true);
   assert.equal(canUnlockBiome(volcano,0),false);
-  assert.equal(canUnlockBiome(volcano,1),false);\n  assert.equal(canUnlockBiome(volcano,7),true);
+  assert.equal(canUnlockBiome(volcano,1),false);
+  assert.equal(canUnlockBiome(volcano,7),true);
   assert.equal(Object.hasOwn(volcano,"requiredBiomeId"),false);
   const unlocked=new Set(BIOMES.filter(biome=>!biome.planned).map(biome=>biome.id));
   assert.equal(getPrestigeEligibility(BIOMES,unlocked,11).allowed,true);
