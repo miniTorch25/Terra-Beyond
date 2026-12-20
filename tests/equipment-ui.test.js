@@ -86,6 +86,6 @@ test("equipment Hotbar removes Locked labels as Tool and Sword slots unlock", ()
 
   const unlocked = renderEquipmentHotbar(state, [], { tool: 1, sword: 1 });
   assert.equal((unlocked.match(/is-locked/g) || []).length, 2);
-  assert.equal((unlocked.match(/>Locked<\\/span>/g) || []).length, 2);
+  assert.equal(unlocked.split(">Locked</span>").length - 1, 2);
   assert.doesNotMatch(unlocked, /Tool slot 2 locked|Weapon slot 2 locked/);
 });

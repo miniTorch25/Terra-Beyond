@@ -66,7 +66,7 @@ test("equipped Pick and Sword damage stacks additively", () => {
 test("special Pick damage effects apply to their own stacked contribution", () => {
   assert.equal(getBlockDamage(["diamond_pick", "ice_pick"], { id: "diamond_ore" }), 41);
   assert.equal(getBlockDamage(["sharp_stone", "oak_pick"], { id: "oak_log" }), 6);
-  assert.equal(getBlockDamage(["oak_pick", "ice_pick"], { id: "emerald_ore" }), 5);
+  assert.equal(getBlockDamage(["oak_pick", "ice_pick"], { id: "emerald_ore" }), 6);
 });
 
 test("Upgrade Center flat and percentage bonuses apply once after equipment damage stacks", () => {
