@@ -278,7 +278,6 @@ export function getSkillTreeRows(nodes) {
   const entries = Array.isArray(nodes) ? nodes : [];
   return entries.map(node => ({ capacity:entries.length, nodes:[node] }));
 }
-export { getSkillResetPreview };
 export function resetSkill(state, skillPoints) {
   return { success:false, reason:"reset-unavailable", skillTreeState:createSkillTreeState(state), skillTreePoints:skillPoints, refundedPoints:0, resetNodeIds:[] };
 }
