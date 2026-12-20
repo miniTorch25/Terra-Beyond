@@ -38,11 +38,11 @@ function normalizeDestroyedBlockCounts(value) {
   ]));
 }
 
-function normalizeDiscoveredBlockIds(value, counts, prestigeLevel = 0) {
-  const provided = value instanceof Set ? [...value] : Array.isArray(value) ? value : null;
-  const source = provided ?? (prestigeLevel >= 1 ? [] : Object.entries(counts)
-    .filter(([, count]) => validCount(count) && count > 0)
-    .map(([id]) => id));
+function normalizeDiscoveredBlockIds(value) {
+  // Lifetime mining counts are not proof of a discovery in the current
+  // Prestige cycle. Legacy Saves without an explicit discovery list must
+  // conservatively start with no current-cycle Encyclopedia discoveries.
+  const source = value instanceof Set ? [...value] : Array.isArray(value) ? value : [];
   return [...new Set(source.filter(id => typeof id === "string" && blockById.has(id)))];
 }
 
@@ -69,7 +69,7 @@ export function createGameSave({
 }) {
   const normalizedSkillTreeState=createSkillTreeState(skillTreeState);
   const upgradeBonuses=getSkillTreeBonuses(normalizedSkillTreeState,prestigeLevel);
-  const normalizedDiscoveredBlockIds = normalizeDiscoveredBlockIds(discoveredBlockIds, normalizeDestroyedBlockCounts(destroyedBlockCounts), prestigeLevel);
+  const normalizedDiscoveredBlockIds = normalizeDiscoveredBlockIds(discoveredBlockIds);
   const normalizedSkillPointSources = createSkillPointSources(skillPointSources, skillTreePoints, normalizedSkillTreeState, { prestigeLevel, discoveredBlockIds: normalizedDiscoveredBlockIds });
   const normalizedDestroyedBlockCounts = normalizeDestroyedBlockCounts(destroyedBlockCounts);
   const configuredLiquidPercent = getLiquidSourcePercent(currentBiomeId, currentSubbiomeId) ?? 0;
@@ -283,7 +283,7 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
   const itemHotbarState = normalizeItemHotbarState(saved.itemHotbar, inventoryItems);
 
   const destroyedBlockCounts = normalizeDestroyedBlockCounts(saved.destroyedBlockCounts);
-  const discoveredBlockIds=new Set(normalizeDiscoveredBlockIds(saved.discoveredBlockIds,destroyedBlockCounts,savedPrestigeLevel));
+  const discoveredBlockIds=new Set(normalizeDiscoveredBlockIds(saved.discoveredBlockIds));
   const restoredSkillPointSources=createSkillPointSources(saved.skillPointSources,restoredSkillTreePoints,restoredSkillTreeState,{prestigeLevel:savedPrestigeLevel,discoveredBlockIds});
 
   const isRiverBlock = currentSubbiomeId === "plains_river" && BLOCKS_BY_SUBBIOME.plains_river.some(entry => entry.id === selectedBlock.id);
