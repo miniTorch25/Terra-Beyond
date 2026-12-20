@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_QUEUE_SLOTS,
-  FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES,
+  FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getFurnaceFuelDuration,
   createFurnaceState, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue,
   insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace, getFurnaceRecipeStatus,
   serializeFurnaceState, restoreFurnaceState, migrateLegacyFurnaceState,
@@ -179,6 +179,14 @@ test("fuel exhaustion drains idle progress as the previous Furnace did",()=>{
   let exhausted=advanceFurnace(burning.furnaceState,burning.inventoryState,3);
   assert.equal(exhausted.furnaceState.fuelRemainingSeconds,0);
   assert.equal(exhausted.furnaceState.progressSeconds,0);
+});
+
+test("Furnace fuel duration includes a non-negative skill bonus",()=>{
+  assert.equal(getFurnaceFuelDuration("coal"),8);
+  assert.equal(getFurnaceFuelDuration("petrol_can",3),23);
+  assert.equal(getFurnaceFuelDuration("wood_scrap",-2),2);
+  assert.equal(getFurnaceFuelDuration("unknown_fuel",5),0);
+  assert.equal(getFurnaceFuelDuration("coal",Number.NaN),8);
 });
 
 test("fuel slots accept only the six supported fuel types and stack identical fuels",()=>{
