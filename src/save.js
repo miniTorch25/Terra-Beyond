@@ -157,11 +157,12 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     : null;
 
   const validBlocks = currentSubbiomeId ? BLOCKS_BY_SUBBIOME[currentSubbiomeId] : BLOCKS_BY_BIOME[currentBiomeId];
-  const block = currentSubbiomeId
-    ? (validBlocks || []).find(entry => entry.id === saved.blockId) || blockById.get(saved.blockId)
-    : blockById.get(saved.blockId);
-  const hasValidSavedBlock = Boolean(block && validBlocks.some((entry) => entry.id === block.id));
-  const selectedBlock = hasValidSavedBlock ? block : validBlocks[0];
+  // Resolve the saved ID within the active biome/sub-biome. Some regions
+  // intentionally share IDs while using different display names and block data.
+  const availableBlocks = validBlocks || BLOCKS_BY_BIOME.plains;
+  const savedBlock = availableBlocks.find(entry => entry.id === saved.blockId);
+  const hasValidSavedBlock = Boolean(savedBlock);
+  const selectedBlock = savedBlock || availableBlocks[0];
   const blockHp = hasValidSavedBlock
     && typeof saved.blockHp === "number"
     && Number.isFinite(saved.blockHp)
