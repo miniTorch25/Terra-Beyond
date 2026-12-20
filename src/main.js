@@ -490,7 +490,7 @@ function refreshSkillTreeEffects(previousSkillTreeState = skillTreeState) {
   for (const type of ["tool", "sword"]) {
     const slots = [...(equipmentState[type] || [])];
     slots.forEach((itemId, index) => {
-      if (itemId && !isEquipmentSlotUnlocked(type, index, currentBonuses)) {
+      if (itemId && !isEquipmentSlotUnlocked(type, index, { tool: currentBonuses.toolSlots, sword: currentBonuses.swordSlots })) {
         slots[index] = null;
         equipmentChanged = true;
       }
