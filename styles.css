@@ -2269,3 +2269,57 @@ body[data-biome] .map-biome-row .subbiome-info-toggle:focus-visible {
 .upgrade-card.is-purchased { border-color:color-mix(in srgb,var(--branch-color) 42%,#3a5141); }
 @media(max-width:520px){.upgrade-card{gap:7px;padding:9px}.upgrade-card-icon{width:32px;height:32px;flex-basis:32px}.upgrade-card-meta{min-width:58px}.upgrade-summary small{width:100%;margin-left:0}}
 
+/* Skill Tree reset, Prestige Encyclopedia checklist, and full game reset. */
+.skill-tree-wallet-actions { display: grid; gap: 8px; justify-items: stretch; min-width: 126px; }
+.skill-tree-wallet-actions .skill-point-wallet { width: 100%; }
+.skill-tree-reset-button {
+  min-height: 36px; padding: 8px 10px; border: 1px solid #a86d72; border-radius: 9px;
+  background: #4b2b36; color: #ffe8eb; font-size: 11px; font-weight: 850; cursor: pointer;
+}
+.skill-tree-reset-button:disabled { opacity: .45; cursor: not-allowed; }
+.skill-tree-reset-button:not(:disabled):hover { border-color: #e2a1a6; background: #603541; }
+.skill-tree-reset-summary { display: grid; gap: 8px; margin: 14px 0; }
+.skill-tree-reset-summary > div {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px; border: 1px solid #665875; border-radius: 8px; background: #30283a;
+}
+.skill-tree-reset-summary span { color: #c9b9d4; font-size: 12px; }
+.skill-tree-reset-summary strong { color: #fff; font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; }
+#skill-tree-reset-confirm { border-color: #bd7770; background: linear-gradient(135deg, #8c403c, #632d2b); color: #fff0ee; }
+.prestige-encyclopedia-list { display: grid; gap: 7px; max-height: 280px; overflow-y: auto; padding-right: 3px; }
+.prestige-encyclopedia-row {
+  display: grid; gap: 4px; padding: 9px 10px; border: 1px solid #806a54;
+  border-radius: 8px; background: #382e28;
+}
+.prestige-encyclopedia-row > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.prestige-encyclopedia-row strong { color: #fff0dc; font-size: 12px; }
+.prestige-encyclopedia-row span { color: #f4d4a5; font-size: 12px; font-weight: 850; font-variant-numeric: tabular-nums; }
+.prestige-encyclopedia-row small { color: #e4bdc4; font-size: 10px; line-height: 1.45; overflow-wrap: anywhere; }
+.prestige-encyclopedia-row.is-complete { border-color: #648d69; background: #24372b; }
+.prestige-encyclopedia-row.is-complete strong, .prestige-encyclopedia-row.is-complete span { color: #d6efd4; }
+.prestige-encyclopedia-row.is-complete small { color: #a9c9aa; }
+.game-reset-dialog { border-color: #a75e68; background: linear-gradient(155deg, #432b35, #241b25); }
+.game-reset-dialog h2 { color: #ffe8eb; }
+.game-reset-dialog p { color: #e4bdc4; }
+.game-reset-dialog .prestige-confirm-actions #game-reset-warning-continue,
+.game-reset-dialog .prestige-confirm-actions #game-reset-final-continue,
+.game-reset-dialog .prestige-confirm-actions #game-reset-permanent-button {
+  border-color: #c77981; background: linear-gradient(135deg, #994650, #692d3a); color: #fff0f2;
+}
+.game-reset-dialog .prestige-confirm-actions button:disabled { opacity: .45; cursor: not-allowed; }
+.game-reset-phrase-label { display: block; margin: 12px 0 6px; color: #ffe8eb; font-size: 12px; font-weight: 850; }
+.game-reset-phrase-input {
+  width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #a75e68;
+  border-radius: 8px; background: #201820; color: #fff; font: inherit; font-weight: 850;
+  letter-spacing: .12em; text-transform: uppercase;
+}
+.game-reset-phrase-input:focus-visible { outline: 2px solid #f0b8bf; outline-offset: 3px; }
+.game-reset-processing-status { min-height: 36px; margin-top: 9px !important; font-size: 11px !important; }
+.game-reset-processing-status[data-state="error"] { color: #ffabb5; }
+.game-reset-processing-status[data-state="success"] { color: #c8edc8; }
+@media (max-width: 420px) {
+  .skill-tree-topline { align-items: stretch; }
+  .skill-tree-wallet-actions { min-width: 112px; }
+  .skill-tree-reset-button { font-size: 10px; }
+}
+
