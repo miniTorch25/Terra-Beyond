@@ -702,3 +702,29 @@ test("saved world drops with more than 30 seconds remaining are capped on restor
   assert.equal(restored.inventoryState.detached.length, 1);
   assert.equal(restored.inventoryState.detached[0].expiresAt, 31_000);
 });
+
+
+test("duplicate block IDs restore the block definition from the active region", () => {
+  const plainsStorage = createStorage();
+  saveGameProgress(plainsStorage, createProgress({
+    state: { block: { id: "cobblestone" }, hp: 7 },
+    currentBiomeId: "plains",
+    currentSubbiomeId: null,
+    unlockedBiomeIds: new Set(["plains"]),
+  }));
+  const restoredPlains = loadGameProgress(plainsStorage, INVENTORY_ITEMS);
+  assert.equal(restoredPlains.state.block.name, "Cobblestone");
+  assert.equal(restoredPlains.state.hp, 7);
+
+  const riverStorage = createStorage();
+  saveGameProgress(riverStorage, createProgress({
+    state: { block: { id: "cobblestone" }, hp: 7 },
+    currentBiomeId: "plains",
+    currentSubbiomeId: "plains_river",
+    unlockedBiomeIds: new Set(["plains"]),
+    unlockedSubbiomeIds: new Set(["plains_river"]),
+  }));
+  const restoredRiver = loadGameProgress(riverStorage, INVENTORY_ITEMS);
+  assert.equal(restoredRiver.state.block.name, "Cobble Rock");
+  assert.equal(restoredRiver.state.hp, 7);
+});
