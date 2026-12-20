@@ -10,7 +10,6 @@ import "../ocean-biome.spec.js";
 import "../omnidraw-syringe.spec.js";
 import "../picking-gloves.spec.js";
 import "../prestige.spec.js";
-import "../skill-tree.spec.js";
 import "../subbiomes.spec.js";
 import "../volcano-biome.spec.js";
 import "../volcano-slag-reaction.spec.js";

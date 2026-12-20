@@ -1559,11 +1559,8 @@ body[data-biome] .map-biome-row[data-biome-row="jungle"] .biome-visit-button.is-
 .biome-detail-cost-row small { grid-column:2 / 4; color:#9fb39b; font-size:10px; }
 .biome-detail-cost-row.is-insufficient small { color:#e39a93; }
 .biome-detail-spawn-list { display:grid; grid-template-columns:1fr 1fr; gap:6px 12px; margin:8px 0 0; padding:0; list-style:none; }
-.biome-detail-spawn-list li { display:grid; grid-template-columns:28px minmax(0,1fr) auto; align-items:center; gap:8px; min-width:0; color:#c5d3c1; font-size:11px; }
-.biome-detail-spawn-image, .biome-detail-spawn-placeholder { display:block; width:24px; height:24px; object-fit:contain; image-rendering:pixelated; }
-.biome-detail-spawn-placeholder { border-radius:4px; background:rgba(10,18,12,.28); }
-.biome-detail-spawn-list li > span { min-width:0; overflow-wrap:anywhere; }
-.biome-detail-spawn-list strong { color:#edf4ec; text-align:right; white-space:nowrap; }
+.biome-detail-spawn-list li { display:flex; justify-content:space-between; gap:8px; color:#c5d3c1; font-size:11px; }
+.biome-detail-spawn-list strong { color:#edf4ec; }
 .biome-detail-coming-soon { margin:0; padding:12px; border:1px solid #777; border-radius:8px; background:#383838; color:#e2e2e2; font-size:12px; line-height:1.5; }
 .biome-detail-close { min-height:38px; margin-top:4px; border:1px solid #71816f; border-radius:8px; background:#2b4030; color:#edf4ec; font-weight:850; cursor:pointer; }
 .map-biome-row.is-planned .map-subbiome-drawer { border-color:#777; background:#333; }
@@ -1571,7 +1568,6 @@ body[data-biome] .map-biome-row[data-biome-row="jungle"] .biome-visit-button.is-
 @media(max-width:420px) {.map-subbiome-drawer { padding:8px; }
   .map-subbiome-row strong { font-size:11px; }
   .biome-detail-card { padding:16px; }
-  .biome-detail-spawn-list { grid-template-columns:1fr; }
 }
 
 
@@ -2250,26 +2246,3 @@ body[data-biome] .map-biome-row .subbiome-info-toggle:focus-visible {
  body[data-biome="lava_fields"] .ic-balance { border-color:#adadad; background:#282828ee; color:#f7f7f7; }
  body[data-biome="lava_fields"] .ic-symbol, body[data-biome="lava_fields"] .ic-balance small { color:#e0e0e0; }
  
-/* Upgrade Center */
-.upgrade-center { max-width:820px; }
-.upgrade-summary { display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; padding:12px 14px; border:1px solid #405344; border-radius:12px; background:#18271f; color:#aebfb1; }
-.upgrade-summary strong { color:#eaf4e8; font-size:20px; font-variant-numeric:tabular-nums; }
-.upgrade-summary small { margin-left:auto; color:#9db5a1; }
-.upgrade-category-grid,.upgrade-card-list { display:grid; gap:9px; }
-.upgrade-category-tab { display:flex; align-items:center; gap:11px; min-width:0; padding:12px; border:1px solid color-mix(in srgb,var(--branch-color) 42%,#34463a); border-radius:12px; background:linear-gradient(120deg,color-mix(in srgb,var(--branch-color) 12%,#1b2b22),#17231c); color:#eaf3e9; text-align:left; cursor:pointer; }
-.upgrade-category-tab>span:nth-child(2) { display:grid; flex:1; gap:4px; }
-.upgrade-category-tab strong { font-size:13px; }
-.upgrade-category-tab small { color:#a9b9ad; font-size:10px; }
-.upgrade-category-tab b { color:var(--branch-color); font-size:11px; }
-.upgrade-card { display:flex; align-items:center; gap:10px; width:100%; min-width:0; padding:11px; border:1px solid #3a5141; border-radius:11px; background:#1a2a21; color:#e9f2e8; text-align:left; cursor:pointer; }
-.upgrade-card-icon { display:grid; width:38px; height:38px; flex:0 0 38px; place-items:center; border:1px solid color-mix(in srgb,var(--branch-color) 45%,#425348); border-radius:9px; background:#24382b; color:var(--branch-color); font-size:20px; }
-.upgrade-card-main { display:grid; min-width:0; flex:1; gap:4px; }
-.upgrade-card-main strong { font-size:12px; }
-.upgrade-card-main small { color:#a9b9ad; font-size:10px; line-height:1.4; }
-.upgrade-card-main em { color:#c5d9b8; font-size:10px; font-style:normal; }
-.upgrade-card-meta { display:grid; justify-items:end; gap:4px; flex:0 0 auto; }
-.upgrade-card-meta b { color:#eaf4e8; font-size:11px; }
-.upgrade-card-meta small { color:#a9c1a4; font-size:9px; font-weight:800; }
-.upgrade-card.is-disabled,.upgrade-card.is-locked { opacity:.58; }
-.upgrade-card.is-purchased { border-color:color-mix(in srgb,var(--branch-color) 42%,#3a5141); }
-@media(max-width:520px){.upgrade-card{gap:7px;padding:9px}.upgrade-card-icon{width:32px;height:32px;flex-basis:32px}.upgrade-card-meta{min-width:58px}.upgrade-summary small{width:100%;margin-left:0}}

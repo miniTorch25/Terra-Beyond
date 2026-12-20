@@ -1,7 +1,7 @@
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 
-function renderSlot(type, index, equipmentState, inventoryItems, bonuses) {
-  const locked = (type === "tool" || type === "sword") && index > 0 && index >= 1 + (bonuses[type] || 0);
+function renderSlot(type, index, equipmentState, inventoryItems) {
+  const locked = (type === "tool" || type === "sword") && index > 0;
   const itemId = equipmentState[type]?.[index] ?? null;
   const item = itemId ? inventoryItems.find(entry => entry.id === itemId) : null;
   const label = type[0].toUpperCase() + type.slice(1);
@@ -15,12 +15,12 @@ function renderSlot(type, index, equipmentState, inventoryItems, bonuses) {
     ' aria-label="' + escapeHtml(ariaLabel) + '" title="' + escapeHtml(ariaLabel) + '">' + content + "</button>";
 }
 
-export function renderEquipmentSlots(equipmentState, inventoryItems, bonuses = {}) {
+export function renderEquipmentSlots(equipmentState, inventoryItems) {
   const primary = ["tool", "sword"].map(type => '<div class="equipment-group-' + type + '">' + Array.from({ length: 3 }, (_, index) =>
-    renderSlot(type, index, equipmentState, inventoryItems, bonuses)
+    renderSlot(type, index, equipmentState, inventoryItems)
   ).join("") + "</div>").join("");
   const artifacts = Array.from({ length: 6 }, (_, index) =>
-    renderSlot("artifact", index, equipmentState, inventoryItems, bonuses)
+    renderSlot("artifact", index, equipmentState, inventoryItems)
   ).join("");
   return '<section class="equipment-group equipment-group-primary">' +
     '<div class="equipment-primary-headings"><h4>TOOL</h4><h4>SWORD</h4></div>' +

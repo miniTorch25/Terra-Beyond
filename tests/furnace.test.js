@@ -5,7 +5,7 @@ import {
   FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES,
   createFurnaceState, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue,
   insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace, getFurnaceRecipeStatus,
-  serializeFurnaceState, restoreFurnaceState, migrateLegacyFurnaceState, getFurnaceEffectiveDuration, getFurnaceFuelDuration,
+  serializeFurnaceState, restoreFurnaceState, migrateLegacyFurnaceState,
 } from "../src/furnace.js";
 import { ALLOY_SMELTER_RECIPES } from "../src/legacy-alloy-smelter.js";
 import { createInventoryState, addInventoryItem } from "../src/inventory-state.js";
@@ -255,24 +255,4 @@ test("legacy jobs exceeding ten combined queue slots are refunded instead of los
 test("legacy Alloy Smelter station is not represented in newly restored station state",()=>{
   const saved={queue:[],activeSlotIndex:null,progressSeconds:0,fuels:[]};
   assert.equal(restoreFurnaceState(saved).queue.length,10);
-});
-
-test("Smelt Time Reduction supports half-second ranks and a one-second minimum",()=>{
- const recipe=FURNACE_ALL_RECIPES.find(entry=>entry.id==="copper_bar");
- assert.equal(getFurnaceEffectiveDuration(recipe,{common:0.5,alloy:0.5}),recipe.durationSeconds-0.5);
- assert.equal(getFurnaceEffectiveDuration(recipe,{common:99,alloy:99}),1);
-});
-test("Extra Fuel Point adds quarter-second burn duration for every fuel type",()=>{
- assert.equal(getFurnaceFuelDuration("coal",0.25),8.25);
- assert.equal(getFurnaceFuelDuration("petrol_can",10),30);
-});
-test("Furnace processes fractional duration in quarter-second ticks",()=>{
- const recipe=FURNACE_ALL_RECIPES.find(entry=>entry.id==="brick");
- let state=createFurnaceState();
- let inventory=createInventoryState(INVENTORY_ITEMS);
- for(const [id,count] of Object.entries({clay_ball:3,wood_scrap:5,petrol_can:1}))inventory=addInventoryItem(inventory,id,count);
- const queued=enqueueFurnaceRecipe(state,inventory,recipe.id);
- const fuel=insertFurnaceFuel(queued.furnaceState,queued.inventoryState,"petrol_can",1);
- const advanced=advanceFurnace(fuel.furnaceState,fuel.inventoryState,10,{common:0.5});
- assert.equal(advanced.completed.length,1);
 });

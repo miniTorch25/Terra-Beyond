@@ -55,3 +55,32 @@ test("Upgrade Center exposes the four categories and purchases upgrades",async({
  await expect(detail.locator("#skill-info-upgrade")).toBeDisabled();
  await expect(detail.locator("#skill-info-upgrade")).toHaveText("Disabled");
 });
+
+
+test("Upgrade Center unlocks the matching Tool and Sword Hotbar slots",async({page})=>{
+ await page.addInitScript(()=>{
+  localStorage.setItem("terra-beyond-game-save",JSON.stringify({
+   version:1,savedAt:Date.now(),currentBiomeId:"plains",unlockedBiomeIds:["plains"],
+   blockId:"grass",blockHp:1,inventoryCounts:{},detachedItems:[],nextWorldItemId:1,
+   catalystBalance:100,prestigeLevel:0,unlockedStations:[],craftedRecipes:[],furnaceState:null,equipment:{},
+   skillTree:{version:2,levels:{}},skillTreePoints:500,
+   skillPointSources:{prestige:0,encyclopedia:0,biomeUnlock:0,recovered:500}
+  }));
+ });
+ await page.goto("/");
+ const hotbar=page.locator("#equipment-hotbar-slots");
+ await expect(hotbar.locator(".equipment-hotbar-lock")).toHaveCount(4);
+ await page.locator("#inventory-open").click();
+ const panel=page.locator("#inventory-panel");
+ await panel.locator('.inventory-tabs [data-category="skill_tree"]').click();
+ await panel.locator('[data-skill-branch="C"]').click();
+ await panel.locator('[data-skill-node-open="c_tool_slots"]').click();
+ await page.locator("#skill-info-upgrade").click();
+ await expect(hotbar.locator(".equipment-hotbar-lock")).toHaveCount(3);
+ await page.keyboard.press("Escape");
+ await panel.locator("[data-skill-back]").click();
+ await panel.locator('[data-skill-branch="C"]').click();
+ await panel.locator('[data-skill-node-open="c_sword_slots"]').click();
+ await page.locator("#skill-info-upgrade").click();
+ await expect(hotbar.locator(".equipment-hotbar-lock")).toHaveCount(2);
+});

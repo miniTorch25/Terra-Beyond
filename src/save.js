@@ -1,14 +1,14 @@
 import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=plains-river-content-20261219";
 import { BIOMES, SUBBIOMES } from "./biomes.js";
-import { EQUIPMENT_SLOT_COUNTS, createEquipmentState, getEquipmentSlot, isEquipmentSlotUnlocked } from "./equipment.js?v=skill-upgrade-system-20261220";
+import { EQUIPMENT_SLOT_COUNTS, createEquipmentState, getEquipmentSlot, isEquipmentSlotUnlocked } from "./equipment.js";
 import { RECIPES, createWorkbenchState } from "./workbench.js?v=plains-river-content-20261219";
-import { createFurnaceState, migrateLegacyFurnaceState, serializeFurnaceState, getFurnaceFuelDuration } from "./furnace.js?v=skill-upgrade-system-20261220";
+import { createFurnaceState, migrateLegacyFurnaceState, serializeFurnaceState } from "./furnace.js?v=unified-furnace-20261204";
 import { restoreAlloySmelterState } from "./legacy-alloy-smelter.js";
 import { STARTING_IC } from "./economy.js";
-import { createArtifactAbilityState, restoreArtifactAbilityState } from "./artifact-abilities.js?v=skill-upgrade-system-20261220";
+import { createArtifactAbilityState, restoreArtifactAbilityState } from "./artifact-abilities.js?v=liquid-source-percentages-20261130";
 import { getLiquidSourcePercent, getLiquidSourceType } from "./liquid-system.js?v=volcano-slag-reaction-20261201";
-import { createSkillTreeState, getLegacySkillTreePointsSpent, getSkillTreeBonuses } from "./skill-tree.js?v=skill-upgrade-system-20261220";
-import { createSkillPointSources } from "./skill-points.js?v=skill-upgrade-system-20261220";
+import { createSkillTreeState, refundAllSkillPoints } from "./skill-tree.js?v=unified-furnace-20261204";
+import { createSkillPointSources } from "./skill-points.js?v=skill-point-breakdown-20261203";
 import { createItemHotbarState, normalizeItemHotbarState, ITEM_HOTBAR_SLOT_COUNT } from "./item-hotbar.js?v=item-hotbar-unequip-20261218";
 import { WORLD_ITEM_LIFETIME } from "./inventory-state.js?v=world-item-lifetime-30s-20261219";
 
@@ -67,8 +67,7 @@ export function createGameSave({
   discoveredBlockIds = null,
   savedAt = Date.now(),
 }) {
-  const normalizedSkillTreeState=createSkillTreeState(skillTreeState);
-  const upgradeBonuses=getSkillTreeBonuses(normalizedSkillTreeState,prestigeLevel);
+  const normalizedSkillTreeState = createSkillTreeState(skillTreeState);
   const normalizedDiscoveredBlockIds = normalizeDiscoveredBlockIds(discoveredBlockIds, normalizeDestroyedBlockCounts(destroyedBlockCounts), prestigeLevel);
   const normalizedSkillPointSources = createSkillPointSources(skillPointSources, skillTreePoints, normalizedSkillTreeState, { prestigeLevel, discoveredBlockIds: normalizedDiscoveredBlockIds });
   const normalizedDestroyedBlockCounts = normalizeDestroyedBlockCounts(destroyedBlockCounts);
@@ -104,7 +103,7 @@ export function createGameSave({
     skillPointSources: normalizedSkillPointSources,
     destroyedBlockCounts: normalizedDestroyedBlockCounts,
     discoveredBlockIds: normalizedDiscoveredBlockIds,
-    artifactAbilityState:restoreArtifactAbilityState(artifactAbilityState,0,upgradeBonuses.artifactUseLimit),
+    artifactAbilityState: restoreArtifactAbilityState(artifactAbilityState, 0),
     unlockedStations: [...workbenchState.unlockedStations],
     craftedRecipes: [...workbenchState.craftedRecipes],
     furnaceState: serializeFurnaceState(furnaceState),
@@ -158,8 +157,10 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     : null;
 
   const validBlocks = currentSubbiomeId ? BLOCKS_BY_SUBBIOME[currentSubbiomeId] : BLOCKS_BY_BIOME[currentBiomeId];
-  const block = (validBlocks || []).find(entry => entry.id === saved.blockId) || null;
-  const hasValidSavedBlock = Boolean(block);
+  const block = currentSubbiomeId
+    ? (validBlocks || []).find(entry => entry.id === saved.blockId) || blockById.get(saved.blockId)
+    : blockById.get(saved.blockId);
+  const hasValidSavedBlock = Boolean(block && validBlocks.some((entry) => entry.id === block.id));
   const selectedBlock = hasValidSavedBlock ? block : validBlocks[0];
   const blockHp = hasValidSavedBlock
     && typeof saved.blockHp === "number"
@@ -229,17 +230,7 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     detached: detachedItems,
     nextId,
   };
-  const savedPrestigeLevel=validCount(saved.prestigeLevel)?saved.prestigeLevel:0;
-  const savedSkillTreePoints=validCount(saved.skillTreePoints)?saved.skillTreePoints:0;
-  const savedRawSkillTree=isRecord(saved.skillTree)?saved.skillTree:{};
-  const hasCurrentUpgradeSave=savedRawSkillTree.version===2;
-  const savedSkillTreeState=hasCurrentUpgradeSave?createSkillTreeState(savedRawSkillTree):createSkillTreeState();
-  const legacyRefundedPoints=hasCurrentUpgradeSave?0:getLegacySkillTreePointsSpent(savedRawSkillTree);
-  const restoredSkillTreePoints=Math.min(Number.MAX_SAFE_INTEGER,savedSkillTreePoints+legacyRefundedPoints);
-  const restoredSkillTreeState=savedSkillTreeState;
-  const skillTreePreviousState=legacyRefundedPoints>0?savedRawSkillTree:null;
-  const upgradeBonuses=getSkillTreeBonuses(restoredSkillTreeState,savedPrestigeLevel);
-  const furnaceMigration = migrateLegacyFurnaceState(saved.furnaceState,saved.alloySmelterState,upgradeBonuses.extraFuelSeconds,upgradeBonuses.smeltTimeReduction);
+  const furnaceMigration = migrateLegacyFurnaceState(saved.furnaceState, saved.alloySmelterState);
   for (const [itemId, amount] of Object.entries(furnaceMigration.refunds)) {
     if (Object.hasOwn(inventoryState.counts, itemId) && Number.isSafeInteger(amount) && amount > 0) {
       inventoryState.counts[itemId] += amount;
@@ -256,8 +247,6 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
       .filter((id) => typeof id === "string" && recipeIds.has(id)),
   );
 
-
-
   const equipmentState = createEquipmentState();
   if (isRecord(saved.equipment)) {
     for (const [slot, slotCount] of Object.entries(EQUIPMENT_SLOT_COUNTS)) {
@@ -268,7 +257,7 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
         if (typeof itemId === "string"
           && item
           && getEquipmentSlot(item) === slot
-          && isEquipmentSlotUnlocked(slot,index,{tool:upgradeBonuses.toolSlots,sword:upgradeBonuses.swordSlots})
+          && isEquipmentSlotUnlocked(slot, index)
           && inventoryCounts[itemId] > 0
           && !equipmentState[slot].includes(itemId)) {
           equipmentState[slot][index] = itemId;
@@ -280,8 +269,14 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
   const itemHotbarState = normalizeItemHotbarState(saved.itemHotbar, inventoryItems);
 
   const destroyedBlockCounts = normalizeDestroyedBlockCounts(saved.destroyedBlockCounts);
-  const discoveredBlockIds=new Set(normalizeDiscoveredBlockIds(saved.discoveredBlockIds,destroyedBlockCounts,savedPrestigeLevel));
-  const restoredSkillPointSources=createSkillPointSources(saved.skillPointSources,restoredSkillTreePoints,restoredSkillTreeState,{prestigeLevel:savedPrestigeLevel,discoveredBlockIds});
+  const savedPrestigeLevel = validCount(saved.prestigeLevel) ? saved.prestigeLevel : 0;
+  const savedSkillTreePoints = validCount(saved.skillTreePoints) ? saved.skillTreePoints : 0;
+  const savedSkillTreeState = createSkillTreeState(saved.skillTree);
+  const skillTreeRefund = refundAllSkillPoints(savedSkillTreeState, savedSkillTreePoints);
+  const restoredSkillTreePoints = skillTreeRefund.skillTreePoints;
+  const restoredSkillTreeState = skillTreeRefund.skillTreeState;
+  const discoveredBlockIds = new Set(normalizeDiscoveredBlockIds(saved.discoveredBlockIds, destroyedBlockCounts, savedPrestigeLevel));
+  const restoredSkillPointSources = createSkillPointSources(saved.skillPointSources, restoredSkillTreePoints, restoredSkillTreeState, { prestigeLevel: savedPrestigeLevel, discoveredBlockIds });
 
   const isRiverBlock = currentSubbiomeId === "plains_river" && BLOCKS_BY_SUBBIOME.plains_river.some(entry => entry.id === selectedBlock.id);
   const hasSavedWaterSource = saved.waterPuddle === true && (
@@ -318,13 +313,12 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     prestigeLevel: validCount(saved.prestigeLevel) ? saved.prestigeLevel : 0,
     skillTreePoints: restoredSkillTreePoints,
     skillTreeState: restoredSkillTreeState,
-    skillTreeRefundedPoints:legacyRefundedPoints,
-    skillTreePreviousState,
-    skillTreeMigrationPending:!hasCurrentUpgradeSave,
+    skillTreeRefundedPoints: skillTreeRefund.refundedPoints,
+    skillTreePreviousState: skillTreeRefund.refundedPoints > 0 ? savedSkillTreeState : null,
     skillPointSources: restoredSkillPointSources,
     destroyedBlockCounts,
     discoveredBlockIds,
-    artifactAbilityState:restoreArtifactAbilityState(saved.artifactAbilityState,now,upgradeBonuses.artifactUseLimit),
+    artifactAbilityState: restoreArtifactAbilityState(saved.artifactAbilityState, now),
     workbenchState,
     furnaceState: furnaceMigration.state,
     equipmentState,

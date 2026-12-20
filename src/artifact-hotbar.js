@@ -1,13 +1,15 @@
+import { isEquipmentSlotUnlocked } from "./equipment.js";
+
 import { getPickingGlovesStatus, getWoodBucketStatus, getDynamiteStatus } from "./artifact-abilities.js?v=dynamite-cooldowns-5s-70s-20261203";
 
 const SLOT_COUNT = 6;
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 })[char]);
-export function renderEquipmentHotbar(equipmentState, inventoryItems) {
+export function renderEquipmentHotbar(equipmentState, inventoryItems, bonuses = {}) {
   const items = Array.isArray(inventoryItems) ? inventoryItems : [];
   return ["tool", "sword"].flatMap(type => Array.from({ length: 3 }, (_, index) => {
-    const locked = index > 0;
+    const locked = !isEquipmentSlotUnlocked(type, index, bonuses);
     const itemId = equipmentState?.[type]?.[index] ?? null;
     const item = itemId ? items.find(entry => entry.id === itemId) : null;
     const label = type === "tool" ? "Tool" : "Weapon";

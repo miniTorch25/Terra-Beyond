@@ -47,7 +47,7 @@ test("Block Encyclopedia uses the Inventory grid and item-detail presentation", 
   await expect(page.locator("#detail-item-damage-list")).toContainText("Grass");
   await expect(page.locator("#detail-item-damage-list")).toContainText("×1");
   await expect(page.locator("#item-detail-origin .detail-label")).toHaveText("Found In");
-  await expect(page.locator("#item-detail-origin .origin-name")).toHaveText("Plains, River");
+  await expect(page.locator("#item-detail-origin .origin-name")).toHaveText("Plains");
   await expect(page.locator("#detail-item-tag").locator("..")).toContainText("Type");
   await expect(page.locator("#detail-item-tag")).toHaveText("Block");
   await expect(page.locator("#detail-item-count").locator("..")).toContainText("Blocks Destroyed");

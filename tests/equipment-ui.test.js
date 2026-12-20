@@ -77,3 +77,15 @@ test("Mining HUD shows six Tool and Weapon quick slots above Artifact slots", ()
   assert.match(html, /aria-label="Tool slot 1: Stone Pick"/);
   assert.match(html, /aria-label="Weapon slot 1: Stone Dagger"/);
 });
+
+
+test("equipment Hotbar removes Locked labels as Tool and Sword slots unlock", () => {
+  const state = createEquipmentState();
+  const locked = renderEquipmentHotbar(state, []);
+  assert.equal((locked.match(/class="equipment-hotbar-slot[^"]*is-locked/g) || []).length, 4);
+
+  const unlocked = renderEquipmentHotbar(state, [], { tool: 1, sword: 1 });
+  assert.equal((unlocked.match(/is-locked/g) || []).length, 2);
+  assert.equal((unlocked.match(/>Locked<\\/span>/g) || []).length, 2);
+  assert.doesNotMatch(unlocked, /Tool slot 2 locked|Weapon slot 2 locked/);
+});

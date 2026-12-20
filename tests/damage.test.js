@@ -50,3 +50,31 @@ test("damage details list bonuses and omit zero stats", () => {
   assert.deepEqual(getNonZeroDamageStats("diamond_pick").map(entry => entry.label), ["Base Dmg", "Block Dmg"]);
   assert.deepEqual(getNonZeroDamageStats("stone_dagger"), [{ key: "baseDamage", label: "Base Dmg", value: 1 }]);
 });
+
+
+test("equipped Pick and Sword damage stacks additively", () => {
+  const equipped = ["ice_pick", "sapphire_pick", "stone_dagger"];
+  assert.deepEqual(getPlayerDamageStats(equipped), {
+    baseDamage: 3,
+    blockDamage: 12,
+    mobDamage: 0,
+  });
+  assert.equal(getBlockDamage(equipped, { id: "stone_block" }), 15);
+  assert.equal(getMobDamage(["stone_dagger", "sapphire_dagger"]), 2);
+});
+
+test("special Pick damage effects apply to their own stacked contribution", () => {
+  assert.equal(getBlockDamage(["diamond_pick", "ice_pick"], { id: "diamond_ore" }), 41);
+  assert.equal(getBlockDamage(["sharp_stone", "oak_pick"], { id: "oak_log" }), 6);
+  assert.equal(getBlockDamage(["oak_pick", "ice_pick"], { id: "emerald_ore" }), 5);
+});
+
+test("Upgrade Center flat and percentage bonuses apply once after equipment damage stacks", () => {
+  const bonuses = {
+    baseDamage: 0.25,
+    blockDamage: 0.25,
+    baseDamagePercent: 0.01,
+    blockDamagePercent: 0.0025,
+  };
+  assert.equal(getBlockDamage(["ice_pick", "sapphire_pick"], { id: "stone_block" }, bonuses), 14.68125);
+});

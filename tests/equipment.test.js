@@ -93,3 +93,28 @@ test("Tool and Sword upgrade ranks unlock their additional equipment slots",()=>
  assert.equal(getNextAutoEquipSlotIndex(state,"tool",{tool:2}),0);
  assert.equal(equipItem(state,"sharp_stone",inventory,INVENTORY_ITEMS,1,{tool:1}).success,true);
 });
+
+
+test("equipItem auto-selects the first empty unlocked slot and replaces the first unlocked slot when full", () => {
+  const inventory = owned("sharp_stone", "rock_pick", "emerald_pick");
+  let state = { ...createEquipmentState(), tool: ["sharp_stone", null, null] };
+
+  let result = equipItem(state, "rock_pick", inventory, INVENTORY_ITEMS, undefined, { tool: 1 });
+  assert.equal(result.success, true);
+  assert.equal(result.slotIndex, 1);
+  assert.deepEqual(result.equipmentState.tool, ["sharp_stone", "rock_pick", null]);
+
+  result = equipItem(result.equipmentState, "emerald_pick", inventory, INVENTORY_ITEMS, undefined, { tool: 1 });
+  assert.equal(result.success, true);
+  assert.equal(result.slotIndex, 0);
+  assert.deepEqual(result.equipmentState.tool, ["emerald_pick", "rock_pick", null]);
+});
+
+test("equipItem without a target slot toggles off the item already equipped", () => {
+  const inventory = owned("sharp_stone");
+  const state = { ...createEquipmentState(), tool: ["sharp_stone", null, null] };
+  const result = equipItem(state, "sharp_stone", inventory, INVENTORY_ITEMS);
+  assert.equal(result.success, true);
+  assert.equal(result.slotIndex, 0);
+  assert.deepEqual(result.equipmentState.tool, [null, null, null]);
+});

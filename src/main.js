@@ -6,13 +6,13 @@ import { sortArtifactInventoryItems } from "./artifact-inventory.js";
 import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts as getBaseBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, getSubbiomeUnlockCosts as getBaseSubbiomeUnlockCosts } from "./biomes.js?v=sunken-sea-subbiomes-20261202";
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
 import { canUnlockBiome, getPrestigeEligibility, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=biome-prestige-requirements-20261201";
-import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=skill-upgrade-system-20261220";
+import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=equipment-damage-stacking-20261220";
 import { createWorkbenchState, CRAFTING_TABLE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, craftRecipe } from "./workbench.js?v=plains-river-content-20261219";
 import { renderRecipeCard } from "./workbench-ui.js?v=bulk-crafting-20261130";
-import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked } from "./equipment.js?v=skill-upgrade-system-20261220";
+import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked } from "./equipment.js?v=equipment-damage-stacking-20261220";
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState } from "./artifact-abilities.js?v=skill-upgrade-system-20261220";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js?v=skill-upgrade-system-20261220";
-import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=dynamite-cooldowns-5s-70s-20261203";
+import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=equipment-damage-stacking-20261220";
 import { createItemHotbarState, isItemHotbarItem, setItemHotbarSlot, removeItemHotbarSlot, getNextAutoItemHotbarSlotIndex, renderItemHotbar } from "./item-hotbar.js?v=item-hotbar-unequip-20261218";
 import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, isPointWithinLiquidSourceArea, applyLiquidYieldMultiplier } from "./liquid-system.js?v=liquid-yield-sync-20261202";
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
@@ -1258,7 +1258,7 @@ function renderArtifactHotbarSlots() {
 }
 function renderEquipmentHotbarSlots() {
   if (!elements.equipmentHotbarSlots) return;
-  elements.equipmentHotbarSlots.innerHTML = renderEquipmentHotbar(equipmentState, inventoryItems);
+  elements.equipmentHotbarSlots.innerHTML = renderEquipmentHotbar(equipmentState, inventoryItems, {tool:getSkillBonuses().toolSlots,sword:getSkillBonuses().swordSlots});
 }
 function renderItemHotbarSlots() {
   const html = renderItemHotbar(itemHotbarState, inventoryItems, inventoryState.counts, "game");
@@ -1311,14 +1311,16 @@ function handleArtifactHotbarUse(slotIndex, itemId) {
   if (!handled) showToast("warning", item.id === "omnidraw_syringe" ? "Drag Omnidraw Syringe anywhere inside a liquid source area to collect liquid." : item.name + " does not have an active ability yet.");
 }
 function renderDamageStats() {
-  equippedToolId = equipmentState.tool[0];
-  const stats = getPlayerDamageStats(equippedToolId);
+  equippedToolId = equipmentState.tool[0] ?? null;
+  const equippedDamageIds = [...(equipmentState.tool || []), ...(equipmentState.sword || [])].filter(Boolean);
+  const stats = getPlayerDamageStats(equippedDamageIds);
   elements.baseDamage.textContent = formatDamage(stats.baseDamage);
   elements.blockDamage.textContent = formatDamage(stats.blockDamage);
   elements.mobDamage.textContent = formatDamage(stats.mobDamage);
   elements.playerBaseDamage.textContent = formatDamage(stats.baseDamage);
   elements.playerBlockDamage.textContent = formatDamage(stats.blockDamage);
   elements.playerMobDamage.textContent = formatDamage(stats.mobDamage);
+  renderEquipmentHotbarSlots();
   renderArtifactHotbarSlots();
 }
 function renderFurnace() {
@@ -1535,7 +1537,7 @@ function handleAutoEquipItem(id) {
   handleEquipItem(id, slotIndex);
 }
 
-function handleEquipItem(id, slotIndex = 0) {
+function handleEquipItem(id, slotIndex = null) {
   const selectedItem = inventoryItems.find(entry => entry.id === id);
   if (isItemHotbarItem(selectedItem)) {
     if (itemHotbarState.includes(id)) {
@@ -1570,11 +1572,12 @@ function handleEquipItem(id, slotIndex = 0) {
   }
   equipmentState = result.equipmentState;
   const item = getEquippedItem(id, inventoryItems);
+  const equippedSlotIndex = result.slotIndex;
   renderDamageStats(); renderWorkbench(); renderInventoryCounts();
   if (!elements.inventory.hidden) renderInventory();
   renderGear();
   if (!elements.detailOverlay.hidden) updateDetailEquipButton(id);
-  elements.helper.textContent = equipmentState[result.slot][slotIndex] ? "Equipped " + item.name + " in " + result.slot + " slot " + (slotIndex + 1) + "." : "Unequipped " + item.name + ".";
+  elements.helper.textContent = equipmentState[result.slot][equippedSlotIndex] ? "Equipped " + item.name + " in " + result.slot + " slot " + (equippedSlotIndex + 1) + "." : "Unequipped " + item.name + ".";
 }
 function updateDetailEquipButton(id) {
   const item = inventoryItems.find(x => x.id === id), slot = getEquipmentSlot(item);
@@ -2797,7 +2800,8 @@ elements.artifactHotbarSlots.addEventListener("pointerdown", event => {
 });
 
 function mineCurrentBlock() {
-  const hit = applyCriticalDamage(getBlockDamage(equippedToolId, state.block, getSkillBonuses()),getSkillBonuses());
+  const equippedDamageIds = [...(equipmentState.tool || []), ...(equipmentState.sword || [])].filter(Boolean);
+  const hit = applyCriticalDamage(getBlockDamage(equippedDamageIds, state.block, getSkillBonuses()),getSkillBonuses());
   const damage = hit.damage;
   const result = mineBlock(state, damage, Math.random, currentBiomeId, equippedToolId, {
     protectLiquidSources: gameSettings.protectLiquidSources,

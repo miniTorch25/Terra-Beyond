@@ -1,8 +1,7 @@
 export const BASE_DAMAGE = 1;
 
-// Bonuses are additive to the base hit. Mining Pick progression is tuned to
-// reduce repeated clicks by roughly 20% while preserving the early-game pace.
-// Diamond Pick retains its separate 2x bonus against Diamond Ore only.
+// Damage bonuses belong to individual equipment. When multiple Tools or Swords
+// are equipped, each item's contribution is added before Upgrade Center bonuses.
 const BONUS = Object.freeze({
   sharp_stone: { baseDamage: 1 },
   oak_pick: { blockDamage: 1 },
@@ -32,7 +31,12 @@ const BONUS = Object.freeze({
   obsidian_pick: { blockDamage: 174 },
 });
 
-export function getPlayerDamageStats(id = null) {
+function normalizeEquipmentIds(id) {
+  const ids = Array.isArray(id) ? id : [id];
+  return ids.filter(itemId => typeof itemId === "string" && itemId.length > 0);
+}
+
+function getSingleItemDamageStats(id) {
   const bonus = BONUS[id] || {};
   return {
     baseDamage: BASE_DAMAGE + (bonus.baseDamage || 0),
@@ -41,12 +45,28 @@ export function getPlayerDamageStats(id = null) {
   };
 }
 
+export function getPlayerDamageStats(id = null) {
+  const ids = normalizeEquipmentIds(id);
+  if (ids.length === 0) return { baseDamage: BASE_DAMAGE, blockDamage: 0, mobDamage: 0 };
+  return ids.reduce((total, itemId) => {
+    const stats = getSingleItemDamageStats(itemId);
+    total.baseDamage += stats.baseDamage;
+    total.blockDamage += stats.blockDamage;
+    total.mobDamage += stats.mobDamage;
+    return total;
+  }, { baseDamage: 0, blockDamage: 0, mobDamage: 0 });
+}
+
 export function getBlockDamage(id, block, skillBonuses = {}) {
-  const stats = getPlayerDamageStats(id);
-  let damage = stats.baseDamage + stats.blockDamage;
-  if (id === "sharp_stone" && block?.id === "oak_log") damage += 2;
-  if (id === "oak_pick" && block?.id === "emerald_ore") damage -= 1;
-  if (id === "diamond_pick" && block?.id === "diamond_ore") damage *= 2;
+  const ids = normalizeEquipmentIds(id);
+  let damage = ids.length === 0 ? BASE_DAMAGE : ids.reduce((total, itemId) => {
+    const stats = getSingleItemDamageStats(itemId);
+    let itemDamage = stats.baseDamage + stats.blockDamage;
+    if (itemId === "sharp_stone" && block?.id === "oak_log") itemDamage += 2;
+    if (itemId === "oak_pick" && block?.id === "emerald_ore") itemDamage -= 1;
+    if (itemId === "diamond_pick" && block?.id === "diamond_ore") itemDamage *= 2;
+    return total + itemDamage;
+  }, 0);
   damage += (skillBonuses.baseDamage || 0) + (skillBonuses.blockDamage || 0);
   damage *= 1 + (skillBonuses.baseDamagePercent || 0) + (skillBonuses.blockDamagePercent || 0);
   return Math.max(0.1, damage);

@@ -34,7 +34,7 @@ test("Inventory category tabs stay visible while the inventory panel scrolls", a
   }
   await page.setViewportSize({ width: 390, height: 640 });
   for (const category of categories) await expect(tabs.locator('[data-category="' + category + '"]')).toBeVisible();
-  await expect(await tabs.locator(".inventory-tab").allTextContents()).toEqual(["Item ✓", "Liquid", "Tool", "Sword", "Artifact", "Upgrade Center"]);
+  await expect(await tabs.locator(".inventory-tab").allTextContents()).toEqual(["Item ✓", "Liquid", "Tool", "Sword", "Artifact", "Skill Tree"]);
   await expect(modeButton).toBeVisible();
   await expect(modeButton).toHaveText("[Click Mode: Drop]");
 
@@ -99,9 +99,9 @@ test("Inventory category tabs stay visible while the inventory panel scrolls", a
   await expect(modeButton).toHaveText("[Click Mode: Drop]");
 
   await tabs.locator('[data-category="skill_tree"]').click();
-  await expect(panel.locator(".upgrade-center")).toBeVisible();
-  await expect(panel.locator(".upgrade-category-tab")).toHaveCount(4);
-  await expect(panel.locator(".upgrade-category-tab").nth(0)).toContainText("Combat & Damage");
+  await expect(panel.locator(".skill-tree-overview")).toBeVisible();
+  await expect(panel.locator(".skill-tree-origin")).toContainText("ORIGIN CORE");
+  await expect(panel.locator(".skill-branch-card")).toHaveCount(5);
   await expect(modeButton).toBeHidden();
 
   await tabs.locator('[data-category="item"]').click();

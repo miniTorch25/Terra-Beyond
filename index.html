@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#18251f">
   <title>Terra Beyond — Block Mining Prototype</title>
-  <link rel="stylesheet" href="./styles.css?v=biome-spawn-thumbnails-20261219">
+  <link rel="stylesheet" href="./styles.css?v=hotbar-double-tap-toast-grid-20261219">
   <link rel="stylesheet" href="./artifact-hotbar.css?v=dynamite-count-position-20261201">
   <link rel="stylesheet" href="./item-hotbar.css?v=item-hotbar-unequip-20261218">
 <link rel="stylesheet" href="./workbench.css?v=fuel-load-down-centered-slots-20261204">
@@ -95,7 +95,7 @@
         <button class="inventory-tab" type="button" role="tab" aria-selected="false" data-category="tool">Tool</button>
         <button class="inventory-tab" type="button" role="tab" aria-selected="false" data-category="sword">Sword</button>
         <button class="inventory-tab" type="button" role="tab" aria-selected="false" data-category="artifact">Artifact</button>
-        <button class="inventory-tab" type="button" role="tab" aria-selected="false" data-category="skill_tree">Upgrade Center</button>
+        <button class="inventory-tab" type="button" role="tab" aria-selected="false" data-category="skill_tree">Skill Tree</button>
       </div>
       <div class="inventory-mode-control">
         <button class="inventory-tab inventory-mode-toggle" id="inventory-click-mode" type="button" aria-label="Click Mode: Drop" aria-pressed="false">[Click Mode: Drop]</button>
@@ -350,7 +350,7 @@
         <li>All items currently dropped in the world</li>
         <li>Equipped gear and crafted item unlocks</li>
       </ul>
-      <p class="prestige-confirm-reward">You will gain +1 Prestige and +5 Upgrade Points. All biome unlocks will be reset, so their costs must be paid again. Your Infinity Catalyst balance will remain.</p>
+      <p class="prestige-confirm-reward">You will gain +1 Prestige and +5 Skill Tree Points. All biome unlocks will be reset, so their costs must be paid again. Your Infinity Catalyst balance will remain.</p>
       <div class="prestige-confirm-actions">
         <button id="prestige-cancel-button" type="button">Cancel</button>
         <button id="prestige-confirm-button" type="button">Confirm Prestige</button>
@@ -406,9 +406,9 @@
     <article class="item-detail-card skill-points-card" id="skill-points-card" role="dialog" aria-modal="true" aria-labelledby="skill-points-title" tabindex="-1">
       <div class="detail-item-heading skill-points-heading">
         <span class="skill-points-icon" aria-hidden="true">✧</span>
-        <div><h2 id="skill-points-title">Upgrade Points</h2><small>Point Sources &amp; Usage</small></div>
+        <div><h2 id="skill-points-title">Skill Tree Points</h2><small>Point Sources &amp; Usage</small></div>
       </div>
-      <p class="detail-item-description">A breakdown of every Upgrade Point earned from gameplay. Upgrade bonuses are included in the source that triggered them and are not counted twice.</p>
+      <p class="detail-item-description">A breakdown of every Skill Point earned from gameplay. Skill Tree bonuses are included in the source that triggered them and are not counted twice.</p>
       <div class="skill-points-source-list" id="skill-points-source-list"></div>
       <div class="skill-points-summary">
         <div class="detail-row"><span class="detail-label">SP Used</span><strong id="skill-points-used">0 SP</strong></div>
@@ -454,6 +454,6 @@
     <button class="menu-button" id="map-open" type="button" data-nav-target="map" aria-label="Open Map" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⌖</span><span>Map</span></button>
   </nav>
   </div>
-  <script type="module" src="./src/main.js?v=biome-spawn-thumbnails-20261219"></script>
+  <script type="module" src="./src/main.js?v=hotbar-double-tap-world-lifetime-20261219"></script>
 </body>
 </html>

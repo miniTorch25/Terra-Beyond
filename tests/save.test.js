@@ -38,7 +38,7 @@ function createProgress(overrides = {}) {
     workbenchState,
     equipmentState,
     savedAt: 1234,
-    skillTreeState: createSkillTreeState(),
+    skillTreeState: createSkillTreeState({ levels: { strong_hands: 2, steady_heat: 1 } }),
     destroyedBlockCounts: { grass: 2, emerald_ore: 1 },
     ...overrides,
   };
@@ -60,10 +60,10 @@ test("save and load restore mining, inventory, biome, economy, workbench and equ
   assert.ok(restored.workbenchState.craftedRecipes.has("ice_pick"));
   assert.equal(restored.equipmentState.tool[0], "ice_pick");
   assert.deepEqual(restored.skillTreeState.levels, {});
-  assert.equal(restored.skillTreePoints,0);
-  assert.equal(restored.skillTreeRefundedPoints,0);
-  assert.equal(restored.skillTreeMigrationPending,false);
-  assert.equal(getSkillPointBreakdown(restored.skillPointSources, restored.skillTreePoints, restored.skillTreeState).currentBalance, 0);
+  assert.equal(restored.skillTreePoints, 3);
+  assert.equal(restored.skillTreeRefundedPoints, 3);
+  assert.deepEqual(restored.skillTreePreviousState.levels, { strong_hands: 2, steady_heat: 1 });
+  assert.equal(getSkillPointBreakdown(restored.skillPointSources, restored.skillTreePoints, restored.skillTreeState).currentBalance, 3);
 });
 
 test("Item Hotbar assignments round-trip even when the matching Inventory count is zero", () => {
@@ -99,14 +99,10 @@ test("legacy Skill Tree refunds preserve lifetime SP and do not refund twice", (
     skillTreePoints: 6,
     skillTreeState: createSkillTreeState({ levels: { strong_hands: 2, steady_heat: 1 } }),
   });
-  saveGameProgress(storage,progress);
-  const old=JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
-  old.skillTree={levels:{strong_hands:2,steady_heat:1}};
-  storage.setItem(GAME_SAVE_STORAGE_KEY,JSON.stringify(old));
+  saveGameProgress(storage, progress);
 
-  const migrated=loadGameProgress(storage,INVENTORY_ITEMS);
-  assert.equal(migrated.skillTreeRefundedPoints,3);
-  assert.equal(migrated.skillTreeMigrationPending,true);
+  const migrated = loadGameProgress(storage, INVENTORY_ITEMS);
+  assert.equal(migrated.skillTreeRefundedPoints, 3);
   assert.equal(migrated.skillTreePoints, 9);
   assert.deepEqual(migrated.skillTreeState.levels, {});
   const breakdown = getSkillPointBreakdown(migrated.skillPointSources, migrated.skillTreePoints, migrated.skillTreeState);
@@ -120,8 +116,7 @@ test("legacy Skill Tree refunds preserve lifetime SP and do not refund twice", (
     skillPointSources: migrated.skillPointSources,
   }));
   const loadedAgain = loadGameProgress(storage, INVENTORY_ITEMS);
-  assert.equal(loadedAgain.skillTreeRefundedPoints,0);
-  assert.equal(loadedAgain.skillTreeMigrationPending,false);
+  assert.equal(loadedAgain.skillTreeRefundedPoints, 0);
   assert.equal(loadedAgain.skillTreePoints, 9);
   assert.deepEqual(loadedAgain.skillTreeState.levels, {});
 });
@@ -312,18 +307,16 @@ test("legacy save does not duplicate an Omnidraw Syringe already dropped in the 
 
 test("Prestige level and available Skill Tree Points include refunded upgrades", () => {
   const storage = createStorage();
-  saveGameProgress(storage,createProgress({prestigeLevel:3,skillTreePoints:15}));
-  const old=JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));old.skillTree={levels:{strong_hands:2,steady_heat:1}};storage.setItem(GAME_SAVE_STORAGE_KEY,JSON.stringify(old));
-  const restored=loadGameProgress(storage,INVENTORY_ITEMS);
+  saveGameProgress(storage, createProgress({ prestigeLevel: 3, skillTreePoints: 15 }));
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS);
   assert.equal(restored.prestigeLevel, 3);
   assert.equal(restored.skillTreePoints, 18);
 });
 
 test("legacy saves without Prestige fields recover invested SP from the Tree", () => {
   const storage = createStorage();
-  saveGameProgress(storage,createProgress());
-  const saved=JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
-  saved.skillTree={levels:{strong_hands:2,steady_heat:1}};
+  saveGameProgress(storage, createProgress());
+  const saved = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
   delete saved.prestigeLevel;
   delete saved.skillTreePoints;
   storage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(saved));
@@ -633,8 +626,8 @@ test("older saves without a source ledger are automatically recovered on load", 
   const storage = createStorage();
   const progress = createProgress({
     prestigeLevel: 1,
-    skillTreePoints: 7,
-    skillTreeState: createSkillTreeState(),
+    skillTreePoints: 5,
+    skillTreeState: createSkillTreeState({ levels: { strong_hands: 2 } }),
     discoveredBlockIds: new Set(["grass", "emerald_ore"]),
   });
   saveGameProgress(storage, progress);

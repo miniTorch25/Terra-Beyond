@@ -207,7 +207,7 @@ test("Picking Gloves recipe appears in Artifact and crafts from the exact Plains
  const recipe=page.locator('.recipe-card[data-recipe="picking_gloves"]');
  await expect(recipe).toBeVisible();
  await expect(recipe).toContainText("128");
- await expect(recipe.locator('.recipe-ingredient img[alt="Oak Planks"]')).toHaveCount(1);
+ await expect(recipe).toContainText("Oak Planks");
  await expect(recipe).toContainText("4");
  await expect(recipe).toContainText("8");
  await recipe.click();

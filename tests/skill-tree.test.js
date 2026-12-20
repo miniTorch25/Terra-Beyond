@@ -1,80 +1,106 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {SKILL_TREE_VERSION,SKILL_TREE_BRANCHES,SKILL_TREE_UPGRADES_ENABLED,createSkillTreeState,getSkillNodeLevel,getSkillTreeBonuses,getSkillUpgradeCost,getSkillNodeTotalEffect,getSkillTreePointsSpent,getLegacySkillTreePointsSpent,getSkillUpgradeAvailability,upgradeSkill} from "../src/skill-tree.js";
+import {
+  SKILL_TREE_BRANCHES, SKILL_TREE_UPGRADES_ENABLED, createSkillTreeState, getSkillNodeLevel,
+  getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillResetPreview, getSkillNodeTotalEffect,
+  getSkillTreePointsSpent, getSkillTreeRows, refundAllSkillPoints, upgradeSkill, resetSkill,
+} from "../src/skill-tree.js";
 
-const state=levels=>createSkillTreeState({version:SKILL_TREE_VERSION,levels});
+test("five paths contain three currently defined layered skills each", () => {
+  assert.equal(SKILL_TREE_BRANCHES.length, 5);
+  assert.ok(SKILL_TREE_BRANCHES.every(branch => branch.nodes.length === 3));
+});
 
-test("Upgrade Center defines A-D with all 29 specified upgrade options",()=>{
- assert.equal(SKILL_TREE_UPGRADES_ENABLED,true);
- assert.deepEqual(SKILL_TREE_BRANCHES.map(x=>x.id),["A","B","C","D"]);
- assert.deepEqual(SKILL_TREE_BRANCHES.map(x=>x.nodes.length),[11,11,5,2]);
- assert.equal(SKILL_TREE_BRANCHES.flatMap(x=>x.nodes).length,29);
+test("Path rows alternate between three and four skill slots", () => {
+  const nodes = Array.from({ length: 21 }, (_, index) => ({ id: "skill-" + index }));
+  const rows = getSkillTreeRows(nodes);
+  assert.deepEqual(rows.map(row => row.capacity), [3, 4, 3, 4, 3, 4]);
+  assert.deepEqual(rows.map(row => row.nodes.length), [3, 4, 3, 4, 3, 4]);
+  assert.deepEqual(rows.flatMap(row => row.nodes), nodes);
+  assert.deepEqual(getSkillTreeRows([]), []);
 });
-test("new save ranks are versioned, bounded and reject unknown nodes",()=>{
- const s=state({a_base_damage:8,a_critical_hit:5,b_biome_cost:-1,unknown:2});
- assert.equal(s.version,2);assert.equal(getSkillNodeLevel(s,"a_base_damage"),8);
- assert.equal(getSkillNodeLevel(s,"a_critical_hit"),1);assert.equal(getSkillNodeLevel(s,"b_biome_cost"),0);
- assert.equal(getSkillNodeLevel(createSkillTreeState({levels:{a_base_damage:3}}),"a_base_damage"),0);
+
+test("invalid saved skill levels are ignored", () => {
+  const state = createSkillTreeState({ levels: { strong_hands: 2, missing_skill: 3, lucky_break: 9 } });
+  assert.equal(getSkillNodeLevel(state, "strong_hands"), 2);
+  assert.equal(getSkillNodeLevel(state, "missing_skill"), 0);
+  assert.equal(getSkillNodeLevel(state, "lucky_break"), 0);
 });
-test("legacy investment refunds use historical costs",()=>{
- assert.equal(getLegacySkillTreePointsSpent({levels:{strong_hands:2,steady_heat:1}}),3);
- assert.equal(getLegacySkillTreePointsSpent({levels:{strong_hands:3,lucky_break:2,field_notes:1,steady_heat:1}}),10);
+
+test("Skill Tree upgrades are disabled and cannot spend points", () => {
+  const state = createSkillTreeState();
+  assert.equal(SKILL_TREE_UPGRADES_ENABLED, false);
+  assert.equal(getSkillUpgradeAvailability(state, 1, "strong_hands").reason, "disabled");
+  const result = upgradeSkill(state, 1, "strong_hands");
+  assert.equal(result.success, false);
+  assert.equal(result.reason, "disabled");
+  assert.equal(result.skillTreePoints, 1);
+  assert.equal(getSkillNodeLevel(result.skillTreeState, "strong_hands"), 0);
 });
-test("flat damage prerequisites gate percentage upgrades",()=>{
- for(const id of ["a_base_damage_percent","a_block_damage_percent","a_mob_damage_percent"])assert.equal(getSkillUpgradeAvailability(state({}),999999,id).reason,"prerequisite");
+
+test("later layers remain locked until the previous node is mastered", () => {
+  const state = createSkillTreeState();
+  assert.equal(getSkillUpgradeAvailability(state, 99, "lucky_break").reason, "prerequisite");
+  assert.equal(upgradeSkill(state, 99, "lucky_break").success, false);
 });
-test("Extra Loot has no prerequisite and activates only after Extra Drop Chance",()=>{
- assert.equal(getSkillUpgradeAvailability(state({}),10000,"b_extra_loot").canUpgrade,true);
- assert.equal(getSkillTreeBonuses(state({b_extra_loot:9})).extraLoot,0);
- assert.equal(getSkillTreeBonuses(state({b_extra_drop_chance:1,b_extra_loot:9})).extraLoot,10);
+
+test("skill bonuses are calculated from saved levels for migration and refresh", () => {
+  const bonus = getSkillTreeBonuses(createSkillTreeState({
+    levels: { strong_hands: 2, lucky_break: 3, efficient_recipes: 3, trailblazer: 3, quick_recovery: 3, liquid_affinity: 2 },
+  }));
+  assert.equal(bonus.miningDamage, 1);
+  assert.equal(bonus.bonusDropChance, 0.15);
+  assert.equal(bonus.craftingDiscount, 0.15);
+  assert.equal(bonus.biomeDiscount, 0.15);
+  assert.equal(bonus.artifactCooldownReduction, 0.15);
+  assert.equal(bonus.liquidYieldMultiplier, 1.2);
 });
-test("disabled passives and future mechanisms cannot be purchased",()=>{
- const s=state({a_block_damage:100,a_block_damage_percent:1000,a_mob_damage:100,a_mob_damage_percent:1000});
- for(const id of ["a_block_damage_prestige","a_mob_damage_prestige","c_keep_equipment","d_mob_spawn","d_buff_debuff"])assert.equal(getSkillUpgradeAvailability(s,999999,id).reason,"disabled");
+
+test("reset refunds every invested point and clears dependent lower layers", () => {
+  const state = createSkillTreeState({ levels: { strong_hands: 3, lucky_break: 2, field_notes: 1 } });
+  const preview = getSkillResetPreview(state, "lucky_break");
+  assert.equal(preview.canReset, true);
+  assert.equal(preview.refundedPoints, 5);
+  assert.deepEqual(preview.resetNodeIds, ["lucky_break", "field_notes"]);
+  const result = resetSkill(state, 7, "lucky_break");
+  assert.equal(result.success, true);
+  assert.equal(result.refundedPoints, 5);
+  assert.equal(result.skillTreePoints, 12);
+  assert.equal(getSkillNodeLevel(result.skillTreeState, "strong_hands"), 3);
+  assert.equal(getSkillNodeLevel(result.skillTreeState, "lucky_break"), 0);
+  assert.equal(getSkillNodeLevel(result.skillTreeState, "field_notes"), 0);
 });
-test("damage bonuses and critical hit totals are additive and correctly scaled",()=>{
- const b=getSkillTreeBonuses(state({a_base_damage:100,a_base_damage_percent:260,a_block_damage:100,a_block_damage_percent:1000,a_critical_hit:1,a_critical_chance:59,a_critical_damage:50}));
- assert.equal(b.baseDamage,25);assert.equal(b.blockDamage,25);assert.equal(b.baseDamagePercent,2.6);
- assert.equal(b.blockDamagePercent,2.5);assert.equal(b.criticalChance,.6);assert.equal(b.criticalDamage,4);
+
+test("reset of a skill with no purchased levels is a no-op", () => {
+  const result = resetSkill(createSkillTreeState(), 4, "strong_hands");
+  assert.equal(result.success, false);
+  assert.equal(result.skillTreePoints, 4);
+  assert.equal(result.refundedPoints, 0);
 });
-test("Prestige passives scale from current Prestige and cap at 300 percent",()=>{
- const s=state({a_block_damage_prestige:1,a_mob_damage_prestige:1});
- assert.equal(getSkillTreeBonuses(s,5).blockDamagePercent,1.25);
- assert.equal(getSkillTreeBonuses(s,12).blockDamagePercent,3);
- assert.equal(getSkillTreeBonuses(s,20).mobDamagePercent,3);
+
+test("refund all clears every branch, returns all invested points, and is idempotent", () => {
+  const state = createSkillTreeState({ levels: { strong_hands: 3, lucky_break: 2, field_notes: 1, steady_heat: 1 } });
+  const invested = getSkillTreePointsSpent(state);
+  assert.equal(invested, 4 + 3 + 2 + 1);
+  const result = refundAllSkillPoints(state, 7);
+  assert.equal(result.success, true);
+  assert.equal(result.refundedPoints, invested);
+  assert.equal(result.skillTreePoints, 7 + invested);
+  assert.deepEqual(result.skillTreeState.levels, {});
+  const second = refundAllSkillPoints(result.skillTreeState, result.skillTreePoints);
+  assert.equal(second.refundedPoints, 0);
+  assert.equal(second.skillTreePoints, result.skillTreePoints);
 });
-test("utility upgrades reach all specified maximum effects",()=>{
- const s=state({b_extra_drop_chance:20,b_extra_loot:9,b_artifact_cooldown:50,b_artifact_uses:15,b_extra_fuel:40,b_smelt_time:38,b_liquid_yield:4,b_bucket_extraction:10,b_biome_cost:150,b_block_discovery:4,b_extra_prestige_sp:1});
- const b=getSkillTreeBonuses(s,5);
- assert.equal(b.bonusDropChance,1);assert.equal(b.extraLoot,10);assert.equal(b.artifactCooldownReduction,.5);
- assert.equal(b.artifactUseLimit,15);assert.equal(b.extraFuelSeconds,10);assert.equal(b.smeltTimeReduction,19);
- assert.equal(b.liquidYieldMultiplier,1.4);assert.equal(b.bucketExtractionBonus,10);assert.equal(b.biomeDiscount,.75);
- assert.equal(b.blockDiscoveryMultiplier,5);assert.equal(b.extraPrestigeSP,15);
+
+test("skill detail total effect scales with saved levels", () => {
+  const node = SKILL_TREE_BRANCHES[0].nodes[0];
+  assert.equal(getSkillNodeTotalEffect(node, 0), "No effect yet");
+  assert.equal(getSkillNodeTotalEffect(node, 1), "+0.5 mining damage");
+  assert.equal(getSkillNodeTotalEffect(node, 2), "+1 mining damage");
+  assert.equal(node.icon, "⛏");
 });
-test("Discovery multiplier starts at x1 and reaches x5 in four ranks",()=>{
- assert.equal(getSkillTreeBonuses(state({})).blockDiscoveryMultiplier,1);
- assert.equal(getSkillTreeBonuses(state({b_block_discovery:4})).blockDiscoveryMultiplier,5);
-});
-test("Prestige SP node immediately grants for previous levels and keeps future +15 rate",()=>{
- const n=SKILL_TREE_BRANCHES[1].nodes.find(x=>x.id==="b_extra_prestige_sp");
- assert.equal(getSkillNodeTotalEffect(n,1,5,state({b_extra_prestige_sp:1})),"+75 SP already granted · +15 per future Prestige");
- assert.equal(getSkillTreeBonuses(state({b_extra_prestige_sp:1}),12).extraPrestigeSP,15);
-});
-test("equipment and Furnace slot upgrades expose the requested increments",()=>{
- const b=getSkillTreeBonuses(state({c_tool_slots:2,c_sword_slots:2,c_furnace_slots:7}));
- assert.deepEqual([1+b.toolSlots,1+b.swordSlots,3+b.furnaceSlots],[3,3,10]);
-});
-test("SP price schedule preserves the approved progression costs",()=>{
- assert.equal(getSkillUpgradeCost("a_base_damage",1),3);assert.equal(getSkillUpgradeCost("a_base_damage",21),4);
- assert.equal(getSkillUpgradeCost("a_base_damage_percent",260),17);assert.equal(getSkillUpgradeCost("a_block_damage_percent",1000),15);
- assert.equal(getSkillUpgradeCost("b_extra_prestige_sp",1),1000);assert.equal(getSkillUpgradeCost("c_furnace_slots",7),600);
-});
-test("purchase deducts only the next rank price and stores versioned rank",()=>{
- const result=upgradeSkill(state({}),10,"a_base_damage");
- assert.equal(result.success,true);assert.equal(result.cost,3);assert.equal(result.skillTreePoints,7);
- assert.equal(getSkillNodeLevel(result.skillTreeState,"a_base_damage"),1);assert.equal(getSkillTreePointsSpent(result.skillTreeState),3);
-});
-test("upgrade total effects show accumulated rank values",()=>{
- assert.equal(getSkillNodeTotalEffect(SKILL_TREE_BRANCHES[0].nodes[0],100),"+25 Base Damage");
- assert.equal(getSkillNodeTotalEffect(SKILL_TREE_BRANCHES[1].nodes.find(x=>x.id==="b_block_discovery"),4),"×5 Discovery Points");
+
+test("invested Skill Points are calculated from the current level costs", () => {
+  const state = createSkillTreeState({ levels: { strong_hands: 3, lucky_break: 2, steady_heat: 1 } });
+  assert.equal(getSkillTreePointsSpent(state), 1 + 1 + 2 + 1 + 2 + 1);
 });

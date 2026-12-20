@@ -5,7 +5,7 @@ import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown
 
 test("older saves recover the provable Prestige and current Encyclopedia base points", () => {
   const tree = createSkillTreeState({ levels: { strong_hands: 2 } });
-  const sources = createSkillPointSources(null, 7, tree, { prestigeLevel: 1, discoveredBlockIds: ["grass", "emerald_ore"] });
+  const sources = createSkillPointSources(null, 5, tree, { prestigeLevel: 1, discoveredBlockIds: ["grass", "emerald_ore"] });
   assert.deepEqual(sources, { prestige: 5, encyclopedia: 2, biomeUnlock: 0, recovered: 0 });
 });
 
@@ -16,7 +16,7 @@ test("unknown historical skill bonuses and events remain in Recovered SP without
 
 test("an old Legacy-only ledger is rebuilt from available save evidence", () => {
   const tree = createSkillTreeState({ levels: { strong_hands: 2 } });
-  const sources = createSkillPointSources({ legacy: 7 }, 7, tree, { prestigeLevel: 1, discoveredBlockIds: ["grass", "coal"] });
+  const sources = createSkillPointSources({ legacy: 7 }, 5, tree, { prestigeLevel: 1, discoveredBlockIds: ["grass", "coal"] });
   assert.deepEqual(sources, { prestige: 5, encyclopedia: 2, biomeUnlock: 0, recovered: 0 });
 });
 
@@ -28,7 +28,7 @@ test("a mixed Legacy ledger transfers only its unclassified points to Recovered 
 
 test("a mismatched or invalid ledger safely reconstructs against the actual lifetime total", () => {
   const tree = createSkillTreeState({ levels: { steady_heat: 2 } });
-  const sources = createSkillPointSources({ prestige: 90, encyclopedia: -1 }, 6, tree, { prestigeLevel: 1, discoveredBlockIds: ["grass"] });
+  const sources = createSkillPointSources({ prestige: 90, encyclopedia: -1 }, 4, tree, { prestigeLevel: 1, discoveredBlockIds: ["grass"] });
   assert.deepEqual(sources, { prestige: 5, encyclopedia: 1, biomeUnlock: 0, recovered: 0 });
 });
 

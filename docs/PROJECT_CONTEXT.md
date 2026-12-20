@@ -5,7 +5,7 @@ This is the living engineering reference for future Terra Beyond updates. Read i
 ## Required workflow for every update
 
 1. Check the latest `main` commit, open Pull Requests, and recent GitHub Actions runs before editing.
-2. Read this file and `README.md`, then inspect the specific implementation and related tests on the current branch. For Skill Tree or Skill Point work, also read `docs/SKILL_UPGRADE_BALANCE.md`; it records the proposed replacement upgrade catalog, SP prices, and Prestige estimate, and must be treated as a proposal until its open decisions are resolved.
+2. Read this file and `README.md`, then inspect the specific implementation and related tests on the current branch.
 3. Preserve stable IDs, save compatibility, DOM hooks, and the established UI decisions below unless the task explicitly changes them.
 4. Add or update unit and Playwright tests for behavior changes. Run `npm test` and `npm run test:e2e` through the repository workflow.
 5. When branch rules permit and the user prefers direct updates, commit the focused change to main without a Pull Request. Otherwise, use a focused branch and Pull Request. Merge only after the required checks complete successfully; never treat a pending, canceled, or skipped run as a pass.
@@ -181,13 +181,3 @@ The repository uses Node.js 22 in GitHub Actions:
 - The workflow runs both test groups for Pull Requests targeting `main`. The GitHub Pages deployment runs only after successful tests on `main`.
 
 A passing unit test alone is not enough for a UI change. Check the relevant browser tests and the full CI result before merging. If a check fails, inspect its job log, fix the cause, and wait for a new completed green run before proceeding.
-
-
-## Upgrade Center (2026-12-20)
-
-- The old five-path Skill Tree is replaced by Upgrade Center categories A (Combat & Damage), B (Utility & Efficiency), C (Unlock & Retention), and D (Future Mechanisms), containing 29 upgrade options.
-- Skill Point source accounting remains active. New saves use Skill Tree version 2 upgrade ranks; legacy ranks are refunded once using their original historic cost table.
-- Damage combines flat Base Damage with the matching Block/Mob bonus, applies Base Damage % and target-specific percentage, then rolls Critical Hit. Critical Damage is additional to normal damage.
-- Prestige now supports 12 levels to match the two Prestige damage Passive caps (12 × 25% = +300%). Those two passives remain disabled.
-- B #5.2 grants +15 SP per Prestige already reached at purchase and +15 per future Prestige. C #4 preserves all Artifacts, inventory and equipped, through Prestige.
-- Artifact Use Limit affects only Wood Bucket, Picking Gloves and Dynamite; it does not refill current charges. Furnace fuel upgrades affect all fuel types and smelt-time reductions affect Common and Alloy recipes, with a 1-second minimum.

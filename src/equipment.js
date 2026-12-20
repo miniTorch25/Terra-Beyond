@@ -22,19 +22,29 @@ export function getNextAutoEquipSlotIndex(equipmentState, type, bonuses = {}) {
   }
   return -1;
 }
-export function equipItem(equipmentState, itemId, inventoryState, inventoryItems, slotIndex = 0, bonuses = {}) {
+export function equipItem(equipmentState, itemId, inventoryState, inventoryItems, slotIndex = null, bonuses = {}) {
   const item = inventoryItems.find(entry => entry.id === itemId);
   const slot = getEquipmentSlot(item);
   if (!slot) return { success: false, reason: "not-equippable", equipmentState };
   if ((inventoryState.counts[itemId] ?? 0) < 1) return { success: false, reason: "not-owned", equipmentState };
-  if (!isEquipmentSlotUnlocked(slot, slotIndex, bonuses)) return { success: false, reason: "locked-slot", equipmentState };
-  const current = equipmentState?.[slot]?.[slotIndex] ?? null;
+
   const slots = Array.isArray(equipmentState?.[slot]) ? equipmentState[slot] : createEquipmentState()[slot];
-  if (current !== itemId && slots.some((equippedId, index) => index !== slotIndex && equippedId === itemId)) {
+  const alreadyEquippedIndex = slots.indexOf(itemId);
+  const targetIndex = Number.isInteger(slotIndex)
+    ? slotIndex
+    : alreadyEquippedIndex >= 0
+      ? alreadyEquippedIndex
+      : getNextAutoEquipSlotIndex(equipmentState, slot, bonuses);
+
+  if (targetIndex < 0 || !isEquipmentSlotUnlocked(slot, targetIndex, bonuses)) {
+    return { success: false, reason: "locked-slot", equipmentState };
+  }
+  const current = slots[targetIndex] ?? null;
+  if (current !== itemId && slots.some((equippedId, index) => index !== targetIndex && equippedId === itemId)) {
     return { success: false, reason: "already-equipped", equipmentState };
   }
   const nextSlots = [...slots];
-  nextSlots[slotIndex] = current === itemId ? null : itemId;
-  return { success: true, slot, slotIndex, equipmentState: { ...createEquipmentState(), ...equipmentState, [slot]: nextSlots } };
+  nextSlots[targetIndex] = current === itemId ? null : itemId;
+  return { success: true, slot, slotIndex: targetIndex, equipmentState: { ...createEquipmentState(), ...equipmentState, [slot]: nextSlots } };
 }
 export function getEquippedItem(id, items) { return items.find(item => item.id === id) ?? null; }
