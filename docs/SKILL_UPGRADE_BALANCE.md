@@ -84,51 +84,53 @@ These prices are placeholders only and are excluded from the A–C implementatio
 
 The primary full-plan budget is **38,407 SP for A–C**. The **41,707 SP** figure is a future-facing estimate that also includes the two D placeholders; it should not be treated as final until Mob Spawn and Buff/Debuff are designed.
 
-## 7. Prestige income baseline
+## 7. Prestige income baseline — expanded biome scenario
 
-The current game source awards:
-- **+5 SP** when a Prestige is performed.
-- **+1 SP** for each newly discovered block after the player's first Prestige. The discovered-block set is cleared on each Prestige, so a block can award discovery SP again in the next Prestige cycle.
-- The new plan has no additional SP reward for biome unlocks, so biome unlock rewards are not included in this estimate.
+The user-provided scenario assumes every biome and sub-biome has its own unique blocks:
+- All 14 Coming Soon main biomes in Acts 2 and 3 receive 7 unique blocks each: 14 × 7 = **98 blocks**.
+- The eight existing Act 1 main biomes retain their current **44 unique main-biome block IDs**.
+- All 16 Act 1 sub-biomes currently registered in `src/biomes.js` (one playable River plus 15 planned sub-biomes) have 4 unique blocks each: 16 × 4 = **64 blocks**. For this scenario, River is treated as having four unique blocks of its own, replacing the current shared-block assumption.
+- The 14 Act 2 and Act 3 main biomes each receive 4 sub-biomes: 14 × 4 = **56 new sub-biomes**. At 4 unique blocks each, this adds 56 × 4 = **224 blocks**.
 
-The current game contains **46 unique discoverable block IDs**:
-- 44 across the eight main biomes.
-- 2 additional unique IDs in the playable Plains River sub-biome; its Grass and Cobblestone entries reuse existing block IDs.
+**Projected unique blocks per full Prestige cycle: 44 + 98 + 64 + 224 = 430 blocks.**
 
-Assuming the player unlocks and discovers all 46 block IDs every Prestige cycle:
-- Before B #5.1 and B #5.2: 5 + 46 = **51 SP per Prestige cycle**.
-- After B #5.1 reaches ×5 and B #5.2 is active: 5 + 15 + (46 × 5) = **250 SP per Prestige cycle**.
+The existing game source awards +5 SP when Prestige is performed, and +1 base SP for each newly discovered block after Prestige. The new plan's B #5.1 multiplies discovery points; when it reaches ×5 and B #5.2 has been purchased, a later Prestige cycle earns:
 
-This assumes unlimited Prestige, full access to all current biomes and Plains River on every cycle, and no missed block discoveries. It excludes any existing SP balance or recovered SP from older saves.
+- Prestige reward: **5 SP**
+- B #5.2: **+15 SP**
+- Discovery: **430 × 5 = 2,150 SP**
+- **Total: 2,170 SP per later Prestige cycle**
+
+Before the Discovery multiplier is upgraded, the baseline is 5 + 430 = **435 SP per Prestige cycle**. The 2,170 figure assumes all 430 unique blocks can be accessed and newly discovered after every Prestige, with all Acts and sub-biomes fully unlocked each time. It excludes old-save SP balances or Recovered SP.
 
 ## 8. Simulated time to unlock the SP engine and max the upgrades
 
-To avoid dividing the full budget by the maximum income and understating the early game, the estimate prioritizes the B #5 progression first:
+The cost schedule is unchanged. The simulation prioritizes B #5, B #5.1, and B #5.2 so the increased discovery income can fund the remaining upgrades. It assumes SP can be spent as it is earned during the block-discovery cycle, and a multiplier upgrade affects subsequent discoveries in that same cycle.
 
 | Milestone | Prestige reached |
 |---|---:|
-| B #5 Biome Cost reaches 150/150 | 23 |
-| B #5.1 Discovery multiplier reaches ×2 | 25 |
-| B #5.1 reaches ×3 | 28 |
-| B #5.1 reaches ×4 | 31 |
-| B #5.1 reaches ×5 | 34 |
-| B #5.2 +15 SP per Prestige is purchased; B #5 engine is fully maxed | 38 |
+| B #5 Biome Cost reaches 150/150 | 3 |
+| B #5.1 Discovery multiplier reaches ×2 | 3 |
+| B #5.1 reaches ×3 | 4 |
+| B #5.1 reaches ×4 | 4 |
+| B #5.1 reaches ×5 | 4 |
+| B #5.2 +15 SP per later Prestige is purchased; B #5 engine is fully maxed | 5 |
 
-At the end of Prestige 38, the simulation leaves **48 SP** unspent. Each subsequent full Prestige cycle then earns 250 SP.
+At the end of Prestige 5, the simulation has **1,425 SP** remaining after paying the full **3,525 SP** cost of the B #5 income engine. From the next Prestige onward, the player earns **2,170 SP per cycle**.
 
 | Completion target | Additional Prestige after #5 engine | Total Prestige |
 |---|---:|---:|
-| A–C, currently enabled entries only (35,407 SP) | 128 | **166** |
-| A–C, including the three Disabled entries (38,407 SP) | 140 | **178** |
-| A–D, including the provisional D prices (41,707 SP) | 153 | **191** |
+| A–C, currently enabled entries only (35,407 SP) | 15 | **20** |
+| A–C, including the three Disabled entries (38,407 SP) | 16 | **21** |
+| A–D, including the provisional D prices (41,707 SP) | 17 | **22** |
 
-### Main estimate
+### Updated main estimate
 
-- **178 Prestiges** is the planning estimate to max every A–C upgrade, including the currently Disabled A #2.2, A #3.2, and C #5 entries, using the provisional costs in this document.
-- **191 Prestiges** is the expanded estimate if D #1 and D #2 are later implemented at the placeholder prices shown above.
-- **166 Prestiges** covers only entries currently marked available.
+- **21 Prestiges** to max all A–C upgrades, including the currently Disabled A #2.2, A #3.2, and C #5 entries, using their unchanged provisional prices.
+- **22 Prestiges** if the two D mechanisms are later included at their unchanged placeholder prices.
+- **20 Prestiges** for entries currently marked available only.
 
-These are optimistic, full-discovery estimates. A player who does not revisit all biomes and discover all 46 block IDs each cycle will earn fewer SP and require more Prestiges. Spending SP on upgrades outside the B #5 path before the SP engine is maxed can also delay the point at which the 250-SP cycle begins. The exact gameplay total will change if the number of unique blocks, Prestige reward, or discovery reward changes.
+Compared with the previous 46-block estimate, the A–C full-plan estimate falls from 178 to **21 Prestiges**. This is an idealized result because the player is assumed to discover every one of the 430 unique blocks after each Prestige. Missing an Act, biome, or sub-biome discovery will reduce SP income and increase the required Prestige count. Spending SP outside the B #5 income path before it is maxed may also delay the engine milestones.
 
 ## 9. Implementation notes
 
