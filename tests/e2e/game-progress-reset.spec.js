@@ -168,6 +168,10 @@ test("signed-out reset clears only the current device session and does not delet
   await page.addInitScript(() => {
     window.__TB_E2E_INITIAL_USER__ = null;
     if (sessionStorage.getItem("terra-beyond-signed-out-reset-seeded")) return;
+    localStorage.setItem("terra-beyond-settings", JSON.stringify({
+      showMiningFeedback: false,
+      liquidSourceHeight: 68,
+    }));
     localStorage.setItem("terra-beyond-game-save", JSON.stringify({
       version: 1,
       savedAt: Date.now(),
@@ -228,5 +232,6 @@ test("signed-out reset clears only the current device session and does not delet
   expect(await page.evaluate(() => localStorage.getItem("__tb_e2e_firestore_user_save:delete-count"))).toBeNull();
   const otherAccount = await page.evaluate(() => JSON.parse(localStorage.getItem("__tb_e2e_firestore_user_save:other-account-preserved")));
   expect(otherAccount.gameProgress.catalystBalance).toBe(12345);
-  expect(await page.evaluate(() => localStorage.getItem("terra-beyond-settings"))).not.toBeNull();
+  const settings = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-settings")));
+  expect(settings).toEqual({ showMiningFeedback: false, liquidSourceHeight: 68 });
 });
