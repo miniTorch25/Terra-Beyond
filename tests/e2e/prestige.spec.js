@@ -1,10 +1,26 @@
 import { test, expect } from "./fixtures.js";
 
-const seedProgress = (unlockedBiomeIds) => ({
+const DISCOVERY_BLOCKS = {
+  plains: ["grass", "pumpkin_block", "oak_log", "cobblestone", "emerald_ore", "sugar_cane_crops", "clay"],
+  tundra: ["berry_bush", "snow", "ice_block", "spruce_log", "sapphire_ore"],
+  cave: ["stone_block", "coal_ore", "copper_ore", "iron_ore", "lead_ore"],
+  deep_caverns: ["deepslate_block", "lapis_ore", "gold_ore", "tungsten_ore", "diamond_ore"],
+  desert: ["sand_block", "cactus_block", "sandstone_block", "suspicious_sand", "topaz_ore"],
+  jungle: ["jungle_log", "spike_trap_block", "peat_block", "nickel_ore", "jade_ore", "titanium_ore", "manganese_ore"],
+  ocean: ["sea_sand_block", "sea_rock_block", "budding_prismarine_crystal", "cobalt_ore", "chromium_ore", "sodium_ore", "aquamarine_ore"],
+  lava_fields: ["tuff_block", "rose_quartz_block", "brimstone_block", "cinnabar_ore", "obsidian_block"],
+};
+const BIOME_PRESTIGE = { deep_caverns: 1, desert: 2, jungle: 3, ocean: 5, lava_fields: 7 };
+const seedProgress = (unlockedBiomeIds, prestigeLevel = 0) => ({
   version: 1,
   savedAt: Date.now(),
   currentBiomeId: "deep_caverns",
   unlockedBiomeIds,
+  prestigeLevel,
+  discoveredBlockIds: Object.entries(DISCOVERY_BLOCKS)
+    .filter(([biomeId]) => unlockedBiomeIds.includes(biomeId) || (BIOME_PRESTIGE[biomeId] ?? 0) <= prestigeLevel)
+    .flatMap(([, blockIds]) => blockIds),
+  destroyedBlockCounts: {},
   blockId: "deepslate_block",
   blockHp: 135,
   inventoryCounts: {},
@@ -23,7 +39,7 @@ test("Prestige is available when the next locked biome requires a higher Prestig
   await page.locator("#map-open").click();
   const desert = page.locator('[data-biome-row="desert"] .biome-visit-button');
   await expect(desert).toBeDisabled();
-  await expect(desert).toContainText("Prestige 1 Required");
+  await expect(desert).toContainText("Prestige 2 Required");
 
   await page.locator('[data-map-mode="prestige"]').click();
   await expect(page.locator(".prestige-stat").first()).toContainText("Prestige Level");
@@ -197,7 +213,7 @@ test("Prestige resets Encyclopedia discovery while preserving block counts and r
     prestigeLevel: 0,
     skillTreePoints: 0,
     destroyedBlockCounts: { grass: 7, jungle_log: 4 },
-    discoveredBlockIds: ["grass", "jungle_log"],
+    discoveredBlockIds: Object.values(DISCOVERY_BLOCKS).flat(),
   };
   await page.addInitScript((initialSave) => {
     Math.random = () => 0;
