@@ -37,12 +37,17 @@ test("Prestige is allowed when the next biome requires a higher Prestige level",
   assert.equal(result.nextBiome.id, "desert");
 });
 
-test("Prestige is blocked until all biomes are unlocked or the next biome requires a higher level", () => {
-  const unlocked = new Set(["plains", "tundra", "cave"]);
-  const result = getPrestigeEligibility(BIOMES, unlocked, 0);
-  assert.equal(result.allowed, false);
-  assert.equal(result.reason, "unlock-next-biome");
-  assert.equal(result.nextBiome.id, "deep_caverns");
+test("Prestige waits for ordinary unlocks, but allows the next biome once its Prestige threshold is higher", () => {
+  const partiallyUnlocked = getPrestigeEligibility(BIOMES, new Set(["plains"]), 0);
+  assert.equal(partiallyUnlocked.allowed, false);
+  assert.equal(partiallyUnlocked.reason, "unlock-next-biome");
+  assert.equal(partiallyUnlocked.nextBiome.id, "tundra");
+
+  const allCurrentUnlocked = new Set(["plains", "tundra", "cave"]);
+  const nextRequiresPrestige = getPrestigeEligibility(BIOMES, allCurrentUnlocked, 0);
+  assert.equal(nextRequiresPrestige.allowed, true);
+  assert.equal(nextRequiresPrestige.reason, "next-biome-requires-higher-prestige");
+  assert.equal(nextRequiresPrestige.nextBiome.id, "deep_caverns");
 });
 
 test("Prestige is allowed after every current biome is unlocked", () => {
