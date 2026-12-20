@@ -100,8 +100,8 @@ test("Inventory category tabs stay visible while the inventory panel scrolls", a
 
   await tabs.locator('[data-category="skill_tree"]').click();
   await expect(panel.locator(".upgrade-center")).toBeVisible();
-  await expect(panel.locator(".upgrade-center")).toContainText("Upgrade Center");
-  await expect(panel.locator(".upgrade-category-tab")).toHaveCount(5);
+  await expect(panel.locator(".upgrade-category-tab")).toHaveCount(4);
+  await expect(panel.locator(".upgrade-category-tab").nth(0)).toContainText("Combat & Damage");
   await expect(modeButton).toBeHidden();
 
   await tabs.locator('[data-category="item"]').click();

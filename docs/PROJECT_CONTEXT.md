@@ -5,7 +5,7 @@ This is the living engineering reference for future Terra Beyond updates. Read i
 ## Required workflow for every update
 
 1. Check the latest `main` commit, open Pull Requests, and recent GitHub Actions runs before editing.
-2. Read this file and `README.md`, then inspect the specific implementation and related tests on the current branch.
+2. Read this file and `README.md`, then inspect the specific implementation and related tests on the current branch. For Skill Tree or Skill Point work, also read `docs/SKILL_UPGRADE_BALANCE.md`; it is the authoritative implemented catalog, prerequisites, SP costs and effect reference.
 3. Preserve stable IDs, save compatibility, DOM hooks, and the established UI decisions below unless the task explicitly changes them.
 4. Add or update unit and Playwright tests for behavior changes. Run `npm test` and `npm run test:e2e` through the repository workflow.
 5. When branch rules permit and the user prefers direct updates, commit the focused change to main without a Pull Request. Otherwise, use a focused branch and Pull Request. Merge only after the required checks complete successfully; never treat a pending, canceled, or skipped run as a pass.
@@ -152,7 +152,7 @@ The Furnace replaced the former separate Alloy Smelter station.
 
 - Navigation button palettes: Inventory gray, Workbench brown, Gear teal, More purple. The Map button follows the player's current biome palette.
 - Default mobile panel layout: Inventory lower half; Workbench upper half; Gear upper half; More lower half; Map full available panel height.
-- Skill Tree Path rows use an alternating 3-slot / 4-slot / 3-slot / 4-slot pattern.
+- The Inventory's Skill Tree tab displays the Upgrade Center, organized into four categories (A–D) and 29 upgrade options. The implemented v2 catalog, prerequisites, SP costs, disabled options and Prestige estimate are defined in `docs/SKILL_UPGRADE_BALANCE.md`. Preserve the v2 save format; legacy pre-v2 tree investments are refunded once during migration and must never be refunded twice.
 - The IC balance, its border, icon, and label follow the active biome's palette. Keep contrast readable and test all playable biomes.
 - The in-game Hotbar has three rows: six Tool/Weapon slots, six Artifact slots, and six Item Hotbar slots. Item Hotbar accepts ordinary Items and Liquids only and references Inventory counts without reserving items.
 - An assigned Item Hotbar slot remains present at quantity zero, displays `0`, and fades its icon. Never clear its item ID because Inventory count reaches zero; legacy saves without the field migrate to six empty slots.

@@ -2,10 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_QUEUE_SLOTS,
-  FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getFurnaceFuelDuration,
+  FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES,
   createFurnaceState, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue,
   insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace, getFurnaceRecipeStatus,
-  serializeFurnaceState, restoreFurnaceState, migrateLegacyFurnaceState,
+  serializeFurnaceState, restoreFurnaceState, migrateLegacyFurnaceState, getFurnaceEffectiveDuration, getFurnaceFuelDuration,
 } from "../src/furnace.js";
 import { ALLOY_SMELTER_RECIPES } from "../src/legacy-alloy-smelter.js";
 import { createInventoryState, addInventoryItem } from "../src/inventory-state.js";
@@ -179,6 +179,102 @@ test("fuel exhaustion drains idle progress as the previous Furnace did",()=>{
   let exhausted=advanceFurnace(burning.furnaceState,burning.inventoryState,3);
   assert.equal(exhausted.furnaceState.fuelRemainingSeconds,0);
   assert.equal(exhausted.furnaceState.progressSeconds,0);
+});
+
+test("fuel slots accept only the six supported fuel types and stack identical fuels",()=>{
+  let result=insertFurnaceFuel(createFurnaceState(),inventory({coal:3,peat:1,raw_iron:1}),"coal",2);
+  assert.equal(result.success,true);
+  result=insertFurnaceFuel(result.furnaceState,result.inventoryState,"coal",1);
+  assert.equal(result.furnaceState.fuels[0].count,3);
+  assert.equal(insertFurnaceFuel(result.furnaceState,result.inventoryState,"raw_iron").reason,"invalid-item");
+  assert.deepEqual(FURNACE_FUEL_DURATIONS,{item_grass:1,wood_scrap:2,spruce_wood:4,coal:8,peat:8,petrol_can:20});
+});
+
+test("save serialization and restoration preserve the unified queue, active progress and fuel",()=>{
+  let inv=inventory({raw_copper:1,coal:2});
+  let queued=enqueueFurnaceRecipe(createFurnaceState(),inv,"copper_bar");
+  let loaded=insertFurnaceFuel(queued.furnaceState,queued.inventoryState,"coal",2);
+  let advanced=advanceFurnace(loaded.furnaceState,loaded.inventoryState,3);
+  const restored=restoreFurnaceState(serializeFurnaceState(advanced.furnaceState));
+  assert.equal(restored.queue[0].recipe.id,"copper_bar");
+  assert.equal(restored.progressSeconds,3);
+  assert.equal(restored.fuels[0].count,1);
+  assert.equal(restored.burningFuelItemId,"coal");
+  assert.equal(restored.fuelRemainingSeconds,5);
+});
+
+test("normal Furnace saves preserve the active slot even when an earlier slot is also queued",()=>{
+  const copper=FURNACE_ALL_RECIPES.find(recipe=>recipe.id==="copper_bar");
+  const iron=FURNACE_ALL_RECIPES.find(recipe=>recipe.id==="iron_bar");
+  const saved={
+    queue:[{recipe:copper,count:1},{recipe:iron,count:1},null,null,null,null,null,null,null,null],
+    activeSlotIndex:1,
+    progressSeconds:7,
+    fuels:[null,null,null],
+    burningFuelItemId:null,
+    fuelRemainingSeconds:0
+  };
+  const restored=migrateLegacyFurnaceState(saved,null).state;
+  assert.equal(restored.activeSlotIndex,1);
+  assert.equal(restored.progressSeconds,7);
+  assert.equal(restored.queue[0].recipe.id,"copper_bar");
+  assert.equal(restored.queue[1].recipe.id,"iron_bar");
+});
+
+test("legacy Alloy Smelter and Furnace jobs migrate into one queue",()=>{
+  const oldFurnace={inputs:[{itemId:"raw_copper",count:2},null,null,null,null],fuels:[{itemId:"coal",count:2}],progressSeconds:4,fuelRemainingSeconds:5};
+  const oldAlloy={queue:[{recipe:ALLOY_SMELTER_RECIPES.find(entry=>entry.id==="cupronickel_ingot"),count:2}],activeSlotIndex:0,progressSeconds:7};
+  const migrated=migrateLegacyFurnaceState(oldFurnace,oldAlloy);
+  assert.equal(migrated.state.queue[0].recipe.id,"copper_bar");
+  assert.equal(migrated.state.queue[0].count,2);
+  assert.equal(migrated.state.queue[1].recipe.id,"cupronickel_ingot");
+  assert.equal(migrated.state.queue[1].count,2);
+  assert.equal(migrated.state.activeSlotIndex,0);
+  assert.equal(migrated.state.progressSeconds,4);
+  assert.equal(migrated.state.burningFuelItemId,"coal");
+  assert.equal(migrated.state.fuelRemainingSeconds,5);
+  assert.equal(migrated.state.fuels[0].count,1);
+  assert.deepEqual(migrated.refunds,{});
+});
+
+test("legacy jobs exceeding ten combined queue slots are refunded instead of lost",()=>{
+  const legacyQueue=ALLOY_SMELTER_RECIPES.map(recipe=>({recipe,count:1}));
+  const oldFurnace={inputs:[
+    {itemId:"raw_copper",count:1},
+    {itemId:"raw_iron",count:1},
+    {itemId:"raw_lead",count:1},
+    {itemId:"raw_gold",count:1},
+    null
+  ],fuels:[]};
+  const migrated=migrateLegacyFurnaceState(oldFurnace,{queue:legacyQueue,activeSlotIndex:0,progressSeconds:3});
+  const occupied=migrated.state.queue.filter(Boolean).length;
+  assert.equal(occupied,10);
+  assert.deepEqual(migrated.refunds,{tungsten_bar:1,chromarine_ingot:1,pearl:1,petrol_can:5});
+});
+
+test("legacy Alloy Smelter station is not represented in newly restored station state",()=>{
+  const saved={queue:[],activeSlotIndex:null,progressSeconds:0,fuels:[]};
+  assert.equal(restoreFurnaceState(saved).queue.length,10);
+});
+
+test("Smelt Time Reduction supports half-second ranks and a one-second minimum",()=>{
+ const recipe=FURNACE_ALL_RECIPES.find(entry=>entry.id==="copper_bar");
+ assert.equal(getFurnaceEffectiveDuration(recipe,{common:0.5,alloy:0.5}),recipe.durationSeconds-0.5);
+ assert.equal(getFurnaceEffectiveDuration(recipe,{common:99,alloy:99}),1);
+});
+test("Extra Fuel Point adds quarter-second burn duration for every fuel type",()=>{
+ assert.equal(getFurnaceFuelDuration("coal",0.25),8.25);
+ assert.equal(getFurnaceFuelDuration("petrol_can",10),30);
+});
+test("Furnace processes fractional duration in quarter-second ticks",()=>{
+ const recipe=FURNACE_ALL_RECIPES.find(entry=>entry.id==="brick");
+ let state=createFurnaceState();
+ let inventory=createInventoryState(INVENTORY_ITEMS);
+ for(const [id,count] of Object.entries({clay_ball:3,wood_scrap:5,petrol_can:1}))inventory=addInventoryItem(inventory,id,count);
+ const queued=enqueueFurnaceRecipe(state,inventory,recipe.id);
+ const fuel=insertFurnaceFuel(queued.furnaceState,queued.inventoryState,"petrol_can",1);
+ const advanced=advanceFurnace(fuel.furnaceState,fuel.inventoryState,10,{common:0.5});
+ assert.equal(advanced.completed.length,1);
 });
 
 test("Furnace fuel duration includes a non-negative skill bonus",()=>{

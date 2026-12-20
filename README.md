@@ -1,5 +1,7 @@
 # Terra Beyond
 
+The Upgrade Center is the active Skill Tree interface, with four upgrade categories (A–D) and 29 upgrade options. Its implemented SP costs, prerequisites, effects, disabled nodes, and Prestige estimates are documented in [`docs/SKILL_UPGRADE_BALANCE.md`](docs/SKILL_UPGRADE_BALANCE.md).
+
 ## Project context before future updates
 
 Before every implementation, bug fix, or content update, read [`docs/PROJECT_CONTEXT.md`](docs/PROJECT_CONTEXT.md) together with this README. Then inspect the latest source files, related tests, and GitHub Actions status on `main`. Keep the context guide updated whenever a compatibility rule, design decision, or balance value changes.
