@@ -128,7 +128,7 @@ test("Prestige Encyclopedia merges live sub-biome blocks once and ignores planne
  assert.equal(result.complete,true);
 });
 test("Prestige eligibility applies Encyclopedia completion only after biome gates pass",()=>{
- const biomes=[{id:"plains"},{id:"tundra"}];
+ const biomes=[{id:"plains"},{id:"deep_caverns",requiredPrestige:1}];
  const unlocked=new Set(["plains"]);
  const incomplete={complete:false,missing:1};
  const result=getPrestigeEligibility(biomes,unlocked,0,{encyclopedia:incomplete});
