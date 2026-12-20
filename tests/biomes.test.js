@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, getSubbiomeUnlockCosts } from "../src/biomes.js";
+import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, getSubbiomeUnlockCosts, canUnlockSubbiome } from "../src/biomes.js";
 
 test("map includes Plains and Tundra with descriptive text", () => {
   assert.deepEqual(BIOMES.map(({ id }) => id), ["plains", "tundra", "cave", "deep_caverns", "desert", "jungle", "ocean", "lava_fields", "nether", "twilight_forest", "wasteland", "aether", "dwarven_mines", "the_end", "dragon_rift", "moon", "mars", "neptune", "death_star", "primal_earth", "sun", "cosmos"]);
