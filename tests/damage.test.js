@@ -76,5 +76,5 @@ test("Upgrade Center flat and percentage bonuses apply once after equipment dama
     baseDamagePercent: 0.01,
     blockDamagePercent: 0.0025,
   };
-  assert.equal(getBlockDamage(["ice_pick", "sapphire_pick"], { id: "stone_block" }, bonuses), 14.68125);
+  assert.ok(Math.abs(getBlockDamage(["ice_pick", "sapphire_pick"], { id: "stone_block" }, bonuses) - 14.68125) < 1e-10);
 });
