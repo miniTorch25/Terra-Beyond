@@ -2664,7 +2664,6 @@ async function deleteAllGameProgress() {
     localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
     sessionStorage.removeItem("terra-beyond-reset-game-session");
 
-    const previousSkillTreeState = skillTreeState;
     state = createInitialState(Math.random, "plains");
     currentBiomeId = "plains";
     currentSubbiomeId = null;
@@ -2689,11 +2688,10 @@ async function deleteAllGameProgress() {
     equippedToolId = null;
     workbenchView = "list";
     activeWorkbenchPage = "craft";
+    localStorage.setItem(WORKBENCH_PAGE_KEY, "craft");
     activeCraftCategory = "item";
     activeFurnaceCategory = "common";
     selectedCraftQuantity = "1";
-    activeCategory = "item";
-    selectedInventoryAction = "drop";
     activeSkillBranchId = null;
     activeSkillDetailNodeId = null;
     skillResetConfirmationOpen = false;
@@ -2703,7 +2701,6 @@ async function deleteAllGameProgress() {
     activeMapMode = "biome";
     activeMapAct = 1;
     lastFurnaceTickAt = Date.now();
-    inventoryState.detached = [];
     elements.worldItems.replaceChildren();
     for (const timer of toastTimers.values()) window.clearTimeout(timer);
     toastTimers.clear();
