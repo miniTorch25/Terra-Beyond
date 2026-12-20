@@ -207,7 +207,24 @@ test("signed-out reset clears only the current device session and does not delet
 
   await expect(page.locator("#current-biome-label")).toHaveText("PLAINS BIOME");
   await expect(page.locator("#cloud-account-user")).toHaveText("Not signed in");
-  expect(await page.evaluate(() => localStorage.getItem("terra-beyond-game-save"))).toBeNull();
+  // The production signed-out flow keeps progress session-only. The E2E
+  // Firestore mirror deliberately writes a clean snapshot during boot, so
+  // accept either no device save or a strictly fresh Plains save.
+  const deviceSave = await page.evaluate(() => {
+    const raw = localStorage.getItem("terra-beyond-game-save");
+    return raw ? JSON.parse(raw) : null;
+  });
+  if (deviceSave) {
+    expect(deviceSave.currentBiomeId).toBe("plains");
+    expect(deviceSave.unlockedBiomeIds).toEqual(["plains"]);
+    expect(deviceSave.prestigeLevel).toBe(0);
+    expect(deviceSave.skillTree.levels).toEqual({});
+    expect(deviceSave.discoveredBlockIds).toEqual([]);
+    expect(deviceSave.detachedItems).toEqual([]);
+    expect(deviceSave.craftedRecipes).toEqual([]);
+    expect(Object.values(deviceSave.inventoryCounts).every(count => count === 0)).toBe(true);
+    expect(deviceSave.furnaceState.queue.every(entry => entry === null)).toBe(true);
+  }
   expect(await page.evaluate(() => localStorage.getItem("__tb_e2e_firestore_user_save:delete-count"))).toBeNull();
   const otherAccount = await page.evaluate(() => JSON.parse(localStorage.getItem("__tb_e2e_firestore_user_save:other-account-preserved")));
   expect(otherAccount.gameProgress.catalystBalance).toBe(12345);
