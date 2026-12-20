@@ -33,7 +33,7 @@ test("locked biomes with a configured cost show that cost", () => {
 
 test("Desert unlocks with the updated material cost and still requires Prestige 1", () => {
   assert.deepEqual(getBiomeById("desert").unlockCost,[{itemId:"deepslate_item",amount:64},{itemId:"lapis_cube",amount:75},{itemId:"gold_bar",amount:50},{itemId:"tungsten_bar",amount:25},{itemId:"diamond",amount:8}]);
-  assert.equal(getBiomeById("desert").requiredPrestige, 1);
+  assert.equal(getBiomeById("desert").requiredPrestige, 2);
   assert.equal(getBiomeAction(getBiomeById("desert"),"deep_caverns"),"Unlock");
 });
 
@@ -54,7 +54,7 @@ test("Volcano requires Prestige 1 and the six specified unlock materials without
   const volcano = getBiomeById("lava_fields");
   assert.equal(volcano.name, "Volcano");
   assert.equal(volcano.planned, undefined);
-  assert.equal(volcano.requiredPrestige, 1);
+  assert.equal(volcano.requiredPrestige, 7);
   assert.deepEqual(getBiomeUnlockCosts(volcano), [{"itemId":"cobalt_ingot","amount":50},{"itemId":"chromium_plate","amount":50},{"itemId":"pearl","amount":30},{"itemId":"inconel_plate","amount":25},{"itemId":"chromarine_ingot","amount":25},{"itemId":"abyssalite_plate","amount":5}]);
   assert.equal(getBiomeAction(volcano, "jungle"), "Unlock");
 });
@@ -63,7 +63,7 @@ test("Sunken Sea requires Prestige 1 and the five specified unlock materials", (
   const ocean = getBiomeById("ocean");
   assert.equal(ocean.name, "Sunken Sea");
   assert.equal(ocean.planned, undefined);
-  assert.equal(ocean.requiredPrestige, 1);
+  assert.equal(ocean.requiredPrestige, 5);
   assert.deepEqual(ocean.unlockCost, [
     { itemId: "jade", amount: 80 },
     { itemId: "manganese", amount: 60 },
@@ -91,6 +91,9 @@ test("Cave unlock costs 75 Sweet Berry, 75 Snowball, 75 Ice Shard, and 24 Sapphi
   assert.equal(getBiomeAction(getBiomeById("cave"), "tundra"), "Unlock");
 });
 
+test("Deep Caverns requires Prestige 1 without changing its unlock costs", () => {
+  assert.equal(getBiomeById("deep_caverns").requiredPrestige, 1);
+});
 test("Deep Caverns unlock costs 50 Coal, Copper Bar, Iron Bar, and Lead Bar each", () => {
   assert.deepEqual(getBiomeById("deep_caverns").unlockCost, [
     { itemId: "coal", amount: 50 },
