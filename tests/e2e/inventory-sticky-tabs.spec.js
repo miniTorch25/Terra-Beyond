@@ -99,9 +99,9 @@ test("Inventory category tabs stay visible while the inventory panel scrolls", a
   await expect(modeButton).toHaveText("[Click Mode: Drop]");
 
   await tabs.locator('[data-category="skill_tree"]').click();
-  await expect(panel.locator(".skill-tree-overview")).toBeVisible();
-  await expect(panel.locator(".skill-tree-origin")).toContainText("ORIGIN CORE");
-  await expect(panel.locator(".skill-branch-card")).toHaveCount(5);
+  await expect(panel.locator(".upgrade-center")).toBeVisible();
+  await expect(panel.locator(".upgrade-center")).toContainText("Upgrade Center");
+  await expect(panel.locator(".upgrade-category-tab")).toHaveCount(5);
   await expect(modeButton).toBeHidden();
 
   await tabs.locator('[data-category="item"]').click();
