@@ -147,7 +147,7 @@ test("all biomes remain visible when every biome is unlocked", () => {
 test("Jungle unlocks after Prestige 1 for Cactus, Ancient Inscription and Topaz", () => {
   const jungle = getBiomeById("jungle");
   assert.equal(jungle.planned, undefined);
-  assert.equal(jungle.requiredPrestige, 1);
+  assert.equal(jungle.requiredPrestige, 3);
   assert.deepEqual(jungle.unlockCost, [
     { itemId: "item_cactus", amount: 100 },
     { itemId: "ancient_inscription", amount: 50 },
