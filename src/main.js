@@ -3,9 +3,9 @@ import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTOR
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget, loadInventoryUiState, saveInventoryUiState } from "./inventory-state.js?v=world-item-lifetime-30s-20261219";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPickupIds } from "./world-item-physics.js?v=wood-bucket-rock-hopper-20261130";
 import { sortArtifactInventoryItems } from "./artifact-inventory.js";
-import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts as getBaseBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, getSubbiomeUnlockCosts as getBaseSubbiomeUnlockCosts } from "./biomes.js?v=sunken-sea-subbiomes-20261202";
+import { BIOMES, SUBBIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts as getBaseBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, getSubbiomeUnlockCosts as getBaseSubbiomeUnlockCosts } from "./biomes.js?v=prestige-gates-20261221";
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
-import { canUnlockBiome, getPrestigeEligibility, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=skill-upgrade-system-restored-20261220";
+import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=encyclopedia-prestige-gate-20261221";
 import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=equipment-damage-stacking-20261220";
 import { createWorkbenchState, CRAFTING_TABLE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, craftRecipe } from "./workbench.js?v=plains-river-content-20261219";
 import { renderRecipeCard } from "./workbench-ui.js?v=bulk-crafting-20261130";
@@ -19,9 +19,9 @@ import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enque
 import { loadSettings, saveSettings } from "./settings.js?v=cloud-save-interval-20261202";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=unified-furnace-20261204";
 import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=skill-upgrade-system-restored-20261220";
-import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, upgradeSkill } from "./skill-tree.js?v=skill-upgrade-system-restored-20261220";
+import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillResetPreview, refundAllSkillPoints, upgradeSkill } from "./skill-tree.js?v=skill-reset-recalculate-20261221";
 import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown } from "./skill-points.js?v=skill-upgrade-system-restored-20261220";
-import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes } from "./cloud-save.js?v=cloud-save-interval-20261202";
+import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=cloud-progress-reset-20261221";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=skill-upgrade-system-restored-20261220";
 
 const gameLoadingScreen = document.querySelector("#game-loading-screen");
@@ -419,6 +419,13 @@ function getCurrentGameSave() {
   catch { return null; }
 }
 function getSkillBonuses() { return getSkillTreeBonuses(skillTreeState, prestigeLevel); }
+function getCurrentPrestigeEligibility() {
+  const encyclopedia = getPrestigeEncyclopediaProgress(
+    BIOMES, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, SUBBIOMES,
+    discoveredBlockIds, unlockedBiomeIds, prestigeLevel,
+  );
+  return getPrestigeEligibility(BIOMES, unlockedBiomeIds, prestigeLevel, { encyclopedia });
+}
 function awardSkillPoints(source, amount) {
   if (!Number.isSafeInteger(amount) || amount <= 0) return 0;
   const previous = skillTreePoints;
@@ -476,8 +483,46 @@ function refreshSkillTreeEffects(previousSkillTreeState = skillTreeState) {
   artifactAbilityState = restoreArtifactAbilityState(artifactAbilityState, Date.now(), currentBonuses.artifactUseLimit);
   refreshSkillTreeProductionTimers(previousSkillTreeState, skillTreeState);
 
+  // Skill resets can remove slot capacity. Equipment is not consumed when
+  // equipped, so clear only the newly locked assignments and keep Inventory intact.
+  let equipmentChanged = false;
+  const nextEquipment = { ...equipmentState };
+  for (const type of ["tool", "sword"]) {
+    const slots = [...(equipmentState[type] || [])];
+    slots.forEach((itemId, index) => {
+      if (itemId && !isEquipmentSlotUnlocked(type, index, currentBonuses)) {
+        slots[index] = null;
+        equipmentChanged = true;
+      }
+    });
+    nextEquipment[type] = slots;
+  }
+  if (equipmentChanged) equipmentState = nextEquipment;
+  if (equippedToolId && !(equipmentState.tool || []).includes(equippedToolId)) {
+    equippedToolId = (equipmentState.tool || []).find(Boolean) || null;
+  }
+
+  // Refund every queued recipe in Furnace positions that are locked by the
+  // new capacity. The normal cancel path restores recipe ingredients/fuel.
+  const allowedQueueSlots = Math.min(FURNACE_QUEUE_SLOTS.length, FURNACE_UNLOCKED_QUEUE_COUNT + (currentBonuses.furnaceSlots || 0));
+  let queueRefunded = false;
+  for (let index = allowedQueueSlots; index < (furnaceState.queue || []).length; index += 1) {
+    while (furnaceState.queue[index]) {
+      const cancelled = cancelFurnaceQueueItem(furnaceState, inventoryState, index);
+      if (!cancelled.success) break;
+      furnaceState = cancelled.furnaceState;
+      inventoryState = cancelled.inventoryState;
+      queueRefunded = true;
+    }
+  }
+
   renderDamageStats();
   renderArtifactHotbarSlots();
+  if (equipmentChanged) renderInventoryCounts();
+  if (queueRefunded) {
+    renderInventoryCounts();
+    if (activePanels.has("inventory")) renderInventory();
+  }
   if(activePanels.has("gear")) renderGear();
   renderMap();
   if (["craft", "furnace"].some(name => activePanels.has(name))) renderWorkbench();
@@ -1055,9 +1100,10 @@ function renderSkillTree() {
   const totalRanks=SKILL_TREE_BRANCHES.reduce((sum,category)=>sum+category.nodes.reduce((n,node)=>n+getSkillNodeLevel(skillTreeState,node.id),0),0);
   const totalMax=SKILL_TREE_BRANCHES.reduce((sum,category)=>sum+category.nodes.reduce((n,node)=>n+node.maxLevel,0),0);
   const category=SKILL_TREE_BRANCHES.find(entry=>entry.id===activeSkillBranchId);
-  const wallet='<button class="skill-point-wallet" type="button" data-skill-points-open aria-haspopup="dialog" aria-controls="skill-points-overlay"><span>AVAILABLE SP</span><strong>'+formatItemCount(skillTreePoints)+'</strong></button>';
+  const resetPreview=getSkillResetPreview(skillTreeState,skillTreePoints);
+  const wallet='<div class="skill-tree-wallet-actions"><button class="skill-point-wallet" type="button" data-skill-points-open aria-haspopup="dialog" aria-controls="skill-points-overlay"><span>AVAILABLE SP</span><strong>'+formatItemCount(skillTreePoints)+'</strong></button><button class="skill-tree-reset-button" type="button" data-skill-tree-reset aria-haspopup="dialog" aria-controls="skill-tree-reset-overlay"'+(resetPreview.canReset?'':' disabled')+'>↻ Reset &amp; Recalculate SP</button></div>';
   if(!category){
-    elements.inventoryContent.innerHTML='<section class="skill-tree-view upgrade-center"><div class="skill-tree-topline"><div><p class="eyebrow">PLAYER PROGRESSION</p><h3>Upgrade Center</h3><p class="skill-tree-intro">Choose an upgrade category. Each option shows its current rank, effect and SP cost.</p></div>'+wallet+'</div><div class="upgrade-summary"><strong>'+totalRanks+' / '+totalMax+'</strong><span>Upgrade ranks purchased</span><small>Prestige '+prestigeLevel+' / '+MAX_PRESTIGE_LEVEL+'</small></div><div class="upgrade-category-grid">'+SKILL_TREE_BRANCHES.map(entry=>'<button class="upgrade-category-tab" type="button" data-skill-branch="'+entry.id+'" style="--branch-color:'+entry.color+'"><span class="skill-branch-symbol">'+entry.symbol+'</span><span><strong>'+entry.id+' · '+entry.name+'</strong><small>'+entry.subtitle+'</small></span><b>'+entry.nodes.filter(node=>getSkillNodeLevel(skillTreeState,node.id)>0).length+'/'+entry.nodes.length+'</b></button>').join("")+'</div><p class="skill-tree-footnote">Old Skill Tree investments have been refunded once. Upgrades cannot currently be reset.</p></section>';
+    elements.inventoryContent.innerHTML='<section class="skill-tree-view upgrade-center"><div class="skill-tree-topline"><div><p class="eyebrow">PLAYER PROGRESSION</p><h3>Upgrade Center</h3><p class="skill-tree-intro">Choose an upgrade category. Each option shows its current rank, effect and SP cost.</p></div>'+wallet+'</div><div class="upgrade-summary"><strong>'+totalRanks+' / '+totalMax+'</strong><span>Upgrade ranks purchased</span><small>Prestige '+prestigeLevel+' / '+MAX_PRESTIGE_LEVEL+'</small></div><div class="upgrade-category-grid">'+SKILL_TREE_BRANCHES.map(entry=>'<button class="upgrade-category-tab" type="button" data-skill-branch="'+entry.id+'" style="--branch-color:'+entry.color+'"><span class="skill-branch-symbol">'+entry.symbol+'</span><span><strong>'+entry.id+' · '+entry.name+'</strong><small>'+entry.subtitle+'</small></span><b>'+entry.nodes.filter(node=>getSkillNodeLevel(skillTreeState,node.id)>0).length+'/'+entry.nodes.length+'</b></button>').join("")+'</div><p class="skill-tree-footnote">Reset all ranks at any time to refund invested SP. Source totals are preserved and recalculated.</p></section>';
     return;
   }
   elements.inventoryContent.innerHTML='<section class="skill-tree-view upgrade-center" style="--branch-color:'+category.color+'"><div class="skill-tree-topline"><div><button class="skill-back-button" type="button" data-skill-back>← Categories</button><p class="eyebrow">UPGRADE CATEGORY '+category.id+'</p><h3>'+category.name+'</h3><p class="skill-tree-intro">'+category.subtitle+'</p></div>'+wallet+'</div><div class="upgrade-card-list">'+category.nodes.map(node=>{
@@ -1124,6 +1170,48 @@ function upgradeActiveSkill() {
   showToast("notice", "Skill upgraded to level " + result.level + ".");
 }
 function confirmActiveSkillReset() { return false; }
+
+function openSkillTreeResetConfirmation() {
+  const preview = getSkillResetPreview(skillTreeState, skillTreePoints);
+  if (!preview.canReset) {
+    showToast("warning", preview.reason === "points-overflow" ? "SP total exceeds the safe calculation limit." : "There are no Skill Tree upgrades to reset.");
+    return;
+  }
+  document.querySelector("#skill-tree-reset-ranks").textContent = formatItemCount(preview.totalRanks);
+  document.querySelector("#skill-tree-reset-invested").textContent = formatItemCount(preview.investedPoints) + " SP";
+  document.querySelector("#skill-tree-reset-refund").textContent = formatItemCount(preview.refundedPoints) + " SP";
+  document.querySelector("#skill-tree-reset-result").textContent = formatItemCount(preview.resultingSkillPoints) + " SP";
+  const overlay = document.querySelector("#skill-tree-reset-overlay");
+  overlay.hidden = false;
+  overlay.setAttribute("aria-hidden", "false");
+  document.querySelector("#skill-tree-reset-confirm").focus();
+}
+function closeSkillTreeResetConfirmation() {
+  const overlay = document.querySelector("#skill-tree-reset-overlay");
+  overlay.hidden = true;
+  overlay.setAttribute("aria-hidden", "true");
+}
+function performSkillTreeReset() {
+  const preview = getSkillResetPreview(skillTreeState, skillTreePoints);
+  const result = refundAllSkillPoints(skillTreeState, skillTreePoints);
+  if (!preview.canReset || !result.success) {
+    closeSkillTreeResetConfirmation();
+    showToast("warning", result.reason === "points-overflow" ? "SP total exceeds the safe calculation limit." : "There are no Skill Tree upgrades to reset.");
+    return;
+  }
+  const previousSkillTreeState = skillTreeState;
+  skillTreeState = result.skillTreeState;
+  skillTreePoints = result.skillTreePoints;
+  // skillPointSources intentionally remains untouched: its entries already
+  // represent lifetime earned points, not the currently available balance.
+  closeSkillTreeResetConfirmation();
+  refreshSkillTreeEffects(previousSkillTreeState);
+  renderSkillTree();
+  renderSkillPointsDetails();
+  if (!elements.skillInfoOverlay.hidden) renderSkillDetails();
+  persistGameProgress({ flush: true });
+  showToast("notice", "Skill Tree reset. Refunded " + formatItemCount(result.refundedPoints) + " SP; all earned Skill Points are available again.");
+}
 
 function renderInventory() {
   const allowedActions = getInventoryActions();
@@ -1639,15 +1727,26 @@ function renderMap() {
     button.setAttribute("aria-pressed", String(selected));
   });
   if (activeMapMode === "prestige") {
-    const eligibility = getPrestigeEligibility(BIOMES, unlockedBiomeIds, prestigeLevel);
+    const eligibility = getCurrentPrestigeEligibility();
+    const encyclopedia = eligibility.encyclopedia;
     const nextBiome = eligibility.nextBiome;
     const eligibilityText = eligibility.reason === "max-prestige-reached"
       ? "Maximum Prestige reached (" + MAX_PRESTIGE_LEVEL + "/" + MAX_PRESTIGE_LEVEL + "). Further Prestige levels are not available yet."
-      : eligibility.allowed
-        ? eligibility.reason === "all-biomes-unlocked"
-          ? "All current biomes are unlocked. You can Prestige."
-          : "The next biome, " + nextBiome.name + ", requires Prestige " + nextBiome.requiredPrestige + ". You can Prestige now."
-        : "Unlock " + nextBiome.name + " first. " + (nextBiome.requiredPrestige ? "It requires Prestige " + nextBiome.requiredPrestige + "." : "All current biomes must be unlocked first.");
+      : eligibility.reason === "unlock-next-biome"
+        ? "Unlock " + nextBiome.name + " first. " + (nextBiome.requiredPrestige ? "It requires Prestige " + nextBiome.requiredPrestige + "." : "All current biomes must be unlocked first.")
+        : eligibility.reason === "encyclopedia-incomplete"
+          ? "Discover all remaining blocks in the Encyclopedia before using Prestige (" + encyclopedia.missing + " blocks remaining)."
+          : eligibility.allowed
+            ? eligibility.reason === "all-biomes-unlocked"
+              ? "All available biomes and their Encyclopedia blocks are complete. You can Prestige."
+              : "The next biome, " + nextBiome.name + ", requires Prestige " + nextBiome.requiredPrestige + ". Complete the checklist below to Prestige."
+            : "Prestige requirements are not met.";
+    const encyclopediaRows = (encyclopedia?.entries || []).map(entry =>
+      '<div class="prestige-encyclopedia-row' + (entry.complete ? ' is-complete' : '') + '">' +
+        '<div><strong>' + entry.biomeName + '</strong><span>' + entry.discovered + '/' + entry.total + '</span></div>' +
+        (entry.complete ? '<small>All blocks discovered</small>' : '<small>Missing: ' + entry.missingBlockNames.join(", ") + '</small>') +
+      '</div>'
+    ).join("");
     elements.biomeList.innerHTML =
       '<section class="prestige-overview">' +
         '<div class="prestige-stat-grid">' +
@@ -1656,6 +1755,8 @@ function renderMap() {
           '<div class="prestige-stat"><span>Infinity Catalyst</span><strong>' + formatItemCount(catalystBalance) + '</strong></div>' +
         '</div>' +
         '<p class="prestige-eligibility' + (eligibility.allowed ? ' is-eligible' : '') + '">' + eligibilityText + '</p>' +
+        '<h3>Encyclopedia Requirements</h3>' +
+        '<div class="prestige-encyclopedia-list">' + encyclopediaRows + '</div>' +
         '<button class="prestige-action-button" type="button" data-prestige-open' + (eligibility.allowed ? '' : ' disabled') + '>Prestige</button>' +
         '<h3>After Prestige</h3>' +
         '<ul><li>Inventory items, liquids, tools, weapons and artifacts are cleared.</li><li>Furnace slots and all dropped world items are cleared.</li><li>Equipped items and crafted item unlocks are cleared.</li><li>Gain +1 Prestige and +5 Skill Points (plus any unlocked Prestige bonus).</li><li>Return to Plains and reset all biome unlocks; their costs must be paid again.</li><li>Keep your Infinity Catalyst balance.</li></ul>' +
@@ -1683,13 +1784,14 @@ function renderMap() {
     const subbiomeRows = subbiomes.map(subbiome => {
       const unlockedSubbiome = unlockedSubbiomeIds.has(subbiome.id);
       const isCurrentSubbiome = currentSubbiomeId === subbiome.id;
-      const subbiomeAction = subbiome.planned ? "Coming Soon" : isCurrentSubbiome ? "Current" : unlockedSubbiome ? "Visit" : "Unlock";
+      const parentUnlocked = unlockedBiomeIds.has(subbiome.biomeId);
+      const subbiomeAction = subbiome.planned ? "Coming Soon" : !parentUnlocked ? "Unlock parent biome first" : isCurrentSubbiome ? "Current" : unlockedSubbiome ? "Visit" : "Unlock";
       return '<div class="map-subbiome-row" data-subbiome-row="' + subbiome.id + '">' +
         '<strong>' + subbiome.name + '</strong>' +
         '<div class="subbiome-actions">' +
           '<button class="subbiome-info-toggle" type="button" data-subbiome-info="' + subbiome.id + '" aria-label="View ' + subbiome.name + ' information">!</button>' +
           '<button class="subbiome-unlock-button' + (isCurrentSubbiome ? ' is-current' : '') + '" type="button" data-subbiome-action="' + subbiome.id + '"' +
-            (subbiome.planned || isCurrentSubbiome ? ' disabled aria-disabled="true"' : '') + '>' + subbiomeAction + '</button>' +
+            (subbiome.planned || !parentUnlocked || isCurrentSubbiome ? ' disabled aria-disabled="true"' : '') + '>' + subbiomeAction + '</button>' +
         '</div>' +
       '</div>';
     }).join("");
@@ -1808,6 +1910,12 @@ function openSubbiomeUnlockConfirmation(subbiomeId) {
   const subbiome = getSubbiomeById(subbiomeId);
   const costs = getSubbiomeUnlockCosts(subbiome);
   if (!subbiome || subbiome.planned || unlockedSubbiomeIds.has(subbiomeId) || !costs.length) return;
+  if (!unlockedBiomeIds.has(subbiome.biomeId)) {
+    const parent = getBiomeById(subbiome.biomeId);
+    showToast("warning", "Unlock " + (parent?.name || "the parent biome") + " before unlocking this sub-biome.");
+    renderMap();
+    return;
+  }
   pendingBiomeUnlockId = null;
   pendingSubbiomeUnlockId = subbiomeId;
   elements.biomeUnlockTitle.textContent = "Unlock " + subbiome.name + "?";
@@ -1839,6 +1947,13 @@ function confirmBiomeUnlock() {
       closeBiomeUnlockConfirmation();
       return;
     }
+    if (!unlockedBiomeIds.has(subbiome.biomeId)) {
+      closeBiomeUnlockConfirmation();
+      const parent = getBiomeById(subbiome.biomeId);
+      showToast("warning", "Unlock " + (parent?.name || "the parent biome") + " before unlocking this sub-biome.");
+      renderMap();
+      return;
+    }
     const costs = getSubbiomeUnlockCosts(subbiome);
     if (!costs.length || !costs.every(cost => getInventoryCount(inventoryState, cost.itemId) >= cost.amount)) {
       openSubbiomeUnlockConfirmation(subbiome.id);
@@ -1853,6 +1968,7 @@ function confirmBiomeUnlock() {
     if (activePanels.has("inventory")) renderInventory();
     renderMap();
     elements.helper.textContent = subbiome.name + " unlocked.";
+    persistGameProgress();
     return;
   }
   const biome = getBiomeById(pendingBiomeUnlockId);
@@ -2038,9 +2154,13 @@ function closeItemDetails() {
 }
 
 function openPrestigeConfirmation() {
-  const eligibility = getPrestigeEligibility(BIOMES, unlockedBiomeIds, prestigeLevel);
+  const eligibility = getCurrentPrestigeEligibility();
   if (!eligibility.allowed) {
-    showToast("warning", eligibility.reason === "max-prestige-reached" ? "Maximum Prestige level (" + MAX_PRESTIGE_LEVEL + ") has been reached." : "Unlock all current biomes before using Prestige.");
+    showToast("warning", eligibility.reason === "max-prestige-reached"
+      ? "Maximum Prestige level (" + MAX_PRESTIGE_LEVEL + ") has been reached."
+      : eligibility.reason === "encyclopedia-incomplete"
+        ? "Discover all remaining Encyclopedia blocks before using Prestige (" + eligibility.encyclopedia.missing + " remaining)."
+        : "Unlock all current biomes before using Prestige.");
     renderMap();
     return;
   }
@@ -2055,11 +2175,15 @@ function closePrestigeConfirmation() {
 }
 
 function performPrestige() {
-  const eligibility = getPrestigeEligibility(BIOMES, unlockedBiomeIds, prestigeLevel);
+  const eligibility = getCurrentPrestigeEligibility();
   if (!eligibility.allowed) {
     closePrestigeConfirmation();
     renderMap();
-    showToast("warning", eligibility.reason === "max-prestige-reached" ? "Maximum Prestige level (" + MAX_PRESTIGE_LEVEL + ") has been reached." : "Prestige requirements are no longer met.");
+    showToast("warning", eligibility.reason === "max-prestige-reached"
+      ? "Maximum Prestige level (" + MAX_PRESTIGE_LEVEL + ") has been reached."
+      : eligibility.reason === "encyclopedia-incomplete"
+        ? "Prestige requirements are no longer met. " + eligibility.encyclopedia.missing + " Encyclopedia blocks remain undiscovered."
+        : "Prestige requirements are no longer met.");
     return;
   }
   finishArtifactDrag(null, true);
@@ -2995,6 +3119,8 @@ elements.duplicateOverlay.addEventListener("click", (event) => {
   if (event.target === elements.duplicateOverlay) closeDuplicateConfirmation();
 });
 elements.inventoryContent.addEventListener("click", (event) => {
+  const resetAllButton = event.target.closest("[data-skill-tree-reset]");
+  if (resetAllButton && !resetAllButton.disabled) { openSkillTreeResetConfirmation(); return; }
   const skillBranchButton = event.target.closest("[data-skill-branch]");
   if (skillBranchButton) { activeSkillBranchId = skillBranchButton.dataset.skillBranch; renderSkillTree(); return; }
   const skillBackButton = event.target.closest("[data-skill-back]");
