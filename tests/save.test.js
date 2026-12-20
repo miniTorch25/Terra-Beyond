@@ -596,7 +596,7 @@ test("Prestige can clear Encyclopedia discoveries without clearing destroyed cou
   assert.equal(restored.destroyedBlockCounts.emerald_ore, 3);
 });
 
-test("legacy saves migrate positive destroyed block counts into Encyclopedia discoveries", () => {
+test("legacy saves without current-cycle discoveries do not reuse lifetime destroyed block counts", () => {
   const storage = createStorage();
   saveGameProgress(storage, createProgress({
     destroyedBlockCounts: { grass: 2, emerald_ore: 1 },
@@ -606,7 +606,9 @@ test("legacy saves migrate positive destroyed block counts into Encyclopedia dis
   storage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(legacy));
 
   const restored = loadGameProgress(storage, INVENTORY_ITEMS);
-  assert.deepEqual([...restored.discoveredBlockIds], ["grass", "emerald_ore"]);
+  assert.deepEqual([...restored.discoveredBlockIds], []);
+  assert.equal(restored.destroyedBlockCounts.grass, 2);
+  assert.equal(restored.destroyedBlockCounts.emerald_ore, 1);
 });
 
 
