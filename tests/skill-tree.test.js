@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {SKILL_TREE_VERSION,SKILL_TREE_BRANCHES,SKILL_TREE_UPGRADES_ENABLED,createSkillTreeState,getSkillNodeLevel,getSkillTreeBonuses,getSkillUpgradeCost,getSkillNodeTotalEffect,getSkillTreePointsSpent,getLegacySkillTreePointsSpent,getSkillUpgradeAvailability,upgradeSkill} from "../src/skill-tree.js";
+import {SKILL_TREE_VERSION,SKILL_TREE_BRANCHES,SKILL_TREE_UPGRADES_ENABLED,createSkillTreeState,getSkillNodeLevel,getSkillTreeBonuses,getSkillUpgradeCost,getSkillNodeTotalEffect,getSkillTreePointsSpent,getLegacySkillTreePointsSpent,getSkillUpgradeAvailability,upgradeSkill,getSkillResetPreview,refundAllSkillPoints} from "../src/skill-tree.js";
 
 const state=levels=>createSkillTreeState({version:SKILL_TREE_VERSION,levels});
 
@@ -77,4 +77,40 @@ test("purchase deducts only the next rank price and stores versioned rank",()=>{
 test("upgrade total effects show accumulated rank values",()=>{
  assert.equal(getSkillNodeTotalEffect(SKILL_TREE_BRANCHES[0].nodes[0],100),"+25 Base Damage");
  assert.equal(getSkillNodeTotalEffect(SKILL_TREE_BRANCHES[1].nodes.find(x=>x.id==="b_block_discovery"),4),"×5 Discovery Points");
+});
+
+test("Skill Tree v2 reset preview refunds every current rank without changing lifetime earned SP",()=>{
+ const investedTree=state({a_base_damage:2,b_extra_loot:1,b_extra_drop_chance:1});
+ const invested=getSkillTreePointsSpent(investedTree);
+ const preview=getSkillResetPreview(investedTree,17);
+ assert.equal(preview.canReset,true);
+ assert.equal(preview.totalRanks,4);
+ assert.equal(preview.investedPoints,invested);
+ assert.equal(preview.refundedPoints,invested);
+ assert.equal(preview.resultingSkillPoints,17+invested);
+ assert.deepEqual(new Set(preview.resetNodeIds),new Set(["a_base_damage","b_extra_loot","b_extra_drop_chance"]));
+ const result=refundAllSkillPoints(investedTree,17);
+ assert.equal(result.success,true);
+ assert.equal(result.refundedPoints,invested);
+ assert.equal(result.skillTreePoints,17+invested);
+ assert.deepEqual(result.skillTreeState.levels,{});
+ assert.equal(getSkillTreePointsSpent(result.skillTreeState),0);
+});
+test("Skill Tree reset handles legacy ranks and prevents unsafe SP overflow",()=>{
+ const legacy={levels:{strong_hands:2,steady_heat:1}};
+ assert.equal(getSkillResetPreview(legacy,4).investedPoints,3);
+ assert.equal(refundAllSkillPoints(legacy,4).skillTreePoints,7);
+ const overflow=getSkillResetPreview(state({a_base_damage:1}),Number.MAX_SAFE_INTEGER);
+ assert.equal(overflow.canReset,false);
+ assert.equal(overflow.reason,"points-overflow");
+ assert.equal(refundAllSkillPoints(state({a_base_damage:1}),Number.MAX_SAFE_INTEGER).reason,"points-overflow");
+});
+test("reset with no investments does not manufacture Skill Points",()=>{
+ const preview=getSkillResetPreview(state({}),12);
+ assert.equal(preview.canReset,false);
+ assert.equal(preview.investedPoints,0);
+ assert.equal(preview.resultingSkillPoints,12);
+ const result=refundAllSkillPoints(state({}),12);
+ assert.equal(result.success,false);
+ assert.equal(result.skillTreePoints,12);
 });
