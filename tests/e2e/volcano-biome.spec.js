@@ -25,7 +25,7 @@ const volcanoSave = {
   detachedItems: [],
   nextWorldItemId: 1,
   catalystBalance: 1000000,
-  prestigeLevel: 1,
+  prestigeLevel: 7,
   skillTreePoints: 0,
   unlockedStations: ["crafting_table", "furnace", "alloy_smelter"],
   craftedRecipes: [],
@@ -33,7 +33,7 @@ const volcanoSave = {
   equipment: { tool: [], sword: [], artifact: [] },
 };
 
-test("Volcano unlocks at Prestige 1 by consuming its six material costs and loads its ordered content", async ({ page }) => {
+test("Volcano unlocks at Prestige 7 by consuming its six material costs and loads its ordered content", async ({ page }) => {
   await page.addInitScript(save => {
     localStorage.setItem("terra-beyond-game-save", JSON.stringify(save));
     localStorage.setItem("terra-beyond-settings", JSON.stringify({ hideUpcomingBiomes: false }));
@@ -130,13 +130,13 @@ test("Volcano unlocks at Prestige 1 by consuming its six material costs and load
   await expect(page.locator(".artifact-inventory .inventory-slot[data-item-id=\"dynamite\"]")).toHaveCount(1);
 });
 
-test("Volcano shows its unlock requirements and can be unlocked without Ocean at Prestige 1", async ({ page }) => {
+test("Volcano shows its unlock requirements and can be unlocked without Ocean at Prestige 7", async ({ page }) => {
   await page.addInitScript(save => {
     localStorage.setItem("terra-beyond-game-save", JSON.stringify({
       ...save,
       currentBiomeId: "jungle",
       unlockedBiomeIds: ["plains", "tundra", "cave", "deep_caverns", "desert", "jungle"],
-      prestigeLevel: 1,
+      prestigeLevel: 7,
     }));
     localStorage.setItem("terra-beyond-settings", JSON.stringify({ hideUpcomingBiomes: false }));
   }, volcanoSave);
