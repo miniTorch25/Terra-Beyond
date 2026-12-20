@@ -3,7 +3,7 @@ import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTOR
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget, loadInventoryUiState, saveInventoryUiState } from "./inventory-state.js?v=world-item-lifetime-30s-20261219";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPickupIds } from "./world-item-physics.js?v=wood-bucket-rock-hopper-20261130";
 import { sortArtifactInventoryItems } from "./artifact-inventory.js";
-import { BIOMES, SUBBIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts as getBaseBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, getSubbiomeUnlockCosts as getBaseSubbiomeUnlockCosts } from "./biomes.js?v=prestige-gates-20261221";
+import { BIOMES, SUBBIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts as getBaseBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, canUnlockSubbiome, getSubbiomeUnlockCosts as getBaseSubbiomeUnlockCosts } from "./biomes.js?v=prestige-subbiome-parent-20261221";
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
 import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=encyclopedia-prestige-gate-20261221";
 import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=equipment-damage-stacking-20261220";
@@ -1784,7 +1784,7 @@ function renderMap() {
     const subbiomeRows = subbiomes.map(subbiome => {
       const unlockedSubbiome = unlockedSubbiomeIds.has(subbiome.id);
       const isCurrentSubbiome = currentSubbiomeId === subbiome.id;
-      const parentUnlocked = unlockedBiomeIds.has(subbiome.biomeId);
+      const parentUnlocked = canUnlockSubbiome(subbiome, unlockedBiomeIds);
       const subbiomeAction = subbiome.planned ? "Coming Soon" : !parentUnlocked ? "Unlock parent biome first" : isCurrentSubbiome ? "Current" : unlockedSubbiome ? "Visit" : "Unlock";
       return '<div class="map-subbiome-row" data-subbiome-row="' + subbiome.id + '">' +
         '<strong>' + subbiome.name + '</strong>' +
@@ -1910,7 +1910,7 @@ function openSubbiomeUnlockConfirmation(subbiomeId) {
   const subbiome = getSubbiomeById(subbiomeId);
   const costs = getSubbiomeUnlockCosts(subbiome);
   if (!subbiome || subbiome.planned || unlockedSubbiomeIds.has(subbiomeId) || !costs.length) return;
-  if (!unlockedBiomeIds.has(subbiome.biomeId)) {
+  if (!canUnlockSubbiome(subbiome, unlockedBiomeIds)) {
     const parent = getBiomeById(subbiome.biomeId);
     showToast("warning", "Unlock " + (parent?.name || "the parent biome") + " before unlocking this sub-biome.");
     renderMap();
