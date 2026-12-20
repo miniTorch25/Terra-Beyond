@@ -466,6 +466,7 @@ test("Biome and operational sub-biome spawn lists show block images before names
   await page.locator("#map-open").click();
 
   const inspectSpawnRows = async (expectedRows) => {
+    await expect.poll(() => page.locator("#biome-detail-spawn > li img").evaluateAll(images => images.every(image => image.complete && image.naturalWidth > 0))).toBe(true);
     const rows = await page.locator("#biome-detail-spawn > li").evaluateAll((items) => items.map((item) => ({
       children: [...item.children].map((child) => child.tagName),
       imageSrc: item.querySelector("img")?.getAttribute("src") || null,

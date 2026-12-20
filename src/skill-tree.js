@@ -118,6 +118,7 @@ export function getSkillTreeBonuses(state, prestigeLevel = 0) {
     liquidYieldMultiplier: 1 + level("b_liquid_yield") * 0.10,
     bucketExtractionBonus: level("b_bucket_extraction"),
     biomeDiscount: Math.min(0.75, level("b_biome_cost") * 0.005),
+    craftingDiscount: 0,
     blockDiscoveryMultiplier: 1 + level("b_block_discovery"),
     extraPrestigeSP: unlocked("b_extra_prestige_sp") ? 15 : 0,
     toolSlots: level("c_tool_slots"),
