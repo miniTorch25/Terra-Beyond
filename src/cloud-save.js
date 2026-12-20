@@ -16,6 +16,8 @@ let lastSuccessfulSaveAt = null;
 let saveIntervalMinutes = 1;
 let autoSaveInProgress = false;
 let writeQueue = Promise.resolve();
+let cloudResetInProgress = false;
+let cloudResetUserId = null;
 let statusHandler = () => {};
 let conflictHandler = () => {};
 let restoreHandler = () => {};
@@ -89,7 +91,7 @@ function getAutoSaveIntervalMs() {
   return intervalMs;
 }
 function scheduleQueuedSave() {
-  if (!pendingCloudSave || !currentUser || !syncReady || saveTimer !== null || autoSaveInProgress) return;
+  if (cloudResetInProgress || !pendingCloudSave || !currentUser || !syncReady || saveTimer !== null || autoSaveInProgress) return;
   const referenceTime = Number.isFinite(lastSuccessfulSaveAt) ? lastSuccessfulSaveAt : Date.now();
   const dueAt = referenceTime + getAutoSaveIntervalMs();
   saveTimer = window.setTimeout(runQueuedCloudSave, Math.max(0, dueAt - Date.now()));
@@ -98,7 +100,7 @@ async function runQueuedCloudSave() {
   saveTimer = null;
   const save = pendingCloudSave;
   const user = currentUser;
-  if (!save || !user || !syncReady) return;
+  if (cloudResetInProgress || !save || !user || !syncReady) return;
   pendingCloudSave = null;
   autoSaveInProgress = true;
   try {
@@ -171,12 +173,14 @@ export async function prepareCloudSession(legacySave = null) {
 }
 
 async function writeCloudSave(save, targetUser) {
+  if (cloudResetInProgress) throw new Error("Cloud Save is paused while game progress is being reset.");
   if (!targetUser) throw new Error("Sign in with Google before saving to the cloud.");
   await ensureFirebase();
   if ((currentUser?.uid || null) !== targetUser.uid) {
     throw new Error("The Google Account changed before this save could start. Check the active account and try again.");
   }
   const write = writeQueue.catch(() => {}).then(() => {
+    if (cloudResetInProgress) throw new Error("Cloud Save is paused while game progress is being reset.");
     if ((currentUser?.uid || null) !== targetUser.uid) {
       throw new Error("The Google Account changed before this save could finish. Your progress was not sent to another account.");
     }
@@ -193,6 +197,7 @@ async function writeCloudSave(save, targetUser) {
 }
 
 export async function uploadCloudSave(save, user = currentUser) {
+  if (cloudResetInProgress) throw new Error("Cloud Save is paused while game progress is being reset.");
   stopQueuedSave();
   await writeCloudSave(save, user);
 }
@@ -207,19 +212,20 @@ export function setCloudSaveIntervalMinutes(minutes) {
 }
 
 export function queueCloudSave(save, intervalMinutes = saveIntervalMinutes) {
-  if (!currentUser || !syncReady || !save) return;
+  if (cloudResetInProgress || !currentUser || !syncReady || !save) return;
   setCloudSaveIntervalMinutes(intervalMinutes);
   pendingCloudSave = save;
   scheduleQueuedSave();
 }
 
 export async function flushCloudSave(save) {
-  if (!currentUser || !syncReady || !save) return false;
+  if (cloudResetInProgress || !currentUser || !syncReady || !save) return false;
   stopQueuedSave();
   await writeCloudSave(save, currentUser);
   return true;
 }
 export async function retryCloudConnection() {
+  if (cloudResetInProgress) return false;
   const user = currentUser;
   const changeVersion = authChangeVersion;
   if (!user) return false;
@@ -273,8 +279,97 @@ export async function retryCloudConnection() {
   }
 }
 
-export function isCloudSyncReady() { return Boolean(currentUser && syncReady); }
+export function isCloudSyncReady() { return Boolean(currentUser && syncReady && !cloudResetInProgress); }
+
+export async function beginCloudSaveReset() {
+  await ensureFirebase();
+  const user = currentUser || auth?.currentUser || null;
+  const userId = user?.uid || null;
+  if (cloudResetInProgress && cloudResetUserId !== userId) {
+    throw new Error("A previous reset is still protecting Cloud Save. Reload the game before changing Google Accounts.");
+  }
+  if (!cloudResetInProgress) {
+    cloudResetInProgress = true;
+    cloudResetUserId = userId;
+  }
+  syncReady = false;
+  stopQueuedSave();
+  try {
+    // Drain any write already accepted before locking the queue, then delete
+    // the account document after that write so it cannot recreate old progress.
+    await writeQueue.catch(() => {});
+    if ((currentUser?.uid || null) !== userId || (auth?.currentUser?.uid || null) !== userId) {
+      throw new Error("The active Google Account changed during reset. No other account's Cloud Save was touched.");
+    }
+    if (userId) {
+      const deletion = writeQueue.catch(() => {}).then(async () => {
+        if (!cloudResetInProgress || cloudResetUserId !== userId
+          || (currentUser?.uid || null) !== userId
+          || (auth?.currentUser?.uid || null) !== userId) {
+          throw new Error("The active Google Account changed before Cloud Save could be deleted.");
+        }
+        await sdk.deleteDoc(saveRef(userId));
+        const verification = await sdk.getDoc(saveRef(userId));
+        if (verification.exists()) throw new Error("Cloud Save still exists after the delete request. Your local game progress was preserved.");
+      });
+      writeQueue = deletion.catch(() => {});
+      await deletion;
+    }
+    return { userId, signedIn: Boolean(userId) };
+  } catch (error) {
+    // Keep the reset lock on every uncertain outcome. An old queued write must
+    // never resurrect progress after a delete that may already have succeeded.
+    syncReady = false;
+    stopQueuedSave();
+    status(error instanceof Error ? error.message : "Cloud Save could not be deleted safely. Your progress has not been reset.", "error");
+    throw error;
+  }
+}
+
+export async function completeCloudSaveReset(cleanSave, expectedUserId = null) {
+  validateSave(cleanSave);
+  if (!cloudResetInProgress || cloudResetUserId !== expectedUserId) {
+    throw new Error("Cloud Save reset was not started for the active account.");
+  }
+  try {
+    if ((currentUser?.uid || null) !== expectedUserId || (auth?.currentUser?.uid || null) !== expectedUserId) {
+      throw new Error("The active Google Account changed. The new game was not written to another account.");
+    }
+    if (expectedUserId) {
+      const user = currentUser;
+      const write = writeQueue.catch(() => {}).then(async () => {
+        if (!cloudResetInProgress || cloudResetUserId !== expectedUserId
+          || (currentUser?.uid || null) !== expectedUserId
+          || (auth?.currentUser?.uid || null) !== expectedUserId) {
+          throw new Error("The active Google Account changed before the new empty save could be written.");
+        }
+        await writeSave(user, cleanSave);
+      });
+      writeQueue = write.catch(() => {});
+      await write;
+      sessionOwnerUid = expectedUserId;
+      syncReady = true;
+      lastSuccessfulSaveAt = Date.now();
+      status("Cloud Save reset. A new empty game has been saved to this Google Account.", "saved");
+    } else {
+      sessionOwnerUid = null;
+      syncReady = false;
+      status("The local game session was reset. Sign in to save progress to Cloud Save.", "info");
+    }
+    cloudResetInProgress = false;
+    cloudResetUserId = null;
+    return true;
+  } catch (error) {
+    // Keep the lock active so old progress cannot be queued after a failed
+    // blank-save write. The user can retry the reset or reload into a new game.
+    syncReady = false;
+    stopQueuedSave();
+    status(error instanceof Error ? error.message : "The new empty Cloud Save could not be created.", "error");
+    throw error;
+  }
+}
 export function useCloudSave(save) {
+  if (cloudResetInProgress) return false;
   validateSave(save);
   stopQueuedSave();
   syncReady = true;
@@ -325,6 +420,12 @@ export function initializeCloudSave({
       currentUser = user;
       const changeVersion = ++authChangeVersion;
       if (onAuth) onAuth(user);
+      if (cloudResetInProgress) {
+        syncReady = false;
+        stopQueuedSave();
+        status("Cloud Save is paused while game progress is being reset.", "loading");
+        return;
+      }
       if (firstAuthEvent) {
         firstAuthEvent = false;
         if ((user?.uid || null) === (initialSession?.user?.uid || null)) {
