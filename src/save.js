@@ -2,7 +2,7 @@ import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=plains-river-co
 import { BIOMES, SUBBIOMES } from "./biomes.js";
 import { EQUIPMENT_SLOT_COUNTS, createEquipmentState, getEquipmentSlot, isEquipmentSlotUnlocked } from "./equipment.js?v=skill-upgrade-system-20261220";
 import { RECIPES, createWorkbenchState } from "./workbench.js?v=plains-river-content-20261219";
-import { createFurnaceState, migrateLegacyFurnaceState, serializeFurnaceState } from "./furnace.js?v=skill-upgrade-system-20261220";
+import { createFurnaceState, migrateLegacyFurnaceState, serializeFurnaceState, getFurnaceFuelDuration } from "./furnace.js?v=skill-upgrade-system-20261220";
 import { restoreAlloySmelterState } from "./legacy-alloy-smelter.js";
 import { STARTING_IC } from "./economy.js";
 import { createArtifactAbilityState, restoreArtifactAbilityState } from "./artifact-abilities.js?v=skill-upgrade-system-20261220";

@@ -633,7 +633,7 @@ test("older saves without a source ledger are automatically recovered on load", 
   const storage = createStorage();
   const progress = createProgress({
     prestigeLevel: 1,
-    skillTreePoints: 5,
+    skillTreePoints: 7,
     skillTreeState: createSkillTreeState(),
     discoveredBlockIds: new Set(["grass", "emerald_ore"]),
   });

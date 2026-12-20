@@ -8,6 +8,7 @@ export const FURNACE_CYCLE_SECONDS = 20;
 export const FURNACE_FUEL_DURATIONS = Object.freeze({
   item_grass:1, wood_scrap:2, spruce_wood:4, coal:8, peat:8, petrol_can:20,
 });
+export function getFurnaceFuelDuration(itemId, extraSeconds = 0) { return Object.hasOwn(FURNACE_FUEL_DURATIONS,itemId) ? FURNACE_FUEL_DURATIONS[itemId] + Math.max(0,extraSeconds) : 0; }
 export const FURNACE_RECIPES = Object.freeze({
   raw_copper:"copper_bar", raw_iron:"iron_bar", raw_lead:"lead_bar",
   raw_gold:"gold_bar", raw_tungsten:"tungsten_bar", item_sand:"glass_shard",

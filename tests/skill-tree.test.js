@@ -75,6 +75,6 @@ test("purchase deducts only the next rank price and stores versioned rank",()=>{
  assert.equal(getSkillNodeLevel(result.skillTreeState,"a_base_damage"),1);assert.equal(getSkillTreePointsSpent(result.skillTreeState),3);
 });
 test("upgrade total effects show accumulated rank values",()=>{
- assert.equal(getSkillNodeTotalEffect(SKILL_TREE_BRANCHES[0].nodes[0],100),"+25");
+ assert.equal(getSkillNodeTotalEffect(SKILL_TREE_BRANCHES[0].nodes[0],100),"+25 Base Damage");
  assert.equal(getSkillNodeTotalEffect(SKILL_TREE_BRANCHES[1].nodes.find(x=>x.id==="b_block_discovery"),4),"×5 Discovery Points");
 });

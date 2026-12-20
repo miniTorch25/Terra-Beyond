@@ -122,6 +122,7 @@ export function getDynamiteStatus(state, now = Date.now(), maxUsesBonus = 0) {
   const cooldownRemainingMs = dynamite.cooldownEndsAt === null ? 0 : Math.max(0, dynamite.cooldownEndsAt - now);
   return {
     usesRemaining: dynamite.usesRemaining,
+    maxUses:DYNAMITE_MAX_USES + maxUsesBonus,
     onCooldown: cooldownRemainingMs > 0,
     cooldownRemainingMs,
     cooldownSeconds: Math.ceil(cooldownRemainingMs / 1000),

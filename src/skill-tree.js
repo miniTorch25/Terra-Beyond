@@ -225,7 +225,7 @@ export function getSkillNodeTotalEffect(node, level, prestigeLevel = 0, state = 
   if (!match) return node.effectLabel || "Effect unavailable";
   const sign = match[1] || "+";
   const value = Number(match[2]) * level;
-  return sign + Number(value.toFixed(4)).toString() + match[3];
+  return sign + Number(value.toFixed(4)).toString() + match[3].replace(/\s*\/\s*Lv\.?$/,"");
 }
 
 export function upgradeSkill(state, skillPoints, nodeId) {
