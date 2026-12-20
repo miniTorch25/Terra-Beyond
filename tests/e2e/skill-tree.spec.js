@@ -32,6 +32,7 @@ test("Upgrade Center exposes the four categories and purchases upgrades",async({
  expect(saved.skillTree.levels.a_base_damage).toBe(1);
  expect(saved.skillTreePoints).toBe(1297);
  await page.keyboard.press("Escape");
+ await panel.locator("[data-skill-back]").click();
  await panel.locator('[data-skill-branch="B"]').click();
  await panel.locator('[data-skill-node-open="b_extra_loot"]').click();
  await expect(detail.locator("#skill-info-name")).toHaveText("Extra Loot");
@@ -48,6 +49,7 @@ test("Upgrade Center exposes the four categories and purchases upgrades",async({
  expect(saved.skillTree.levels.b_extra_prestige_sp).toBe(1);
  expect(saved.skillTreePoints).toBe(352);
  await page.keyboard.press("Escape");
+ await panel.locator("[data-skill-back]").click();
  await panel.locator('[data-skill-branch="D"]').click();
  await panel.locator('[data-skill-node-open="d_mob_spawn"]').click();
  await expect(detail.locator("#skill-info-upgrade")).toBeDisabled();

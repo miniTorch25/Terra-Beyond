@@ -43,7 +43,7 @@ test("Prestige is available when the next locked biome requires a higher Prestig
   await expect(page.locator('button[data-map-mode="biome"]')).toHaveClass(/is-active/);
   await expect(page.locator('[data-biome-row="tundra"] .biome-visit-button')).toHaveText("Unlock");
   await page.locator('[data-map-mode="prestige"]').click();
-  await expect(page.locator(".prestige-stat").first()).toContainText("12/12");
+  await expect(page.locator(".prestige-stat").first()).toContainText("1/12");
   await expect(page.locator(".prestige-stat").nth(1)).toContainText("5");
 
   await page.reload();
@@ -111,7 +111,7 @@ test("Prestige cannot be repeated after reaching level 12", async ({ page }) => 
   await page.goto("/");
   await page.locator("#map-open").click();
   await page.locator('[data-map-mode="prestige"]').click();
-  await expect(page.locator(".prestige-stat").first()).toContainText("1/12");
+  await expect(page.locator(".prestige-stat").first()).toContainText("12/12");
   await expect(page.locator("[data-prestige-open]")).toBeDisabled();
   await expect(page.locator(".prestige-eligibility")).toContainText("Maximum Prestige reached");
 });
