@@ -1,6 +1,6 @@
 import { isEquipmentSlotUnlocked } from "./equipment.js";
 
-import { getPickingGlovesStatus, getWoodBucketStatus, getDynamiteStatus } from "./artifact-abilities.js?v=dynamite-cooldowns-5s-70s-20261203";
+import { getPickingGlovesStatus, getWoodBucketStatus, getDynamiteStatus } from "./artifact-abilities.js?v=skill-upgrade-system-restored-20261220";
 
 const SLOT_COUNT = 6;
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({
@@ -27,7 +27,7 @@ export function renderEquipmentHotbar(equipmentState, inventoryItems, bonuses = 
   })).join("");
 }
 
-export function renderArtifactHotbar(equipmentState, inventoryItems, artifactAbilityState = null, now = Date.now(), inventoryCounts = {}) {
+export function renderArtifactHotbar(equipmentState, inventoryItems, artifactAbilityState = null, now = Date.now(), inventoryCounts = {}, maxUsesBonus = 0) {
   const equipped = Array.isArray(equipmentState?.artifact) ? equipmentState.artifact : [];
   const items = Array.isArray(inventoryItems) ? inventoryItems : [];
   return Array.from({ length: SLOT_COUNT }, (_, index) => {
@@ -37,9 +37,9 @@ export function renderArtifactHotbar(equipmentState, inventoryItems, artifactAbi
       '" disabled aria-label="Empty Artifact slot ' + (index + 1) + '" title="Empty Artifact slot ' + (index + 1) + '">' +
       '<span class="artifact-hotbar-index">' + (index + 1) + '</span><span class="artifact-hotbar-empty" aria-hidden="true">+</span></button>';
 
-    const uses = item.id === "picking_gloves" ? getPickingGlovesStatus(artifactAbilityState, now) : null;
-    const bucket = item.id === "wood_bucket" ? getWoodBucketStatus(artifactAbilityState, now) : null;
-    const dynamite = item.id === "dynamite" ? getDynamiteStatus(artifactAbilityState, now) : null;
+    const uses = item.id === "picking_gloves" ? getPickingGlovesStatus(artifactAbilityState, now, maxUsesBonus) : null;
+    const bucket = item.id === "wood_bucket" ? getWoodBucketStatus(artifactAbilityState, now, maxUsesBonus) : null;
+    const dynamite = item.id === "dynamite" ? getDynamiteStatus(artifactAbilityState, now, maxUsesBonus) : null;
     const cooldown = uses || bucket || dynamite;
     const chargeStatus = uses || bucket || dynamite;
     const cooling = Boolean(cooldown?.onCooldown);
