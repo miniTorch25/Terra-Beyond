@@ -263,6 +263,15 @@ export function getSubbiomeById(id) {
   return SUBBIOMES.find(subbiome => subbiome.id === id) || null;
 }
 
+export function canUnlockSubbiome(subbiome, unlockedBiomeIds) {
+  return Boolean(
+    subbiome
+    && subbiome.planned !== true
+    && unlockedBiomeIds instanceof Set
+    && unlockedBiomeIds.has(subbiome.biomeId)
+  );
+}
+
 function normalizeUnlockCosts(entry) {
   if (!entry || entry.unlockCost == null || entry.unlockCost === "") return [];
   const costs = Array.isArray(entry.unlockCost) ? entry.unlockCost : [entry.unlockCost];
