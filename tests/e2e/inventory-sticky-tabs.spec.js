@@ -34,7 +34,7 @@ test("Inventory category tabs stay visible while the inventory panel scrolls", a
   }
   await page.setViewportSize({ width: 390, height: 640 });
   for (const category of categories) await expect(tabs.locator('[data-category="' + category + '"]')).toBeVisible();
-  await expect(await tabs.locator(".inventory-tab").allTextContents()).toEqual(["Item ✓", "Liquid", "Tool", "Sword", "Artifact", "Skill Tree"]);
+  await expect(await tabs.locator(".inventory-tab").allTextContents()).toEqual(["Item ✓", "Liquid", "Tool", "Sword", "Artifact", "Upgrade Center"]);
   await expect(modeButton).toBeVisible();
   await expect(modeButton).toHaveText("[Click Mode: Drop]");
 

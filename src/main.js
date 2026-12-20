@@ -1108,7 +1108,7 @@ function upgradeActiveSkill() {
   if (!activeSkillDetailNodeId) return;
   const result = upgradeSkill(skillTreeState, skillTreePoints, activeSkillDetailNodeId);
   if (!result.success) {
-    showToast("warning", result.reason === "disabled" ? "Skill Tree upgrades are temporarily disabled."
+    showToast("warning", result.reason === "disabled" ? "This upgrade is currently disabled."
       : result.reason === "not-enough-points" ? "Not enough Skill Points." : "Unlock the previous tier first.");
     renderSkillDetails();
     return;
@@ -2141,7 +2141,7 @@ function recordDestroyedBlock(block) {
     enqueueEncyclopediaDiscoveryToast(block);
     if (prestigeLevel >= 1) {
       const pointsAwarded = awardSkillPoints("encyclopedia", getSkillBonuses().blockDiscoveryMultiplier);
-      if (pointsAwarded > 0) showToast("warning", "Skill Tree Points +" + pointsAwarded + ".");
+      if (pointsAwarded > 0) showToast("warning", "Upgrade Points +" + pointsAwarded + ".");
     }
   }
 
