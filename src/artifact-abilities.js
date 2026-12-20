@@ -50,7 +50,6 @@ export function restoreArtifactAbilityState(saved, now = Date.now(), maxUsesBonu
     if (dynamite.usesRemaining > 0) {
       restoredDynamite = {
         usesRemaining: dynamite.usesRemaining,
-    maxUses:DYNAMITE_MAX_USES + maxUsesBonus,
         cooldownEndsAt: Number.isFinite(dynamite.cooldownEndsAt) && dynamite.cooldownEndsAt > now
           ? Math.floor(dynamite.cooldownEndsAt) : null,
       };
