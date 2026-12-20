@@ -145,5 +145,7 @@ Compared with the previous 46-block estimate, the A–C full-plan estimate falls
 - B #5 discounts both main Biome and Sub-biome unlock costs. B #5.1 starts at ×1 and four ranks reach ×5. B #5.2 grants +15 SP per Prestige already reached when purchased and +15 SP on every future Prestige.
 - C #4 preserves all owned Artifacts, equipped and unequipped, including equipped slots and remaining ability charges/cooldowns, through Prestige.
 - Existing Skill Point sources remain. Legacy Skill Tree investments are refunded at their historical costs once when a save is migrated to Upgrade System version 2. New saves persist version 2 upgrade ranks.
-- The upgrade reset/refund action is unavailable. A #2.2, A #3.2, C #5, D #1 and D #2 remain Disabled.
+- A global `Reset & Recalculate SP` action is available from both Skill Tree views. It refunds the exact SP invested in current version 2 ranks, clears all ranks, refreshes effects, and saves immediately. It does not award duplicate SP through the lifetime Source Ledger. If the reset removes Equipment slot capacity, affected items are unequipped but remain in Inventory; Furnace queue jobs beyond the reduced unlocked capacity are cancelled with recipe ingredients refunded.
+- Legacy version 1 Skill Tree investments use their historical refund calculation. The preview guards against unsafe integer overflow.
+- A #2.2, A #3.2, C #5, D #1 and D #2 remain Disabled.
 
