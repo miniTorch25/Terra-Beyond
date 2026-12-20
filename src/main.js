@@ -1947,7 +1947,7 @@ function confirmBiomeUnlock() {
       closeBiomeUnlockConfirmation();
       return;
     }
-    if (!unlockedBiomeIds.has(subbiome.biomeId)) {
+    if (!canUnlockSubbiome(subbiome, unlockedBiomeIds)) {
       closeBiomeUnlockConfirmation();
       const parent = getBiomeById(subbiome.biomeId);
       showToast("warning", "Unlock " + (parent?.name || "the parent biome") + " before unlocking this sub-biome.");
