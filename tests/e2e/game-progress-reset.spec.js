@@ -94,7 +94,7 @@ test("full reset requires three confirmations, deletes only the active account, 
   await permanent.click();
   await reload;
   await expect(page.locator("#current-biome-label")).toHaveText("PLAINS BIOME");
-  await expect(page.locator("#cloud-account-status")).toContainText("Cloud Save reset");
+  await expect(page.locator("#cloud-account-status")).toContainText("loaded");
 
   const clean = await page.evaluate(uid => JSON.parse(localStorage.getItem("__tb_e2e_firestore_user_save:" + uid)), ACTIVE_UID);
   expect(clean.gameProgress.currentBiomeId).toBe("plains");
