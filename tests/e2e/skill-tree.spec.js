@@ -47,7 +47,7 @@ test("Upgrade Center exposes the four categories and purchases upgrades",async({
  await detail.locator("#skill-info-upgrade").click();
  saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("terra-beyond-game-save")));
  expect(saved.skillTree.levels.b_extra_prestige_sp).toBe(1);
- expect(saved.skillTreePoints).toBe(352);
+ expect(saved.skillTreePoints).toBe(277);
  await page.keyboard.press("Escape");
  await panel.locator("[data-skill-back]").click();
  await panel.locator('[data-skill-branch="D"]').click();
