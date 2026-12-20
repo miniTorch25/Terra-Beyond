@@ -2636,7 +2636,7 @@ function setGameResetStatus(message, state = "info") {
   status.textContent = message;
   status.dataset.state = state;
 }
-async function deleteAllGameProgress() {
+async async function deleteAllGameProgress() {
   if (gameProgressResetInProgress) return;
   const phrase = document.querySelector("#game-reset-confirmation-word");
   const button = document.querySelector("#game-reset-permanent-button");
