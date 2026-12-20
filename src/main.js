@@ -337,14 +337,14 @@ function refreshSkillTreeProductionTimers(previousTreeState, nextTreeState) {
   const nextBonuses = getSkillTreeBonuses(nextTreeState, prestigeLevel);
   if (!active || furnaceState.progressSeconds <= 0) {
     const fuelItem=furnaceState.burningFuelItemId;
-    if(fuelItem){const oldFuel=getFurnaceFuelDuration(fuelItem,previousBonuses.extraFuelSeconds),newFuel=getFurnaceFuelDuration(fuelItem,nextBonuses.extraFuelSeconds);if(oldFuel>0&&oldFuel!==newFuel)furnaceState={...furnaceState,fuelRemainingSeconds:Math.min(newFuel,Number((furnaceState.fuelRemainingSeconds/oldFuel*newFuel).toFixed(2)))};}
+    if(fuelItem){const oldFuel=getFurnaceFuelDuration(fuelItem),newFuel=getFurnaceFuelDuration(fuelItem);if(oldFuel>0&&oldFuel!==newFuel)furnaceState={...furnaceState,fuelRemainingSeconds:Math.min(newFuel,Number((furnaceState.fuelRemainingSeconds/oldFuel*newFuel).toFixed(2)))};}
     return;
   }
   const previousDuration = getFurnaceEffectiveDuration(active.recipe, {common:previousBonuses.furnaceCycleReduction,alloy:previousBonuses.alloyTimeReduction});
   const nextDuration = getFurnaceEffectiveDuration(active.recipe, {common:nextBonuses.furnaceCycleReduction,alloy:nextBonuses.alloyTimeReduction});
   if (previousDuration !== nextDuration) furnaceState = {...furnaceState,progressSeconds:Math.min(nextDuration-0.01,Number((furnaceState.progressSeconds/previousDuration*nextDuration).toFixed(2)))};
   const fuelItem=furnaceState.burningFuelItemId;
-  if(fuelItem){const oldFuel=getFurnaceFuelDuration(fuelItem,previousBonuses.extraFuelSeconds),newFuel=getFurnaceFuelDuration(fuelItem,nextBonuses.extraFuelSeconds);if(oldFuel>0&&oldFuel!==newFuel)furnaceState={...furnaceState,fuelRemainingSeconds:Math.min(newFuel,Math.ceil(furnaceState.fuelRemainingSeconds/oldFuel*newFuel))};}
+  if(fuelItem){const oldFuel=getFurnaceFuelDuration(fuelItem),newFuel=getFurnaceFuelDuration(fuelItem);if(oldFuel>0&&oldFuel!==newFuel)furnaceState={...furnaceState,fuelRemainingSeconds:Math.min(newFuel,Math.ceil(furnaceState.fuelRemainingSeconds/oldFuel*newFuel))};}
 }
 function applyRestoredGameProgress(restoredGameProgress) {
   if (!restoredGameProgress) return false;
@@ -854,7 +854,7 @@ window.setInterval(() => {
   if(elapsed<1)return;
   lastFurnaceTickAt+=elapsed*1000;
   const bonuses=getSkillBonuses();
-  const result=advanceFurnace(furnaceState,inventoryState,elapsed,{common:bonuses.furnaceCycleReduction,alloy:bonuses.alloyTimeReduction,fuelBonusSeconds:bonuses.extraFuelSeconds});
+  const result=advanceFurnace(furnaceState,inventoryState,elapsed,{common:bonuses.furnaceCycleReduction,alloy:bonuses.alloyTimeReduction});
   if(!result.changed)return;
   furnaceState=result.furnaceState;
   inventoryState=result.inventoryState;
