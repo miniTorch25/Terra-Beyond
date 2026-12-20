@@ -36,6 +36,7 @@ export const BIOMES = Object.freeze([
   Object.freeze({
     id: "deep_caverns",
     act: 1,
+    requiredPrestige: 1,
     name: "Deep Caverns",
     description: "A remote underground layer of dense Deepslate and increasingly rare Lapis, Gold, Tungsten, and Diamond deposits.",
     unlocked: false,
@@ -46,14 +47,14 @@ export const BIOMES = Object.freeze([
       Object.freeze({ itemId: "lead_bar", amount: 50 }),
     ]),
   }),
-  Object.freeze({ id:"desert", act:1, name:"Desert", description:"A sun-scorched expanse of shifting sand, ancient ruins, hardy cacti, and precious Topaz deposits.", unlocked:false, requiredPrestige:1, unlockCost:Object.freeze([Object.freeze({itemId:"deepslate_item",amount:64}),Object.freeze({itemId:"lapis_cube",amount:75}),Object.freeze({itemId:"gold_bar",amount:50}),Object.freeze({itemId:"tungsten_bar",amount:25}),Object.freeze({itemId:"diamond",amount:8})]) }),
+  Object.freeze({ id:"desert", act:1, name:"Desert", description:"A sun-scorched expanse of shifting sand, ancient ruins, hardy cacti, and precious Topaz deposits.", unlocked:false, requiredPrestige:2, unlockCost:Object.freeze([Object.freeze({itemId:"deepslate_item",amount:64}),Object.freeze({itemId:"lapis_cube",amount:75}),Object.freeze({itemId:"gold_bar",amount:50}),Object.freeze({itemId:"tungsten_bar",amount:25}),Object.freeze({itemId:"diamond",amount:8})]) }),
   Object.freeze({
     id: "jungle",
     act: 1,
     name: "Jungle",
     description: "A lush tropical biome of towering jungle trees, dangerous spike traps, rich peat beds, and valuable Nickel, Jade, Titanium, and Manganese deposits.",
     unlocked: false,
-    requiredPrestige: 1,
+    requiredPrestige: 3,
     unlockCost: Object.freeze([
       Object.freeze({ itemId: "item_cactus", amount: 100 }),
       Object.freeze({ itemId: "ancient_inscription", amount: 50 }),
@@ -67,7 +68,7 @@ export const BIOMES = Object.freeze([
     name: "Sunken Sea",
     description: "A vast sunken ocean biome of shifting sea sand, rugged sea rock, living Prismarine crystals, and valuable Cobalt, Chromium, Sodium, and Aquamarine deposits.",
     unlocked: false,
-    requiredPrestige: 1,
+    requiredPrestige: 5,
     unlockCost: Object.freeze([
       Object.freeze({ itemId: "jade", amount: 80 }),
       Object.freeze({ itemId: "manganese", amount: 60 }),
@@ -82,7 +83,7 @@ export const BIOMES = Object.freeze([
     name: "Volcano",
     description: "A volcanic biome of tough Tuff, Rose Quartz, Brimstone, Cinnabar, and rare Obsidian. Its Slag sources flow with molten amber liquid.",
     unlocked: false,
-    requiredPrestige: 1,
+    requiredPrestige: 7,
     unlockCost: Object.freeze([
       Object.freeze({ itemId: "cobalt_ingot", amount: 50 }),
       Object.freeze({ itemId: "chromium_plate", amount: 50 }),
