@@ -122,6 +122,28 @@ test("a legacy save with Desert already unlocked can still visit it at Prestige 
   await expect(desert).toHaveText("Visit");
 });
 
+test("Prestige stays disabled until every available Encyclopedia block is discovered in the current cycle", async ({ page }) => {
+  const save = seedProgress(["plains", "tundra", "cave"]);
+  save.discoveredBlockIds = save.discoveredBlockIds.filter(id => id !== "emerald_ore");
+  await page.addInitScript(initialSave => {
+    localStorage.setItem("terra-beyond-game-save", JSON.stringify(initialSave));
+  }, save);
+  await page.goto("/");
+  await page.locator("#map-open").click();
+  await page.locator('[data-map-mode="prestige"]').click();
+
+  const prestigeButton = page.locator("[data-prestige-open]");
+  await expect(prestigeButton).toBeDisabled();
+  await expect(page.locator(".prestige-eligibility")).toContainText("1 blocks remaining");
+  const plainsRow = page.locator(".prestige-encyclopedia-row").filter({ hasText: "Plains" });
+  await expect(plainsRow).toContainText("6/7");
+  await expect(plainsRow).toContainText("Emerald Ore");
+
+  const afterUnlockGate = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
+  expect(afterUnlockGate.discoveredBlockIds).not.toContain("emerald_ore");
+  expect(afterUnlockGate.destroyedBlockCounts.emerald_ore || 0).toBe(0);
+});
+
 test("Prestige cannot be repeated after reaching level 12", async ({ page }) => {
   await page.addInitScript((save) => { localStorage.setItem("terra-beyond-game-save", JSON.stringify({ ...save, prestigeLevel: 12 })); }, seedProgress(["plains", "tundra", "cave", "deep_caverns", "desert"]));
   await page.goto("/");
