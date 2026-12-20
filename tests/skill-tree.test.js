@@ -104,3 +104,10 @@ test("invested Skill Points are calculated from the current level costs", () => 
   const state = createSkillTreeState({ levels: { strong_hands: 3, lucky_break: 2, steady_heat: 1 } });
   assert.equal(getSkillTreePointsSpent(state), 1 + 1 + 2 + 1 + 2 + 1);
 });
+
+
+test("Encyclopedia SP bonuses add to the base discovery reward", () => {
+  const state = createSkillTreeState({ levels: { field_notes: 2, treasure_lore: 1 } });
+  const bonuses = getSkillTreeBonuses(state);
+  assert.equal(bonuses.discoveryPoints, 3);
+});
