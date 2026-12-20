@@ -162,3 +162,52 @@ test("Cloud Save deletion failure leaves the current gameplay progress intact", 
   await expect(page.locator("#ic-balance")).toHaveAttribute("title", /987,654/);
   expect(await page.evaluate(() => Number(localStorage.getItem("__tb_e2e_firestore_user_save:delete-count") || 0))).toBe(0);
 });
+
+test("signed-out reset clears only the current device session and does not delete any Google Account Cloud Save", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__TB_E2E_INITIAL_USER__ = null;
+    if (sessionStorage.getItem("terra-beyond-signed-out-reset-seeded")) return;
+    localStorage.setItem("terra-beyond-game-save", JSON.stringify({
+      version: 1,
+      savedAt: Date.now(),
+      currentBiomeId: "deep_caverns",
+      unlockedBiomeIds: ["plains", "tundra", "cave", "deep_caverns"],
+      blockId: "deepslate_block",
+      blockHp: 135,
+      inventoryCounts: { coal: 15 },
+      detachedItems: [],
+      nextWorldItemId: 1,
+      catalystBalance: 54321,
+      prestigeLevel: 3,
+      skillTree: { version: 2, levels: { a_base_damage: 1 } },
+      skillTreePoints: 97,
+      skillPointSources: { prestige: 0, encyclopedia: 0, biomeUnlock: 0, recovered: 100 },
+      destroyedBlockCounts: { grass: 20 },
+      discoveredBlockIds: ["grass"],
+      unlockedStations: ["furnace"],
+      craftedRecipes: [],
+      furnaceState: null,
+      equipment: {},
+    }));
+    localStorage.setItem("__tb_e2e_firestore_user_save:other-account-preserved", JSON.stringify({
+      schemaVersion: 1,
+      gameProgress: { currentBiomeId: "jungle", catalystBalance: 12345 },
+    }));
+    sessionStorage.setItem("terra-beyond-signed-out-reset-seeded", "true");
+  });
+  await page.goto("/");
+  await expect(page.locator("#cloud-account-user")).toHaveText("Not signed in");
+  await openSettings(page);
+  const finalStep = await proceedToFinalConfirmation(page);
+  await finalStep.locator("#game-reset-confirmation-word").fill("DELETE");
+  await finalStep.locator("#game-reset-permanent-button").click();
+  await page.waitForLoadState("load");
+
+  await expect(page.locator("#current-biome-label")).toHaveText("PLAINS BIOME");
+  await expect(page.locator("#cloud-account-user")).toHaveText("Not signed in");
+  expect(await page.evaluate(() => localStorage.getItem("terra-beyond-game-save"))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("__tb_e2e_firestore_user_save:delete-count"))).toBeNull();
+  const otherAccount = await page.evaluate(() => JSON.parse(localStorage.getItem("__tb_e2e_firestore_user_save:other-account-preserved")));
+  expect(otherAccount.gameProgress.catalystBalance).toBe(12345);
+  expect(await page.evaluate(() => localStorage.getItem("terra-beyond-settings"))).not.toBeNull();
+});
