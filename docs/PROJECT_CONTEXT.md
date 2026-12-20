@@ -5,7 +5,7 @@ This is the living engineering reference for future Terra Beyond updates. Read i
 ## Required workflow for every update
 
 1. Check the latest `main` commit, open Pull Requests, and recent GitHub Actions runs before editing.
-2. Read this file and `README.md`, then inspect the specific implementation and related tests on the current branch.
+2. Read this file and `README.md`, then inspect the specific implementation and related tests on the current branch. For Skill Tree or Skill Point work, also read `docs/SKILL_UPGRADE_BALANCE.md`; it records the proposed replacement upgrade catalog, SP prices, and Prestige estimate, and must be treated as a proposal until its open decisions are resolved.
 3. Preserve stable IDs, save compatibility, DOM hooks, and the established UI decisions below unless the task explicitly changes them.
 4. Add or update unit and Playwright tests for behavior changes. Run `npm test` and `npm run test:e2e` through the repository workflow.
 5. When branch rules permit and the user prefers direct updates, commit the focused change to main without a Pull Request. Otherwise, use a focused branch and Pull Request. Merge only after the required checks complete successfully; never treat a pending, canceled, or skipped run as a pass.
