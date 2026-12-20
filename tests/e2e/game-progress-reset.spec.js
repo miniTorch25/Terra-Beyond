@@ -201,8 +201,9 @@ test("signed-out reset clears only the current device session and does not delet
   await openSettings(page);
   const finalStep = await proceedToFinalConfirmation(page);
   await finalStep.locator("#game-reset-confirmation-word").fill("DELETE");
+  const reload = page.waitForEvent("load");
   await finalStep.locator("#game-reset-permanent-button").click();
-  await page.waitForLoadState("load");
+  await reload;
 
   await expect(page.locator("#current-biome-label")).toHaveText("PLAINS BIOME");
   await expect(page.locator("#cloud-account-user")).toHaveText("Not signed in");
