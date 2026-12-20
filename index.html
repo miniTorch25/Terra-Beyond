@@ -299,6 +299,11 @@
         <label class="setting-row" for="setting-hide-duplicate-mode"><span><strong>Hide Duplicate Mode</strong><small>Hide Duplicate from the Item and Liquid Click Mode cycle. Turn this off to duplicate items directly from Inventory.</small></span><input id="setting-hide-duplicate-mode" type="checkbox" data-game-setting="hideDuplicateMode" checked></label>
         <button class="more-secondary-button" id="reset-panel-layouts" type="button">Restore Default Panel Layouts</button>
       </section>
+      <section class="more-section more-danger-section" aria-labelledby="game-data-management-title">
+        <div class="more-section-heading"><span class="more-section-icon" aria-hidden="true">!</span><div><h3 id="game-data-management-title">Data Management</h3><p>Start Terra Beyond again from a completely empty game save.</p></div></div>
+        <p class="more-warning">This permanently deletes gameplay progress from this device session and the Cloud Save belonging to the Google Account currently signed in. Other Google Accounts, gameplay settings, panel layouts, and display preferences are not changed.</p>
+        <button class="more-secondary-button" id="reset-all-game-progress" type="button">Reset All Game Progress</button>
+      </section>
     </div>
   </section>
 
@@ -340,6 +345,40 @@
     </article>
   </section>
 
+  <section class="prestige-confirm-overlay game-reset-overlay" id="game-reset-warning-overlay" aria-hidden="true" hidden>
+    <article class="prestige-confirm-dialog game-reset-dialog" role="dialog" aria-modal="true" aria-labelledby="game-reset-warning-title">
+      <h2 id="game-reset-warning-title">Reset All Game Progress?</h2>
+      <p>This will erase the current gameplay save, including Inventory, currency, biome unlocks, Skill Tree, Prestige, Encyclopedia discoveries, equipment, Hotbars, Crafting, Furnace queues, Artifacts, mining statistics, and world progress.</p>
+      <p>Gameplay settings, panel layouts, and UI/display preferences will remain unchanged.</p>
+      <div class="prestige-confirm-actions">
+        <button id="game-reset-warning-cancel" type="button">Cancel</button>
+        <button id="game-reset-warning-continue" type="button">Continue</button>
+      </div>
+    </article>
+  </section>
+  <section class="prestige-confirm-overlay game-reset-overlay" id="game-reset-final-overlay" aria-hidden="true" hidden>
+    <article class="prestige-confirm-dialog game-reset-dialog" role="dialog" aria-modal="true" aria-labelledby="game-reset-final-title">
+      <h2 id="game-reset-final-title">Are You Absolutely Sure?</h2>
+      <p>Your current game progress and the Cloud Save for the Google Account currently signed in will be permanently deleted. This action cannot be undone.</p>
+      <div class="prestige-confirm-actions">
+        <button id="game-reset-final-back" type="button">Go Back</button>
+        <button id="game-reset-final-continue" type="button">Continue</button>
+      </div>
+    </article>
+  </section>
+  <section class="prestige-confirm-overlay game-reset-overlay" id="game-reset-type-overlay" aria-hidden="true" hidden>
+    <article class="prestige-confirm-dialog game-reset-dialog" role="dialog" aria-modal="true" aria-labelledby="game-reset-type-title">
+      <h2 id="game-reset-type-title">Delete Everything?</h2>
+      <p>To confirm this irreversible reset, type <strong>DELETE</strong> exactly as shown. No progress will be cleared unless Cloud Save deletion is verified first.</p>
+      <label class="game-reset-phrase-label" for="game-reset-confirmation-word">Type DELETE to confirm</label>
+      <input id="game-reset-confirmation-word" class="game-reset-phrase-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="DELETE">
+      <p id="game-reset-processing-status" class="game-reset-processing-status" role="status" aria-live="polite">Waiting for confirmation.</p>
+      <div class="prestige-confirm-actions">
+        <button id="game-reset-type-back" type="button">Go Back</button>
+        <button id="game-reset-permanent-button" type="button" disabled>Permanently Delete All Progress</button>
+      </div>
+    </article>
+  </section>
   <section class="prestige-confirm-overlay" id="prestige-confirm-overlay" aria-hidden="true" hidden>
     <article class="prestige-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="prestige-confirm-title">
       <h2 id="prestige-confirm-title">Confirm Prestige?</h2>
@@ -400,6 +439,22 @@
           <button id="skill-reset-confirm-button" type="button">Confirm Reset</button>
         </div>
       </section>
+    </article>
+  </section>
+  <section class="prestige-confirm-overlay skill-tree-reset-overlay" id="skill-tree-reset-overlay" aria-hidden="true" hidden>
+    <article class="prestige-confirm-dialog skill-tree-reset-dialog" role="dialog" aria-modal="true" aria-labelledby="skill-tree-reset-title">
+      <h2 id="skill-tree-reset-title">Reset Skill Tree?</h2>
+      <p>All purchased ranks will be removed. Invested SP will be returned to Available SP; lifetime source totals will not be awarded again.</p>
+      <div class="skill-tree-reset-summary">
+        <div><span>Ranks to reset</span><strong id="skill-tree-reset-ranks">0</strong></div>
+        <div><span>SP invested</span><strong id="skill-tree-reset-invested">0 SP</strong></div>
+        <div><span>SP refund</span><strong id="skill-tree-reset-refund">0 SP</strong></div>
+        <div><span>Available SP after reset</span><strong id="skill-tree-reset-result">0 SP</strong></div>
+      </div>
+      <div class="prestige-confirm-actions">
+        <button id="skill-tree-reset-cancel" type="button">Cancel</button>
+        <button id="skill-tree-reset-confirm" type="button">Reset Skill Tree</button>
+      </div>
     </article>
   </section>
   <section class="item-detail-overlay skill-points-overlay" id="skill-points-overlay" aria-hidden="true" hidden>
