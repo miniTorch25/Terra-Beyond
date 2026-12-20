@@ -40,11 +40,24 @@ test("Deep Caverns appears after Cave and can be entered", async ({ page }) => {
   await expect(page.locator("#hp-max")).toHaveText("135");
 });
 
-test("Deep Caverns unlock consumes its four required materials", async ({ page }) => {
+test("Deep Caverns requires Prestige 1 before a new unlock", async ({ page }) => {
+  await loadDeepCavernsSave(page, {
+    currentBiomeId: "cave",
+    unlockedBiomeIds: ["plains", "tundra", "cave"],
+    prestigeLevel: 0,
+  });
+  await page.locator("#map-open").click();
+  const row = page.locator('[data-biome-row="deep_caverns"]');
+  await expect(row.locator(".biome-visit-button")).toBeDisabled();
+  await expect(row.locator(".biome-visit-button")).toHaveText("Prestige 1 Required");
+});
+
+test("Deep Caverns unlock consumes its four required materials at Prestige 1", async ({ page }) => {
   await loadDeepCavernsSave(page, {
     currentBiomeId: "cave",
     unlockedBiomeIds: ["plains", "tundra", "cave"],
     inventoryCounts: { coal: 50, copper_bar: 50, iron_bar: 50, lead_bar: 50 },
+    prestigeLevel: 1,
   });
   await page.locator("#map-open").click();
   const row = page.locator('[data-biome-row="deep_caverns"]');
