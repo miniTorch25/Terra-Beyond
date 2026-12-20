@@ -21,6 +21,7 @@ async function proceedToFinalConfirmation(page) {
 
 test("full reset requires three confirmations, deletes only the active account, and preserves settings/layout", async ({ page }) => {
   await page.addInitScript(({ activeUid, otherUid }) => {
+    localStorage.setItem("terra-beyond-settings", JSON.stringify({ showMiningFeedback: false }));
     localStorage.setItem("terra-beyond-game-save", JSON.stringify({
       version: 1,
       savedAt: Date.now(),
