@@ -181,14 +181,49 @@ export function getLegacySkillTreePointsSpent(saved) {
   return Number.isSafeInteger(total) ? total : Number.MAX_SAFE_INTEGER;
 }
 
+export function getSkillResetPreview(state, skillPoints = 0) {
+  const current = createSkillTreeState(state);
+  const available = Number.isSafeInteger(skillPoints) && skillPoints >= 0 ? skillPoints : 0;
+  const isCurrentTree = state?.version === SKILL_TREE_VERSION;
+  const investedPoints = isCurrentTree ? getSkillTreePointsSpent(current) : getLegacySkillTreePointsSpent(state);
+  const resetNodeIds = isCurrentTree
+    ? SKILL_TREE_BRANCHES.flatMap(branch => branch.nodes
+      .filter(node => getSkillNodeLevel(current, node.id) > 0)
+      .map(node => node.id))
+    : Object.keys(isRecord(state?.levels) ? state.levels : {}).filter(id =>
+      Number.isSafeInteger(state.levels[id]) && state.levels[id] > 0);
+  const totalRanks = isCurrentTree
+    ? resetNodeIds.reduce((sum, id) => sum + getSkillNodeLevel(current, id), 0)
+    : resetNodeIds.reduce((sum, id) => sum + normalizeLevel(state.levels[id], 3), 0);
+  const overflow = investedPoints > Number.MAX_SAFE_INTEGER - available;
+  return {
+    canReset: !overflow && (investedPoints > 0 || totalRanks > 0),
+    reason: overflow ? "points-overflow" : null,
+    totalRanks,
+    investedPoints,
+    refundedPoints: overflow ? 0 : investedPoints,
+    availableSkillPoints: available,
+    resultingSkillPoints: overflow ? available : available + investedPoints,
+    resetNodeIds,
+  };
+}
+
 export function refundAllSkillPoints(state, skillPoints) {
   const current = createSkillTreeState();
+  const preview = getSkillResetPreview(state, skillPoints);
   const available = Number.isSafeInteger(skillPoints) && skillPoints >= 0 ? skillPoints : 0;
-  const invested = getLegacySkillTreePointsSpent(state);
-  if (invested > Number.MAX_SAFE_INTEGER - available) {
-    return { success:false, reason:"points-overflow", skillTreeState:current, skillTreePoints:available, refundedPoints:0 };
+  if (preview.reason === "points-overflow") {
+    return { success:false, reason:"points-overflow", skillTreeState:current, skillTreePoints:available, refundedPoints:0, resetNodeIds:preview.resetNodeIds };
   }
-  return { success:invested > 0, skillTreeState:current, skillTreePoints:available + invested, refundedPoints:invested };
+  return {
+    success:preview.canReset,
+    reason:null,
+    skillTreeState:current,
+    skillTreePoints:preview.resultingSkillPoints,
+    refundedPoints:preview.refundedPoints,
+    resetNodeIds:preview.resetNodeIds,
+    totalRanks:preview.totalRanks,
+  };
 }
 
 function prerequisiteMet(state, node) {
@@ -243,7 +278,7 @@ export function getSkillTreeRows(nodes) {
   const entries = Array.isArray(nodes) ? nodes : [];
   return entries.map(node => ({ capacity:entries.length, nodes:[node] }));
 }
-export function getSkillResetPreview() { return { canReset:false, refundedPoints:0, resetNodeIds:[] }; }
+export { getSkillResetPreview };
 export function resetSkill(state, skillPoints) {
   return { success:false, reason:"reset-unavailable", skillTreeState:createSkillTreeState(state), skillTreePoints:skillPoints, refundedPoints:0, resetNodeIds:[] };
 }
