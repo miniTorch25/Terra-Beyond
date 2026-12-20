@@ -79,8 +79,8 @@ export function getFurnaceEffectiveDuration(recipe,timeReductions={}){
   const normalized=normalizeRecipe(recipe);
   if(!normalized)return 1;
   const reduction=typeof timeReductions==="number"
-    ? (normalized.category==="alloy"?0:Math.max(0,Math.floor(FURNACE_CYCLE_SECONDS-timeReductions)))
-    : Math.max(0,Math.floor(Number(timeReductions?.[normalized.category])||0));
+    ? (normalized.category==="alloy"?0:Math.max(0,FURNACE_CYCLE_SECONDS-timeReductions))
+    : Math.max(0,Number(timeReductions?.[normalized.category])||0);
   return Math.max(1,normalized.durationSeconds-reduction);
 }
 
@@ -180,7 +180,8 @@ export function advanceFurnace(state,inventoryState,elapsedSeconds=1,timeReducti
   const next={...state,queue:state.queue.map(entry=>entry?cloneQueueEntry(entry):null),fuels:cloneSlots(state.fuels,FURNACE_FUEL_SLOTS.length)};
   let nextInventory=inventoryState,changed=false;
   const completed=[];
-  for(let second=0;second<elapsedSeconds;second++){
+  for(let remaining=elapsedSeconds;remaining>0;remaining-=0.25){
+    const step=Math.min(0.25,remaining);
     if(next.activeSlotIndex===null||!next.queue[next.activeSlotIndex])next.activeSlotIndex=firstQueuedSlot(next.queue);
     if(next.activeSlotIndex<0){next.activeSlotIndex=null;next.progressSeconds=0;break;}
     const active=next.queue[next.activeSlotIndex];
@@ -188,7 +189,7 @@ export function advanceFurnace(state,inventoryState,elapsedSeconds=1,timeReducti
       next.burningFuelItemId=null;next.fuelRemainingSeconds=0;next.fuels=compactFuelSlots(next.fuels);
       const queuedFuel=next.fuels[0];
       if(!queuedFuel){
-        const drained=Math.max(0,next.progressSeconds-1);
+        const drained=Math.max(0,next.progressSeconds-step);
         if(drained!==next.progressSeconds){next.progressSeconds=drained;changed=true;}
         continue;
       }
@@ -199,8 +200,8 @@ export function advanceFurnace(state,inventoryState,elapsedSeconds=1,timeReducti
       next.fuelRemainingSeconds=FURNACE_FUEL_DURATIONS[queuedFuel.itemId];
       changed=true;
     }
-    next.fuelRemainingSeconds-=1;
-    next.progressSeconds+=1;
+    next.fuelRemainingSeconds=Math.max(0,next.fuelRemainingSeconds-step);
+    next.progressSeconds=Number((next.progressSeconds+step).toFixed(2));
     changed=true;
     if(next.fuelRemainingSeconds<=0){
       next.fuelRemainingSeconds=0;
@@ -218,9 +219,9 @@ export function advanceFurnace(state,inventoryState,elapsedSeconds=1,timeReducti
   return {furnaceState:next,inventoryState:nextInventory,completed,changed};
 }
 
-export function migrateLegacyFurnaceState(savedFurnace,savedAlloySmelter){
+export function migrateLegacyFurnaceState(savedFurnace,savedAlloySmelter,extraFuelSeconds=0,smeltTimeReduction=0){
   const furnace=savedFurnace&&typeof savedFurnace==="object"?savedFurnace:{};
-  const currentFurnaceState=Array.isArray(furnace.queue)?restoreFurnaceState(furnace):null;
+  const currentFurnaceState=Array.isArray(furnace.queue)?restoreFurnaceState(furnace,extraFuelSeconds,smeltTimeReduction):null;
   const legacyAlloy=restoreAlloySmelterState(savedAlloySmelter);
   const hasLegacyAlloyJobs=legacyAlloy.queue.some(Boolean);
   if(currentFurnaceState&&!hasLegacyAlloyJobs)return {state:currentFurnaceState,refunds:{}};
@@ -273,8 +274,8 @@ export function migrateLegacyFurnaceState(savedFurnace,savedAlloySmelter){
     fuels=cloneSlots(furnace.fuels,FURNACE_FUEL_SLOTS.length)
       .filter(slot=>slot&&Object.hasOwn(FURNACE_FUEL_DURATIONS,slot.itemId));
     const firstFuel=fuels[0];
-    if(firstFuel&&Number.isSafeInteger(furnace.fuelRemainingSeconds)&&furnace.fuelRemainingSeconds>0
-      &&furnace.fuelRemainingSeconds<=FURNACE_FUEL_DURATIONS[firstFuel.itemId]){
+    if(firstFuel&&Number.isFinite(furnace.fuelRemainingSeconds)&&furnace.fuelRemainingSeconds>0
+      &&furnace.fuelRemainingSeconds<=getFurnaceFuelDuration(firstFuel.itemId,extraFuelSeconds)){
       burningFuelItemId=firstFuel.itemId;
       fuelRemainingSeconds=furnace.fuelRemainingSeconds;
       fuels[0]=firstFuel.count>1?{...firstFuel,count:firstFuel.count-1}:null;
@@ -292,22 +293,22 @@ export function migrateLegacyFurnaceState(savedFurnace,savedAlloySmelter){
     burningFuelItemId,fuelRemainingSeconds},refunds};
 }
 
-export function restoreFurnaceState(saved){
+export function restoreFurnaceState(saved,extraFuelSeconds=0,smeltTimeReduction=0){
   if(!saved||typeof saved!=="object")return createFurnaceState();
   if(!Array.isArray(saved.queue)){
-    return migrateLegacyFurnaceState(saved,null).state;
+    return migrateLegacyFurnaceState(saved,null,extraFuelSeconds,smeltTimeReduction).state;
   }
   const queue=Array.from({length:FURNACE_QUEUE_SLOTS.length},(_,index)=>cloneQueueEntry(saved.queue[index]));
   const savedIndex=saved.activeSlotIndex;
   const activeSlotIndex=Number.isInteger(savedIndex)&&savedIndex>=0&&savedIndex<queue.length&&queue[savedIndex]?savedIndex:firstQueuedSlot(queue);
   const active=activeSlotIndex>=0?queue[activeSlotIndex]:null;
   const progressSeconds=active&&Number.isFinite(saved.progressSeconds)
-    ?Math.max(0,Math.min(getFurnaceEffectiveDuration(active.recipe,{})-1,Math.floor(saved.progressSeconds))):0;
+    ?Math.max(0,Math.min(getFurnaceEffectiveDuration(active.recipe,{common:smeltTimeReduction,alloy:smeltTimeReduction})-0.01,saved.progressSeconds)):0;
   const fuels=cloneSlots(saved.fuels,FURNACE_FUEL_SLOTS.length).filter(slot=>slot&&Object.hasOwn(FURNACE_FUEL_DURATIONS,slot.itemId));
   const normalizedFuels=[...fuels,...emptySlots(FURNACE_FUEL_SLOTS.length-fuels.length)];
   const burningFuelItemId=Object.hasOwn(FURNACE_FUEL_DURATIONS,saved.burningFuelItemId)?saved.burningFuelItemId:null;
-  const maxFuel=burningFuelItemId?FURNACE_FUEL_DURATIONS[burningFuelItemId]:0;
-  const fuelRemainingSeconds=burningFuelItemId&&Number.isSafeInteger(saved.fuelRemainingSeconds)
+  const maxFuel=burningFuelItemId?getFurnaceFuelDuration(burningFuelItemId,extraFuelSeconds):0;
+  const fuelRemainingSeconds=burningFuelItemId&&Number.isFinite(saved.fuelRemainingSeconds)
     ?Math.max(0,Math.min(maxFuel,saved.fuelRemainingSeconds)):0;
   return {queue,activeSlotIndex:activeSlotIndex<0?null:activeSlotIndex,progressSeconds,fuels:normalizedFuels,
     burningFuelItemId:fuelRemainingSeconds>0?burningFuelItemId:null,fuelRemainingSeconds};

@@ -82,3 +82,14 @@ test("auto-equip chooses the first empty unlocked slot, then falls back to the f
   assert.equal(getNextAutoEquipSlotIndex(fullTool, "tool"), 0);
   assert.equal(getNextAutoEquipSlotIndex(empty, "invalid"), -1);
 });
+
+test("Tool and Sword upgrade ranks unlock their additional equipment slots",()=>{
+ const inventory=owned("sharp_stone","stone_dagger");
+ const state=createEquipmentState();
+ assert.equal(isEquipmentSlotUnlocked("tool",1),false);
+ assert.equal(isEquipmentSlotUnlocked("tool",1,{tool:1}),true);
+ assert.equal(isEquipmentSlotUnlocked("sword",2,{sword:1}),false);
+ assert.equal(isEquipmentSlotUnlocked("sword",2,{sword:2}),true);
+ assert.equal(getNextAutoEquipSlotIndex(state,"tool",{tool:2}),0);
+ assert.equal(equipItem(state,"sharp_stone",inventory,INVENTORY_ITEMS,1,{tool:1}).success,true);
+});

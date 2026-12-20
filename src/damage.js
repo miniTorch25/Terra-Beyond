@@ -41,18 +41,27 @@ export function getPlayerDamageStats(id = null) {
   };
 }
 
-export function getBlockDamage(id, block) {
+export function getBlockDamage(id, block, skillBonuses = {}) {
   const stats = getPlayerDamageStats(id);
   let damage = stats.baseDamage + stats.blockDamage;
   if (id === "sharp_stone" && block?.id === "oak_log") damage += 2;
   if (id === "oak_pick" && block?.id === "emerald_ore") damage -= 1;
   if (id === "diamond_pick" && block?.id === "diamond_ore") damage *= 2;
+  damage += (skillBonuses.baseDamage || 0) + (skillBonuses.blockDamage || 0);
+  damage *= 1 + (skillBonuses.baseDamagePercent || 0) + (skillBonuses.blockDamagePercent || 0);
   return Math.max(0.1, damage);
 }
 
-export function getMobDamage(id = null) {
+export function applyCriticalDamage(damage, skillBonuses = {}, random = Math.random) {
+  const critical = (skillBonuses.criticalChance || 0) > 0 && random() < skillBonuses.criticalChance;
+  return { damage:critical ? damage * (1 + (skillBonuses.criticalDamage || 0)) : damage, critical };
+}
+
+export function getMobDamage(id = null, skillBonuses = {}) {
   const stats = getPlayerDamageStats(id);
-  return stats.baseDamage + stats.mobDamage;
+  let damage = (stats.baseDamage + stats.mobDamage + (skillBonuses.baseDamage || 0) + (skillBonuses.mobDamage || 0)) * (1 + (skillBonuses.baseDamagePercent || 0) + (skillBonuses.mobDamagePercent || 0));
+  if ((skillBonuses.criticalChance || 0) > 0 && Math.random() < skillBonuses.criticalChance) damage *= 1 + (skillBonuses.criticalDamage || 0);
+  return damage;
 }
 
 export function formatDamage(value) {

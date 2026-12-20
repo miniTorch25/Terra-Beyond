@@ -176,3 +176,16 @@ test("Quick Recovery refund refreshes Dynamite's full recharge duration", () => 
   const refreshed = refreshArtifactAbilityCooldowns(state, oldMultiplier, 1, now);
   assert.equal(refreshed.dynamite.cooldownEndsAt, startedAt + DYNAMITE_COOLDOWN_MS);
 });
+
+test("Artifact Use Limit adds charges to charge-based Artifacts without resetting current charges",()=>{
+ const base=createArtifactAbilityState();
+ const partial={...base,picking_gloves:{usesRemaining:2,cooldownEndsAt:null},wood_bucket:{usesRemaining:3,cooldownEndsAt:null},dynamite:{usesRemaining:4,cooldownEndsAt:null}};
+ assert.deepEqual(getPickingGlovesStatus(partial,1000,3),{usesRemaining:2,maxUses:8,onCooldown:false,cooldownRemainingMs:0,cooldownSeconds:0});
+ assert.equal(getWoodBucketStatus(partial,1000,3).maxUses,8);
+ assert.equal(getDynamiteStatus(partial,1000,3).maxUses,13);
+ const restored=restoreArtifactAbilityState(partial,1000,3);
+ assert.equal(restored.picking_gloves.usesRemaining,2);
+ assert.equal(restored.dynamite.usesRemaining,4);
+ const full=restoreArtifactAbilityState(null,1000,3);
+ assert.equal(getPickingGlovesStatus(full,1000,3).usesRemaining,8);
+});

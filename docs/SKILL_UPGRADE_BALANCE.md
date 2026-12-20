@@ -1,6 +1,6 @@
 # Skill Upgrade System — SP Costs & Prestige Estimate
 
-**Status:** Balance proposal for future implementation. This document does not change gameplay code.  
+**Status:** Implemented in the Upgrade Center on `main`; this document is the authoritative balance and behavior reference.  
 **Calculation baseline:** `main` at commit `147e913be9960d3788bcde94b15f47b2e7471b3b` (2026-12-19).
 
 ## 1. Cost rules and assumptions
@@ -132,15 +132,18 @@ At the end of Prestige 5, the simulation has **1,425 SP** remaining after paying
 
 Compared with the previous 46-block estimate, the A–C full-plan estimate falls from 178 to **21 Prestiges**. This is an idealized result because the player is assumed to discover every one of the 430 unique blocks after each Prestige. Missing an Act, biome, or sub-biome discovery will reduce SP income and increase the required Prestige count. Spending SP outside the B #5 income path before it is maxed may also delay the engine milestones.
 
-## 9. Implementation notes
+## 9. Implemented behavior
 
-Before implementation, confirm these remaining behavior decisions:
-1. Whether the proposed `.1` prerequisite rule should apply to all B sub-upgrades, or only where a prerequisite is explicitly specified.
-2. Whether Artifact Use Limit applies to every Artifact or only to Artifacts with charge/use counters.
-3. Whether Extra Fuel Point affects burn duration, fuel storage, or another Furnace fuel value; the UI wording alone does not define the mechanic.
-4. Whether Smelt Time Reduce affects Common recipes only or both Common and Alloy recipes.
-5. Whether Biome Cost reduction also applies to Sub-biome unlock costs.
-6. Whether Critical Damage is a bonus added to base damage or the final critical-hit multiplier.
-7. Whether the D placeholder prices should remain when Mob Spawn and Buff/Debuff are designed.
+- Upgrade Center replaces the previous Skill Tree with four categories A–D and 29 upgrade choices. Disabled entries cannot be purchased.
+- Percentage damage is applied after flat damage: block damage = (Base Damage + Block Damage) × (1 + Base Damage % + Block Damage %); creature damage = (Base Damage + Mob Damage) × (1 + Base Damage % + Mob Damage %).
+- Critical Damage is additional damage on top of the normal hit. Critical unlock grants +1% chance and +50% damage; the rank upgrades raise this to 60% chance and +400% additional damage.
+- Prestige-scaled damage passives use the player's current Prestige count, capped at 12 (12 × 25% = +300%). The two passives remain Disabled.
+- B #1.1 has no prerequisite and only affects drops while Extra Drop Chance is unlocked. Extra Loot starts at +1 when Extra Drop Chance is unlocked.
+- B #2.1 applies only to Wood Bucket, Picking Gloves and Dynamite; it raises maximum charges without refilling current charges.
+- B #3 adds +0.25 seconds to the burn duration of every Furnace fuel type. B #3.1 reduces all Common and Alloy recipe durations by 0.5 seconds per rank, with a 1-second minimum.
+- B #4 affects all liquid sources; B #4.1 adds 1 percentage point to Wood Bucket extraction.
+- B #5 discounts both main Biome and Sub-biome unlock costs. B #5.1 starts at ×1 and four ranks reach ×5. B #5.2 grants +15 SP per Prestige already reached when purchased and +15 SP on every future Prestige.
+- C #4 preserves all owned Artifacts, equipped and unequipped, including equipped slots and remaining ability charges/cooldowns, through Prestige.
+- Existing Skill Point sources remain. Legacy Skill Tree investments are refunded at their historical costs once when a save is migrated to Upgrade System version 2. New saves persist version 2 upgrade ranks.
+- The upgrade reset/refund action is unavailable. A #2.2, A #3.2, C #5, D #1 and D #2 remain Disabled.
 
-Do not copy these values into gameplay code until the remaining behavior decisions and this balance proposal have been reviewed.

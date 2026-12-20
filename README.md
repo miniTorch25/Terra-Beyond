@@ -4,7 +4,7 @@
 
 Before every implementation, bug fix, or content update, read [`docs/PROJECT_CONTEXT.md`](docs/PROJECT_CONTEXT.md) together with this README. Then inspect the latest source files, related tests, and GitHub Actions status on `main`. Keep the context guide updated whenever a compatibility rule, design decision, or balance value changes.
 
-The proposed replacement Skill Upgrade System, SP cost bands, and Prestige estimate are documented in [`docs/SKILL_UPGRADE_BALANCE.md`](docs/SKILL_UPGRADE_BALANCE.md). This is a planning document, not implemented gameplay behavior; review its assumptions and open decisions before Skill Tree work.
+The Upgrade Center replaces the previous Skill Tree with four upgrade categories (A–D). Its SP cost schedule, effect rules and Prestige estimate are documented in [`docs/SKILL_UPGRADE_BALANCE.md`](docs/SKILL_UPGRADE_BALANCE.md).
 
 ## Game progress and Google Cloud Save
 

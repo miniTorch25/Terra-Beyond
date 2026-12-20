@@ -6,23 +6,23 @@ import { sortArtifactInventoryItems } from "./artifact-inventory.js";
 import { BIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts as getBaseBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, getSubbiomeUnlockCosts as getBaseSubbiomeUnlockCosts } from "./biomes.js?v=sunken-sea-subbiomes-20261202";
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
 import { canUnlockBiome, getPrestigeEligibility, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=biome-prestige-requirements-20261201";
-import { getPlayerDamageStats, getBlockDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=pick-damage-balance-20261204";
+import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=skill-upgrade-system-20261220";
 import { createWorkbenchState, CRAFTING_TABLE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, craftRecipe } from "./workbench.js?v=plains-river-content-20261219";
 import { renderRecipeCard } from "./workbench-ui.js?v=bulk-crafting-20261130";
-import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem } from "./equipment.js?v=auto-equip-replace-20261201";
-import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns } from "./artifact-abilities.js?v=dynamite-cooldowns-5s-70s-20261203";
-import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js";
+import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked } from "./equipment.js?v=skill-upgrade-system-20261220";
+import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState } from "./artifact-abilities.js?v=skill-upgrade-system-20261220";
+import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js?v=skill-upgrade-system-20261220";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=dynamite-cooldowns-5s-70s-20261203";
 import { createItemHotbarState, isItemHotbarItem, setItemHotbarSlot, removeItemHotbarSlot, getNextAutoItemHotbarSlotIndex, renderItemHotbar } from "./item-hotbar.js?v=item-hotbar-unequip-20261218";
 import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, isPointWithinLiquidSourceArea, applyLiquidYieldMultiplier } from "./liquid-system.js?v=liquid-yield-sync-20261202";
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
 import { loadSettings, saveSettings } from "./settings.js?v=cloud-save-interval-20261202";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=unified-furnace-20261204";
-import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=plains-river-save-restore-20261219";
-import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillResetPreview, getSkillNodeTotalEffect, getSkillTreeRows, upgradeSkill, resetSkill } from "./skill-tree.js?v=unified-furnace-20261204";
-import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown } from "./skill-points.js?v=skill-tree-refund-layout-20261203";
+import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=skill-upgrade-system-20261220";
+import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, upgradeSkill } from "./skill-tree.js?v=skill-upgrade-system-20261220";
+import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown } from "./skill-points.js?v=skill-upgrade-system-20261220";
 import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes } from "./cloud-save.js?v=cloud-save-interval-20261202";
-import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=plains-river-content-20261219";
+import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=skill-upgrade-system-20261220";
 
 const gameLoadingScreen = document.querySelector("#game-loading-screen");
 const gameLoadingMessage = document.querySelector("#game-loading-message");
@@ -333,12 +333,18 @@ let destroyedBlockCounts = {};
 let discoveredBlockIds = new Set();
 function refreshSkillTreeProductionTimers(previousTreeState, nextTreeState) {
   const active = Number.isInteger(furnaceState.activeSlotIndex) ? furnaceState.queue[furnaceState.activeSlotIndex] : null;
-  if (!active || furnaceState.progressSeconds <= 0) return;
-  const previousBonuses = getSkillTreeBonuses(previousTreeState);
-  const nextBonuses = getSkillTreeBonuses(nextTreeState);
+  const previousBonuses = getSkillTreeBonuses(previousTreeState, prestigeLevel);
+  const nextBonuses = getSkillTreeBonuses(nextTreeState, prestigeLevel);
+  if (!active || furnaceState.progressSeconds <= 0) {
+    const fuelItem=furnaceState.burningFuelItemId;
+    if(fuelItem){const oldFuel=getFurnaceFuelDuration(fuelItem,previousBonuses.extraFuelSeconds),newFuel=getFurnaceFuelDuration(fuelItem,nextBonuses.extraFuelSeconds);if(oldFuel>0&&oldFuel!==newFuel)furnaceState={...furnaceState,fuelRemainingSeconds:Math.min(newFuel,Number((furnaceState.fuelRemainingSeconds/oldFuel*newFuel).toFixed(2)))};}
+    return;
+  }
   const previousDuration = getFurnaceEffectiveDuration(active.recipe, {common:previousBonuses.furnaceCycleReduction,alloy:previousBonuses.alloyTimeReduction});
   const nextDuration = getFurnaceEffectiveDuration(active.recipe, {common:nextBonuses.furnaceCycleReduction,alloy:nextBonuses.alloyTimeReduction});
-  if (previousDuration !== nextDuration) furnaceState = {...furnaceState,progressSeconds:Math.min(nextDuration-1,Math.floor(furnaceState.progressSeconds/previousDuration*nextDuration))};
+  if (previousDuration !== nextDuration) furnaceState = {...furnaceState,progressSeconds:Math.min(nextDuration-0.01,Number((furnaceState.progressSeconds/previousDuration*nextDuration).toFixed(2)))};
+  const fuelItem=furnaceState.burningFuelItemId;
+  if(fuelItem){const oldFuel=getFurnaceFuelDuration(fuelItem,previousBonuses.extraFuelSeconds),newFuel=getFurnaceFuelDuration(fuelItem,nextBonuses.extraFuelSeconds);if(oldFuel>0&&oldFuel!==newFuel)furnaceState={...furnaceState,fuelRemainingSeconds:Math.min(newFuel,Math.ceil(furnaceState.fuelRemainingSeconds/oldFuel*newFuel))};}
 }
 function applyRestoredGameProgress(restoredGameProgress) {
   if (!restoredGameProgress) return false;
@@ -363,7 +369,7 @@ function applyRestoredGameProgress(restoredGameProgress) {
   furnaceState = restoredGameProgress.furnaceState || createFurnaceState();
   equipmentState = restoredGameProgress.equipmentState;
   itemHotbarState = restoredGameProgress.itemHotbarState || createItemHotbarState();
-  artifactAbilityState = restoredGameProgress.artifactAbilityState || createArtifactAbilityState();
+  artifactAbilityState = restoredGameProgress.artifactAbilityState || createArtifactAbilityState(getSkillBonuses().artifactUseLimit);
   if (restoredGameProgress.skillTreeRefundedPoints > 0 && restoredGameProgress.skillTreePreviousState) {
     artifactAbilityState = refreshArtifactAbilityCooldowns(
       artifactAbilityState,
@@ -373,7 +379,7 @@ function applyRestoredGameProgress(restoredGameProgress) {
     );
     refreshSkillTreeProductionTimers(restoredGameProgress.skillTreePreviousState, skillTreeState);
   }
-  pendingSkillTreeMigration = restoredGameProgress.skillTreeRefundedPoints > 0;
+  pendingSkillTreeMigration = restoredGameProgress.skillTreeMigrationPending === true;
   lastFurnaceTickAt = Date.now();
   return true;
 }
@@ -411,7 +417,7 @@ function getCurrentGameSave() {
   try { return JSON.parse(gameSaveMemoryStorage.getItem(GAME_SAVE_STORAGE_KEY) || "null"); }
   catch { return null; }
 }
-function getSkillBonuses() { return getSkillTreeBonuses(skillTreeState); }
+function getSkillBonuses() { return getSkillTreeBonuses(skillTreeState, prestigeLevel); }
 function awardSkillPoints(source, amount) {
   if (!Number.isSafeInteger(amount) || amount <= 0) return 0;
   const previous = skillTreePoints;
@@ -453,22 +459,25 @@ function closeSkillPointsDetails() {
   if (returnFocus instanceof HTMLElement && returnFocus.isConnected) returnFocus.focus();
 }
 function getArtifactCooldownMultiplier(treeState = skillTreeState) {
-  return Math.max(0.7, 1 - getSkillTreeBonuses(treeState).artifactCooldownReduction);
+  return Math.max(0.5, 1 - getSkillTreeBonuses(treeState, prestigeLevel).artifactCooldownReduction);
 }
 function refreshSkillTreeEffects(previousSkillTreeState = skillTreeState) {
-  const previousBonuses = getSkillTreeBonuses(previousSkillTreeState);
+  const previousBonuses = getSkillTreeBonuses(previousSkillTreeState, prestigeLevel);
   const currentBonuses = getSkillBonuses();
   artifactAbilityState = refreshArtifactAbilityCooldowns(
     artifactAbilityState,
-    Math.max(0.7, 1 - previousBonuses.artifactCooldownReduction),
-    Math.max(0.7, 1 - currentBonuses.artifactCooldownReduction),
+    Math.max(0.5, 1 - previousBonuses.artifactCooldownReduction),
+    Math.max(0.5, 1 - currentBonuses.artifactCooldownReduction),
     Date.now(),
+    currentBonuses.artifactUseLimit,
   );
 
+  artifactAbilityState = restoreArtifactAbilityState(artifactAbilityState, Date.now(), currentBonuses.artifactUseLimit);
   refreshSkillTreeProductionTimers(previousSkillTreeState, skillTreeState);
 
   renderDamageStats();
   renderArtifactHotbarSlots();
+  if(activePanels.has("gear")) renderGear();
   renderMap();
   if (["craft", "furnace"].some(name => activePanels.has(name))) renderWorkbench();
 }
@@ -481,7 +490,8 @@ function getSubbiomeUnlockCosts(subbiome) { return applyUnlockCostDiscount(getBa
 function applySkillDropBonus(drops) {
   if (!Array.isArray(drops) || !drops.length) return drops || [];
   if (Math.random() >= getSkillBonuses().bonusDropChance) return drops;
-  return drops.map((drop, index) => index === 0 ? { ...drop, amount: drop.amount + 1 } : drop);
+  const extraLoot=getSkillBonuses().extraLoot;
+  return drops.map((drop, index) => index === 0 ? { ...drop, amount: drop.amount + extraLoot } : drop);
 }
 function awardBiomeUnlockPoints() {
   return awardSkillPoints("biomeUnlock", getSkillBonuses().biomeUnlockPoints);
@@ -834,7 +844,7 @@ function updateWorldItemTimers() {
 }
 window.setInterval(updateWorldItemTimers, 250);
 window.setInterval(() => {
-  const refreshed = refreshArtifactAbilityState(artifactAbilityState, Date.now());
+  const refreshed = refreshArtifactAbilityState(artifactAbilityState, Date.now(), getSkillBonuses().artifactUseLimit);
   if (refreshed !== artifactAbilityState) {
     artifactAbilityState = refreshed;
     persistGameProgress();
@@ -846,7 +856,7 @@ window.setInterval(() => {
   if(elapsed<1)return;
   lastFurnaceTickAt+=elapsed*1000;
   const bonuses=getSkillBonuses();
-  const result=advanceFurnace(furnaceState,inventoryState,elapsed,{common:bonuses.furnaceCycleReduction,alloy:bonuses.alloyTimeReduction});
+  const result=advanceFurnace(furnaceState,inventoryState,elapsed,{common:bonuses.furnaceCycleReduction,alloy:bonuses.alloyTimeReduction,fuelBonusSeconds:bonuses.extraFuelSeconds});
   if(!result.changed)return;
   furnaceState=result.furnaceState;
   inventoryState=result.inventoryState;
@@ -1041,90 +1051,41 @@ function render() {
 }
 
 function renderSkillTree() {
-  const totalLevels = SKILL_TREE_BRANCHES.reduce((sum, branch) => sum + branch.nodes.reduce((nodeSum, node) => nodeSum + getSkillNodeLevel(skillTreeState, node.id), 0), 0);
-  const totalMax = SKILL_TREE_BRANCHES.reduce((sum, branch) => sum + branch.nodes.reduce((nodeSum, node) => nodeSum + node.maxLevel, 0), 0);
-  const branch = SKILL_TREE_BRANCHES.find(entry => entry.id === activeSkillBranchId);
-  if (!branch) {
-    activeSkillBranchId = null;
-    elements.inventoryContent.innerHTML =
-      '<section class="skill-tree-view skill-tree-overview">' +
-        '<div class="skill-tree-topline"><div><p class="eyebrow">PLAYER PROGRESSION</p><h3>Living Root Network</h3><p class="skill-tree-intro">Grow your knowledge from the Origin Core. Choose a path to reveal its layered skills.</p></div>' +
-        '<button class="skill-point-wallet" type="button" data-skill-points-open aria-haspopup="dialog" aria-controls="skill-points-overlay" aria-label="View Skill Point breakdown"><span>AVAILABLE SP</span><strong>' + formatItemCount(skillTreePoints) + '</strong></button></div>' +
-        '<div class="skill-tree-origin"><span class="skill-origin-glyph">✧</span><strong>ORIGIN CORE</strong><small>' + totalLevels + ' / ' + totalMax + ' skill levels learned</small></div>' +
-        '<div class="skill-tree-roots">' + SKILL_TREE_BRANCHES.map(entry => {
-          const learned = entry.nodes.reduce((sum, node) => sum + getSkillNodeLevel(skillTreeState, node.id), 0);
-          const max = entry.nodes.reduce((sum, node) => sum + node.maxLevel, 0);
-          return '<button class="skill-branch-card" type="button" data-skill-branch="' + entry.id + '" style="--branch-color:' + entry.color + '">' +
-            '<span class="skill-branch-symbol">' + entry.symbol + '</span><span class="skill-branch-copy"><strong>' + entry.name + '</strong><small>' + entry.subtitle + '</small></span>' +
-            '<span class="skill-branch-progress"><b>' + learned + '/' + max + '</b><i><span style="width:' + (learned / max * 100) + '%"></span></i></span><span class="skill-branch-arrow">›</span></button>';
-        }).join('') + '</div>' +
-        '<p class="skill-tree-footnote">Skill Tree upgrades are temporarily disabled. All previously invested SP has been returned to your available balance.</p>' +
-      '</section>';
+  const totalRanks=SKILL_TREE_BRANCHES.reduce((sum,category)=>sum+category.nodes.reduce((n,node)=>n+getSkillNodeLevel(skillTreeState,node.id),0),0);
+  const totalMax=SKILL_TREE_BRANCHES.reduce((sum,category)=>sum+category.nodes.reduce((n,node)=>n+node.maxLevel,0),0);
+  const category=SKILL_TREE_BRANCHES.find(entry=>entry.id===activeSkillBranchId);
+  const wallet='<button class="skill-point-wallet" type="button" data-skill-points-open aria-haspopup="dialog" aria-controls="skill-points-overlay"><span>AVAILABLE SP</span><strong>'+formatItemCount(skillTreePoints)+'</strong></button>';
+  if(!category){
+    elements.inventoryContent.innerHTML='<section class="skill-tree-view upgrade-center"><div class="skill-tree-topline"><div><p class="eyebrow">PLAYER PROGRESSION</p><h3>Upgrade Center</h3><p class="skill-tree-intro">Choose an upgrade category. Each option shows its current rank, effect and SP cost.</p></div>'+wallet+'</div><div class="upgrade-summary"><strong>'+totalRanks+' / '+totalMax+'</strong><span>Upgrade ranks purchased</span><small>Prestige '+prestigeLevel+' / '+MAX_PRESTIGE_LEVEL+'</small></div><div class="upgrade-category-grid">'+SKILL_TREE_BRANCHES.map(entry=>'<button class="upgrade-category-tab" type="button" data-skill-branch="'+entry.id+'" style="--branch-color:'+entry.color+'"><span class="skill-branch-symbol">'+entry.symbol+'</span><span><strong>'+entry.id+' · '+entry.name+'</strong><small>'+entry.subtitle+'</small></span><b>'+entry.nodes.filter(node=>getSkillNodeLevel(skillTreeState,node.id)>0).length+'/'+entry.nodes.length+'</b></button>').join("")+'</div><p class="skill-tree-footnote">Old Skill Tree investments have been refunded once. Upgrades cannot currently be reset.</p></section>';
     return;
   }
-  const branchIndex = SKILL_TREE_BRANCHES.findIndex(entry => entry.id === branch.id);
-  const branchLevels = branch.nodes.reduce((sum, node) => sum + getSkillNodeLevel(skillTreeState, node.id), 0);
-  const skillRows = getSkillTreeRows(branch.nodes);
-  elements.inventoryContent.innerHTML =
-    '<section class="skill-tree-view skill-tree-detail" style="--branch-color:' + branch.color + '">' +
-      '<div class="skill-detail-heading"><button class="skill-back-button" type="button" data-skill-back>← All paths</button><div class="skill-detail-title"><span class="skill-branch-symbol">' + branch.symbol + '</span><div><p class="eyebrow">SKILL PATH ' + String(branchIndex + 1).padStart(2, "0") + '</p><h3>' + branch.name + '</h3><small>' + branch.subtitle + '</small></div></div>' +
-      '<button class="skill-point-wallet compact" type="button" data-skill-points-open aria-haspopup="dialog" aria-controls="skill-points-overlay" aria-label="View Skill Point breakdown"><span>AVAILABLE SP</span><strong>' + formatItemCount(skillTreePoints) + '</strong></button></div>' +
-      '<div class="skill-node-grid">' + skillRows.map(row =>
-        '<div class="skill-node-row skill-node-row--' + row.capacity + '" data-skill-row-capacity="' + row.capacity + '">' +
-          row.nodes.map(node => {
-            const level = getSkillNodeLevel(skillTreeState, node.id);
-            const availability = getSkillUpgradeAvailability(skillTreeState, skillTreePoints, node.id);
-            const completed = level >= node.maxLevel;
-            const locked = !availability.prerequisiteMet;
-            const status = completed ? "mastered" : locked ? "locked" : "available";
-            return '<button class="skill-node-tile' + (completed ? ' is-mastered' : '') + (locked ? ' is-locked' : '') + '" type="button" data-skill-node-open="' + node.id + '" style="--branch-color:' + branch.color + '" aria-label="' + node.name + ', level ' + level + ' of ' + node.maxLevel + ', ' + status + '" title="' + node.name + '">' +
-              '<span class="skill-node-diamond"><span class="skill-node-glyph">' + (node.icon || "✧") + '</span></span>' +
-              '<span class="skill-node-level">' + level + '/' + node.maxLevel + '</span>' +
-              (locked ? '<span class="skill-node-lock" aria-hidden="true">⌑</span>' : '') +
-            '</button>';
-          }).join('') +
-        '</div>'
-      ).join('') + '</div>' +
-      '<p class="skill-tree-footnote">' + branchLevels + ' / ' + (branch.nodes.length * 3) + ' skill levels unlocked in this path. Select an icon to view its details. Upgrades are temporarily disabled.</p>' +
-    '</section>';
+  elements.inventoryContent.innerHTML='<section class="skill-tree-view upgrade-center" style="--branch-color:'+category.color+'"><div class="skill-tree-topline"><div><button class="skill-back-button" type="button" data-skill-back>← Categories</button><p class="eyebrow">UPGRADE CATEGORY '+category.id+'</p><h3>'+category.name+'</h3><p class="skill-tree-intro">'+category.subtitle+'</p></div>'+wallet+'</div><div class="upgrade-card-list">'+category.nodes.map(node=>{
+    const level=getSkillNodeLevel(skillTreeState,node.id),availability=getSkillUpgradeAvailability(skillTreeState,skillTreePoints,node.id);
+    const state=level>=node.maxLevel?"MAX":!node.enabled?"DISABLED":availability.reason==="prerequisite"?"LOCKED":availability.canUpgrade?"AVAILABLE":"NEED SP";
+    return '<button class="upgrade-card '+(state==="DISABLED"?"is-disabled":state==="LOCKED"?"is-locked":level>0?"is-purchased":"")+'" type="button" data-skill-node-open="'+node.id+'"><span class="upgrade-card-icon">'+node.icon+'</span><span class="upgrade-card-main"><strong>'+node.name+'</strong><small>'+node.description+'</small><em>'+node.effectLabel+'</em></span><span class="upgrade-card-meta"><b>'+level+'/'+node.maxLevel+'</b><small>'+state+'</small><small>'+(availability.cost?availability.cost+' SP':'—')+'</small></span></button>';
+  }).join("")+'</div></section>';
 }
 function renderSkillDetails() {
-  const found = SKILL_TREE_BRANCHES.flatMap(branch => branch.nodes.map((node, index) => ({ branch, node, index }))).find(entry => entry.node.id === activeSkillDetailNodeId);
-  if (!found) return;
-  const { branch, node, index } = found;
-  const level = getSkillNodeLevel(skillTreeState, node.id);
-  const availability = getSkillUpgradeAvailability(skillTreeState, skillTreePoints, node.id);
-  const resetPreview = getSkillResetPreview(skillTreeState, node.id);
-  elements.skillInfoIcon.textContent = node.icon || "✧";
-  elements.skillInfoName.textContent = node.name;
-  elements.skillInfoDescription.textContent = node.description;
-  elements.skillInfoBranch.textContent = branch.name + " · Tier " + (index + 1);
-  elements.skillInfoLevel.textContent = "Level " + level + " / " + node.maxLevel;
-  elements.skillInfoProgressLabel.textContent = level + " / " + node.maxLevel;
-  elements.skillInfoProgress.style.width = (level / node.maxLevel * 100) + "%";
-  elements.skillInfoProgressTrack.setAttribute("aria-valuenow", String(level));
-  elements.skillInfoProgressTrack.setAttribute("aria-valuemax", String(node.maxLevel));
-  elements.skillInfoEffect.textContent = node.effectLabel + " per level";
-  elements.skillInfoTotalEffect.textContent = getSkillNodeTotalEffect(node, level);
-  elements.skillInfoLatest.textContent = level > 0 ? node.effectLabel : "No upgrade applied";
-  elements.skillInfoNextCost.textContent = availability.canUpgrade ? "Next upgrade cost: " + availability.cost + " SP"
-    : availability.reason === "disabled" ? "Skill Tree upgrades are temporarily disabled."
-    : availability.reason === "max-level" ? "Maximum level reached"
-    : availability.reason === "prerequisite" ? "Unlock the previous skill to level " + node.maxLevel + " first"
-    : "Need " + availability.cost + " SP for the next upgrade";
-  elements.skillInfoUpgrade.disabled = !availability.canUpgrade;
-  elements.skillInfoUpgrade.textContent = availability.canUpgrade ? "Upgrade · " + availability.cost + " SP"
-    : availability.reason === "disabled" ? "Upgrades Disabled"
-    : availability.reason === "max-level" ? "Max Level"
-    : availability.reason === "prerequisite" ? "Locked" : "Need " + availability.cost + " SP";
-  elements.skillInfoReset.disabled = !resetPreview.canReset;
-  elements.skillInfoReset.setAttribute("aria-label", "Reset " + node.name);
-  elements.skillInfoReset.title = resetPreview.canReset ? "Refund " + resetPreview.refundedPoints + " Skill Points" : "No upgrades to reset";
-  elements.skillResetConfirm.hidden = !skillResetConfirmationOpen;
-  if (skillResetConfirmationOpen) {
-    const dependentCount = Math.max(0, resetPreview.resetNodeIds.length - 1);
-    elements.skillResetMessage.textContent = "Reset " + node.name + " and refund " + resetPreview.refundedPoints + " Skill Points?" + (dependentCount ? " This also resets " + dependentCount + " dependent skill" + (dependentCount > 1 ? "s" : "") + " to preserve unlock requirements." : "");
-  }
+  const found=SKILL_TREE_BRANCHES.flatMap(category=>category.nodes.map(node=>({category,node}))).find(entry=>entry.node.id===activeSkillDetailNodeId);
+  if(!found)return;
+  const {category,node}=found,level=getSkillNodeLevel(skillTreeState,node.id),availability=getSkillUpgradeAvailability(skillTreeState,skillTreePoints,node.id);
+  elements.skillInfoIcon.textContent=node.icon||"✧";
+  elements.skillInfoName.textContent=node.name;
+  elements.skillInfoDescription.textContent=node.description;
+  elements.skillInfoBranch.textContent=category.id+" · "+category.name;
+  elements.skillInfoLevel.textContent="Rank "+level+" / "+node.maxLevel;
+  elements.skillInfoProgressLabel.textContent=level+" / "+node.maxLevel;
+  elements.skillInfoProgress.style.width=(level/node.maxLevel*100)+"%";
+  elements.skillInfoProgressTrack.setAttribute("aria-valuenow",String(level));
+  elements.skillInfoProgressTrack.setAttribute("aria-valuemax",String(node.maxLevel));
+  elements.skillInfoEffect.textContent=node.effectLabel;
+  elements.skillInfoTotalEffect.textContent=getSkillNodeTotalEffect(node,level,prestigeLevel,skillTreeState);
+  elements.skillInfoLatest.textContent=level>0?getSkillNodeTotalEffect(node,level,prestigeLevel,skillTreeState):"No upgrade applied";
+  elements.skillInfoNextCost.textContent=availability.canUpgrade?"Next rank cost: "+availability.cost+" SP":availability.reason==="disabled"?"This upgrade is disabled for now.":availability.reason==="max-level"?"Maximum rank reached.":availability.reason==="prerequisite"?"Requires "+(SKILL_TREE_BRANCHES.flatMap(item=>item.nodes).find(item=>item.id===node.prerequisite)?.name||"the previous upgrade")+" at maximum rank.":"Need "+availability.cost+" SP for the next rank.";
+  elements.skillInfoUpgrade.disabled=!availability.canUpgrade;
+  elements.skillInfoUpgrade.textContent=availability.canUpgrade?"Upgrade · "+availability.cost+" SP":availability.reason==="disabled"?"Disabled":availability.reason==="max-level"?"Max Rank":availability.reason==="prerequisite"?"Locked":"Need "+availability.cost+" SP";
+  elements.skillInfoReset.hidden=true;
+  elements.skillResetConfirm.hidden=true;
 }
 function openSkillDetails(nodeId) {
   if (!SKILL_TREE_BRANCHES.some(branch => branch.nodes.some(node => node.id === nodeId))) return;
@@ -1152,31 +1113,17 @@ function upgradeActiveSkill() {
     renderSkillDetails();
     return;
   }
+  const previousSkillTreeState = skillTreeState;
   skillTreeState = result.skillTreeState;
   skillTreePoints = result.skillTreePoints;
+  if (activeSkillDetailNodeId === "b_extra_prestige_sp") awardSkillPoints("prestige", prestigeLevel * 15);
+  refreshSkillTreeEffects(previousSkillTreeState);
   persistGameProgress();
   renderSkillTree();
   renderSkillDetails();
   showToast("notice", "Skill upgraded to level " + result.level + ".");
 }
-function confirmActiveSkillReset() {
-  if (!activeSkillDetailNodeId) return;
-  const result = resetSkill(skillTreeState, skillTreePoints, activeSkillDetailNodeId);
-  skillResetConfirmationOpen = false;
-  if (!result.success) {
-    renderSkillDetails();
-    showToast("warning", "This skill has no upgrades to reset.");
-    return;
-  }
-  const previousSkillTreeState = skillTreeState;
-  skillTreeState = result.skillTreeState;
-  skillTreePoints = result.skillTreePoints;
-  refreshSkillTreeEffects(previousSkillTreeState);
-  persistGameProgress();
-  renderSkillTree();
-  renderSkillDetails();
-  showToast("notice", "Skill reset. Refunded " + result.refundedPoints + " Skill Points.");
-}
+function confirmActiveSkillReset() { return false; }
 
 function renderInventory() {
   const allowedActions = getInventoryActions();
@@ -1322,7 +1269,7 @@ function handleArtifactHotbarUse(slotIndex, itemId) {
   const item = inventoryItems.find(entry => entry.id === itemId);
   if (!item || equipmentState.artifact[slotIndex] !== itemId) return;
   if (itemId === "picking_gloves") {
-    const status = getPickingGlovesStatus(artifactAbilityState);
+    const status = getPickingGlovesStatus(artifactAbilityState,Date.now(),getSkillBonuses().artifactUseLimit);
     if (status.onCooldown) {
       showToast("warning", "Picking Gloves recharge in " + status.cooldownSeconds + " seconds.");
       return;
@@ -1332,7 +1279,7 @@ function handleArtifactHotbarUse(slotIndex, itemId) {
     return;
   }
   if (itemId === "wood_bucket") {
-    const status = getWoodBucketStatus(artifactAbilityState);
+    const status = getWoodBucketStatus(artifactAbilityState,Date.now(),getSkillBonuses().artifactUseLimit);
     if (status.onCooldown) {
       showToast("warning", "Wood Bucket recharges in " + status.cooldownSeconds + " seconds.");
       return;
@@ -1342,7 +1289,7 @@ function handleArtifactHotbarUse(slotIndex, itemId) {
     return;
   }
   if (itemId === "dynamite") {
-    const status = getDynamiteStatus(artifactAbilityState);
+    const status = getDynamiteStatus(artifactAbilityState,Date.now(),getSkillBonuses().artifactUseLimit);
     if (status.onCooldown) {
       showToast("warning", "Dynamite is recharging for " + status.cooldownSeconds + " seconds.");
       return;
@@ -1377,7 +1324,7 @@ function renderDamageStats() {
 function renderFurnace() {
   const queue=furnaceState.queue,activeIndex=furnaceState.activeSlotIndex;
   elements.furnaceQueue.innerHTML=FURNACE_QUEUE_SLOTS.map((letter,index)=>{
-    const entry=queue[index],locked=index>=FURNACE_UNLOCKED_QUEUE_COUNT&&!entry;
+    const entry=queue[index],locked=index>=FURNACE_UNLOCKED_QUEUE_COUNT+getSkillBonuses().furnaceSlots&&!entry;
     if(!entry)return '<div class="furnace-queue-slot is-empty'+(locked?' is-locked':'')+'" data-furnace-queue-slot="'+index+'" aria-label="Queue slot '+letter+(locked?', locked':', empty')+'"><span class="furnace-queue-letter">'+letter+'</span><span class="furnace-queue-empty">+</span><small>'+(locked?'Locked':'Empty')+'</small></div>';
     const item=inventoryItems.find(value=>value.id===entry.recipe.itemId),active=index===activeIndex,name=item?.name||entry.recipe.name;
     return '<button type="button" class="furnace-queue-slot is-filled'+(active?' is-active':'')+'" data-furnace-queue-cancel="'+index+'" aria-label="Cancel one '+name+' from slot '+letter+'. '+entry.count+' queued"><span class="furnace-queue-letter">'+letter+'</span><img src="'+(item?.image||'')+'" alt=""><strong>'+name+'</strong><small>×'+entry.count+'</small></button>';
@@ -1399,7 +1346,7 @@ function renderFurnace() {
     return '<button type="button" class="furnace-fuel-slot" data-furnace-fuel-slot="'+index+'" aria-label="'+(slot?'Remove one '+fuelName+' from Fuel slot '+(index+1)+'. '+fuelCount+' queued':'Fuel slot '+(index+1)+' empty')+'" title="'+(slot?'Remove one '+fuelName:'Empty Fuel slot')+'"'+(!slot?' disabled':'')+'>'+(slot?(item?'<img src="'+item.image+'" alt="">':'<span class="furnace-fuel-empty">•</span>')+'<small>×'+formatItemCount(fuelCount)+'</small>':'<span class="furnace-fuel-empty">+</span>')+'</button>';
   }).join("");
   const burningItem=furnaceState.burningFuelItemId?inventoryItems.find(item=>item.id===furnaceState.burningFuelItemId):null;
-  const fuelMaximum=furnaceState.burningFuelItemId?FURNACE_FUEL_DURATIONS[furnaceState.burningFuelItemId]:0,fuelRemaining=Math.max(0,furnaceState.fuelRemainingSeconds);
+  const fuelMaximum=furnaceState.burningFuelItemId?getFurnaceFuelDuration(furnaceState.burningFuelItemId,getSkillBonuses().extraFuelSeconds):0,fuelRemaining=Math.max(0,furnaceState.fuelRemainingSeconds);
   elements.furnaceFuelFill.style.width=(fuelMaximum?fuelRemaining/fuelMaximum*100:0)+"%";
   elements.furnaceFuelTrack.setAttribute("aria-valuemax",String(fuelMaximum||1));
   elements.furnaceFuelTrack.setAttribute("aria-valuenow",String(fuelRemaining));
@@ -1408,7 +1355,7 @@ function renderFurnace() {
   if(activeFurnaceCategory==="fuel"){
     elements.furnaceRecipes.innerHTML=Object.keys(FURNACE_FUEL_DURATIONS).map(id=>{
       const item=inventoryItems.find(value=>value.id===id),count=getInventoryCount(inventoryState,id);
-      return '<button type="button" class="furnace-recipe-card furnace-fuel-recipe '+(count>0?'is-ready':'is-missing')+'" data-furnace-fuel="'+id+'"'+(count<1?' disabled':'')+'><img src="'+(item?.image||'')+'" alt=""><span class="furnace-recipe-details"><strong>'+(item?.name||id)+'</strong><span>Burn time · '+FURNACE_FUEL_DURATIONS[id]+'s</span><small>Owned: '+formatItemCount(count)+' · Select to load up to 20</small></span></button>';
+      return '<button type="button" class="furnace-recipe-card furnace-fuel-recipe '+(count>0?'is-ready':'is-missing')+'" data-furnace-fuel="'+id+'"'+(count<1?' disabled':'')+'><img src="'+(item?.image||'')+'" alt=""><span class="furnace-recipe-details"><strong>'+(item?.name||id)+'</strong><span>Burn time · '+getFurnaceFuelDuration(id,getSkillBonuses().extraFuelSeconds)+'s</span><small>Owned: '+formatItemCount(count)+' · Select to load up to 20</small></span></button>';
     }).join("");
   }else{
     const recipes=FURNACE_ALL_RECIPES.filter(recipe=>recipe.category===activeFurnaceCategory&&(!recipe.biomeId||unlockedBiomeIds.has(recipe.biomeId)));
@@ -1418,7 +1365,7 @@ function renderFurnace() {
       elements.furnaceRecipes.innerHTML=recipes.map(recipe=>{
         const status=getFurnaceRecipeStatus(inventoryState,recipe);
         const queued=queue.reduce((sum,entry)=>sum+(entry?.recipe.id===recipe.id?entry.count:0),0);
-        const canAdd=queue.some(entry=>entry?.recipe.id===recipe.id)||queue.some((entry,index)=>index<FURNACE_UNLOCKED_QUEUE_COUNT&&!entry);
+        const canAdd=queue.some(entry=>entry?.recipe.id===recipe.id)||queue.some((entry,index)=>index<FURNACE_UNLOCKED_QUEUE_COUNT+getSkillBonuses().furnaceSlots&&!entry);
         const item=inventoryItems.find(value=>value.id===recipe.itemId),name=item?.name||recipe.name,duration=getFurnaceEffectiveDuration(recipe,reductions);
         return '<button type="button" class="furnace-recipe-card is-'+(status==='ready'?'ready':status==='insufficient'?'insufficient':'missing')+'" data-furnace-recipe="'+recipe.id+'"'+(status!=="ready"||!canAdd?' disabled':'')+'><img src="'+(item?.image||'')+'" alt=""><span class="furnace-recipe-details"><strong>'+name+'</strong><span><b>Materials</b> '+renderCosts(recipe.materials)+'</span><span><b>Recipe Fuel</b> '+renderCosts(recipe.fuel)+'</span><small>'+duration+'s · Queued: '+queued+'</small></span></button>';
       }).join("");
@@ -1486,7 +1433,7 @@ function renderWorkbench(){
   renderFurnace();
 }
 function handleFurnaceRecipe(recipeId){
-  const result=enqueueFurnaceRecipe(furnaceState,inventoryState,recipeId,unlockedBiomeIds);
+  const result=enqueueFurnaceRecipe(furnaceState,inventoryState,recipeId,unlockedBiomeIds,FURNACE_UNLOCKED_QUEUE_COUNT+getSkillBonuses().furnaceSlots);
   if(!result.success){
     const messages={"unknown-recipe":"This recipe is not available.","biome-locked":"Unlock this biome to use the recipe.","missing-materials":"Not enough recipe materials.","missing-recipe-fuel":"Not enough Recipe Fuel.","queue-full":"All unlocked Furnace queue slots are occupied."};
     showToast("warning",messages[result.reason]||"Unable to add this recipe.");return;
@@ -1579,7 +1526,7 @@ function handleAutoEquipItem(id) {
     showToast("warning", elements.helper.textContent);
     return;
   }
-  const slotIndex = getNextAutoEquipSlotIndex(equipmentState, slot);
+  const slotIndex = getNextAutoEquipSlotIndex(equipmentState, slot, {tool:getSkillBonuses().toolSlots,sword:getSkillBonuses().swordSlots});
   if (slotIndex < 0) {
     elements.helper.textContent = "No unlocked " + slot + " slot is available.";
     showToast("warning", elements.helper.textContent);
@@ -1615,7 +1562,7 @@ function handleEquipItem(id, slotIndex = 0) {
     elements.helper.textContent = "Equipped " + selectedItem.name + " in Item Hotbar slot " + (targetIndex + 1) + ".";
     return;
   }
-  const result = equipItem(equipmentState, id, inventoryState, inventoryItems, slotIndex);
+  const result = equipItem(equipmentState, id, inventoryState, inventoryItems, slotIndex, {tool:getSkillBonuses().toolSlots,sword:getSkillBonuses().swordSlots});
   if (!result.success) {
     elements.helper.textContent = result.reason === "not-owned" ? "You must own this item before equipping it." : result.reason === "locked-slot" ? "This equipment slot is locked." : result.reason === "already-equipped" ? "This item is already equipped in another slot." : "This item cannot be equipped.";
     showToast("danger", elements.helper.textContent);
@@ -1658,7 +1605,7 @@ function unequipItemHotbarSlot(slotIndex) {
 function renderGear() {
   renderEquipmentHotbarSlots();
   renderItemHotbarSlots();
-  elements.playerEquipment.innerHTML = renderEquipmentSlots(equipmentState, inventoryItems);
+  elements.playerEquipment.innerHTML = renderEquipmentSlots(equipmentState, inventoryItems,{tool:getSkillBonuses().toolSlots,sword:getSkillBonuses().swordSlots});
   elements.abilityLog.innerHTML = renderAbilityLog(equipmentState, inventoryItems);
   elements.playerEquipment.querySelectorAll("[data-unequip-slot]").forEach(button => {
     button.addEventListener("click", () => handleEquipItem(
@@ -1702,13 +1649,13 @@ function renderMap() {
       '<section class="prestige-overview">' +
         '<div class="prestige-stat-grid">' +
           '<div class="prestige-stat"><span>Prestige Level</span><strong>' + prestigeLevel + '/' + MAX_PRESTIGE_LEVEL + '</strong></div>' +
-          '<div class="prestige-stat"><span>Skill Tree Points</span><button class="prestige-stat-value" type="button" data-skill-points-open aria-haspopup="dialog" aria-controls="skill-points-overlay" aria-label="View Skill Point breakdown">' + formatItemCount(skillTreePoints) + '</button></div>' +
+          '<div class="prestige-stat"><span>Upgrade Points</span><button class="prestige-stat-value" type="button" data-skill-points-open aria-haspopup="dialog" aria-controls="skill-points-overlay" aria-label="View Skill Point breakdown">' + formatItemCount(skillTreePoints) + '</button></div>' +
           '<div class="prestige-stat"><span>Infinity Catalyst</span><strong>' + formatItemCount(catalystBalance) + '</strong></div>' +
         '</div>' +
         '<p class="prestige-eligibility' + (eligibility.allowed ? ' is-eligible' : '') + '">' + eligibilityText + '</p>' +
         '<button class="prestige-action-button" type="button" data-prestige-open' + (eligibility.allowed ? '' : ' disabled') + '>Prestige</button>' +
         '<h3>After Prestige</h3>' +
-        '<ul><li>Inventory items, liquids, tools, weapons and artifacts are cleared.</li><li>Furnace slots and all dropped world items are cleared.</li><li>Equipped items and crafted item unlocks are cleared.</li><li>Gain +1 Prestige and +5 Skill Tree Points.</li><li>Return to Plains and reset all biome unlocks; their costs must be paid again.</li><li>Keep your Infinity Catalyst balance.</li></ul>' +
+        '<ul><li>Inventory items, liquids, tools, weapons and artifacts are cleared.</li><li>Furnace slots and all dropped world items are cleared.</li><li>Equipped items and crafted item unlocks are cleared.</li><li>Gain +1 Prestige and +5 Skill Points (plus any unlocked Prestige bonus).</li><li>Return to Plains and reset all biome unlocks; their costs must be paid again.</li><li>Keep your Infinity Catalyst balance.</li></ul>' +
       '</section>';
     return;
   }
@@ -2115,8 +2062,12 @@ function performPrestige() {
   finishArtifactDrag(null, true);
   finishEquipmentDrag(null, true);
   finishWorldDrag(null, true);
+  const keepArtifacts = getSkillBonuses().keepArtifactsOnPrestige;
+  const preservedArtifactEquipment = keepArtifacts ? [...(equipmentState.artifact || [])] : null;
+  const preservedArtifactAbilities = keepArtifacts ? artifactAbilityState : null;
+  const preservedArtifacts = keepArtifacts ? INVENTORY_ITEMS.filter(item => item.category === "artifact").map(item => ({id:item.id,count:Math.max(getInventoryCount(inventoryState,item.id),(equipmentState.artifact||[]).includes(item.id)?1:0)})).filter(entry => entry.count > 0) : [];
   prestigeLevel += 1;
-  awardSkillPoints("prestige", 5 + getSkillBonuses().prestigePoints);
+  awardSkillPoints("prestige", 5 + getSkillBonuses().extraPrestigeSP);
   discoveredBlockIds.clear();
   lastFurnaceTickAt = Date.now();
   const biomeProgress = createPrestigeBiomeReset();
@@ -2127,7 +2078,10 @@ function performPrestige() {
   biomeProgress.unlockedBiomeIds.forEach(id => unlockedBiomeIds.add(id));
   state = createInitialState(Math.random, currentBiomeId);
   inventoryState = createInventoryState(inventoryItems);
+  for (const entry of preservedArtifacts) inventoryState = addInventoryItem(inventoryState,entry.id,entry.count);
   equipmentState = createEquipmentState();
+  if (preservedArtifactEquipment) equipmentState.artifact = preservedArtifactEquipment;
+  artifactAbilityState = preservedArtifactAbilities || createArtifactAbilityState(getSkillBonuses().artifactUseLimit);
   equippedToolId = null;
   furnaceState = createFurnaceState();
   workbenchState = { ...workbenchState, craftedRecipes: new Set() };
@@ -2149,7 +2103,7 @@ function performPrestige() {
   persistGameProgress();
   activeMapMode = "biome";
   activeMapAct = 1;
-  elements.helper.textContent = "Prestige " + prestigeLevel + " complete. +5 Skill Tree Points.";
+  elements.helper.textContent = "Prestige " + prestigeLevel + " complete. +" + (5 + getSkillBonuses().extraPrestigeSP) + " Skill Points.";
   showToast("danger", "Prestige complete! Returned to Plains. All biome unlocks have been reset.");
 }
 
@@ -2186,7 +2140,7 @@ function recordDestroyedBlock(block) {
     discoveredBlockIds.add(block.id);
     enqueueEncyclopediaDiscoveryToast(block);
     if (prestigeLevel >= 1) {
-      const pointsAwarded = awardSkillPoints("encyclopedia", 1 + getSkillBonuses().discoveryPoints);
+      const pointsAwarded = awardSkillPoints("encyclopedia", getSkillBonuses().blockDiscoveryMultiplier);
       if (pointsAwarded > 0) showToast("warning", "Skill Tree Points +" + pointsAwarded + ".");
     }
   }
@@ -2646,7 +2600,7 @@ function finishArtifactDrag(event, cancelled = false) {
       elements.helper.textContent = "Use Picking Gloves on the displayed block.";
       return;
     }
-    const status = getPickingGlovesStatus(artifactAbilityState);
+    const status = getPickingGlovesStatus(artifactAbilityState,Date.now(),getSkillBonuses().artifactUseLimit);
     if (status.onCooldown) {
       showToast("warning", "Picking Gloves recharge in " + status.cooldownSeconds + " seconds.");
       renderArtifactHotbarSlots();
@@ -2666,7 +2620,7 @@ function finishArtifactDrag(event, cancelled = false) {
       showToast("warning", "The block could not be broken. No use was consumed.");
       return;
     }
-    const use = consumePickingGlovesUse(artifactAbilityState, Date.now(), getArtifactCooldownMultiplier());
+    const use = consumePickingGlovesUse(artifactAbilityState, Date.now(), getArtifactCooldownMultiplier(),getSkillBonuses().artifactUseLimit);
     if (!use.success) {
       artifactAbilityState = use.state;
       renderArtifactHotbarSlots();
@@ -2695,13 +2649,13 @@ function finishArtifactDrag(event, cancelled = false) {
       elements.helper.textContent = "Dynamite can be used inside " + targetName + (hasLiquidSource ? "." : ", even when no Liquid Source is active.");
       return;
     }
-    const status = getDynamiteStatus(artifactAbilityState);
+    const status = getDynamiteStatus(artifactAbilityState,Date.now(),getSkillBonuses().artifactUseLimit);
     if (status.onCooldown) {
       showToast("warning", "Dynamite is recharging for " + status.cooldownSeconds + " seconds.");
       renderArtifactHotbarSlots();
       return;
     }
-    const use = consumeDynamiteUse(artifactAbilityState, Date.now(), getArtifactCooldownMultiplier());
+    const use = consumeDynamiteUse(artifactAbilityState, Date.now(), getArtifactCooldownMultiplier(),getSkillBonuses().artifactUseLimit);
     if (!use.success) {
       artifactAbilityState = use.state;
       renderArtifactHotbarSlots();
@@ -2712,7 +2666,7 @@ function finishArtifactDrag(event, cancelled = false) {
     for (const block of blast.destroyedBlocks) recordDestroyedBlock(block);
     state = blast.state;
     for (const drop of blast.drops) inventoryState = addInventoryItem(inventoryState, drop.itemId, drop.amount);
-    const dynamiteStatus = getDynamiteStatus(artifactAbilityState);
+    const dynamiteStatus = getDynamiteStatus(artifactAbilityState,Date.now(),getSkillBonuses().artifactUseLimit);
     elements.helper.textContent = "Dynamite destroyed " + blast.destroyedCount + " blocks and collected " + blast.drops.length + " item types. "
       + (dynamiteStatus.usesRemaining === 0
         ? "Recharges in " + dynamiteStatus.cooldownSeconds + " seconds."
@@ -2732,7 +2686,7 @@ function finishArtifactDrag(event, cancelled = false) {
       elements.helper.textContent = "Use Wood Bucket on an active liquid source or a Jungle Spike Trap.";
       return;
     }
-    const status = getWoodBucketStatus(artifactAbilityState);
+    const status = getWoodBucketStatus(artifactAbilityState,Date.now(),getSkillBonuses().artifactUseLimit);
     if (status.onCooldown) {
       showToast("warning", "Wood Bucket recharges in " + status.cooldownSeconds + " seconds.");
       renderArtifactHotbarSlots();
@@ -2744,7 +2698,7 @@ function finishArtifactDrag(event, cancelled = false) {
       elements.helper.textContent = "No extractable liquid source. Wood Bucket remains available.";
       return;
     }
-    const cooldown = consumeWoodBucketUse(artifactAbilityState, Date.now(), getArtifactCooldownMultiplier());
+    const cooldown = consumeWoodBucketUse(artifactAbilityState, Date.now(), getArtifactCooldownMultiplier(),getSkillBonuses().artifactUseLimit);
     if (!cooldown.success) {
       artifactAbilityState = cooldown.state;
       renderArtifactHotbarSlots();
@@ -2828,9 +2782,9 @@ elements.artifactHotbarSlots.addEventListener("pointerdown", event => {
   const itemId = button.dataset.artifactUse;
   if (!["omnidraw_syringe", "picking_gloves", "wood_bucket", "dynamite"].includes(itemId)) return;
   if (getInventoryCount(inventoryState, itemId) < 1) return;
-  if (itemId === "picking_gloves" && getPickingGlovesStatus(artifactAbilityState).onCooldown) return;
-  if (itemId === "wood_bucket" && getWoodBucketStatus(artifactAbilityState).onCooldown) return;
-  if (itemId === "dynamite" && getDynamiteStatus(artifactAbilityState).onCooldown) return;
+  if (itemId === "picking_gloves" && getPickingGlovesStatus(artifactAbilityState,Date.now(),getSkillBonuses().artifactUseLimit).onCooldown) return;
+  if (itemId === "wood_bucket" && getWoodBucketStatus(artifactAbilityState,Date.now(),getSkillBonuses().artifactUseLimit).onCooldown) return;
+  if (itemId === "dynamite" && getDynamiteStatus(artifactAbilityState,Date.now(),getSkillBonuses().artifactUseLimit).onCooldown) return;
   event.preventDefault();
   const item = inventoryItems.find(entry => entry.id === itemId);
   const ghost = document.createElement("div");
@@ -2843,7 +2797,8 @@ elements.artifactHotbarSlots.addEventListener("pointerdown", event => {
 });
 
 function mineCurrentBlock() {
-  const damage = getBlockDamage(equippedToolId, state.block) + getSkillBonuses().miningDamage;
+  const hit = applyCriticalDamage(getBlockDamage(equippedToolId, state.block, getSkillBonuses()),getSkillBonuses());
+  const damage = hit.damage;
   const result = mineBlock(state, damage, Math.random, currentBiomeId, equippedToolId, {
     protectLiquidSources: gameSettings.protectLiquidSources,
     subBiomeId: currentSubbiomeId,
