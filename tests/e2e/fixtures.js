@@ -70,9 +70,10 @@ export async function setDoc(reference, value) {
   window.__TB_E2E_CLOUD_SET_DOC_COUNT__ = (window.__TB_E2E_CLOUD_SET_DOC_COUNT__ || 0) + 1;
   const serialized = JSON.stringify(value);
   localStorage.setItem(USER_SAVE_PREFIX + reference.userId, serialized);
-  // Keep a latest-write alias for existing browser assertions. Production
-  // Cloud Save data is isolated by users/{uid}; this mock mirrors that behavior.
+  // Keep a latest-write alias for existing browser assertions. Track its owner
+  // so a reset can only remove the active account's alias.
   localStorage.setItem(CLOUD_KEY, serialized);
+  localStorage.setItem(CLOUD_KEY + ":owner", reference.userId);
   // Legacy key mirror is test-only. Existing browser tests use it to inspect the
   // serialized game save; production code never writes gameplay progress there.
   if (value && value.gameProgress) {
@@ -83,6 +84,18 @@ export async function setDoc(reference, value) {
         localStorage.setItem("terra-beyond-game-save", JSON.stringify(value.gameProgress));
       }
     }, 0);
+  }
+}
+export async function deleteDoc(reference) {
+  if (window.__TB_E2E_FIRESTORE_DELETE_ERROR__) {
+    throw new Error("Mock Cloud Save deletion failed.");
+  }
+  window.__TB_E2E_CLOUD_DELETE_DOC_COUNT__ = (window.__TB_E2E_CLOUD_DELETE_DOC_COUNT__ || 0) + 1;
+  localStorage.removeItem(USER_SAVE_PREFIX + reference.userId);
+  if (localStorage.getItem(CLOUD_KEY + ":owner") === reference.userId) {
+    localStorage.removeItem(CLOUD_KEY);
+    localStorage.removeItem(CLOUD_KEY + ":owner");
+    localStorage.removeItem("terra-beyond-game-save");
   }
 }
 export function serverTimestamp() { return null; }
