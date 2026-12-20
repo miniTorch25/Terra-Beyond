@@ -181,3 +181,31 @@ The repository uses Node.js 22 in GitHub Actions:
 - The workflow runs both test groups for Pull Requests targeting `main`. The GitHub Pages deployment runs only after successful tests on `main`.
 
 A passing unit test alone is not enough for a UI change. Check the relevant browser tests and the full CI result before merging. If a check fails, inspect its job log, fix the cause, and wait for a new completed green run before proceeding.
+
+## Progression and reset rules (2026-12-21)
+
+### Main Biomes and Prestige
+- Plains, Tundra, and Cave have Prestige requirement 0. New unlock requirements for the main progression are Deep Caverns 1, Desert 2, Jungle 3, Sunken Sea 5, and Volcano 7. Keep existing biome IDs and unlock costs stable for Save compatibility.
+- A main biome already unlocked in an older Save remains unlocked even when the new requirement is higher than the player's current Prestige. Only new unlock attempts use the current requirement.
+- Sub-biomes do not have a Prestige requirement. A sub-biome can only be unlocked after its parent main biome is unlocked; re-check this both when opening and confirming the unlock dialog. Keep the existing sub-biome material costs.
+- Before Prestige, all Encyclopedia blocks in every main biome currently available in that Prestige cycle must be discovered. Include main biomes already unlocked in legacy Saves even if their new Prestige requirement is higher, and include non-planned sub-biome blocks shown inside that parent's Encyclopedia (for example River under Plains). Use `discoveredBlockIds`, not cumulative `destroyedBlockCounts`. Ignore planned/Coming Soon biomes and planned sub-biomes until they have actual gameplay block data. Keep the requirement check in both the Prestige dialog-opening path and the final Prestige action.
+- The Prestige page should show a discovered/total count for every qualifying biome and list the missing block names. A completed prerequisite list does not bypass the main-biome unlock gate.
+
+### Skill Tree reset
+- The global Skill Tree reset clears all currently purchased ranks and refunds their actual current-version SP cost. Preview and confirmation must show ranks, invested SP, refund amount, and resulting Available SP.
+- Compute the lifetime total as `Available SP + Invested SP`. After reset, Available SP equals that total. Do not add refund points to `skillPointSources`: those source values are lifetime-earned totals and must not receive a duplicate award.
+- Refresh effects immediately. If reduced skill levels lock Equipment slots, clear only those assignments; the items remain in Inventory. If reduced Furnace capacity makes queued jobs exceed unlocked queue slots, cancel/refund those excess jobs to Inventory. Keep still-valid jobs.
+- Persist immediately after reset. Legacy Skill Tree saves must use historical investment costs; version 2 trees use current rank costs. Guard against integer overflow.
+
+### Full game progress reset
+- Settings contains a separate destructive action titled `Reset All Game Progress`; it is not the Restore Default Panel Layouts action and is not the Skill Tree reset.
+- Require three consecutive confirmations: initial warning, final warning, and typed exact `DELETE` before enabling permanent deletion. Cancel/Go Back at any stage must leave all game progress unchanged.
+- Preserve the settings key `terra-beyond-settings`, panel layout key `terra-beyond-panel-layouts`, and other UI/display preference keys. Delete gameplay progress only: inventory, currency, biome/sub-biome unlocks, Skill Tree/SP, Prestige, Encyclopedia discovery, Equipment/Hotbars, crafting/Furnace queues, Artifact charge state, mining statistics, and world progress.
+- When signed in, delete only the Cloud Save document for the active Google UID, verify it is absent, then create an empty Save for that same UID. Never delete another Google Account's document. When signed out, reset the current session/device progress without deleting a Google Account's Cloud Save.
+- Pause queued/automatic Cloud Save writes, drain any write already in progress, and hold a reset lock from deletion through creation of the replacement empty Save. An old queued write must never recreate the deleted Save. If deletion or verification fails, do not clear the in-memory or device progress. If writing the replacement empty Save fails, keep Cloud Save locked and do not claim that the full reset succeeded.
+- After a verified reset, reload into the default Plains game state. Legacy local game-save data must not restore the old session after reset.
+
+### Tests and documentation
+- Keep unit and Playwright coverage for Skill Tree refunds/overflow, side effects after losing slot capacity, Prestige thresholds, available/legacy-unlocked biome Encyclopedia progress, sub-biome parent checks, staged reset confirmation/cancellation, signed-in/signed-out Cloud Save behavior, account isolation, deletion failures, and settings/layout preservation.
+- Record future behavior changes in this file and README so implementation assumptions stay available across updates.
+
