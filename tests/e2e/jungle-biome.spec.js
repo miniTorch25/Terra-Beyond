@@ -14,7 +14,7 @@ const jungleSave = (overrides = {}) => ({
   detachedItems: [],
   nextWorldItemId: 1,
   catalystBalance: 100000000,
-  prestigeLevel: 1,
+  prestigeLevel: 3,
   skillTreePoints: 0,
   unlockedStations: ["crafting_table", "furnace", "alloy_smelter"],
   craftedRecipes: [],
@@ -22,7 +22,7 @@ const jungleSave = (overrides = {}) => ({
   ...overrides,
 });
 
-test("Jungle unlock requires Prestige 1 and its three approved resources", async ({ page }) => {
+test("Jungle unlock requires Prestige 3 and its three approved resources", async ({ page }) => {
   const save = jungleSave({
     currentBiomeId: "desert",
     unlockedBiomeIds: ["plains", "tundra", "cave", "deep_caverns", "desert"],
