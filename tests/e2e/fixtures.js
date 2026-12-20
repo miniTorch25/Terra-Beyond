@@ -90,6 +90,17 @@ export function serverTimestamp() { return null; }
 
 export const test = base.extend({
   page: async ({ page }, use) => {
+    page.on("pageerror", error => {
+      console.error("[Browser page error]", error.stack || error.message);
+    });
+    page.on("console", message => {
+      if (message.type() === "error") {
+        console.error("[Browser console error]", message.text());
+      }
+    });
+    page.on("requestfailed", request => {
+      console.error("[Browser request failed]", request.url(), request.failure()?.errorText || "unknown error");
+    });
     await page.addInitScript(() => {
       window.__TB_E2E_CLOUD__ = true;
     });
