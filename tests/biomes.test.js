@@ -16,12 +16,13 @@ test("unlocked non-current biomes are marked Visit", () => {
   assert.equal(getBiomeAction(biome, "plains"), "Visit");
 });
 
-test("Tundra unlock costs 100 Grass, 75 Wood Scrap, 50 Cobble Rock, and 16 Emerald", () => {
+test("Tundra unlock costs the requested five materials", () => {
   assert.deepEqual(getBiomeById("tundra").unlockCost, [
-    { itemId: "item_grass", amount: 100 },
-    { itemId: "wood_scrap", amount: 75 },
-    { itemId: "cobble_rock", amount: 50 },
-    { itemId: "emerald", amount: 16 },
+    { itemId: "item_grass", amount: 60 },
+    { itemId: "pumpkin", amount: 55 },
+    { itemId: "wood_scrap", amount: 50 },
+    { itemId: "cobble_rock", amount: 35 },
+    { itemId: "emerald", amount: 10 },
   ]);
   assert.equal(getBiomeAction(getBiomeById("tundra"), "plains"), "Unlock");
 });
@@ -31,8 +32,8 @@ test("locked biomes with a configured cost show that cost", () => {
   assert.equal(getBiomeAction(biome, "plains"), "250 Coins");
 });
 
-test("Desert unlocks with the updated material cost and still requires Prestige 1", () => {
-  assert.deepEqual(getBiomeById("desert").unlockCost,[{itemId:"deepslate_item",amount:64},{itemId:"lapis_cube",amount:75},{itemId:"gold_bar",amount:50},{itemId:"tungsten_bar",amount:25},{itemId:"diamond",amount:8}]);
+test("Desert unlocks with the requested material cost and retains its Prestige gate", () => {
+  assert.deepEqual(getBiomeById("desert").unlockCost,[{itemId:"deepslate_item",amount:60},{itemId:"lapis_cube",amount:60},{itemId:"gold_bar",amount:45},{itemId:"tungsten_bar",amount:35},{itemId:"diamond",amount:8}]);
   assert.equal(getBiomeById("desert").requiredPrestige, 2);
   assert.equal(getBiomeAction(getBiomeById("desert"),"deep_caverns"),"Unlock");
 });
@@ -50,26 +51,27 @@ test("planned biomes are grouped into Acts 1–3 and have no unlock costs", () =
   assert.ok(planned.every((biome) => biome.unlockCost === null && biome.unlocked === false));
 });
 
-test("Volcano requires Prestige 1 and the six specified unlock materials without an Ocean prerequisite", () => {
+test("Volcano retains its Prestige gate and uses the five requested unlock materials", () => {
   const volcano = getBiomeById("lava_fields");
   assert.equal(volcano.name, "Volcano");
   assert.equal(volcano.planned, undefined);
   assert.equal(volcano.requiredPrestige, 7);
-  assert.deepEqual(getBiomeUnlockCosts(volcano), [{"itemId":"cobalt_ingot","amount":50},{"itemId":"chromium_plate","amount":50},{"itemId":"pearl","amount":30},{"itemId":"inconel_plate","amount":25},{"itemId":"chromarine_ingot","amount":25},{"itemId":"abyssalite_plate","amount":5}]);
+  assert.deepEqual(getBiomeUnlockCosts(volcano), [{"itemId":"cobalt_ingot","amount":25},{"itemId":"chromium_plate","amount":25},{"itemId":"sodium","amount":20},{"itemId":"chromarine_ingot","amount":15},{"itemId":"abyssalite_plate","amount":5}]);
   assert.equal(getBiomeAction(volcano, "jungle"), "Unlock");
 });
 
-test("Sunken Sea requires Prestige 1 and the five specified unlock materials", () => {
+test("Sunken Sea retains its Prestige gate and uses the six requested unlock materials", () => {
   const ocean = getBiomeById("ocean");
   assert.equal(ocean.name, "Sunken Sea");
   assert.equal(ocean.planned, undefined);
   assert.equal(ocean.requiredPrestige, 5);
   assert.deepEqual(ocean.unlockCost, [
-    { itemId: "jade", amount: 80 },
-    { itemId: "manganese", amount: 60 },
-    { itemId: "titanium_bar", amount: 30 },
-    { itemId: "cupronickel_ingot", amount: 30 },
-    { itemId: "invar_plate", amount: 30 },
+    { itemId: "jungle_wood", amount: 75 },
+    { itemId: "nickel_rod", amount: 30 },
+    { itemId: "jade", amount: 40 },
+    { itemId: "titanium_bar", amount: 15 },
+    { itemId: "manganese", amount: 15 },
+    { itemId: "invar_plate", amount: 10 },
   ]);
 });
 
@@ -81,12 +83,12 @@ test("invalid biome values are rejected", () => {
   assert.throws(() => getBiomeAction(null, "plains"), TypeError);
 });
 
-test("Cave unlock costs 75 Sweet Berry, 75 Snowball, 75 Ice Shard, and 24 Sapphire", () => {
+test("Cave unlock costs the requested Sweet Berry, Snowball, Spruce Wood, and Sapphire", () => {
   assert.deepEqual(getBiomeById("cave").unlockCost, [
-    { itemId: "sweet_berry", amount: 75 },
-    { itemId: "snowball", amount: 75 },
-    { itemId: "ice_shard", amount: 75 },
-    { itemId: "sapphire", amount: 24 },
+    { itemId: "sweet_berry", amount: 60 },
+    { itemId: "snowball", amount: 40 },
+    { itemId: "spruce_wood", amount: 20 },
+    { itemId: "sapphire", amount: 8 },
   ]);
   assert.equal(getBiomeAction(getBiomeById("cave"), "tundra"), "Unlock");
 });
@@ -94,12 +96,13 @@ test("Cave unlock costs 75 Sweet Berry, 75 Snowball, 75 Ice Shard, and 24 Sapphi
 test("Deep Caverns requires Prestige 1 without changing its unlock costs", () => {
   assert.equal(getBiomeById("deep_caverns").requiredPrestige, 1);
 });
-test("Deep Caverns unlock costs 50 Coal, Copper Bar, Iron Bar, and Lead Bar each", () => {
+test("Deep Caverns unlock costs Stone and the requested refined materials", () => {
   assert.deepEqual(getBiomeById("deep_caverns").unlockCost, [
-    { itemId: "coal", amount: 50 },
-    { itemId: "copper_bar", amount: 50 },
-    { itemId: "iron_bar", amount: 50 },
-    { itemId: "lead_bar", amount: 50 },
+    { itemId: "stone_item", amount: 75 },
+    { itemId: "coal", amount: 40 },
+    { itemId: "copper_bar", amount: 35 },
+    { itemId: "iron_bar", amount: 30 },
+    { itemId: "lead_bar", amount: 30 },
   ]);
   assert.equal(getBiomeAction(getBiomeById("deep_caverns"), "cave"), "Unlock");
 });
@@ -144,14 +147,16 @@ test("all biomes remain visible when every biome is unlocked", () => {
 });
 
  
-test("Jungle unlocks after Prestige 1 for Cactus, Ancient Inscription and Topaz", () => {
+test("Jungle uses the requested five unlock materials and retains its Prestige gate", () => {
   const jungle = getBiomeById("jungle");
   assert.equal(jungle.planned, undefined);
   assert.equal(jungle.requiredPrestige, 3);
   assert.deepEqual(jungle.unlockCost, [
-    { itemId: "item_cactus", amount: 100 },
-    { itemId: "ancient_inscription", amount: 50 },
-    { itemId: "topaz", amount: 16 },
+    { itemId: "item_sand", amount: 50 },
+    { itemId: "item_cactus", amount: 50 },
+    { itemId: "sand_pebble", amount: 30 },
+    { itemId: "ancient_inscription", amount: 15 },
+    { itemId: "topaz", amount: 5 },
   ]);
   assert.equal(getBiomeAction(jungle, "desert"), "Unlock");
 });
@@ -164,12 +169,12 @@ test("available River sub-biome remains visible while Hide Upcoming Biomes is en
   assert.deepEqual(getSubbiomes("tundra", false).map(entry => entry.name), ["Frozen Cave", "Spruce Forest"]);
 });
 
-test("River unlocks for 60 Grass, 40 Wood Scrap and 5 Emerald", () => {
+test("River unlocks for 45 Grass, 30 Wood Scrap and 5 Emerald", () => {
   const river = getSubbiomeById("plains_river");
   assert.equal(river.planned, false);
   assert.deepEqual(getSubbiomeUnlockCosts(river), [
-    { itemId: "item_grass", amount: 60 },
-    { itemId: "wood_scrap", amount: 40 },
+    { itemId: "item_grass", amount: 45 },
+    { itemId: "wood_scrap", amount: 30 },
     { itemId: "emerald", amount: 5 },
   ]);
   assert.equal(getSubbiomeById("missing"), null);

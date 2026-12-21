@@ -40,7 +40,7 @@ test("River has unlock costs and block spawn details while planned sub-biomes re
   await expect(page.locator("#biome-detail-name")).toHaveText("River");
   await expect(page.locator("#biome-detail-coming-soon")).toBeHidden();
   await expect(page.locator("#biome-detail-status")).toHaveText("Unlock");
-  for (const [name, amount] of [["Grass", "60"], ["Wood Scrap", "40"], ["Emerald", "5"]]) {
+  for (const [name, amount] of [["Grass", "45"], ["Wood Scrap", "30"], ["Emerald", "5"]]) {
     await expect(page.locator("#biome-detail-costs")).toContainText(name);
     await expect(page.locator("#biome-detail-costs")).toContainText(amount);
   }
@@ -107,7 +107,7 @@ test("River unlock consumes its materials, becomes visitable, and persists as th
       localStorage.setItem("terra-beyond-game-save", JSON.stringify({
         version: 1, savedAt: Date.now(), currentBiomeId: "plains", unlockedBiomeIds: ["plains"],
         blockId: "grass", blockHp: 5, waterPuddle: false, inventoryCounts: {
-          item_grass: 60, wood_scrap: 40, emerald: 5,
+          item_grass: 45, wood_scrap: 30, emerald: 5,
         },
         detachedItems: [], nextWorldItemId: 1, catalystBalance: 100,
         unlockedStations: [], craftedRecipes: [], equipment: {},
@@ -124,7 +124,7 @@ test("River unlock consumes its materials, becomes visitable, and persists as th
   await riverAction.click();
   await expect(page.locator("#biome-unlock-overlay")).toBeVisible();
   await expect(page.locator("#biome-unlock-title")).toHaveText("Unlock River?");
-  for (const [name, amount] of [["Grass", "60"], ["Wood Scrap", "40"], ["Emerald", "5"]]) {
+  for (const [name, amount] of [["Grass", "45"], ["Wood Scrap", "30"], ["Emerald", "5"]]) {
     await expect(page.locator("#biome-unlock-costs")).toContainText(name);
     await expect(page.locator("#biome-unlock-costs")).toContainText(amount);
   }

@@ -413,20 +413,20 @@ test("Biome unlock confirmation shows and consumes the new multi-material costs"
   await page.addInitScript((initialSave) => {
     localStorage.setItem("terra-beyond-game-save", JSON.stringify(initialSave));
   }, save({
-    item_grass: 100, wood_scrap: 75, cobble_rock: 50, emerald: 16,
-    sweet_berry: 75, snowball: 75, ice_shard: 75, sapphire: 24,
-    coal: 50, copper_bar: 50, iron_bar: 50, lead_bar: 50,
+    item_grass: 60, pumpkin: 55, wood_scrap: 50, cobble_rock: 35, emerald: 10,
+    sweet_berry: 60, snowball: 40, spruce_wood: 20, sapphire: 8,
+    stone_item: 75, coal: 40, copper_bar: 35, iron_bar: 30, lead_bar: 30,
   }));
   await page.goto("/");
   await page.locator("#map-open").click();
 
   const tundra = page.locator('[data-biome-visit="tundra"]');
   await expect(tundra).toHaveText("Unlock");
-  await expect(tundra).not.toContainText("16");
+  await expect(tundra).not.toContainText("100");
   await tundra.click();
   await expect(page.locator("#biome-unlock-overlay")).toBeVisible();
   await expect(page.locator("#biome-unlock-title")).toHaveText("Unlock Tundra?");
-  for (const [name, amount] of [["Grass", "100"], ["Wood Scrap", "75"], ["Cobble Rock", "50"], ["Emerald", "16"]]) {
+  for (const [name, amount] of [["Grass", "60"], ["Pumpkin", "55"], ["Wood Scrap", "50"], ["Cobble Rock", "35"], ["Emerald", "10"]]) {
     await expect(page.locator("#biome-unlock-costs")).toContainText(name);
     await expect(page.locator("#biome-unlock-costs")).toContainText(amount);
   }
@@ -438,7 +438,7 @@ test("Biome unlock confirmation shows and consumes the new multi-material costs"
 
   const cave = page.locator('[data-biome-visit="cave"]');
   await cave.click();
-  for (const [name, amount] of [["Sweet Berry", "75"], ["Snowball", "75"], ["Ice Shard", "75"], ["Sapphire", "24"]]) {
+  for (const [name, amount] of [["Sweet Berry", "60"], ["Snowball", "40"], ["Spruce Wood", "20"], ["Sapphire", "8"]]) {
     await expect(page.locator("#biome-unlock-costs")).toContainText(name);
     await expect(page.locator("#biome-unlock-costs")).toContainText(amount);
   }
@@ -447,7 +447,7 @@ test("Biome unlock confirmation shows and consumes the new multi-material costs"
 
   const deep = page.locator('[data-biome-visit="deep_caverns"]');
   await deep.click();
-  for (const [name, amount] of [["Coal", "50"], ["Copper Bar", "50"], ["Iron Bar", "50"], ["Lead Bar", "50"]]) {
+  for (const [name, amount] of [["Stone", "75"], ["Coal", "40"], ["Copper Bar", "35"], ["Iron Bar", "30"], ["Lead Bar", "30"]]) {
     await expect(page.locator("#biome-unlock-costs")).toContainText(name);
     await expect(page.locator("#biome-unlock-costs")).toContainText(amount);
   }
