@@ -422,7 +422,7 @@ function getSkillBonuses() { return getSkillTreeBonuses(skillTreeState, prestige
 function getCurrentSkillTreeAct() {
   let unlockedAct = 1;
   for (const biome of BIOMES) {
-    if (unlockedBiomeIds.has(biome.id)) unlockedAct = Math.max(unlockedAct, Number.isSafeInteger(biome.act) ? biome.act : 1);
+    if (!biome.planned && unlockedBiomeIds.has(biome.id)) unlockedAct = Math.max(unlockedAct, Number.isSafeInteger(biome.act) ? biome.act : 1);
   }
   return Math.min(4, unlockedAct);
 }

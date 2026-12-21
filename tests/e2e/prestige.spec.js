@@ -43,7 +43,7 @@ test("Prestige is available when the next locked biome requires a higher Prestig
 
   await page.locator('[data-map-mode="prestige"]').click();
   await expect(page.locator(".prestige-stat").first()).toContainText("Prestige Level");
-  await expect(page.locator(".prestige-stat").first()).toContainText("0/12");
+  await expect(page.locator(".prestige-stat").first()).toContainText("0/15");
   await expect(page.locator("[data-prestige-open]")).toBeEnabled();
 
   await page.locator("[data-prestige-open]").click();
