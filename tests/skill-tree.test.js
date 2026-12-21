@@ -4,15 +4,15 @@ import {SKILL_TREE_VERSION,SKILL_TREE_BRANCHES,SKILL_TREE_UPGRADES_ENABLED,creat
 
 const state=levels=>createSkillTreeState({version:SKILL_TREE_VERSION,levels});
 
-test("Upgrade Center defines A-D with all 29 specified upgrade options",()=>{
+test("Upgrade Center defines A-D with all 31 specified upgrade options",()=>{
  assert.equal(SKILL_TREE_UPGRADES_ENABLED,true);
  assert.deepEqual(SKILL_TREE_BRANCHES.map(x=>x.id),["A","B","C","D"]);
- assert.deepEqual(SKILL_TREE_BRANCHES.map(x=>x.nodes.length),[11,11,5,2]);
- assert.equal(SKILL_TREE_BRANCHES.flatMap(x=>x.nodes).length,29);
+ assert.deepEqual(SKILL_TREE_BRANCHES.map(x=>x.nodes.length),[11,11,7,2]);
+ assert.equal(SKILL_TREE_BRANCHES.flatMap(x=>x.nodes).length,31);
 });
 test("new save ranks are versioned, bounded and reject unknown nodes",()=>{
  const s=state({a_base_damage:8,a_critical_hit:5,b_biome_cost:-1,unknown:2});
- assert.equal(s.version,2);assert.equal(getSkillNodeLevel(s,"a_base_damage"),8);
+ assert.equal(s.version,3);assert.equal(getSkillNodeLevel(s,"a_base_damage"),8);
  assert.equal(getSkillNodeLevel(s,"a_critical_hit"),1);assert.equal(getSkillNodeLevel(s,"b_biome_cost"),0);
  assert.equal(getSkillNodeLevel(createSkillTreeState({levels:{a_base_damage:3}}),"a_base_damage"),0);
 });
@@ -37,11 +37,11 @@ test("damage bonuses and critical hit totals are additive and correctly scaled",
  assert.equal(b.baseDamage,25);assert.equal(b.blockDamage,25);assert.equal(b.baseDamagePercent,2.6);
  assert.equal(b.blockDamagePercent,2.5);assert.equal(b.criticalChance,.6);assert.equal(b.criticalDamage,4);
 });
-test("Prestige passives scale from current Prestige and cap at 300 percent",()=>{
+test("Prestige passives scale from current Prestige and cap at 375 percent",()=>{
  const s=state({a_block_damage_prestige:1,a_mob_damage_prestige:1});
  assert.equal(getSkillTreeBonuses(s,5).blockDamagePercent,1.25);
- assert.equal(getSkillTreeBonuses(s,12).blockDamagePercent,3);
- assert.equal(getSkillTreeBonuses(s,20).mobDamagePercent,3);
+ assert.equal(getSkillTreeBonuses(s,15).blockDamagePercent,3.75);
+ assert.equal(getSkillTreeBonuses(s,20).mobDamagePercent,3.75);
 });
 test("utility upgrades reach all specified maximum effects",()=>{
  const s=state({b_extra_drop_chance:20,b_extra_loot:9,b_artifact_cooldown:50,b_artifact_uses:15,b_extra_fuel:40,b_smelt_time:38,b_liquid_yield:4,b_bucket_extraction:10,b_biome_cost:150,b_block_discovery:4,b_extra_prestige_sp:1});
@@ -65,14 +65,14 @@ test("equipment and Furnace slot upgrades expose the requested increments",()=>{
  assert.deepEqual([1+b.toolSlots,1+b.swordSlots,3+b.furnaceSlots],[3,3,10]);
 });
 test("SP price schedule preserves the approved progression costs",()=>{
- assert.equal(getSkillUpgradeCost("a_base_damage",1),3);assert.equal(getSkillUpgradeCost("a_base_damage",21),4);
- assert.equal(getSkillUpgradeCost("a_base_damage_percent",260),17);assert.equal(getSkillUpgradeCost("a_block_damage_percent",1000),15);
- assert.equal(getSkillUpgradeCost("b_extra_prestige_sp",1),1000);assert.equal(getSkillUpgradeCost("c_furnace_slots",7),600);
+ assert.equal(getSkillUpgradeCost("a_base_damage",1),5);assert.equal(getSkillUpgradeCost("a_base_damage",21),6);
+ assert.equal(getSkillUpgradeCost("a_base_damage_percent",260),25);assert.equal(getSkillUpgradeCost("a_block_damage_percent",1000),22);
+ assert.equal(getSkillUpgradeCost("b_extra_prestige_sp",1),1000);assert.equal(getSkillUpgradeCost("c_furnace_slots",7),852);
 });
 test("purchase deducts only the next rank price and stores versioned rank",()=>{
  const result=upgradeSkill(state({}),10,"a_base_damage");
- assert.equal(result.success,true);assert.equal(result.cost,3);assert.equal(result.skillTreePoints,7);
- assert.equal(getSkillNodeLevel(result.skillTreeState,"a_base_damage"),1);assert.equal(getSkillTreePointsSpent(result.skillTreeState),3);
+ assert.equal(result.success,true);assert.equal(result.cost,5);assert.equal(result.skillTreePoints,5);
+ assert.equal(getSkillNodeLevel(result.skillTreeState,"a_base_damage"),1);assert.equal(getSkillTreePointsSpent(result.skillTreeState),5);
 });
 test("upgrade total effects show accumulated rank values",()=>{
  assert.equal(getSkillNodeTotalEffect(SKILL_TREE_BRANCHES[0].nodes[0],100),"+25 Base Damage");
@@ -113,4 +113,51 @@ test("reset with no investments does not manufacture Skill Points",()=>{
  const result=refundAllSkillPoints(state({}),12);
  assert.equal(result.success,false);
  assert.equal(result.skillTreePoints,12);
+});
+
+
+test("v2 Skill Tree saves migrate ranks while preserving their original SP refund amounts",()=>{
+ const oldSave={version:2,levels:{a_base_damage:2,b_extra_loot:1}};
+ const migrated=createSkillTreeState(oldSave);
+ assert.equal(migrated.version,3);
+ assert.equal(getSkillNodeLevel(migrated,"a_base_damage"),2);
+ assert.equal(getSkillTreePointsSpent(migrated),6+20);
+ const preview=getSkillResetPreview(oldSave,0);
+ assert.equal(preview.investedPoints,26);
+ assert.equal(preview.refundedPoints,26);
+});
+
+test("Act-split upgrades cap available ranks by the highest unlocked Act",()=>{
+ const base=state({a_base_damage:100});
+ const first=upgradeSkill(state({a_base_damage:100}),100000,"a_base_damage_percent",1);
+ assert.equal(first.success,true);
+ const atCap=state({a_base_damage:100,a_base_damage_percent:65});
+ const locked=getSkillUpgradeAvailability(atCap,100000,"a_base_damage_percent",1);
+ assert.equal(locked.canUpgrade,false);
+ assert.equal(locked.reason,"act-locked");
+ assert.equal(locked.requiredAct,2);
+ assert.equal(locked.availableMaxLevel,65);
+ assert.equal(upgradeSkill(atCap,100000,"a_base_damage_percent",1).reason,"act-locked");
+ assert.equal(upgradeSkill(atCap,100000,"a_base_damage_percent",2).success,true);
+});
+
+test("Auto Equip upgrades unlock separately at five SP each and default inactive",()=>{
+ const empty=state({});
+ const bonuses=getSkillTreeBonuses(empty,1);
+ assert.equal(bonuses.autoToolEquip,false);
+ assert.equal(bonuses.autoSwordEquip,false);
+ assert.equal(getSkillUpgradeCost("c_auto_tool_equip",1),5);
+ assert.equal(getSkillUpgradeCost("c_auto_sword_equip",1),5);
+ const tool=upgradeSkill(empty,5,"c_auto_tool_equip",1);
+ assert.equal(tool.success,true);
+ assert.equal(getSkillTreeBonuses(tool.skillTreeState,1).autoToolEquip,true);
+ assert.equal(getSkillTreeBonuses(tool.skillTreeState,1).autoSwordEquip,false);
+});
+
+test("the rebalanced full Skill Tree budget targets approximately thirty Prestige cycles",()=>{
+ const total=SKILL_TREE_BRANCHES.flatMap(branch=>branch.nodes).reduce((sum,node)=>{
+   for(let rank=1;rank<=node.maxLevel;rank+=1) sum+=getSkillUpgradeCost(node.id,rank);
+   return sum;
+ },0);
+ assert.equal(total,59154);
 });

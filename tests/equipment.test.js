@@ -118,3 +118,13 @@ test("equipItem without a target slot toggles off the item already equipped", ()
   assert.equal(result.slotIndex, 0);
   assert.deepEqual(result.equipmentState.tool, [null, null, null]);
 });
+test("setPrimaryEquipment selects the requested best owned item and preserves the previous primary",async()=>{
+ const {setPrimaryEquipment}=await import("../src/equipment.js");
+ const state={...createEquipmentState(),tool:["iron_pick","diamond_pick",null]};
+ const result=setPrimaryEquipment(state,"tool","diamond_pick");
+ assert.equal(result.success,true);
+ assert.equal(result.changed,true);
+ assert.deepEqual(result.equipmentState.tool,["diamond_pick","iron_pick",null]);
+ const same=setPrimaryEquipment(result.equipmentState,"tool","diamond_pick");
+ assert.equal(same.changed,false);
+});

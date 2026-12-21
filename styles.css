@@ -2323,3 +2323,44 @@ body[data-biome] .map-biome-row .subbiome-info-toggle:focus-visible {
   .skill-tree-reset-button { font-size: 10px; }
 }
 
+
+
+/* Automatic equipment preferences in the Gear panel. */
+.gear-auto-equip {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 14px;
+  padding: 11px;
+  border: 1px solid #49634a;
+  border-radius: 10px;
+  background: #1b2b20;
+}
+.gear-auto-equip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.gear-auto-equip-copy { display: grid; gap: 3px; min-width: 0; }
+.gear-auto-equip-copy strong { color: #edf5e7; font-size: 12px; }
+.gear-auto-equip-copy small { color: #a9bda5; font-size: 10px; }
+.gear-auto-equip-toggle {
+  flex: 0 0 auto;
+  min-width: 78px;
+  min-height: 34px;
+  padding: 7px 9px;
+  border: 1px solid #617d56;
+  border-radius: 8px;
+  background: #344b31;
+  color: #e8f1df;
+  font-size: 10px;
+  font-weight: 850;
+  cursor: pointer;
+}
+.gear-auto-equip-toggle[aria-pressed="true"] {
+  border-color: #9bc77b;
+  background: #3d6034;
+  color: #f3ffe8;
+}
+.gear-auto-equip-toggle:disabled { opacity: .5; cursor: not-allowed; }
+.upgrade-act-split { display: block; margin-top: 5px; color: #a9c1a4; font-size: 9px; font-style: normal; }

@@ -15,6 +15,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   hideUpcomingBiomes: true,
   showCraftedRecipe: false,
   hideDuplicateMode: true,
+  autoToolEquip: false,
+  autoSwordEquip: false,
   cloudSaveIntervalMinutes: 1,
 });
 
@@ -40,6 +42,8 @@ export function normalizeSettings(value) {
     hideUpcomingBiomes: source.hideUpcomingBiomes !== false,
     showCraftedRecipe: source.showCraftedRecipe === true,
     hideDuplicateMode: source.hideDuplicateMode !== false,
+    autoToolEquip: source.autoToolEquip === true,
+    autoSwordEquip: source.autoSwordEquip === true,
     cloudSaveIntervalMinutes: [1, 3, 5, 15].includes(source.cloudSaveIntervalMinutes)
       ? source.cloudSaveIntervalMinutes
       : 1,

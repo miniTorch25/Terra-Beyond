@@ -56,10 +56,10 @@ test("Prestige is allowed after every current biome is unlocked", () => {
   assert.equal(getPrestigeEligibility(BIOMES, unlocked, 0).allowed, true);
 });
 
-test("Prestige supports twelve levels for Prestige-scaled upgrade passives", () => {
+test("Prestige supports fifteen levels for Prestige-scaled upgrade passives", () => {
   const ocean = BIOMES.find(biome => biome.id === "ocean");
   const volcano = BIOMES.find(biome => biome.id === "lava_fields");
-  assert.equal(MAX_PRESTIGE_LEVEL,12);
+  assert.equal(MAX_PRESTIGE_LEVEL,15);
   assert.equal(canUnlockBiome(ocean,0),false);
   assert.equal(canUnlockBiome(ocean,1),false);
   assert.equal(canUnlockBiome(ocean,5),true);
@@ -68,8 +68,8 @@ test("Prestige supports twelve levels for Prestige-scaled upgrade passives", () 
   assert.equal(canUnlockBiome(volcano,7),true);
   assert.equal(Object.hasOwn(volcano,"requiredBiomeId"),false);
   const unlocked=new Set(BIOMES.filter(biome=>!biome.planned).map(biome=>biome.id));
-  assert.equal(getPrestigeEligibility(BIOMES,unlocked,11).allowed,true);
-  const max=getPrestigeEligibility(BIOMES,unlocked,12);
+  assert.equal(getPrestigeEligibility(BIOMES,unlocked,14).allowed,true);
+  const max=getPrestigeEligibility(BIOMES,unlocked,15);
   assert.equal(max.allowed,false);
   assert.equal(max.reason,"max-prestige-reached");
 });

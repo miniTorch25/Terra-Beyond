@@ -31,6 +31,8 @@ test("settings load valid saved values and safely default missing options", () =
     hideUpcomingBiomes: true,
     showCraftedRecipe: false,
     hideDuplicateMode: true,
+    autoToolEquip: false,
+    autoSwordEquip: false,
     cloudSaveIntervalMinutes: 1,
   });
 });
@@ -42,7 +44,7 @@ test("invalid stored settings fall back to defaults", () => {
 test("saveSettings persists only supported boolean settings", () => {
   const storage = createStorage();
   const saved = saveSettings(storage, { showMiningFeedback: false, unknownOption: true });
-  assert.deepEqual(saved, { showMiningFeedback: false, showDropNotifications: true, showDiscoveryToast: true, showDamageOverlay: true, protectLiquidSources: false, liquidSourceHeight: 48, liquidSourceOffset: 0, magnetizeWorldItems: false, alwaysShowArtifacts: true, hideLockedBiomeItems: true, hideLockedBiomeRecipe: true, hideUpcomingBiomes: true, showCraftedRecipe: false, hideDuplicateMode: true, cloudSaveIntervalMinutes: 1 });
+  assert.deepEqual(saved, { showMiningFeedback: false, showDropNotifications: true, showDiscoveryToast: true, showDamageOverlay: true, protectLiquidSources: false, liquidSourceHeight: 48, liquidSourceOffset: 0, magnetizeWorldItems: false, alwaysShowArtifacts: true, hideLockedBiomeItems: true, hideLockedBiomeRecipe: true, hideUpcomingBiomes: true, showCraftedRecipe: false, hideDuplicateMode: true, autoToolEquip: false, autoSwordEquip: false, cloudSaveIntervalMinutes: 1 });
   assert.deepEqual(loadSettings(storage), saved);
 });
 
@@ -195,4 +197,17 @@ test("Cloud Save interval defaults to one minute and accepts only supported choi
   for (const invalid of [0, 2, 10, "3", null]) {
     assert.equal(normalizeSettings({ cloudSaveIntervalMinutes: invalid }).cloudSaveIntervalMinutes, 1);
   }
+});
+
+
+test("Auto Equip toggles default to OFF and persist independently",()=>{
+  const storage=createStorage();
+  const defaults=loadSettings(storage);
+  assert.equal(defaults.autoToolEquip,false);
+  assert.equal(defaults.autoSwordEquip,false);
+  const saved=saveSettings(storage,{...defaults,autoToolEquip:true});
+  assert.equal(saved.autoToolEquip,true);
+  assert.equal(saved.autoSwordEquip,false);
+  assert.equal(loadSettings(storage).autoToolEquip,true);
+  assert.equal(loadSettings(storage).autoSwordEquip,false);
 });

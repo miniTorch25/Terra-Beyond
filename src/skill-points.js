@@ -1,4 +1,4 @@
-import { getSkillTreePointsSpent } from "./skill-tree.js?v=skill-upgrade-system-restored-20261220";
+import { getSkillTreePointsSpent } from "./skill-tree.js?v=skill-tree-act-split-20261221";
 
 export const SKILL_POINT_SOURCE_LABELS = Object.freeze({
   prestige: "Prestige",

@@ -148,12 +148,12 @@ test("Prestige stays disabled until every available Encyclopedia block is discov
   expect(afterUnlockGate.destroyedBlockCounts.emerald_ore || 0).toBe(0);
 });
 
-test("Prestige cannot be repeated after reaching level 12", async ({ page }) => {
-  await page.addInitScript((save) => { localStorage.setItem("terra-beyond-game-save", JSON.stringify({ ...save, prestigeLevel: 12 })); }, seedProgress(["plains", "tundra", "cave", "deep_caverns", "desert"]));
+test("Prestige cannot be repeated after reaching level 15", async ({ page }) => {
+  await page.addInitScript((save) => { localStorage.setItem("terra-beyond-game-save", JSON.stringify({ ...save, prestigeLevel: 15 })); }, seedProgress(["plains", "tundra", "cave", "deep_caverns", "desert"]));
   await page.goto("/");
   await page.locator("#map-open").click();
   await page.locator('[data-map-mode="prestige"]').click();
-  await expect(page.locator(".prestige-stat").first()).toContainText("12/12");
+  await expect(page.locator(".prestige-stat").first()).toContainText("15/15");
   await expect(page.locator("[data-prestige-open]")).toBeDisabled();
   await expect(page.locator(".prestige-eligibility")).toContainText("Maximum Prestige reached");
 });

@@ -1,7 +1,7 @@
 # Skill Upgrade System — SP Costs & Prestige Estimate
 
-**Status:** Implemented in the Upgrade Center on `main`; this document is the authoritative balance and behavior reference.  
-**Calculation baseline:** `main` at commit `147e913be9960d3788bcde94b15f47b2e7471b3b` (2026-12-19).
+**Status:** This document preserves the v2 balance baseline in §§2–9 for historical comparison. The current v3 rules and prices in §10 supersede those earlier tables and estimates.  
+**Calculation baseline:** Skill Tree v3 balance introduced 2026-12-21; see §10.
 
 ## 1. Cost rules and assumptions
 
@@ -149,3 +149,86 @@ Compared with the previous 46-block estimate, the A–C full-plan estimate falls
 - Legacy version 1 Skill Tree investments use their historical refund calculation. The preview guards against unsafe integer overflow.
 - A #2.2, A #3.2, C #5, D #1 and D #2 remain Disabled.
 
+
+
+## 10. Current Skill Tree v3 balance and progression (2026-12-21)
+
+This section is the current source of truth. Sections 2–9 record the previous v2 design and are retained only as an audit trail.
+
+### Current rules
+
+- Skill Tree save version is **3**. The four categories A–D now contain **31 upgrade choices**: A 11, B 11, C 7, D 2.
+- Maximum Prestige is **15**. Prestige-based passives, if later enabled, now scale to a maximum of +375% (15 × 25%). The two existing Prestige damage passives remain Disabled.
+- A v3 Skill Tree save stores `paidCosts` by upgrade ID and rank. Version 2 saves migrate their existing ranks with their historic v2 prices, so Reset & Recalculate SP refunds the amount actually paid before the new balance was introduced.
+- Unless stated otherwise, every old per-rank price is multiplied by **1.42** and rounded up separately for each rank. The Biome Cost, Block Discovery Points, and Extra SP From Prestige income-engine upgrades retain their existing prices.
+- **Auto Tool Equip** and **Auto Sword Equip** each cost **5 SP once**. The options unlock separately. The matching Gear toggles default to OFF, are stored as local gameplay preferences, and are disabled until the corresponding Skill Tree upgrade is purchased.
+- Auto Tool Equip chooses the owned Pick with the highest current Block Damage and places it in the primary Tool slot. Auto Sword Equip uses the current weapon damage score; when the current Sword catalogue gives weapons equal damage, catalogue progression order is used as a stable tie-breaker. Neither system consumes inventory items.
+- Selected multi-rank upgrades are split across four Act rank segments. The next segment becomes purchasable only when its Act is reached and all earlier ranks in that upgrade are purchased. Existing v2 ranks are preserved during migration.
+
+### Act rank distribution
+
+| Upgrade | Total ranks | Act 1 | Act 2 | Act 3 | Act 4 |
+|---|---:|---:|---:|---:|---:|
+| Base Damage % | 260 | 65 | 65 | 65 | 65 |
+| Block Damage % | 1,000 | 250 | 250 | 250 | 250 |
+| Mob Damage % | 1,000 | 250 | 250 | 250 | 250 |
+| Critical Chance | 59 | 15 | 15 | 15 | 14 |
+| Critical Damage | 50 | 13 | 13 | 12 | 12 |
+| Extra Drop Chance | 20 | 5 | 5 | 5 | 5 |
+| Extra Loot | 9 | 3 | 2 | 2 | 2 |
+| Artifact Cooldown | 50 | 13 | 13 | 12 | 12 |
+| Artifact Use Limit | 15 | 4 | 4 | 4 | 3 |
+| Extra Fuel Point | 40 | 10 | 10 | 10 | 10 |
+| Smelt Time Reduction | 38 | 10 | 10 | 9 | 9 |
+| Liquid Yield | 4 | 1 | 1 | 1 | 1 |
+| Bucket Extraction | 10 | 3 | 3 | 2 | 2 |
+
+Act access is derived from the highest Act among currently unlocked main biomes. Planned biomes do not grant Act access until their gameplay unlocks become available. Act 4 therefore remains gated until an Act 4 biome is implemented and can be unlocked.
+
+### Updated per-rank SP prices
+
+| Upgrade | Current SP price per rank |
+|---|---|
+| Base Damage | Ranks 1–20: 5; 21–40: 6; 41–60: 8; 61–80: 9; 81–100: 10 |
+| Base Damage % | Ranks 1–20: 8; 21–40: 9; 41–60: 10; 61–80: 12; 81–100: 13; 101–120: 15; 121–140: 16; 141–160: 18; 161–180: 19; 181–200: 20; 201–220: 22; 221–240: 23; 241–260: 25 |
+| Block Damage | Ranks 1–20: 6; 21–40: 8; 41–60: 9; 61–80: 10; 81–100: 12 |
+| Block Damage % | Ranks 1–100: 9; 101–200: 10; 201–300: 12; 301–400: 13; 401–500: 15; 501–600: 16; 601–700: 18; 701–800: 19; 801–900: 20; 901–1,000: 22 |
+| Block Damage per Prestige | 1,420 once; Disabled |
+| Mob Damage | Ranks 1–20: 6; 21–40: 8; 41–60: 9; 61–80: 10; 81–100: 12 |
+| Mob Damage % | Same price bands as Block Damage % |
+| Mob Damage per Prestige | 1,420 once; Disabled |
+| Critical Hit unlock | 213 once |
+| Critical Chance | Ranks 1–10: 8; 11–20: 9; 21–30: 10; 31–40: 12; 41–50: 13; 51–59: 15 |
+| Critical Damage | Ranks 1–10: 10; 11–20: 12; 21–30: 13; 31–40: 15; 41–50: 16 |
+| Extra Drop Chance | Ranks 1–5: 8; 6–10: 9; 11–15: 10; 16–20: 12 |
+| Extra Loot | Ranks 1–3: 29; 4–6: 43; 7–9: 57 |
+| Artifact Cooldown | Ranks 1–10: 9; 11–20: 10; 21–30: 12; 31–40: 13; 41–50: 15 |
+| Artifact Use Limit | Ranks 1–5: 29; 6–10: 36; 11–15: 43 |
+| Extra Fuel Point | Ranks 1–10: 6; 11–20: 8; 21–30: 9; 31–40: 10 |
+| Smelt Time Reduction | Ranks 1–10: 9; 11–20: 10; 21–30: 12; 31–38: 13 |
+| Liquid Yield | 29, 43, 57, 71 |
+| Bucket Extraction | Ranks 1–5: 12; 6–10: 15 |
+| Biome Cost | Original price schedule unchanged; total 1,125 |
+| Block Discovery Points | 150, 250, 400, 600; total 1,400 |
+| Extra SP From Prestige | 1,000 once |
+| Tool Slots | 142, 355 |
+| Sword Slots | 142, 355 |
+| Furnace Queue Slots | 107, 142, 213, 320, 462, 639, 852 |
+| Auto Tool Equip | 5 once |
+| Auto Sword Equip | 5 once |
+| Keep Artifacts on Prestige | 1,065 once |
+| Keep Equipped Tools/Swords | 1,420 once; Disabled |
+| Mob Spawn Mechanism | 2,130 once; Disabled |
+| Buff/Debuff Mechanism | 2,556 once; Disabled |
+
+### New budget and Prestige-cycle target
+
+| Budget scope | Total SP |
+|---|---:|
+| Full Skill Tree v3 catalogue, including disabled and future entries | **59,154** |
+| Existing SP-income engine (Biome Cost, Discovery Points, Extra SP From Prestige) | **3,525** |
+| All remaining upgrades, including the two Auto Equip options | **55,629** |
+
+The v2 full-content model grants 1,425 SP after the income engine has been purchased by Prestige 5, then 2,170 SP for each later full discovery cycle. The remaining upgrade budget is therefore reached at approximately Prestige 30: 1,425 + (25 × 2,170) = 55,675 SP, leaving 46 SP after the 55,629 SP spend. At Prestige 29, the model yields only 53,505 SP after the engine and is 2,124 SP short.
+
+**Important cap interaction:** Maximum Prestige is intentionally 15 for this update. The 30-cycle figure is a balance target, not a claim that a player can currently complete all upgrades within the cap. Reaching the full v3 budget will require a future SP source, a higher Prestige cap, or another progression extension. No cap increase beyond 15 is part of this change.

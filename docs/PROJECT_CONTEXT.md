@@ -209,3 +209,14 @@ A passing unit test alone is not enough for a UI change. Check the relevant brow
 - Keep unit and Playwright coverage for Skill Tree refunds/overflow, side effects after losing slot capacity, Prestige thresholds, available/legacy-unlocked biome Encyclopedia progress, sub-biome parent checks, staged reset confirmation/cancellation, signed-in/signed-out Cloud Save behavior, account isolation, deletion failures, and settings/layout preservation.
 - Record future behavior changes in this file and README so implementation assumptions stay available across updates.
 
+
+
+## Prestige 15 and Skill Tree v3 (2026-12-21)
+
+- Maximum Prestige is 15. All Prestige UI, eligibility checks, and Prestige-scaled Skill Tree effects must use `MAX_PRESTIGE_LEVEL`; do not leave stale hard-coded caps of 12.
+- Skill Tree v3 keeps the existing A–D branch IDs and existing upgrade IDs, adding only `c_auto_tool_equip` and `c_auto_sword_equip`. Current node counts are 11/11/7/2.
+- Selected high-rank options carry a four-element `actRanks` distribution. The main UI derives the highest accessible Act from unlocked main biomes and passes it to both upgrade availability and purchase validation. A purchase beyond the current Act cap must be rejected by the pure Skill Tree API, not merely hidden in the UI.
+- Auto Tool Equip and Auto Sword Equip are independent one-time 5 SP upgrades. Their Gear switches persist as local settings and default to OFF. Auto equip selects an owned item without consuming inventory, only while its Skill Tree unlock and Gear preference are both enabled. Tool scoring uses Block Damage; Sword scoring uses Mob Damage, with stable catalogue order as the tie-breaker when the current sword data is equal.
+- Skill Tree v3 stores `paidCosts` by node and rank. When normalizing a v2 save, reconstruct the historic paid amount from the v2 price function. Reset previews and refunds must use this ledger so the new 1.42× price multiplier never over-refunds older ranks. Continue to treat source-ledger values as lifetime earned points; a reset does not award duplicate points to any source.
+- Current v3 full-catalog budget is 59,154 SP, including disabled/future options. The existing income engine remains 3,525 SP; other upgrades total 55,629 SP, matching the 30-cycle income model. The current Prestige cap of 15 intentionally remains lower than this modeled completion target. Any future way to finish after Prestige 15 must be designed as a separate progression decision.
+- Update `docs/SKILL_UPGRADE_BALANCE.md` and README whenever these values or Act distributions change.

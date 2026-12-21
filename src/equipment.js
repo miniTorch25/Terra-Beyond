@@ -48,3 +48,27 @@ export function equipItem(equipmentState, itemId, inventoryState, inventoryItems
   return { success: true, slot, slotIndex: targetIndex, equipmentState: { ...createEquipmentState(), ...equipmentState, [slot]: nextSlots } };
 }
 export function getEquippedItem(id, items) { return items.find(item => item.id === id) ?? null; }
+
+
+/**
+ * Put the chosen owned Tool or Sword in its primary slot. If it was already
+ * in a secondary slot, preserve the previous primary item by swapping them.
+ */
+export function setPrimaryEquipment(equipmentState, type, itemId) {
+  if (!["tool", "sword"].includes(type) || typeof itemId !== "string" || !itemId) {
+    return { success:false, changed:false, reason:"invalid-equipment", equipmentState };
+  }
+  const slots = Array.isArray(equipmentState?.[type]) ? equipmentState[type] : createEquipmentState()[type];
+  if (slots[0] === itemId) return { success:true, changed:false, reason:null, equipmentState };
+  const nextSlots = [...slots];
+  const existingIndex = nextSlots.indexOf(itemId);
+  const previousPrimary = nextSlots[0] ?? null;
+  nextSlots[0] = itemId;
+  if (existingIndex > 0) nextSlots[existingIndex] = previousPrimary;
+  return {
+    success:true,
+    changed:true,
+    reason:null,
+    equipmentState:{ ...createEquipmentState(), ...equipmentState, [type]:nextSlots },
+  };
+}

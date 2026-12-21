@@ -5,22 +5,22 @@ import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPic
 import { sortArtifactInventoryItems } from "./artifact-inventory.js";
 import { BIOMES, SUBBIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts as getBaseBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, canUnlockSubbiome, getSubbiomeUnlockCosts as getBaseSubbiomeUnlockCosts } from "./biomes.js?v=prestige-subbiome-parent-20261221";
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
-import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=encyclopedia-prestige-gate-20261221";
+import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=prestige-cap-15-20261221";
 import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=equipment-damage-stacking-20261220";
 import { createWorkbenchState, CRAFTING_TABLE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, craftRecipe } from "./workbench.js?v=plains-river-content-20261219";
 import { renderRecipeCard } from "./workbench-ui.js?v=bulk-crafting-20261130";
-import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked } from "./equipment.js?v=equipment-damage-stacking-20261220";
+import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, setPrimaryEquipment } from "./equipment.js?v=auto-equip-act-tree-20261221";
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState } from "./artifact-abilities.js?v=skill-upgrade-system-restored-20261220";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js?v=skill-upgrade-system-restored-20261220";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=skill-upgrade-system-restored-20261220";
 import { createItemHotbarState, isItemHotbarItem, setItemHotbarSlot, removeItemHotbarSlot, getNextAutoItemHotbarSlotIndex, renderItemHotbar } from "./item-hotbar.js?v=item-hotbar-unequip-20261218";
 import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, isPointWithinLiquidSourceArea, applyLiquidYieldMultiplier } from "./liquid-system.js?v=liquid-yield-sync-20261202";
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
-import { loadSettings, saveSettings } from "./settings.js?v=cloud-save-interval-20261202";
+import { loadSettings, saveSettings } from "./settings.js?v=auto-equip-gear-settings-20261221";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=unified-furnace-20261204";
-import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=current-cycle-discoveries-20261221";
-import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillResetPreview, refundAllSkillPoints, upgradeSkill } from "./skill-tree.js?v=skill-reset-recalculate-20261221";
-import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown } from "./skill-points.js?v=skill-upgrade-system-restored-20261220";
+import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=skill-tree-v3-paid-costs-20261221";
+import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, upgradeSkill } from "./skill-tree.js?v=skill-tree-act-split-20261221";
+import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown } from "./skill-points.js?v=skill-tree-v3-act-split-20261221";
 import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=cloud-progress-reset-20261221";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=skill-upgrade-system-restored-20261220";
 
@@ -419,6 +419,13 @@ function getCurrentGameSave() {
   catch { return null; }
 }
 function getSkillBonuses() { return getSkillTreeBonuses(skillTreeState, prestigeLevel); }
+function getCurrentSkillTreeAct() {
+  let unlockedAct = 1;
+  for (const biome of BIOMES) {
+    if (unlockedBiomeIds.has(biome.id)) unlockedAct = Math.max(unlockedAct, Number.isSafeInteger(biome.act) ? biome.act : 1);
+  }
+  return Math.min(4, unlockedAct);
+}
 function getCurrentPrestigeEligibility() {
   const encyclopedia = getPrestigeEncyclopediaProgress(
     BIOMES, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, SUBBIOMES,
@@ -1100,6 +1107,7 @@ function render() {
 }
 
 function renderSkillTree() {
+  const unlockedAct=getCurrentSkillTreeAct();
   const totalRanks=SKILL_TREE_BRANCHES.reduce((sum,category)=>sum+category.nodes.reduce((n,node)=>n+getSkillNodeLevel(skillTreeState,node.id),0),0);
   const totalMax=SKILL_TREE_BRANCHES.reduce((sum,category)=>sum+category.nodes.reduce((n,node)=>n+node.maxLevel,0),0);
   const category=SKILL_TREE_BRANCHES.find(entry=>entry.id===activeSkillBranchId);
@@ -1110,20 +1118,23 @@ function renderSkillTree() {
     return;
   }
   elements.inventoryContent.innerHTML='<section class="skill-tree-view upgrade-center" style="--branch-color:'+category.color+'"><div class="skill-tree-topline"><div><button class="skill-back-button" type="button" data-skill-back>← Categories</button><p class="eyebrow">UPGRADE CATEGORY '+category.id+'</p><h3>'+category.name+'</h3><p class="skill-tree-intro">'+category.subtitle+'</p></div>'+wallet+'</div><div class="upgrade-card-list">'+category.nodes.map(node=>{
-    const level=getSkillNodeLevel(skillTreeState,node.id),availability=getSkillUpgradeAvailability(skillTreeState,skillTreePoints,node.id);
-    const state=level>=node.maxLevel?"MAX":!node.enabled?"DISABLED":availability.reason==="prerequisite"?"LOCKED":availability.canUpgrade?"AVAILABLE":"NEED SP";
-    return '<button class="upgrade-card '+(state==="DISABLED"?"is-disabled":state==="LOCKED"?"is-locked":level>0?"is-purchased":"")+'" type="button" data-skill-node-open="'+node.id+'"><span class="upgrade-card-icon">'+node.icon+'</span><span class="upgrade-card-main"><strong>'+node.name+'</strong><small>'+node.description+'</small><em>'+node.effectLabel+'</em></span><span class="upgrade-card-meta"><b>'+level+'/'+node.maxLevel+'</b><small>'+state+'</small><small>'+(availability.cost?availability.cost+' SP':'—')+'</small></span></button>';
+    const level=getSkillNodeLevel(skillTreeState,node.id),availability=getSkillUpgradeAvailability(skillTreeState,skillTreePoints,node.id,unlockedAct);
+    const state=level>=node.maxLevel?"MAX":!node.enabled?"DISABLED":availability.reason==="prerequisite"?"LOCKED":availability.reason==="act-locked"?"ACT "+availability.requiredAct+" REQUIRED":availability.canUpgrade?"AVAILABLE":"NEED SP";
+    const actBreakdown=node.actRanks?'<small class="upgrade-act-split">'+node.actRanks.map((r,index)=>'Act '+(index+1)+': '+r).join(' · ')+'</small>':'';
+    return '<button class="upgrade-card '+(state==="DISABLED"?"is-disabled":state==="LOCKED"||availability.reason==="act-locked"?"is-locked":level>0?"is-purchased":"")+'" type="button" data-skill-node-open="'+node.id+'"><span class="upgrade-card-icon">'+node.icon+'</span><span class="upgrade-card-main"><strong>'+node.name+'</strong><small>'+node.description+'</small><em>'+node.effectLabel+'</em>'+actBreakdown+'</span><span class="upgrade-card-meta"><b>'+level+'/'+node.maxLevel+'</b><small>'+state+'</small><small>'+(availability.cost?availability.cost+' SP':'—')+'</small></span></button>';
   }).join("")+'</div></section>';
 }
 function renderSkillDetails() {
   const found=SKILL_TREE_BRANCHES.flatMap(category=>category.nodes.map(node=>({category,node}))).find(entry=>entry.node.id===activeSkillDetailNodeId);
   if(!found)return;
-  const {category,node}=found,level=getSkillNodeLevel(skillTreeState,node.id),availability=getSkillUpgradeAvailability(skillTreeState,skillTreePoints,node.id);
+  const unlockedAct=getCurrentSkillTreeAct();
+  const {category,node}=found,level=getSkillNodeLevel(skillTreeState,node.id),availability=getSkillUpgradeAvailability(skillTreeState,skillTreePoints,node.id,unlockedAct);
+  const availableMaxLevel=getSkillNodeAvailableMaxLevel(node,unlockedAct);
   elements.skillInfoIcon.textContent=node.icon||"✧";
   elements.skillInfoName.textContent=node.name;
   elements.skillInfoDescription.textContent=node.description;
   elements.skillInfoBranch.textContent=category.id+" · "+category.name;
-  elements.skillInfoLevel.textContent="Rank "+level+" / "+node.maxLevel;
+  elements.skillInfoLevel.textContent="Rank "+level+" / "+node.maxLevel+(node.actRanks?" · Act cap "+availableMaxLevel:"");
   elements.skillInfoProgressLabel.textContent=level+" / "+node.maxLevel;
   elements.skillInfoProgress.style.width=(level/node.maxLevel*100)+"%";
   elements.skillInfoProgressTrack.setAttribute("aria-valuenow",String(level));
@@ -1131,9 +1142,9 @@ function renderSkillDetails() {
   elements.skillInfoEffect.textContent=node.effectLabel;
   elements.skillInfoTotalEffect.textContent=getSkillNodeTotalEffect(node,level,prestigeLevel,skillTreeState);
   elements.skillInfoLatest.textContent=level>0?getSkillNodeTotalEffect(node,level,prestigeLevel,skillTreeState):"No upgrade applied";
-  elements.skillInfoNextCost.textContent=availability.canUpgrade?"Next rank cost: "+availability.cost+" SP":availability.reason==="disabled"?"This upgrade is disabled for now.":availability.reason==="max-level"?"Maximum rank reached.":availability.reason==="prerequisite"?"Requires "+(SKILL_TREE_BRANCHES.flatMap(item=>item.nodes).find(item=>item.id===node.prerequisite)?.name||"the previous upgrade")+" at maximum rank.":"Need "+availability.cost+" SP for the next rank.";
+  elements.skillInfoNextCost.textContent=availability.canUpgrade?"Next rank cost: "+availability.cost+" SP":availability.reason==="disabled"?"This upgrade is disabled for now.":availability.reason==="max-level"?"Maximum rank reached.":availability.reason==="prerequisite"?"Requires "+(SKILL_TREE_BRANCHES.flatMap(item=>item.nodes).find(item=>item.id===node.prerequisite)?.name||"the previous upgrade")+" at maximum rank.":availability.reason==="act-locked"?"Reach Act "+availability.requiredAct+" to unlock the next rank.":"Need "+availability.cost+" SP for the next rank.";
   elements.skillInfoUpgrade.disabled=!availability.canUpgrade;
-  elements.skillInfoUpgrade.textContent=availability.canUpgrade?"Upgrade · "+availability.cost+" SP":availability.reason==="disabled"?"Disabled":availability.reason==="max-level"?"Max Rank":availability.reason==="prerequisite"?"Locked":"Need "+availability.cost+" SP";
+  elements.skillInfoUpgrade.textContent=availability.canUpgrade?"Upgrade · "+availability.cost+" SP":availability.reason==="disabled"?"Disabled":availability.reason==="max-level"?"Max Rank":availability.reason==="prerequisite"?"Locked":availability.reason==="act-locked"?"Act "+availability.requiredAct+" Required":"Need "+availability.cost+" SP";
   elements.skillInfoReset.hidden=true;
   elements.skillResetConfirm.hidden=true;
 }
@@ -1156,10 +1167,12 @@ function closeSkillDetails() {
 }
 function upgradeActiveSkill() {
   if (!activeSkillDetailNodeId) return;
-  const result = upgradeSkill(skillTreeState, skillTreePoints, activeSkillDetailNodeId);
+  const result = upgradeSkill(skillTreeState, skillTreePoints, activeSkillDetailNodeId, getCurrentSkillTreeAct());
   if (!result.success) {
     showToast("warning", result.reason === "disabled" ? "This upgrade is currently disabled."
-      : result.reason === "not-enough-points" ? "Not enough Skill Points." : "Unlock the previous tier first.");
+      : result.reason === "not-enough-points" ? "Not enough Skill Points."
+      : result.reason === "act-locked" ? "Reach Act " + getCurrentSkillTreeAct() + " progression to unlock the next rank."
+      : "Unlock the previous tier first.");
     renderSkillDetails();
     return;
   }
@@ -1401,7 +1414,41 @@ function handleArtifactHotbarUse(slotIndex, itemId) {
   const handled = !window.dispatchEvent(useEvent);
   if (!handled) showToast("warning", item.id === "omnidraw_syringe" ? "Drag Omnidraw Syringe anywhere inside a liquid source area to collect liquid." : item.name + " does not have an active ability yet.");
 }
+function findBestOwnedAutoEquipmentId(type) {
+  const candidates = inventoryItems.map((item, index) => ({ item, index }))
+    .filter(({ item }) => item.category === type
+      && getInventoryCount(inventoryState, item.id) > 0
+      && (type !== "tool" || item.id.endsWith("_pick")));
+  candidates.sort((a, b) => {
+    const aStats = getPlayerDamageStats(a.item.id);
+    const bStats = getPlayerDamageStats(b.item.id);
+    const aPower = type === "tool" ? aStats.baseDamage + aStats.blockDamage : aStats.baseDamage + aStats.mobDamage;
+    const bPower = type === "tool" ? bStats.baseDamage + bStats.blockDamage : bStats.baseDamage + bStats.mobDamage;
+    return bPower - aPower || b.index - a.index;
+  });
+  return candidates[0]?.item.id ?? null;
+}
+function applyAutoEquipment() {
+  const bonuses = getSkillBonuses();
+  let changed = false;
+  for (const [type, unlocked, enabled] of [
+    ["tool", bonuses.autoToolEquip, gameSettings.autoToolEquip],
+    ["sword", bonuses.autoSwordEquip, gameSettings.autoSwordEquip],
+  ]) {
+    if (!unlocked || !enabled) continue;
+    const bestItemId = findBestOwnedAutoEquipmentId(type);
+    if (!bestItemId) continue;
+    const result = setPrimaryEquipment(equipmentState, type, bestItemId);
+    if (result.success && result.changed) {
+      equipmentState = result.equipmentState;
+      changed = true;
+    }
+  }
+  return changed;
+}
 function renderDamageStats() {
+  const autoEquipmentChanged = applyAutoEquipment();
+  if (autoEquipmentChanged && activePanels.has("gear")) renderGear();
   equippedToolId = equipmentState.tool[0] ?? null;
   const equippedDamageIds = [...(equipmentState.tool || []), ...(equipmentState.sword || [])].filter(Boolean);
   const stats = getPlayerDamageStats(equippedDamageIds);
@@ -1591,6 +1638,7 @@ function handleCraftRecipe(id, quantity = 1) {
 
   workbenchState = result.workbenchState;
   inventoryState = result.inventoryState;
+  renderDamageStats();
   renderWorkbench();
   renderInventoryCounts();
   if (!elements.inventory.hidden) renderInventory();
@@ -1696,9 +1744,24 @@ function unequipItemHotbarSlot(slotIndex) {
   return true;
 }
 
+function renderGearAutoEquipControls() {
+  const container = document.querySelector("#gear-auto-equip");
+  if (!container) return;
+  const bonuses = getSkillBonuses();
+  const options = [
+    { key:"autoToolEquip", title:"Auto Tool Equip", description:"Automatically equip your strongest owned Pick.", unlocked:bonuses.autoToolEquip },
+    { key:"autoSwordEquip", title:"Auto Sword Equip", description:"Automatically equip your strongest owned Sword.", unlocked:bonuses.autoSwordEquip },
+  ];
+  container.innerHTML = options.map(option => {
+    const enabled = option.unlocked && gameSettings[option.key] === true;
+    const status = !option.unlocked ? "Locked · Skill Tree" : enabled ? "ON" : "OFF";
+    return '<div class="gear-auto-equip-row"><div class="gear-auto-equip-copy"><strong>' + option.title + '</strong><small>' + option.description + '</small></div><button type="button" class="gear-auto-equip-toggle" data-auto-equip-toggle="' + option.key + '" aria-pressed="' + enabled + '"' + (!option.unlocked ? ' disabled' : '') + '>' + status + '</button></div>';
+  }).join("");
+}
 function renderGear() {
   renderEquipmentHotbarSlots();
   renderItemHotbarSlots();
+  renderGearAutoEquipControls();
   elements.playerEquipment.innerHTML = renderEquipmentSlots(equipmentState, inventoryItems,{tool:getSkillBonuses().toolSlots,sword:getSkillBonuses().swordSlots});
   elements.abilityLog.innerHTML = renderAbilityLog(equipmentState, inventoryItems);
   elements.playerEquipment.querySelectorAll("[data-unequip-slot]").forEach(button => {
@@ -3160,6 +3223,17 @@ function toggleWorkbenchNavigation() {
   restoreLastWorkbenchPage();
 }
 
+document.querySelector("#gear-auto-equip")?.addEventListener("click", event => {
+  const button = event.target.closest("[data-auto-equip-toggle]");
+  if (!button || button.disabled) return;
+  const key = button.dataset.autoEquipToggle;
+  if (!["autoToolEquip","autoSwordEquip"].includes(key)) return;
+  gameSettings = saveSettings(localStorage, { ...gameSettings, [key]: !gameSettings[key] });
+  if (gameSettings[key]) applyAutoEquipment();
+  renderDamageStats();
+  renderGear();
+  persistGameProgress();
+});
 elements.navButtons.forEach((button) => {
   button.addEventListener("click", () => {
     if (button.dataset.navTarget === "craft") {

@@ -7,7 +7,7 @@ import { restoreAlloySmelterState } from "./legacy-alloy-smelter.js";
 import { STARTING_IC } from "./economy.js";
 import { createArtifactAbilityState, restoreArtifactAbilityState } from "./artifact-abilities.js?v=skill-upgrade-system-restored-20261220";
 import { getLiquidSourcePercent, getLiquidSourceType } from "./liquid-system.js?v=volcano-slag-reaction-20261201";
-import { createSkillTreeState, getLegacySkillTreePointsSpent, getSkillTreeBonuses } from "./skill-tree.js?v=skill-upgrade-system-restored-20261220";
+import { createSkillTreeState, getLegacySkillTreePointsSpent, getSkillTreeBonuses } from "./skill-tree.js?v=skill-tree-act-split-20261221";
 import { createSkillPointSources } from "./skill-points.js?v=skill-upgrade-system-restored-20261220";
 import { createItemHotbarState, normalizeItemHotbarState, ITEM_HOTBAR_SLOT_COUNT } from "./item-hotbar.js?v=item-hotbar-unequip-20261218";
 import { WORLD_ITEM_LIFETIME } from "./inventory-state.js?v=world-item-lifetime-30s-20261219";
@@ -235,7 +235,7 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
   const savedPrestigeLevel=validCount(saved.prestigeLevel)?saved.prestigeLevel:0;
   const savedSkillTreePoints=validCount(saved.skillTreePoints)?saved.skillTreePoints:0;
   const savedRawSkillTree=isRecord(saved.skillTree)?saved.skillTree:{};
-  const hasCurrentUpgradeSave=savedRawSkillTree.version===2;
+  const hasCurrentUpgradeSave=savedRawSkillTree.version===2 || savedRawSkillTree.version===3;
   const savedSkillTreeState=hasCurrentUpgradeSave?createSkillTreeState(savedRawSkillTree):createSkillTreeState();
   const legacyRefundedPoints=hasCurrentUpgradeSave?0:getLegacySkillTreePointsSpent(savedRawSkillTree);
   const restoredSkillTreePoints=Math.min(Number.MAX_SAFE_INTEGER,savedSkillTreePoints+legacyRefundedPoints);

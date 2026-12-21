@@ -1,6 +1,12 @@
 # Terra Beyond
 
-The Upgrade Center is the active Skill Tree interface, with four upgrade categories (A–D) and 29 upgrade options. Its implemented SP costs, prerequisites, effects, disabled nodes, and Prestige estimates are documented in [`docs/SKILL_UPGRADE_BALANCE.md`](docs/SKILL_UPGRADE_BALANCE.md).
+The Upgrade Center is the active Skill Tree interface, with four upgrade categories (A–D) and 31 upgrade options. Its current Skill Tree v3 costs, Act gates, prerequisites, effects, disabled nodes, and Prestige estimates are documented in [`docs/SKILL_UPGRADE_BALANCE.md`](docs/SKILL_UPGRADE_BALANCE.md).
+
+## Prestige 15, Act-based upgrades, and Auto Equip
+
+Prestige now has a maximum level of 15. The Upgrade Center separates selected multi-rank upgrades into four Act segments; only the ranks belonging to the player's highest unlocked Act are available. The Gear panel includes independent **Auto Tool Equip** and **Auto Sword Equip** toggles. Each is unlocked separately in Skill Tree for 5 SP, and both preferences default to OFF.
+
+Skill Tree v3 records the actual SP paid for each purchased rank. Version 2 saves are migrated without losing upgrade ranks, and Skill Tree reset refunds the historical amount actually spent rather than recalculating old ranks using the new prices. The v3 balance targets 59,154 SP for the full catalog, including disabled and future entries; 55,629 SP is outside the SP-income engine. Under the documented full-content income model, this is approximately a 30-Prestige-cycle target. The current Prestige cap remains 15, so completing every upgrade requires a future source of SP or a later progression expansion.
 
 ## Project context before future updates
 
