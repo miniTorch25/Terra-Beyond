@@ -15,11 +15,10 @@ const volcanoSave = {
   waterPuddleType: null,
   waterSourcePercent: 0,
   inventoryCounts: {
-    cobalt_ingot: 50,
-    chromium_plate: 50,
-    pearl: 30,
-    inconel_plate: 25,
-    chromarine_ingot: 25,
+    cobalt_ingot: 25,
+    chromium_plate: 25,
+    sodium: 20,
+    chromarine_ingot: 15,
     abyssalite_plate: 5,
   },
   detachedItems: [],
@@ -33,7 +32,7 @@ const volcanoSave = {
   equipment: { tool: [], sword: [], artifact: [] },
 };
 
-test("Volcano unlocks at Prestige 7 by consuming its six material costs and loads its ordered content", async ({ page }) => {
+test("Volcano unlocks at Prestige 7 by consuming its five material costs and loads its ordered content", async ({ page }) => {
   await page.addInitScript(save => {
     localStorage.setItem("terra-beyond-game-save", JSON.stringify(save));
     localStorage.setItem("terra-beyond-settings", JSON.stringify({ hideUpcomingBiomes: false }));
@@ -54,8 +53,8 @@ test("Volcano unlocks at Prestige 7 by consuming its six material costs and load
   const unlockedSave = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
   expect(unlockedSave.inventoryCounts.dynamite || 0).toBe(0);
   for (const [itemId, amount] of Object.entries({
-    cobalt_ingot: 50, chromium_plate: 50, pearl: 30,
-    inconel_plate: 25, chromarine_ingot: 25, abyssalite_plate: 5,
+    cobalt_ingot: 25, chromium_plate: 25, sodium: 20,
+    chromarine_ingot: 15, abyssalite_plate: 5,
   })) {
     expect(unlockedSave.inventoryCounts[itemId] || 0).toBe(0);
   }
@@ -152,7 +151,7 @@ test("Volcano shows its unlock requirements and can be unlocked without Ocean at
   const details = page.locator("#biome-detail-overlay");
   await expect(details).toBeVisible();
   await expect(details.locator("#biome-detail-status")).toHaveText("Unlock");
-  await expect(details.locator("#biome-detail-costs .biome-detail-cost-row")).toHaveCount(6);
+  await expect(details.locator("#biome-detail-costs .biome-detail-cost-row")).toHaveCount(5);
   await expect(details).not.toContainText("Unlock Ocean First");
   await page.locator("#biome-detail-close").click();
   await expect(details).toBeHidden();
@@ -160,7 +159,7 @@ test("Volcano shows its unlock requirements and can be unlocked without Ocean at
   await volcanoButton.click();
   const unlockDialog = page.locator("#biome-unlock-overlay");
   await expect(unlockDialog).toBeVisible();
-  await expect(unlockDialog.locator(".biome-unlock-cost-row")).toHaveCount(6);
+  await expect(unlockDialog.locator(".biome-unlock-cost-row")).toHaveCount(5);
   await page.locator("#biome-unlock-confirm").click();
   await expect(unlockDialog).toBeHidden();
 

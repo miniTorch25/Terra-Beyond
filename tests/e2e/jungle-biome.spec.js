@@ -22,13 +22,13 @@ const jungleSave = (overrides = {}) => ({
   ...overrides,
 });
 
-test("Jungle unlock requires Prestige 3 and its three approved resources", async ({ page }) => {
+test("Jungle unlock requires Prestige 3 and its five approved resources", async ({ page }) => {
   const save = jungleSave({
     currentBiomeId: "desert",
     unlockedBiomeIds: ["plains", "tundra", "cave", "deep_caverns", "desert"],
     blockId: "sand_block",
     blockHp: 405,
-    inventoryCounts: { item_cactus: 100, ancient_inscription: 50, topaz: 16 },
+    inventoryCounts: { item_sand: 50, item_cactus: 50, sand_pebble: 30, ancient_inscription: 15, topaz: 5 },
   });
   await page.addInitScript(initialSave => {
     localStorage.setItem("terra-beyond-game-save", JSON.stringify(initialSave));
@@ -45,7 +45,7 @@ test("Jungle unlock requires Prestige 3 and its three approved resources", async
   await visit.click();
   await expect(page.locator("#biome-unlock-overlay")).toBeVisible();
   await expect(page.locator("#biome-unlock-title")).toHaveText("Unlock Jungle?");
-  for (const [name, amount] of [["Cactus", "100"], ["Ancient Inscription", "50"], ["Topaz", "16"]]) {
+  for (const [name, amount] of [["Sand", "50"], ["Cactus", "50"], ["Sand Pebble", "30"], ["Ancient Inscription", "15"], ["Topaz", "5"]]) {
     await expect(page.locator("#biome-unlock-costs")).toContainText(name);
     await expect(page.locator("#biome-unlock-costs")).toContainText(amount);
   }

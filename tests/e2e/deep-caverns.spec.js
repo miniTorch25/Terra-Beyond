@@ -8,7 +8,7 @@ const deepSave = (overrides = {}) => ({
   blockId: "lead_ore",
   blockHp: 135,
   waterPuddle: false,
-  inventoryCounts: { coal: 50, copper_bar: 50, iron_bar: 50, lead_bar: 50 },
+  inventoryCounts: { stone_item: 75, coal: 40, copper_bar: 35, iron_bar: 30, lead_bar: 30 },
   detachedItems: [],
   nextWorldItemId: 1,
   catalystBalance: 100000000,
@@ -52,11 +52,11 @@ test("Deep Caverns requires Prestige 1 before a new unlock", async ({ page }) =>
   await expect(row.locator(".biome-visit-button")).toHaveText("Prestige 1 Required");
 });
 
-test("Deep Caverns unlock consumes its four required materials at Prestige 1", async ({ page }) => {
+test("Deep Caverns unlock consumes its five required materials at Prestige 1", async ({ page }) => {
   await loadDeepCavernsSave(page, {
     currentBiomeId: "cave",
     unlockedBiomeIds: ["plains", "tundra", "cave"],
-    inventoryCounts: { coal: 50, copper_bar: 50, iron_bar: 50, lead_bar: 50 },
+    inventoryCounts: { stone_item: 75, coal: 40, copper_bar: 35, iron_bar: 30, lead_bar: 30 },
     prestigeLevel: 1,
   });
   await page.locator("#map-open").click();
@@ -64,7 +64,7 @@ test("Deep Caverns unlock consumes its four required materials at Prestige 1", a
   await expect(row.locator(".biome-visit-button")).toHaveText("Unlock");
   await row.locator(".biome-visit-button").click();
   await expect(page.locator("#biome-unlock-overlay")).toBeVisible();
-  for (const [name, amount] of [["Coal", "50"], ["Copper Bar", "50"], ["Iron Bar", "50"], ["Lead Bar", "50"]]) {
+  for (const [name, amount] of [["Stone", "75"], ["Coal", "40"], ["Copper Bar", "35"], ["Iron Bar", "30"], ["Lead Bar", "30"]]) {
     await expect(page.locator("#biome-unlock-costs")).toContainText(name);
     await expect(page.locator("#biome-unlock-costs")).toContainText(amount);
   }

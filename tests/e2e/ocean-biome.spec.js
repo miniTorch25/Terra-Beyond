@@ -11,11 +11,12 @@ const oceanSave = (prestigeLevel = 5) => ({
   blockHp: 1215,
   waterPuddle: false,
   inventoryCounts: {
-    jade: 80,
-    manganese: 60,
-    titanium_bar: 30,
-    cupronickel_ingot: 30,
-    invar_plate: 30,
+    jungle_wood: 75,
+    nickel_rod: 30,
+    jade: 40,
+    titanium_bar: 15,
+    manganese: 15,
+    invar_plate: 10,
   },
   detachedItems: [],
   nextWorldItemId: 1,
@@ -53,11 +54,12 @@ test("Sunken Sea unlocks at Prestige 5, loads its sprites, and exposes its order
   await expect(page.locator("#biome-unlock-overlay")).toBeVisible();
   await expect(page.locator("#biome-unlock-title")).toHaveText("Unlock Sunken Sea?");
   for (const [name, amount] of [
-    ["Jade", "80"],
-    ["Manganese", "60"],
-    ["Titanium Bar", "30"],
-    ["Cupronickel Ingot", "30"],
-    ["Invar Plate", "30"],
+    ["Jungle Wood", "75"],
+    ["Nickel Rod", "30"],
+    ["Raw Jade", "40"],
+    ["Titanium Bar", "15"],
+    ["Manganese", "15"],
+    ["Invar Plate", "10"],
   ]) {
     await expect(page.locator("#biome-unlock-costs")).toContainText(name);
     await expect(page.locator("#biome-unlock-costs")).toContainText(amount);

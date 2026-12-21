@@ -37,11 +37,11 @@ test("Map Unlock button opens a details dialog with all Tundra material costs", 
   await unlock.click();
   const costs = page.locator("#biome-unlock-costs");
   await expect(costs).toContainText("Emerald");
-  for (const [name, amount] of [["Grass", "100"], ["Wood Scrap", "75"], ["Cobble Rock", "50"], ["Emerald", "16"]]) {
+  for (const [name, amount] of [["Grass", "60"], ["Pumpkin", "55"], ["Wood Scrap", "50"], ["Cobble Rock", "35"], ["Emerald", "10"]]) {
     await expect(costs).toContainText(name);
     await expect(costs).toContainText(amount);
   }
-  await expect(costs.locator("img").nth(3)).toHaveAttribute("src", "./sprites/item/plains/emerald.png");
+  await expect(costs.locator("img").nth(4)).toHaveAttribute("src", "./sprites/item/plains/emerald.png");
   await expect(page.locator("#biome-unlock-confirm")).toBeDisabled();
 });
 
