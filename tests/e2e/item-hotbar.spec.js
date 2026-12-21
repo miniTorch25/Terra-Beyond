@@ -137,3 +137,28 @@ test("double-tapping an Item Hotbar slot drops exactly one matching world item",
   await expect(page.locator(".world-item img")).toHaveAttribute("src", "./sprites/item/plains/item_grass.png");
   await expect(page.locator(".world-item-timer")).toHaveText(/^(29|30)s$/);
 });
+
+
+test("dragging an Item Hotbar item into the world creates and saves a world item", async ({ page }) => {
+  await loadAssignedItemHotbar(page);
+
+  const slot = page.locator('#item-hotbar-slots [data-item-hotbar-use="item_grass"]');
+  const source = await slot.boundingBox();
+  const stage = await page.locator(".block-stage").boundingBox();
+  expect(source).not.toBeNull();
+  expect(stage).not.toBeNull();
+
+  await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(stage.x + stage.width / 2, stage.y + stage.height / 2, { steps: 12 });
+  await page.mouse.up();
+
+  await expect(page.locator(".world-item")).toHaveCount(1);
+  await expect(page.locator(".world-item img")).toHaveAttribute("src", "./sprites/item/plains/item_grass.png");
+  await expect(page.locator("#item-hotbar-slots .item-hotbar-count").first()).toHaveText("2");
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
+  expect(saved.inventoryCounts.item_grass).toBe(2);
+  expect(saved.detachedItems).toHaveLength(1);
+  expect(saved.detachedItems[0].itemId).toBe("item_grass");
+});

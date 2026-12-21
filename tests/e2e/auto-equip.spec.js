@@ -63,3 +63,47 @@ test("Auto Equip preferences stay OFF by default and choose the strongest owned 
   expect(settings.autoSwordEquip).toBe(true);
   await expect(autoSword).toHaveText("ON");
 });
+
+
+test("Auto Tool Equip recognizes Sharp Stone as an equipable Tool", async ({ page }) => {
+  const save = {
+    version: 1,
+    savedAt: Date.now(),
+    currentBiomeId: "plains",
+    unlockedBiomeIds: ["plains"],
+    blockId: "grass",
+    blockHp: 5,
+    inventoryCounts: { sharp_stone: 1 },
+    detachedItems: [],
+    nextWorldItemId: 1,
+    catalystBalance: 100,
+    prestigeLevel: 1,
+    skillTreePoints: 0,
+    skillTree: {
+      version: 3,
+      levels: { c_auto_tool_equip: 1 },
+      paidCosts: { c_auto_tool_equip: [5] }
+    },
+    skillPointSources: { prestige: 10, encyclopedia: 0, biomeUnlock: 0, recovered: 0 },
+    unlockedStations: [],
+    craftedRecipes: [],
+    equipment: {
+      tool: [null, null, null],
+      sword: [null, null, null],
+      artifact: []
+    }
+  };
+  await page.addInitScript(initialSave => {
+    localStorage.setItem("terra-beyond-game-save", JSON.stringify(initialSave));
+  }, save);
+  await page.goto("/");
+  await page.locator("#gear-open").click();
+
+  const autoTool = page.locator('#gear-auto-equip [data-auto-equip-toggle="autoToolEquip"]');
+  await expect(autoTool).toHaveText("OFF");
+  await autoTool.click();
+
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
+  expect(stored.equipment.tool[0]).toBe("sharp_stone");
+  await expect(autoTool).toHaveText("ON");
+});

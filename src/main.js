@@ -1417,8 +1417,7 @@ function handleArtifactHotbarUse(slotIndex, itemId) {
 function findBestOwnedAutoEquipmentId(type) {
   const candidates = inventoryItems.map((item, index) => ({ item, index }))
     .filter(({ item }) => item.category === type
-      && getInventoryCount(inventoryState, item.id) > 0
-      && (type !== "tool" || item.id.endsWith("_pick")));
+      && getInventoryCount(inventoryState, item.id) > 0);
   candidates.sort((a, b) => {
     const aStats = getPlayerDamageStats(a.item.id);
     const bStats = getPlayerDamageStats(b.item.id);
@@ -2049,12 +2048,17 @@ function confirmBiomeUnlock() {
   inventoryState = { ...inventoryState, counts: nextCounts };
   unlockedBiomeIds.add(biome.id);
   awardBiomeUnlockPoints();
+  currentBiomeId = biome.id;
+  currentSubbiomeId = null;
+  state = createInitialState(Math.random, currentBiomeId);
   closeBiomeUnlockConfirmation();
+  closeActivePanel();
   renderInventoryCounts();
   if (activePanels.has("inventory")) renderInventory();
   if (["craft","furnace"].some(name=>activePanels.has(name))) renderWorkbench();
+  elements.helper.textContent = "Entered " + biome.name + ". The biome was unlocked.";
+  render();
   renderMap();
-  elements.helper.textContent = biome.name + " unlocked.";
   persistGameProgress();
 }
 
@@ -3492,8 +3496,18 @@ function finishItemHotbarDrag(event, cancelled = false) {
 
   suppressItemHotbarClick = true;
   window.setTimeout(() => { suppressItemHotbarClick = false; }, 0);
-  const target = document.elementFromPoint(event.clientX, event.clientY)?.closest?.("[data-item-hotbar-slot]");
-  if (target) return;
+  const dropTarget = document.elementFromPoint(event.clientX, event.clientY);
+  if (dropTarget?.closest?.("[data-item-hotbar-slot]")) return;
+  const inventorySlot = dropTarget?.closest?.(".inventory-slot");
+  const inventoryButton = dropTarget?.closest?.("#inventory-open");
+  if (isInventoryDropTarget({
+    overSlot: Boolean(inventorySlot),
+    inventoryOpen: !elements.inventory.hidden,
+    overInventoryButton: Boolean(inventoryButton),
+  })) return;
+
+  const worldTarget = dropTarget?.closest?.(".world-item");
+  const miningStage = dropTarget?.closest?.(".block-stage");
   const result = takeInventoryItem(inventoryState, drag.itemId);
   if (!result.detachedItem) {
     showToast("warning", "The ground is full. Pick up dropped items before using the Item Hotbar.");
@@ -3508,8 +3522,17 @@ function finishItemHotbarDrag(event, cancelled = false) {
     return;
   }
   renderInventoryCounts();
-  activeWorldDrag = { instanceId: result.detachedItem.instanceId, node, pointerId: event.pointerId };
-  finishWorldDrag(event);
+  if (!elements.inventory.hidden) renderInventory();
+  if (activePanels.has("gear")) renderGear();
+
+  // Keep a normal world drop at the release point. Only invoke the world-drag
+  // handler when the pointer was released on another item or the mining stage,
+  // where stack merging and liquid placement/reactions need their own logic.
+  if (worldTarget || miningStage) {
+    activeWorldDrag = { instanceId: result.detachedItem.instanceId, node, pointerId: event.pointerId };
+    finishWorldDrag(event);
+  }
+  persistGameProgress();
 }
 
 function finishWorldDrag(event, cancelled = false) {
