@@ -143,6 +143,8 @@ test("dragging an Item Hotbar item to unsupported targets does nothing", async (
   await loadAssignedItemHotbar(page);
 
   const slot = page.locator('#item-hotbar-slots [data-item-hotbar-use="item_grass"]');
+  await slot.scrollIntoViewIfNeeded();
+  await expect(slot).toBeInViewport();
   const source = await slot.boundingBox();
   const stage = await page.locator(".block-stage").boundingBox();
   expect(source).not.toBeNull();
