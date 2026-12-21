@@ -65,8 +65,8 @@ test("Sunken Sea unlocks at Prestige 5, loads its sprites, and exposes its order
     await expect(page.locator("#biome-unlock-costs")).toContainText(amount);
   }
   await page.locator("#biome-unlock-confirm").click();
-  await expect(ocean).toHaveText("Visit");
-  await ocean.click();
+  await expect(ocean).toHaveText("Current");
+  await expect(page.locator("#map-panel")).toBeHidden();
   await expect(page.locator("#current-biome-label")).toHaveText("SUNKEN SEA BIOME");
   await expect(page.locator("#block-name")).toHaveText("Sea Sand Block");
   await expect(page.locator("#liquid-source-percent")).toHaveText("101%");

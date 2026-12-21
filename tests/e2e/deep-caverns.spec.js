@@ -69,7 +69,9 @@ test("Deep Caverns unlock consumes its five required materials at Prestige 1", a
     await expect(page.locator("#biome-unlock-costs")).toContainText(amount);
   }
   await page.locator("#biome-unlock-confirm").click();
-  await expect(row.locator(".biome-visit-button")).toHaveText("Visit");
+  await expect(row.locator(".biome-visit-button")).toHaveText("Current");
+  await expect(page.locator("#map-panel")).toBeHidden();
+  await expect(page.locator("#current-biome-label")).toHaveText("DEEP CAVERNS BIOME");
 });
 
 test("Deep Caverns inventory assets load and Omnidraw Syringe can be equipped", async ({ page }) => {

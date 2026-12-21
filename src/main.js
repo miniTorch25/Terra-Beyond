@@ -3508,6 +3508,26 @@ function finishItemHotbarDrag(event, cancelled = false) {
 
   const worldTarget = dropTarget?.closest?.(".world-item");
   const miningStage = dropTarget?.closest?.(".block-stage");
+  const worldTargetEntry = worldTarget
+    ? inventoryState.detached.find(entry => entry.instanceId === Number(worldTarget.dataset.worldItemId))
+    : null;
+  const canMergeWithWorldItem = Boolean(
+    worldTargetEntry
+    && worldTargetEntry.itemId === drag.itemId
+    && !inventoryState.uniqueIds?.includes(drag.itemId)
+  );
+  const hasActiveSlag = currentBiomeId === "lava_fields"
+    && state?.waterPuddle === true
+    && state.waterPuddleType === "slag";
+  const canUseWaterOnMiningStage = Boolean(
+    miningStage
+    && (drag.itemId === "water" || (drag.itemId === "cold_water" && hasActiveSlag))
+  );
+
+  // An Item Hotbar drag is not a generic drop action. Only create a detached
+  // world item when the release target has an actual interaction to perform.
+  if (!canMergeWithWorldItem && !canUseWaterOnMiningStage) return;
+
   const result = takeInventoryItem(inventoryState, drag.itemId);
   if (!result.detachedItem) {
     showToast("warning", "The ground is full. Pick up dropped items before using the Item Hotbar.");

@@ -139,7 +139,7 @@ test("double-tapping an Item Hotbar slot drops exactly one matching world item",
 });
 
 
-test("dragging an Item Hotbar item into the world creates and saves a world item", async ({ page }) => {
+test("dragging an Item Hotbar item to unsupported targets does nothing", async ({ page }) => {
   await loadAssignedItemHotbar(page);
 
   const slot = page.locator('#item-hotbar-slots [data-item-hotbar-use="item_grass"]');
@@ -148,17 +148,33 @@ test("dragging an Item Hotbar item into the world creates and saves a world item
   expect(source).not.toBeNull();
   expect(stage).not.toBeNull();
 
+  // Drag to the block stage: ordinary Grass has no stage interaction.
   await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
   await page.mouse.down();
+  await expect(page.locator(".item-hotbar-drag-ghost")).toBeVisible();
   await page.mouse.move(stage.x + stage.width / 2, stage.y + stage.height / 2, { steps: 12 });
   await page.mouse.up();
 
-  await expect(page.locator(".world-item")).toHaveCount(1);
-  await expect(page.locator(".world-item img")).toHaveAttribute("src", "./sprites/item/plains/item_grass.png");
-  await expect(page.locator("#item-hotbar-slots .item-hotbar-count").first()).toHaveText("2");
+  await expect(page.locator(".item-hotbar-drag-ghost")).toHaveCount(0);
+  await expect(page.locator(".world-item")).toHaveCount(0);
+  await expect(page.locator("#item-hotbar-slots .item-hotbar-count").first()).toHaveText("3");
 
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
-  expect(saved.inventoryCounts.item_grass).toBe(2);
-  expect(saved.detachedItems).toHaveLength(1);
-  expect(saved.detachedItems[0].itemId).toBe("item_grass");
+  const savedAfterStageDrag = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
+  expect(savedAfterStageDrag.inventoryCounts.item_grass).toBe(3);
+  expect(savedAfterStageDrag.detachedItems).toHaveLength(0);
+
+  // Dragging the same item to empty space is also a no-op.
+  await slot.scrollIntoViewIfNeeded();
+  const refreshedSource = await slot.boundingBox();
+  await page.mouse.move(refreshedSource.x + refreshedSource.width / 2, refreshedSource.y + refreshedSource.height / 2);
+  await page.mouse.down();
+  await expect(page.locator(".item-hotbar-drag-ghost")).toBeVisible();
+  await page.mouse.move(12, 12, { steps: 12 });
+  await page.mouse.up();
+
+  await expect(page.locator(".world-item")).toHaveCount(0);
+  await expect(page.locator("#item-hotbar-slots .item-hotbar-count").first()).toHaveText("3");
+  const savedAfterEmptyDrag = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
+  expect(savedAfterEmptyDrag.inventoryCounts.item_grass).toBe(3);
+  expect(savedAfterEmptyDrag.detachedItems).toHaveLength(0);
 });

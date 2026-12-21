@@ -59,8 +59,8 @@ test("Volcano unlocks at Prestige 7 by consuming its five material costs and loa
     expect(unlockedSave.inventoryCounts[itemId] || 0).toBe(0);
   }
 
-  await expect(volcanoButton).toHaveText("Visit");
-  await volcanoButton.click();
+  await expect(volcanoButton).toHaveText("Current");
+  await expect(page.locator("#map-panel")).toBeHidden();
   await expect(page.locator("#current-biome-label")).toHaveText("VOLCANO BIOME");
   await expect(page.locator("#block-name")).toHaveText("Tuff Block");
   await expect(page.locator("#block-image")).toHaveAttribute("src", /sprites\/block\/lava_fields\/tuff_block\.png$/);

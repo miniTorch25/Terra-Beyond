@@ -50,8 +50,8 @@ test("Jungle unlock requires Prestige 3 and its five approved resources", async 
     await expect(page.locator("#biome-unlock-costs")).toContainText(amount);
   }
   await page.locator("#biome-unlock-confirm").click();
-  await expect(visit).toHaveText("Visit");
-  await visit.click();
+  await expect(visit).toHaveText("Current");
+  await expect(page.locator("#map-panel")).toBeHidden();
   await expect(page.locator("#current-biome-label")).toHaveText("JUNGLE BIOME");
   await expect(page.locator("#block-name")).toHaveText("Jungle Log");
   await expect(page.locator("#hp-max")).toHaveText("1215");

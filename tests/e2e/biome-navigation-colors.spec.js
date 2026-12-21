@@ -434,7 +434,7 @@ test("Biome unlock confirmation shows and consumes the new multi-material costs"
   await expect(page.locator("#biome-unlock-overlay")).toBeHidden();
   await tundra.click();
   await page.locator("#biome-unlock-confirm").click();
-  await expect(tundra).toHaveText("Visit");
+  await expect(tundra).toHaveText("Current");
   await expect(page.locator("#map-panel")).toBeHidden();
   await expect(page.locator("#current-biome-label")).toHaveText("TUNDRA BIOME");
   await page.locator("#map-open").click();
@@ -446,7 +446,7 @@ test("Biome unlock confirmation shows and consumes the new multi-material costs"
     await expect(page.locator("#biome-unlock-costs")).toContainText(amount);
   }
   await page.locator("#biome-unlock-confirm").click();
-  await expect(cave).toHaveText("Visit");
+  await expect(cave).toHaveText("Current");
   await expect(page.locator("#map-panel")).toBeHidden();
   await expect(page.locator("#current-biome-label")).toHaveText("CAVE BIOME");
   await page.locator("#map-open").click();
@@ -458,7 +458,7 @@ test("Biome unlock confirmation shows and consumes the new multi-material costs"
     await expect(page.locator("#biome-unlock-costs")).toContainText(amount);
   }
   await page.locator("#biome-unlock-confirm").click();
-  await expect(deep).toHaveText("Visit");
+  await expect(deep).toHaveText("Current");
   await expect(page.locator("#map-panel")).toBeHidden();
   await expect(page.locator("#current-biome-label")).toHaveText("DEEP CAVERNS BIOME");
 });
