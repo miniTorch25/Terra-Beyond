@@ -25,6 +25,7 @@ test("Auto Equip preferences stay OFF by default and choose the strongest owned 
       paidCosts: { c_auto_tool_equip: [5], c_auto_sword_equip: [5] }
     },
     skillPointSources: { prestige: 10, encyclopedia: 0, biomeUnlock: 0, recovered: 0 },
+    workbenchUnlockPolicyVersion: 2,
     unlockedStations: ["furnace"],
     craftedRecipes: [],
     furnaceState: null,
