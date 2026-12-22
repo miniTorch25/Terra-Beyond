@@ -10,6 +10,7 @@ test("Crafting Table and Furnace are separate screens with station-button naviga
   await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
     version:1,savedAt:Date.now(),currentBiomeId:"cave",unlockedBiomeIds:["plains","cave"],blockId:"stone_block",blockHp:15,
     inventoryCounts:{wood_scrap:10,cobble_rock:2,stone_item:10,coal:1},detachedItems:[],nextWorldItemId:1,catalystBalance:100,
+    workbenchUnlockPolicyVersion: 2,
     unlockedStations:["crafting_table","furnace"],craftedRecipes:[],equipment:{},furnaceState:{inputs:[{itemId:"raw_copper",count:1}],fuels:[{itemId:"coal",count:1}],progressSeconds:7,fuelRemainingSeconds:3}
   })));
   await page.goto("/");
@@ -96,6 +97,7 @@ test("Crafting Table is remembered as a separate Workbench page",async({page})=>
   await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
     version:1,savedAt:Date.now(),currentBiomeId:"cave",unlockedBiomeIds:["plains","cave"],blockId:"stone_block",blockHp:15,
     inventoryCounts:{wood_scrap:10,cobble_rock:2,stone_item:10,coal:1},detachedItems:[],nextWorldItemId:1,catalystBalance:100,
+    workbenchUnlockPolicyVersion: 2,
     unlockedStations:["crafting_table","furnace"],craftedRecipes:[],equipment:{},furnaceState:{inputs:[],fuels:[],progressSeconds:0,fuelRemainingSeconds:0}
   })));
   await page.goto("/");
@@ -114,6 +116,7 @@ test("Furnace is restored after reload",async({page})=>{
   await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
     version:1,savedAt:Date.now(),currentBiomeId:"cave",unlockedBiomeIds:["plains","cave"],blockId:"stone_block",blockHp:15,
     inventoryCounts:{stone_item:10,coal:1},detachedItems:[],nextWorldItemId:1,catalystBalance:100,
+    workbenchUnlockPolicyVersion: 2,
     unlockedStations:["furnace"],craftedRecipes:[],equipment:{},furnaceState:{inputs:[],fuels:[],progressSeconds:0,fuelRemainingSeconds:0}
   })));
   await page.goto("/");
@@ -129,6 +132,7 @@ test("Closed Workbench stays closed after reload while remembering its last page
   await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
     version:1,savedAt:Date.now(),currentBiomeId:"cave",unlockedBiomeIds:["plains","cave"],blockId:"stone_block",blockHp:15,
     inventoryCounts:{wood_scrap:10,cobble_rock:2,stone_item:10,coal:1},detachedItems:[],nextWorldItemId:1,catalystBalance:100,
+    workbenchUnlockPolicyVersion: 2,
     unlockedStations:["crafting_table","furnace"],craftedRecipes:[],equipment:{},furnaceState:{inputs:[],fuels:[],progressSeconds:0,fuelRemainingSeconds:0}
   })));
   await page.goto("/");
@@ -236,6 +240,7 @@ test("Workbench navigation closes and reopens the last active station", async ({
     detachedItems: [],
     nextWorldItemId: 1,
     catalystBalance: 100,
+    workbenchUnlockPolicyVersion: 2,
     unlockedStations: ["crafting_table", "furnace"],
     craftedRecipes: [],
     equipment: {},
@@ -300,4 +305,33 @@ test("Furnace unlock consumes 10 Stone, 1 Coal and 45 Cobble Rock",async({page})
  expect(saved.inventoryCounts.stone_item).toBe(0);
  expect(saved.inventoryCounts.coal).toBe(0);
  expect(saved.inventoryCounts.cobble_rock).toBe(0);
+});
+
+test("legacy saves show the Furnace lock and updated unlock cost", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("terra-beyond-game-save", JSON.stringify({
+    version: 1,
+    savedAt: Date.now(),
+    currentBiomeId: "cave",
+    unlockedBiomeIds: ["plains", "cave"],
+    blockId: "stone_block",
+    blockHp: 15,
+    inventoryCounts: {},
+    detachedItems: [],
+    nextWorldItemId: 1,
+    catalystBalance: 100,
+    unlockedStations: ["furnace"],
+    craftedRecipes: [],
+    equipment: {},
+    furnaceState: { inputs: [], fuels: [], progressSeconds: 0, fuelRemainingSeconds: 0 }
+  })));
+
+  await page.goto("/");
+  await page.locator("#craft-open").click();
+  const furnace = page.locator('#craft-panel [data-station="furnace"]');
+  await expect(furnace).toBeDisabled();
+  await expect(page.locator('#craft-panel [data-station-status="furnace"]')).toHaveText("Locked");
+  const cost = page.locator('#craft-panel [data-station-cost="furnace"]');
+  await expect(cost).toContainText("10 Stone");
+  await expect(cost).toContainText("1 Coal");
+  await expect(cost).toContainText("45 Cobble Rock");
 });
