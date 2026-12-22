@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures.js";
+import { test, expect, navigateToCategory } from "./fixtures.js";
 import { SUNKEN_SEA_BLOCKS } from "../../src/game.js";
 import { SUNKEN_SEA_INVENTORY, LIQUID_INVENTORY, getItemDetails } from "../../src/inventory.js";
 
