@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures.js";
+import { test, expect, navigateToCategory } from "./fixtures.js";
 
 test("Skill Tree reset refunds every v2 rank once and keeps lifetime SP sources unchanged", async ({ page }) => {
   await page.addInitScript(() => {
@@ -29,7 +29,7 @@ test("Skill Tree reset refunds every v2 rank once and keeps lifetime SP sources 
   await page.goto("/");
   await page.locator("#inventory-open").click();
   const inventory = page.locator("#inventory-panel");
-  await inventory.locator('.inventory-tabs [data-category="skill_tree"]').click();
+  await navigateToCategory(page, "skill_tree");
 
   const reset = inventory.locator("[data-skill-tree-reset]");
   await expect(reset).toBeVisible();
