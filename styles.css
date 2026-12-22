@@ -1510,12 +1510,105 @@ body[data-biome] .map-biome-row[data-biome-row="jungle"] .biome-visit-button.is-
   margin-bottom: 8px;
   background: transparent;
 }
-.inventory-controls > .inventory-tabs { margin-bottom: 8px; }
-.inventory-mode-control { display: flex; justify-content: center; margin-top: 8px; }
-.inventory-mode-control[hidden] { display: none; }
-.inventory-coming-soon { display: grid; min-height: 180px; place-items: center; border: 1px dashed #607b57; border-radius: 11px; background: rgba(26,42,32,.72); color: #cfe4ae; font-size: 15px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; }
-.inventory-mode-toggle { width: 100%; min-height: 38px; font-size: 12px; letter-spacing: .2px; cursor: pointer; }
+.inventory-navigation {
+  display: grid;
+  grid-template-columns: 28px minmax(0, .9fr) minmax(0, 1.2fr) 28px;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  margin: 0 0 8px;
+}
+.inventory-nav-arrow {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  min-width: 28px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #a9c3df;
+  font-size: 19px;
+  font-weight: 900;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.inventory-nav-arrow:active { background: #34465b; color: #e5f0ff; }
+.inventory-nav-arrow:focus-visible,
 .inventory-mode-toggle:focus-visible { outline: 2px solid #c9ed9c; outline-offset: 2px; }
+.inventory-category-label {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 5px;
+  overflow: hidden;
+  border: 1px solid #536c88;
+  border-radius: 8px;
+  background: #26384f;
+  color: #e0e9f4;
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.inventory-mode-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.inventory-mode-control[hidden] { display: none; }
+.inventory-mode-toggle {
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 6px;
+  overflow: hidden;
+  border: 1px solid #536c88;
+  border-radius: 8px;
+  background: #26384f;
+  color: #e0e9f4;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.inventory-mode-indicators {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  gap: 0;
+}
+.inventory-mode-indicator {
+  display: grid;
+  place-items: center;
+  width: 8px;
+  min-width: 8px;
+  height: 34px;
+  color: #5b718b;
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1;
+}
+.inventory-mode-indicator.is-active {
+  color: #72cc68;
+  text-shadow: 0 0 7px #72cc6880;
+}
+.inventory-navigation.is-without-mode .inventory-category-label { grid-column: 2 / 4; }
+@media (max-width: 360px) {
+  .inventory-navigation { grid-template-columns: 24px minmax(0, .9fr) minmax(0, 1.2fr) 24px; gap: 3px; }
+  .inventory-nav-arrow { width: 24px; min-width: 24px; font-size: 17px; }
+  .inventory-category-label { font-size: 10px; }
+  .inventory-mode-toggle { padding: 0 4px; font-size: 9px; }
+  .inventory-mode-indicator { width: 7px; min-width: 7px; font-size: 16px; }
+}
+.inventory-coming-soon { display: grid; min-height: 180px; place-items: center; border: 1px dashed #607b57; border-radius: 11px; background: rgba(26,42,32,.72); color: #cfe4ae; font-size: 15px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; }
 
 
 
