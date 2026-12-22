@@ -3298,7 +3298,7 @@ elements.workbenchPageMenuButtons.forEach(button=>button.addEventListener("click
   if(button.disabled)return;
   const page=button.dataset.workbenchPage;
   setWorkbenchPageMenuOpen(false,true);
-  handleWorkbenchStation(page);
+  showWorkbenchPage(page);
 }));
 elements.workbenchPagePreviousButtons.forEach(button=>button.addEventListener("click",()=>navigateWorkbenchPage(-1)));
 elements.workbenchPageNextButtons.forEach(button=>button.addEventListener("click",()=>navigateWorkbenchPage(1)));
