@@ -137,6 +137,10 @@ Fuel is loaded separately into three Fuel slots and is consumed in order. Suppor
 
 The Furnace queue, processing progress, queued fuel, burning fuel, and remaining burn time are included in Cloud Save. Older saves are migrated: legacy Furnace input slots and the former Alloy Smelter queue are combined into the unified Production Queue. If a legacy save contains more distinct queued jobs than the ten available positions, overflow costs are returned to Inventory. Keep this migration path intact when changing save or production data structures.
 
+## Inventory navigation
+
+Inventory categories are navigated with Previous and Next controls. Navigation wraps in both directions: Previous on Item opens Skill Tree, and Next on Skill Tree returns to Item. The category label shows its current position out of six. Categories with Click Mode also show a mode selector and one chevron per available mode; the active mode is highlighted green. Item and Liquid show two or three chevrons depending on whether Duplicate Mode is hidden. Each category remembers its own Click Mode selection across panel closes and reloads.
+
 ## Duplicate Click Mode
 
 The Item and Liquid Inventory categories support a **Duplicate** Click Mode. When enabled, clicking an item or liquid immediately spends **1 Infinity Catalyst (IC)** and adds **20** copies to Inventory without a confirmation dialog. A red warning toast appears when the player has insufficient IC or does not own at least one copy to use as a prototype. Duplicate Mode is hidden from the Click Mode cycle by default; turn off **Hide Duplicate Mode** in **More → Setting** to make it available. The preference is stored with the other local gameplay settings.
