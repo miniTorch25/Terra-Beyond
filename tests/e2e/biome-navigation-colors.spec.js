@@ -171,9 +171,9 @@ test("Navigation panel surfaces and controls match their button palettes in ever
       inspect: (panel) => ({
         panel: getComputedStyle(panel).backgroundImage,
         border: getComputedStyle(panel).borderBottomColor,
-        tab: getComputedStyle(panel.querySelector(".inventory-tab.is-active")).backgroundColor,
+        category: getComputedStyle(panel.querySelector("#inventory-category-label")).backgroundColor,
       }),
-      expected: { panel: "rgb(72, 72, 72)", border: "rgb(98, 98, 98)", tab: "rgb(104, 104, 104)" },
+      expected: { panel: "rgb(72, 72, 72)", border: "rgb(98, 98, 98)", category: "rgb(38, 56, 79)" },
     },
     {
       id: "craft",
