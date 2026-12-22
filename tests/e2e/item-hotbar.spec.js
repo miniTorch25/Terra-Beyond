@@ -66,9 +66,9 @@ test("Item Detail toggles between Equip and Unequip for Item Hotbar assignments"
   await loadAssignedItemHotbar(page);
   await page.locator("#inventory-open").click();
   const mode = page.locator("#inventory-click-mode");
-  await expect(mode).toHaveText("[Click Mode: Drop]");
+  await expect(mode).toHaveText("Click Mode: Drop");
   await mode.click();
-  await expect(mode).toHaveText("[Click Mode: Info]");
+  await expect(mode).toHaveText("Click Mode: Info");
   await page.locator('.inventory-slot[data-item-id="item_grass"] .inventory-item-button').click();
 
   const detailEquip = page.locator("#detail-equip-button");
@@ -87,7 +87,7 @@ test("Item Detail can unequip an assigned Item Hotbar slot when inventory count 
   await page.locator("#inventory-open").click();
   const mode = page.locator("#inventory-click-mode");
   await mode.click();
-  await expect(mode).toHaveText("[Click Mode: Info]");
+  await expect(mode).toHaveText("Click Mode: Info");
   await page.locator('.inventory-slot[data-item-id="item_grass"] .inventory-item-button').click();
 
   const detailEquip = page.locator("#detail-equip-button");
