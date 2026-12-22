@@ -16,6 +16,7 @@ const jungleSave = (overrides = {}) => ({
   catalystBalance: 100000000,
   prestigeLevel: 3,
   skillTreePoints: 0,
+  workbenchUnlockPolicyVersion: 2,
   unlockedStations: ["crafting_table", "furnace", "alloy_smelter"],
   craftedRecipes: [],
   equipment: { tool: [], sword: [], artifact: [] },
