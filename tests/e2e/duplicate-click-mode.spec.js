@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures.js";
+import { test, expect, navigateToCategory } from "./fixtures.js";
 
 async function openInventory(page, { counts = { item_grass: 1, water: 2 }, catalystBalance = 100, category = "item" } = {}) {
   await page.addInitScript(({ counts, catalystBalance }) => {
@@ -22,12 +22,12 @@ async function openInventory(page, { counts = { item_grass: 1, water: 2 }, catal
   }, { counts, catalystBalance });
   await page.goto("/");
   await page.locator("#inventory-open").click();
-  if (category === "liquid") await page.locator('[data-category="liquid"]').click();
-  await expect(page.locator("#inventory-click-mode")).toHaveText("[Click Mode: Drop]");
+  if (category === "liquid") await navigateToCategory(page, "liquid");
+  await expect(page.locator("#inventory-click-mode")).toHaveText("Click Mode: Drop");
   await page.locator("#inventory-click-mode").click();
-  await expect(page.locator("#inventory-click-mode")).toHaveText("[Click Mode: Info]");
+  await expect(page.locator("#inventory-click-mode")).toHaveText("Click Mode: Info");
   await page.locator("#inventory-click-mode").click();
-  await expect(page.locator("#inventory-click-mode")).toHaveText("[Click Mode: Duplicate]");
+  await expect(page.locator("#inventory-click-mode")).toHaveText("Click Mode: Duplicate");
 }
 
 test("Duplicate Click Mode immediately spends 1 IC and adds 20 Item copies", async ({ page }) => {
@@ -76,9 +76,9 @@ test("Hide Duplicate Mode is enabled by default and can be turned off in setting
   await expect(setting).toBeChecked();
   await setting.uncheck();
   await page.locator("#inventory-open").click();
-  await expect(page.locator("#inventory-click-mode")).toHaveText("[Click Mode: Drop]");
+  await expect(page.locator("#inventory-click-mode")).toHaveText("Click Mode: Drop");
   await page.locator("#inventory-click-mode").click();
-  await expect(page.locator("#inventory-click-mode")).toHaveText("[Click Mode: Info]");
+  await expect(page.locator("#inventory-click-mode")).toHaveText("Click Mode: Info");
   await page.locator("#inventory-click-mode").click();
-  await expect(page.locator("#inventory-click-mode")).toHaveText("[Click Mode: Duplicate]");
+  await expect(page.locator("#inventory-click-mode")).toHaveText("Click Mode: Duplicate");
 });
