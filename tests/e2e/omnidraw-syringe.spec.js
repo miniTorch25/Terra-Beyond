@@ -58,7 +58,7 @@ test("Omnidraw Syringe collects Cold Water from anywhere in the full source area
   await expect(page.locator("#liquid-source-percent")).toHaveText("5%");
   await expect(page.locator("#helper-text")).toContainText("9 Cold Water");
   await page.locator("#inventory-open").click();
-  await page.locator('[data-category="liquid"]').click();
+  await navigateToCategory(page, "liquid");
   await expect(page.locator('.liquid-inventory [data-item-id="cold_water"] .item-count')).toHaveText("9");
   await expect(page.locator('[data-artifact-use="omnidraw_syringe"]')).toHaveCount(1);
   await expect(page.locator("#artifact-hotbar")).toBeVisible();
