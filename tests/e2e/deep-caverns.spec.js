@@ -91,7 +91,7 @@ test("Deep Caverns inventory assets load and Omnidraw Syringe can be equipped", 
     images.every(image => image.complete && image.naturalWidth > 0)
   ), { timeout: 10000 }).toBe(true);
 
-  await page.locator('[data-category="tool"]').click();
+  await navigateToCategory(page, "tool");
   for (const id of ["gold_pick", "tungsten_pick", "diamond_pick"]) {
     await expect(page.locator('[data-item-id="' + id + '"] .inventory-item-button')).toHaveCount(1);
   }
@@ -99,7 +99,7 @@ test("Deep Caverns inventory assets load and Omnidraw Syringe can be equipped", 
   await expect(page.locator("#detail-item-count")).toBeHidden();
   await page.keyboard.press("Escape");
 
-  await page.locator('[data-category="sword"]').click();
+  await navigateToCategory(page, "sword");
   for (const id of ["lapis_sword", "gold_sword", "tungsten_sword", "diamond_sword"]) {
     await expect(page.locator('[data-item-id="' + id + '"] .inventory-item-button')).toHaveCount(1);
   }
@@ -107,7 +107,7 @@ test("Deep Caverns inventory assets load and Omnidraw Syringe can be equipped", 
   await expect(page.locator("#detail-item-count")).toBeHidden();
   await page.keyboard.press("Escape");
 
-  await page.locator('[data-category="artifact"]').click();
+  await navigateToCategory(page, "artifact");
   await expect(page.locator('[data-item-id="omnidraw_syringe"] .inventory-item-button')).toHaveCount(1);
   await page.locator('[data-item-id="omnidraw_syringe"] .inventory-item-button').click();
   await expect(page.locator("#detail-item-count")).toBeHidden();
