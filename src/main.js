@@ -123,9 +123,13 @@ const elements = {
   inventoryClose: document.querySelector("#inventory-close"),
   worldItems: document.querySelector("#world-items"),
   inventoryContent: document.querySelector("#inventory-content"),
-  inventoryTabs: [...document.querySelectorAll(".inventory-tabs .inventory-tab")],
+  inventoryNavigation: document.querySelector("#inventory-navigation"),
+  inventoryCategoryLabel: document.querySelector("#inventory-category-label"),
+  inventoryCategoryPrevious: document.querySelector("#inventory-category-previous"),
+  inventoryCategoryNext: document.querySelector("#inventory-category-next"),
   inventoryClickModeButton: document.querySelector("#inventory-click-mode"),
-  inventoryModeControl: document.querySelector(".inventory-mode-control"),
+  inventoryModeControl: document.querySelector("#inventory-mode-control"),
+  inventoryModeIndicators: document.querySelector("#inventory-mode-indicators"),
   skillInfoOverlay: document.querySelector("#skill-info-overlay"),
   skillInfoCard: document.querySelector("#skill-info-card"),
   skillInfoIcon: document.querySelector("#skill-info-icon"),
@@ -1235,29 +1239,31 @@ function renderInventory() {
     selectedInventoryAction = allowedActions[0] || "info";
     persistInventoryUiState();
   }
-  elements.inventoryTabs.forEach((tab) => {
-    const selected = tab.dataset.category === activeCategory;
-    tab.classList.toggle("is-active", selected);
-    tab.setAttribute("aria-selected", String(selected));
-    const check = tab.querySelector(".tab-check");
-    if (check) check.remove();
-    if (selected) {
-      const marker = document.createElement("span");
-      marker.className = "tab-check";
-      marker.setAttribute("aria-hidden", "true");
-      marker.textContent = "✓";
-      tab.append(marker);
-    }
-  });
+  const categoryIndex = Math.max(0, INVENTORY_CATEGORIES.findIndex(category => category.id === activeCategory));
+  const activeCategoryData = INVENTORY_CATEGORIES[categoryIndex] || INVENTORY_CATEGORIES[0];
+  const categoryPosition = "[" + (categoryIndex + 1) + "/" + INVENTORY_CATEGORIES.length + "]";
+  elements.inventoryCategoryLabel.textContent = activeCategoryData.label + " " + categoryPosition;
+  elements.inventoryCategoryLabel.setAttribute("aria-label", activeCategoryData.label + ", category " + (categoryIndex + 1) + " of " + INVENTORY_CATEGORIES.length);
 
   const hideClickMode = activeCategory === "skill_tree";
   elements.inventoryModeControl.hidden = hideClickMode;
+  elements.inventoryNavigation.classList.toggle("is-without-mode", hideClickMode);
+  const currentModeIndex = allowedActions.indexOf(selectedInventoryAction);
+  elements.inventoryModeIndicators.replaceChildren(...allowedActions.map((action, index) => {
+    const indicator = document.createElement("span");
+    indicator.className = "inventory-mode-indicator" + (index === currentModeIndex ? " is-active" : "");
+    indicator.textContent = "›";
+    indicator.setAttribute("aria-hidden", "true");
+    indicator.dataset.clickMode = action;
+    return indicator;
+  }));
   if (!hideClickMode) {
     const clickModeLabel = "Click Mode: " + getInventoryActionTitle(selectedInventoryAction);
-    elements.inventoryClickModeButton.textContent = "[" + clickModeLabel + "]";
-    elements.inventoryClickModeButton.setAttribute("aria-label", clickModeLabel);
+    elements.inventoryClickModeButton.textContent = clickModeLabel;
+    elements.inventoryClickModeButton.setAttribute("aria-label", clickModeLabel + ", option " + (currentModeIndex + 1) + " of " + allowedActions.length);
     elements.inventoryClickModeButton.setAttribute("aria-pressed", String(selectedInventoryAction !== allowedActions[0]));
     elements.inventoryClickModeButton.dataset.clickMode = selectedInventoryAction;
+    elements.inventoryModeIndicators.setAttribute("aria-label", "Click Mode " + (currentModeIndex + 1) + " of " + allowedActions.length);
   }
 
   if (activeCategory === "skill_tree") {
@@ -3346,20 +3352,23 @@ elements.prestigeOverlay.addEventListener("click", event => { if (event.target =
 elements.biomeUnlockConfirm.addEventListener("click", confirmBiomeUnlock);
 elements.biomeUnlockCancel.addEventListener("click", closeBiomeUnlockConfirmation);
 elements.biomeUnlockOverlay.addEventListener("click", event => { if (event.target === elements.biomeUnlockOverlay) closeBiomeUnlockConfirmation(); });
-elements.inventoryTabs.forEach((tab) => {
-  tab.addEventListener("click", () => {
-    const nextCategory = INVENTORY_CATEGORIES.find((category) => category.id === tab.dataset.category)?.id ?? "item";
-    if (nextCategory !== activeCategory) {
-      finishEquipmentDrag(null, true);
-      activeCategory = nextCategory;
-      if (activeCategory === "skill_tree") activeSkillBranchId = null;
-      selectedInventoryAction = inventoryActionsByCategory[activeCategory]
-        || (["item", "liquid"].includes(activeCategory) ? "drop" : "info");
-      persistInventoryUiState();
-    }
-    renderInventory();
-  });
-});
+function navigateInventoryCategory(direction) {
+  const categoryCount = INVENTORY_CATEGORIES.length;
+  const currentIndex = Math.max(0, INVENTORY_CATEGORIES.findIndex(category => category.id === activeCategory));
+  const nextIndex = (currentIndex + direction + categoryCount) % categoryCount;
+  const nextCategory = INVENTORY_CATEGORIES[nextIndex]?.id || INVENTORY_CATEGORIES[0].id;
+  if (nextCategory === activeCategory) return;
+
+  finishEquipmentDrag(null, true);
+  activeCategory = nextCategory;
+  if (activeCategory === "skill_tree") activeSkillBranchId = null;
+  selectedInventoryAction = inventoryActionsByCategory[activeCategory]
+    || (["item", "liquid"].includes(activeCategory) ? "drop" : "info");
+  persistInventoryUiState();
+  renderInventory();
+}
+elements.inventoryCategoryPrevious.addEventListener("click", () => navigateInventoryCategory(-1));
+elements.inventoryCategoryNext.addEventListener("click", () => navigateInventoryCategory(1));
 elements.inventoryClickModeButton.addEventListener("click", () => {
   const actions = getInventoryActions();
   const currentIndex = actions.indexOf(selectedInventoryAction);
