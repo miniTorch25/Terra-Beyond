@@ -33,7 +33,7 @@ test("Artifact Inventory is a single list and shows origin-labelled artifacts", 
   }));
   await page.goto("/");
   await page.locator("#inventory-open").click();
-  await page.locator('[data-category="artifact"]').click();
+  await navigateToCategory(page, "artifact");
   await expect(page.locator(".artifact-inventory")).toBeVisible();
   await expect(page.locator(".artifact-inventory .inventory-slot")).toHaveCount(5);
   expect(await page.locator(".artifact-inventory .inventory-slot").evaluateAll(nodes => nodes.map(node => node.dataset.itemId)))
