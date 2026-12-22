@@ -22,6 +22,7 @@ async function seedFurnace(page, overrides = {}) {
       detachedItems: [],
       nextWorldItemId: 1,
       catalystBalance: 100,
+      workbenchUnlockPolicyVersion: 2,
       unlockedStations: ["crafting_table", "furnace"],
       craftedRecipes: [],
       equipment: {},
