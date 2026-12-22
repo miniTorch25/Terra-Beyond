@@ -377,3 +377,13 @@ test("Workbench page menu and Previous/Next navigate both pages",async({page})=>
   await expect(page.locator("#craft-panel")).toBeVisible();
   await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Crafting Table [1/2]");
 });
+
+test("Workbench page menu closes when Workbench is dismissed",async({page})=>{
+  await page.goto("/");
+  await page.locator("#craft-open").click();
+  await page.locator("[data-workbench-menu-toggle]:visible").click();
+  await expect(page.locator("#workbench-page-menu")).toBeVisible();
+  await page.locator("#craft-open").click();
+  await expect(page.locator("#craft-panel")).toBeHidden();
+  await expect(page.locator("#workbench-page-menu")).toBeHidden();
+});

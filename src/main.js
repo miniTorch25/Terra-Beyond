@@ -2881,6 +2881,11 @@ async function deleteAllGameProgress() {
 
 function setActivePanel(panelName) {
   const wasOpen = activePanels.has(panelName);
+  // A floating Workbench page menu must never remain over another screen or
+  // after the Workbench panel itself has been toggled closed.
+  if(!elements.workbenchPageMenu.hidden&&(wasOpen||!WORKBENCH_PANEL_NAMES.includes(panelName))){
+    setWorkbenchPageMenuOpen(false);
+  }
   if (panelName === "more") setMorePage("menu");
   // The old station-list page is not a valid destination; preserve the actual page.
   if(!wasOpen&&panelName==="craft"&&!["crafting_table","furnace"].includes(activeWorkbenchPage)){
