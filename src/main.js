@@ -219,7 +219,7 @@ const elements = {
   moreBack: document.querySelector("#more-back"),
   baseDamage:document.querySelector("#base-damage"),blockDamage:document.querySelector("#block-damage"),mobDamage:document.querySelector("#mob-damage"),
   workbenchCrafting:document.querySelector("#workbench-crafting"),workbenchRecipes:document.querySelector("#workbench-recipes"),workbenchTabs:[...document.querySelectorAll(".workbench-tab")],craftQuantityControls:document.querySelector("#craft-quantity-controls"),equippedToolLabel:document.querySelector("#equipped-tool-label"),
-  craftingTableLockCost:document.querySelector("#crafting-table-lock-cost"),workbenchPageLabels:[...document.querySelectorAll("[data-workbench-page-label]")],
+  craftingTableLockCost:document.querySelector("#crafting-table-lock-cost"),furnaceLocked:document.querySelector("#furnace-locked"),furnaceWorkspace:document.querySelector("#furnace-workspace"),workbenchPageLabels:[...document.querySelectorAll("[data-workbench-page-label]")],
   workbenchPageMenu:document.querySelector("#workbench-page-menu"),workbenchPageMenuDialog:document.querySelector("#workbench-page-menu-dialog"),workbenchPageMenuClose:document.querySelector("#workbench-page-menu-close"),
   workbenchPageMenuButtons:[...document.querySelectorAll("[data-workbench-page]")],workbenchPageMenuToggles:[...document.querySelectorAll("[data-workbench-menu-toggle]")],
   workbenchPagePreviousButtons:[...document.querySelectorAll("[data-workbench-previous]")],workbenchPageNextButtons:[...document.querySelectorAll("[data-workbench-next]")],
@@ -1533,19 +1533,24 @@ function renderFurnace() {
   elements.furnaceSelectionHint.textContent=activeFurnaceCategory==="fuel"?"Select a fuel item to load the Furnace Fuel slots. The active burning fuel is already consumed.":"Select a recipe to add one item to the production queue. Recipe Fuel is separate from Furnace Fuel.";
 }
 
+function renderWorkbenchUnlockCosts(stationId,costs){
+  const container=document.querySelector('[data-workbench-lock-cost-list="'+stationId+'"]');
+  if(!container)return;
+  container.innerHTML=Object.entries(costs).map(([itemId,amount])=>{
+    const item=inventoryItems.find(entry=>entry.id===itemId);
+    return '<span class="workbench-lock-item"><img src="'+(item?.image||'')+'" alt=""><strong>'+amount+' '+(item?.name||itemId)+'</strong><small>Owned: '+formatItemCount(getInventoryCount(inventoryState,itemId))+'</small></span>';
+  }).join("");
+}
 function renderWorkbenchNavigation(){
   const pageIndex=activeWorkbenchPage==="furnace"?1:0,pageName=pageIndex===1?"Furnace":"Crafting Table";
-  const wood=getInventoryCount(inventoryState,"wood_scrap"),rock=getInventoryCount(inventoryState,"cobble_rock");
   const tableUnlocked=workbenchState.unlockedStations.has("crafting_table"),furnaceUnlocked=workbenchState.unlockedStations.has("furnace");
-  const canUnlockFurnace=Object.entries(FURNACE_COST).every(([id,amount])=>getInventoryCount(inventoryState,id)>=amount);
-  const tableCost="Cost: 10 Wood Scrap ("+wood+") · 2 Cobble Rock ("+rock+")";
-  const furnaceCost="Cost: "+Object.entries(FURNACE_COST).map(([id,amount])=>{
-    const item=inventoryItems.find(entry=>entry.id===id);return amount+" "+(item?.name||id)+" ("+getInventoryCount(inventoryState,id)+")";
-  }).join(" · ");
+  const tableCost="Cost: 10 Wood Scrap · 2 Cobble Rock";
+  const furnaceCost="Cost: 45 Cobble Rock · 1 Coal";
   elements.workbenchPageLabels.forEach(label=>{label.textContent=pageName+" ["+(pageIndex+1)+"/2]";label.setAttribute("aria-label",pageName+", page "+(pageIndex+1)+" of 2");});
   elements.workbenchPageMenuButtons.forEach(button=>{
     const page=button.dataset.workbenchPage,selected=page===activeWorkbenchPage,unlocked=page==="furnace"?furnaceUnlocked:tableUnlocked;
-    button.disabled=page==="furnace"&&!furnaceUnlocked&&!canUnlockFurnace;
+    // Locked stations remain navigable; unlocking is performed on the station page.
+    button.disabled=false;
     button.classList.toggle("is-active",selected);
     if(selected)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");
     const status=button.querySelector("[data-workbench-page-status]");if(status)status.textContent=unlocked?"Unlocked":"Locked";
@@ -1566,17 +1571,21 @@ function setWorkbenchPageMenuOpen(isOpen,restoreFocus=false){
 }
 function navigateWorkbenchPage(direction){
   const pages=["crafting_table","furnace"],index=pages.indexOf(activeWorkbenchPage);
-  handleWorkbenchStation(pages[(index+direction+pages.length)%pages.length]);
+  showWorkbenchPage(pages[(index+direction+pages.length)%pages.length]);
 }
 function renderWorkbench(){
   const tableUnlocked=workbenchState.unlockedStations.has("crafting_table");
+  const furnaceUnlocked=workbenchState.unlockedStations.has("furnace");
   renderWorkbenchNavigation();
   const title=document.querySelector("#craft-title");if(title)title.textContent="Workbench";
   const furnaceTitle=document.querySelector("#furnace-title");if(furnaceTitle)furnaceTitle.textContent="Workbench";
-  const wood=getInventoryCount(inventoryState,"wood_scrap"),rock=getInventoryCount(inventoryState,"cobble_rock");
-  if(elements.craftingTableLockCost)elements.craftingTableLockCost.textContent="Cost: 10 Wood Scrap ("+wood+") · 2 Cobble Rock ("+rock+")";
-  elements.workbenchCrafting.hidden=!tableUnlocked;
+  if(elements.craftingTableLockCost)elements.craftingTableLockCost.textContent="Cost: 10 Wood Scrap · 2 Cobble Rock";
   document.querySelector("#crafting-table-locked").hidden=tableUnlocked;
+  document.querySelector("#furnace-locked").hidden=furnaceUnlocked;
+  elements.furnaceWorkspace.hidden=!furnaceUnlocked;
+  if(!tableUnlocked)renderWorkbenchUnlockCosts("crafting_table",CRAFTING_TABLE_COST);
+  if(!furnaceUnlocked)renderWorkbenchUnlockCosts("furnace",FURNACE_COST);
+  elements.workbenchCrafting.hidden=!tableUnlocked;
   const equippedTool=getEquippedItem(equipmentState.tool[0],inventoryItems),equippedSword=getEquippedItem(equipmentState.sword[0],inventoryItems);
   elements.equippedToolLabel.textContent="Tool: "+(equippedTool?.name||"None")+" · Sword: "+(equippedSword?.name||"None");
   elements.workbenchTabs.forEach(t=>{const active=t.dataset.craftCategory===activeCraftCategory;t.classList.toggle("is-active",active);t.setAttribute("aria-selected",String(active));});
@@ -1658,33 +1667,30 @@ function showWorkbenchPage(page){
   renderWorkbench();
 }
 function handleWorkbenchStation(id){
-  if(id==="furnace"){
-    if(!workbenchState.unlockedStations.has("furnace")){
-      const result=unlockFurnace(workbenchState,inventoryState);
-      if(!result.success){
-        elements.helper.textContent="Need 10 Stone, 1 Coal, and 45 Cobble Rock to unlock the Furnace.";
-        showToast("warning","Not enough materials to unlock the Furnace.");
-        renderWorkbench();
-        return;
-      }
-      workbenchState=result.workbenchState;
-      inventoryState=result.inventoryState;
-      renderInventoryCounts();
-      if(!elements.inventory.hidden)renderInventory();
-      elements.helper.textContent="Furnace unlocked.";
-      showToast("notice","Furnace unlocked.");
-      persistGameProgress();
-    }
-    showWorkbenchPage("furnace");
+  if(id!=="crafting_table"&&id!=="furnace")return;
+  if(workbenchState.unlockedStations.has(id)){
+    showWorkbenchPage(id);
     return;
   }
-  if(id!=="crafting_table")return;
-  if(!workbenchState.unlockedStations.has(id)){
-    const r=unlockCraftingTable(workbenchState,inventoryState);
-    if(!r.success){elements.helper.textContent="Need 10 Wood Scrap and 2 Cobble Rock to unlock the Crafting Table.";showToast("warning","Not enough materials to unlock the Crafting Table.");return;}
-    workbenchState=r.workbenchState;inventoryState=r.inventoryState;renderInventoryCounts();if(!elements.inventory.hidden)renderInventory();elements.helper.textContent="Crafting Table unlocked.";
+  const result=id==="furnace"
+    ?unlockFurnace(workbenchState,inventoryState)
+    :unlockCraftingTable(workbenchState,inventoryState);
+  if(!result.success){
+    elements.helper.textContent=id==="furnace"
+      ?"Need 45 Cobble Rock and 1 Coal to unlock the Furnace."
+      :"Need 10 Wood Scrap and 2 Cobble Rock to unlock the Crafting Table.";
+    showToast("warning","Not enough materials to unlock the "+(id==="furnace"?"Furnace":"Crafting Table")+".");
+    renderWorkbench();
+    return;
   }
-  showWorkbenchPage("crafting_table");
+  workbenchState=result.workbenchState;
+  inventoryState=result.inventoryState;
+  renderInventoryCounts();
+  if(!elements.inventory.hidden)renderInventory();
+  elements.helper.textContent=(id==="furnace"?"Furnace":"Crafting Table")+" unlocked.";
+  showToast("notice",(id==="furnace"?"Furnace":"Crafting Table")+" unlocked.");
+  persistGameProgress();
+  showWorkbenchPage(id);
 }
 function handleCraftRecipe(id, quantity = 1) {
   const result = craftRecipe(workbenchState, inventoryState, id, unlockedBiomeIds, quantity, getSkillBonuses().craftingDiscount);
@@ -3966,7 +3972,6 @@ renderItemHotbarSlots();
 render();
 
 function restoreLastWorkbenchPage(){
-  if(activeWorkbenchPage==="furnace"&&!workbenchState.unlockedStations.has("furnace"))activeWorkbenchPage="crafting_table";
   localStorage.setItem(WORKBENCH_PAGE_KEY,activeWorkbenchPage);
   setActivePanel(activeWorkbenchPage==="furnace"?"furnace":"craft");
   renderWorkbench();

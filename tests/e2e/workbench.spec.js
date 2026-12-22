@@ -290,7 +290,7 @@ test("Furnace is the only second Workbench page; Alloy Smelter is absent",async(
   await expect(page.locator("#alloy_smelter-panel")).toHaveCount(0);
 });
 
-test("Furnace unlock consumes 10 Stone, 1 Coal and 45 Cobble Rock",async({page})=>{
+test("Furnace unlock consumes 45 Cobble Rock and 1 Coal",async({page})=>{
  await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
   version:1,savedAt:Date.now(),currentBiomeId:"cave",unlockedBiomeIds:["plains","tundra","cave"],
   blockId:"stone_block",blockHp:15,inventoryCounts:{stone_item:10,coal:1,cobble_rock:45},
@@ -302,15 +302,18 @@ test("Furnace unlock consumes 10 Stone, 1 Coal and 45 Cobble Rock",async({page})
  await page.locator("[data-workbench-menu-toggle]:visible").click();
   const furnaceButton=page.locator('#workbench-page-menu [data-workbench-page="furnace"]');
   await expect(furnaceButton).toBeEnabled();
-  await expect(page.locator('[data-workbench-page-cost="furnace"]')).toContainText("10 Stone");
-  await expect(page.locator('[data-workbench-page-cost="furnace"]')).toContainText("1 Coal");
   await expect(page.locator('[data-workbench-page-cost="furnace"]')).toContainText("45 Cobble Rock");
+  await expect(page.locator('[data-workbench-page-cost="furnace"]')).toContainText("1 Coal");
+  await expect(page.locator('[data-workbench-page-cost="furnace"]')).not.toContainText("Stone");
   await furnaceButton.click();
  await expect(page.locator("#furnace-panel")).toBeVisible();
+ await expect(page.locator("#furnace-locked")).toBeVisible();
+ await page.locator("#furnace-unlock").click();
+ await expect(page.locator("#furnace-locked")).toBeHidden();
  await expect(page.locator("#furnace-workspace")).toBeVisible();
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("terra-beyond-game-save")));
  expect(saved.unlockedStations).toContain("furnace");
- expect(saved.inventoryCounts.stone_item).toBe(0);
+ expect(saved.inventoryCounts.stone_item).toBe(10);
  expect(saved.inventoryCounts.coal).toBe(0);
  expect(saved.inventoryCounts.cobble_rock).toBe(0);
 });
@@ -358,24 +361,24 @@ test("Legacy Workbench list-page key migrates to the Crafting Table page",async(
   await expect.poll(()=>page.evaluate(()=>localStorage.getItem("terra-beyond-last-workbench-page"))).toBe("crafting_table");
 });
 
-test("Workbench page menu and Previous/Next navigate both pages",async({page})=>{
-  await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
-    version:1,savedAt:Date.now(),currentBiomeId:"cave",unlockedBiomeIds:["plains","cave"],blockId:"stone_block",blockHp:15,
-    inventoryCounts:{stone_item:10,coal:1,cobble_rock:45},detachedItems:[],nextWorldItemId:1,catalystBalance:100,
-    workbenchUnlockPolicyVersion:2,unlockedStations:["crafting_table","furnace"],craftedRecipes:[],equipment:{},
-    furnaceState:{inputs:[],fuels:[],progressSeconds:0,fuelRemainingSeconds:0}
-  })));
+test("Workbench navigation opens locked Furnace and wraps in both directions",async({page})=>{
   await page.goto("/");
   await page.locator("#craft-open").click();
   await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Crafting Table [1/2]");
-  await page.locator("[data-workbench-menu-toggle]:visible").click();
-  await expect(page.locator("#workbench-page-menu")).toBeVisible();
-  await page.locator('#workbench-page-menu [data-workbench-page="furnace"]').click();
+  await page.locator("#craft-panel [data-workbench-next]").click();
   await expect(page.locator("#furnace-panel")).toBeVisible();
   await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Furnace [2/2]");
+  await expect(page.locator("#furnace-locked")).toBeVisible();
+  await expect(page.locator("#furnace-workspace")).toBeHidden();
+  await expect(page.locator("#furnace-lock-cost")).toContainText("45 Cobble Rock");
+  await expect(page.locator("#furnace-lock-cost")).toContainText("1 Coal");
+  await expect(page.locator("#furnace-lock-cost")).not.toContainText("Stone");
+  await expect(page.locator('[data-workbench-lock-cost-list="furnace"] img')).toHaveCount(2);
+  await expect(page.locator("#furnace-unlock")).toBeVisible();
   await page.locator("#furnace-panel [data-workbench-next]").click();
   await expect(page.locator("#craft-panel")).toBeVisible();
-  await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Crafting Table [1/2]");
+  await page.locator("#craft-panel [data-workbench-previous]").click();
+  await expect(page.locator("#furnace-panel")).toBeVisible();
 });
 
 test("Workbench page menu closes when Workbench is dismissed",async({page})=>{

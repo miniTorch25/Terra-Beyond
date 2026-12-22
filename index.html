@@ -148,8 +148,9 @@
       </div>
     </div>
     <div class="workbench-empty workbench-lock-card" id="crafting-table-locked" hidden>
+      <h3>Crafting Table Locked</h3>
       <p>Unlock the Crafting Table to access crafting recipes.</p>
-      <p class="workbench-lock-cost" id="crafting-table-lock-cost">Cost: 10 Wood Scrap · 2 Cobble Rock</p>
+      <div class="workbench-lock-cost" id="crafting-table-lock-cost"><span class="workbench-lock-cost-title">Required Materials</span><div class="workbench-lock-cost-items" data-workbench-lock-cost-list="crafting_table"></div></div>
       <button class="workbench-unlock-button" id="crafting-table-unlock" type="button" data-workbench-unlock="crafting_table">Unlock Crafting Table</button>
     </div>
     <section class="workbench-crafting" id="workbench-crafting" hidden><div class="workbench-section-heading"><h3>Crafting Recipes</h3><span id="equipped-tool-label">No tool equipped</span></div><div class="workbench-tabs" role="tablist" aria-label="Crafting categories"><button type="button" class="workbench-tab is-active" data-craft-category="item" aria-selected="true">Item</button><button type="button" class="workbench-tab" data-craft-category="tool" aria-selected="false">Tool</button><button type="button" class="workbench-tab" data-craft-category="artifact" aria-selected="false">Artifact</button></div><div class="craft-quantity-controls" id="craft-quantity-controls" role="group" aria-label="Crafting quantity"><button type="button" data-craft-quantity="1" aria-pressed="true">x1</button><button type="button" data-craft-quantity="5" aria-pressed="false">x5</button><button type="button" data-craft-quantity="25" aria-pressed="false">x25</button><button type="button" data-craft-quantity="100" aria-pressed="false">x100</button><button type="button" data-craft-quantity="max" aria-pressed="false">xMax</button></div><div class="workbench-recipes" id="workbench-recipes"></div></section>
@@ -164,7 +165,16 @@
         <button class="inventory-nav-arrow" type="button" data-workbench-next aria-label="Next Workbench page">▶</button>
       </div>
     </div>
-    <section class="furnace-workspace" id="furnace-workspace" aria-label="Furnace controls">
+    <div class="workbench-empty workbench-lock-card" id="furnace-locked" hidden>
+      <h3>Furnace Locked</h3>
+      <p>Unlock the Furnace to access smelting recipes and production.</p>
+      <div class="workbench-lock-cost" id="furnace-lock-cost">
+        <span class="workbench-lock-cost-title">Required Materials</span>
+        <div class="workbench-lock-cost-items" data-workbench-lock-cost-list="furnace"></div>
+      </div>
+      <button class="workbench-unlock-button" id="furnace-unlock" type="button" data-workbench-unlock="furnace">Unlock Furnace</button>
+    </div>
+    <section class="furnace-workspace" id="furnace-workspace" aria-label="Furnace controls" hidden>
       <div class="furnace-section-heading"><h3>Production Queue</h3><span>3 / 10 Slots · A–J</span></div>
       <div class="furnace-queue" id="furnace-queue" aria-label="Production queue"></div>
       <button type="button" class="furnace-cancel-all" id="furnace-cancel-all" disabled>Cancel All</button>
@@ -193,7 +203,7 @@
           <span class="inventory-page-option-number">01</span><span class="workbench-page-option-text"><strong>Crafting Table</strong><small data-workbench-page-cost="crafting_table">Cost: 10 Wood Scrap · 2 Cobble Rock</small></span><span class="workbench-page-option-status" data-workbench-page-status="crafting_table">Locked</span>
         </button>
         <button class="inventory-page-option workbench-page-option" type="button" data-workbench-page="furnace">
-          <span class="inventory-page-option-number">02</span><span class="workbench-page-option-text"><strong>Furnace</strong><small data-workbench-page-cost="furnace">Cost: 10 Stone · 1 Coal · 45 Cobble Rock</small></span><span class="workbench-page-option-status" data-workbench-page-status="furnace">Locked</span>
+          <span class="inventory-page-option-number">02</span><span class="workbench-page-option-text"><strong>Furnace</strong><small data-workbench-page-cost="furnace">Cost: 45 Cobble Rock · 1 Coal</small></span><span class="workbench-page-option-status" data-workbench-page-status="furnace">Locked</span>
         </button>
       </div>
     </article>

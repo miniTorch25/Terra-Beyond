@@ -41,11 +41,11 @@ test("Crafting recipe preview uses one large result image for all four informati
   assert.ok(!html.includes("recipe-line-icon"));
 });
 
-test("Furnace costs 10 Stone, 1 Coal and 45 Cobble Rock and consumes all resources",()=>{
- assert.deepEqual(FURNACE_COST,{stone_item:10,coal:1,cobble_rock:45});
+test("Furnace costs 45 Cobble Rock and 1 Coal, without consuming Stone",()=>{
+ assert.deepEqual(FURNACE_COST,{cobble_rock:45,coal:1});
  const r=unlockFurnace(createWorkbenchState(),invWith({stone_item:10,coal:1,cobble_rock:45}));
  assert.equal(r.success,true);assert.equal(r.workbenchState.unlockedStations.has("furnace"),true);
- assert.equal(r.inventoryState.counts.stone_item,0);assert.equal(r.inventoryState.counts.coal,0);assert.equal(r.inventoryState.counts.cobble_rock,0);
+ assert.equal(r.inventoryState.counts.stone_item,10);assert.equal(r.inventoryState.counts.coal,0);assert.equal(r.inventoryState.counts.cobble_rock,0);
 });
 test("Furnace cannot unlock without all required Cave resources",()=>{
  const r=unlockFurnace(createWorkbenchState(),invWith({stone_item:10,coal:1,cobble_rock:44}));
