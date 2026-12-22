@@ -113,19 +113,19 @@ test("Volcano unlocks at Prestige 7 by consuming its five material costs and loa
   await page.locator("#inventory-open").click();
   const drawer = page.locator('[data-biome-drawer="lava_fields"]');
   await expect(drawer).toBeVisible();
-  await page.locator('[data-category="item"]').click();
+  await navigateToCategory(page, "item");
   for (const id of ["tuff_rock", "rose_quartz", "brimstone", "cinnabar_crystal", "obsidian_shards", "sulfer_dust"]) {
     await expect(drawer.locator('.inventory-slot[data-item-id="' + id + '"]')).toHaveCount(1);
   }
-  await page.locator('[data-category="tool"]').click();
+  await navigateToCategory(page, "tool");
   for (const id of ["tuff_pick", "rose_quartz_pick", "cinnabar_pick", "obsidian_pick"]) {
     await expect(drawer.locator('.inventory-slot[data-item-id="' + id + '"]')).toHaveCount(1);
   }
-  await page.locator('[data-category="sword"]').click();
+  await navigateToCategory(page, "sword");
   for (const id of ["tuff_sword", "rose_quartz_sword", "cinnabar_sword", "obsidian_sword"]) {
     await expect(drawer.locator('.inventory-slot[data-item-id="' + id + '"]')).toHaveCount(1);
   }
-  await page.locator('[data-category="artifact"]').click();
+  await navigateToCategory(page, "artifact");
   await expect(page.locator(".artifact-inventory .inventory-slot[data-item-id=\"dynamite\"]")).toHaveCount(1);
 });
 
