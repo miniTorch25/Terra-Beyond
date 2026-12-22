@@ -1,4 +1,4 @@
-import {test,expect} from "./fixtures.js";
+import { test, expect, navigateToCategory } from "./fixtures.js";
 
 test("Upgrade Center exposes the four categories and purchases upgrades",async({page})=>{
  await page.addInitScript(()=>{
