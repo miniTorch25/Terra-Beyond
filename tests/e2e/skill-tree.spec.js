@@ -13,7 +13,7 @@ test("Upgrade Center exposes the four categories and purchases upgrades",async({
  await page.goto("/");
  await page.locator("#inventory-open").click();
  const panel=page.locator("#inventory-panel");
- await panel.locator('.inventory-tabs [data-category="skill_tree"]').click();
+ await navigateToCategory(page, "skill_tree");
  await expect(panel.locator(".upgrade-center")).toBeVisible();
  await expect(panel.locator(".upgrade-category-tab")).toHaveCount(4);
  await expect(panel.locator(".upgrade-category-tab").nth(0)).toContainText("Combat & Damage");
