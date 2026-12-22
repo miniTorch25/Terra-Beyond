@@ -150,6 +150,7 @@ The Furnace replaced the former separate Alloy Smelter station.
 
 ## UI and interaction decisions to preserve
 
+- Inventory navigation uses Previous and Next triangle controls around a centered category label. Navigation wraps: Previous from Item opens Skill Tree, and Next from Skill Tree opens Item. The Click Mode control and its chevron indicators appear only in categories that support Click Mode; each chevron represents one currently available mode, with the active mode highlighted green. Item/Liquid show two or three indicators depending on Hide Duplicate Mode. Keep the existing per-category Click Mode preferences and localStorage migration compatible.
 - Navigation button palettes: Inventory gray, Workbench brown, Gear teal, More purple. The Map button follows the player's current biome palette.
 - Default mobile panel layout: Inventory lower half; Workbench upper half; Gear upper half; More lower half; Map full available panel height.
 - The Inventory's Skill Tree tab displays the Upgrade Center, organized into four categories (A–D) and 29 upgrade options. The implemented v2 catalog, prerequisites, SP costs, disabled options and Prestige estimate are defined in `docs/SKILL_UPGRADE_BALANCE.md`. Preserve the v2 save format; legacy pre-v2 tree investments are refunded once during migration and must never be refunded twice.
