@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures.js";
+import { test, expect, navigateToCategory } from "./fixtures.js";
 
 test("More settings persist and control mining feedback, drops, and damage overlay", async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => 0.3; });
