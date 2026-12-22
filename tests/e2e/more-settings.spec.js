@@ -35,7 +35,7 @@ test("More settings persist and control mining feedback, drops, and damage overl
 test("Always Show Artifacts reveals locked-biome artifacts and persists", async ({ page }) => {
   await page.goto("/");
   await page.locator("#inventory-open").click();
-  await page.locator('[data-category="artifact"]').click();
+  await navigateToCategory(page, "artifact");
   await expect(page.locator(".artifact-inventory .inventory-slot")).toHaveCount(5);
   await expect(page.locator('.inventory-slot[data-item-id="omnidraw_syringe"]')).toBeVisible();
 
@@ -45,7 +45,7 @@ test("Always Show Artifacts reveals locked-biome artifacts and persists", async 
   await page.locator("#setting-always-show-artifacts").uncheck();
   await page.locator("#more-open").click();
   // Inventory remains open underneath More in the default split layout.
-  await page.locator('[data-category="artifact"]').click();
+  await navigateToCategory(page, "artifact");
   await expect(page.locator(".artifact-inventory .inventory-slot")).toHaveCount(3);
   await expect(page.locator('.inventory-slot[data-item-id="omnidraw_syringe"]')).toHaveCount(0);
 
