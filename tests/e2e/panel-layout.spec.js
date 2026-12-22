@@ -46,6 +46,12 @@ test("Workbench and More support split and position controls; Map remains unchan
 
 
 test("Furnace opens in the lower half and pairs below Inventory", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("terra-beyond-game-save", JSON.stringify({
+    version: 1, savedAt: Date.now(), currentBiomeId: "cave", unlockedBiomeIds: ["plains", "tundra", "cave"],
+    blockId: "stone_block", blockHp: 15, inventoryCounts: {}, detachedItems: [], nextWorldItemId: 1,
+    catalystBalance: 100, unlockedStations: ["furnace"], craftedRecipes: [], equipment: {},
+    furnaceState: { inputs: [], fuels: [], progressSeconds: 0, fuelRemainingSeconds: 0 }
+  })));
   await page.goto("/");
   await page.locator("#craft-open").click();
   await page.locator('#craft-panel [data-station="furnace"]').click();
