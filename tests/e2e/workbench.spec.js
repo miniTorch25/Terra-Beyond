@@ -1,36 +1,58 @@
 import{test,expect,navigateToCategory}from"./fixtures.js";
-test("Workbench keeps the Crafting Table gated and Furnace locked until its materials are ready",async({page})=>{await page.goto("/");await page.locator("#craft-open").click();await expect(page.locator("#craft-title")).toHaveText("Workbench");await expect(page.locator('#craft-panel [data-station="crafting_table"]')).toBeVisible();await expect(page.locator('#craft-panel [data-station="furnace"]')).toBeDisabled();await expect(page.locator('#craft-panel [data-station-cost="furnace"]')).toContainText("45 Cobble Rock");await expect(page.locator("#workbench-crafting")).toBeHidden();});
-test("Crafting Table shows its unlock requirements",async({page})=>{await page.goto("/");await page.locator("#craft-open").click();await expect(page.locator('#craft-panel [data-station-cost="crafting_table"]')).toContainText("10 Wood Scrap");await expect(page.locator('#craft-panel [data-station-cost="crafting_table"]')).toContainText("2 Cobble Rock");});
+
+async function selectWorkbenchPage(page,pageId){
+  await page.locator("[data-workbench-menu-toggle]:visible").click();
+  await page.locator('#workbench-page-menu [data-workbench-page="'+pageId+'"]').click();
+}
+test("Workbench opens with Inventory-style navigation and keeps locked stations gated",async({page})=>{
+  await page.goto("/");
+  await page.locator("#craft-open").click();
+  await expect(page.locator("#craft-title")).toHaveText("Workbench");
+  await expect(page.locator("[data-workbench-navigation]:visible")).toBeVisible();
+  await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Crafting Table [1/2]");
+  await expect(page.locator("#workbench-station-list")).toHaveCount(0);
+  await expect(page.locator("#crafting-table-locked")).toBeVisible();
+  await page.locator("[data-workbench-menu-toggle]:visible").click();
+  const furnace=page.locator('#workbench-page-menu [data-workbench-page="furnace"]');
+  await expect(furnace).toBeDisabled();
+  await expect(furnace).toContainText("45 Cobble Rock");
+  await expect(page.locator("#workbench-crafting")).toBeHidden();
+});
+test("Crafting Table lock card shows its unlock requirements",async({page})=>{
+  await page.goto("/");
+  await page.locator("#craft-open").click();
+  await expect(page.locator("#crafting-table-lock-cost")).toContainText("10 Wood Scrap");
+  await expect(page.locator("#crafting-table-lock-cost")).toContainText("2 Cobble Rock");
+  await expect(page.locator("#crafting-table-unlock")).toBeVisible();
+});
 test("Gear panel shows Player Info and damage values",async({page})=>{await page.goto("/");await page.locator("#gear-open").click();await expect(page.locator("#player-equipment")).toContainText("TOOL");await expect(page.locator("#player-equipment")).toContainText("SWORD");await expect(page.locator("#player-base-damage")).toHaveText("1");});
 test("Unowned crafted gear cannot be equipped from item details",async({page})=>{await page.goto("/");await page.locator("#inventory-open").click();await navigateToCategory(page,"tool");await page.locator('.inventory-slot[data-item-id="sharp_stone"] .inventory-item-button').click();await expect(page.locator("#detail-equip-button")).toBeVisible();await expect(page.locator("#detail-equip-button")).toBeDisabled();});
 
 test("Gear exposes separate Tool and Sword equipment slots",async({page})=>{await page.goto("/");await page.locator("#gear-open").click();await expect(page.locator(".equipment-group-tool .equipment-slot-card")).toHaveCount(3);await expect(page.locator(".equipment-group-sword .equipment-slot-card")).toHaveCount(3);await expect(page.locator(".equipment-group-artifact .equipment-slot-card")).toHaveCount(6);await expect(page.locator(".equipment-group-tool .equipment-slot-card").nth(1)).toHaveClass(/is-locked/);await expect(page.locator(".equipment-group-sword .equipment-slot-card").nth(2)).toHaveClass(/is-locked/);});
 
-test("Crafting Table and Furnace are separate screens with station-button navigation",async({page})=>{
+test("Crafting Table and Furnace use the shared Inventory-style navigation",async({page})=>{
   await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
     version:1,savedAt:Date.now(),currentBiomeId:"cave",unlockedBiomeIds:["plains","cave"],blockId:"stone_block",blockHp:15,
     inventoryCounts:{wood_scrap:10,cobble_rock:2,stone_item:10,coal:1},detachedItems:[],nextWorldItemId:1,catalystBalance:100,
-    workbenchUnlockPolicyVersion: 2,
-    unlockedStations:["crafting_table","furnace"],craftedRecipes:[],equipment:{},furnaceState:{inputs:[{itemId:"raw_copper",count:1}],fuels:[{itemId:"coal",count:1}],progressSeconds:7,fuelRemainingSeconds:3}
+    workbenchUnlockPolicyVersion:2,unlockedStations:["crafting_table","furnace"],craftedRecipes:[],
+    equipment:{},furnaceState:{inputs:[{itemId:"raw_copper",count:1}],fuels:[{itemId:"coal",count:1}],progressSeconds:7,fuelRemainingSeconds:3}
   })));
   await page.goto("/");
   await page.locator("#craft-open").click();
   await expect(page.locator("#craft-panel")).toBeVisible();
-  await expect(page.locator("#workbench-station-list")).toBeVisible();
-  await page.locator('#craft-panel [data-station="crafting_table"]').click();
+  await expect(page.locator("[data-workbench-navigation]:visible")).toBeVisible();
+  await expect(page.locator("#workbench-station-list")).toHaveCount(0);
   await expect(page.locator("#workbench-crafting")).toBeVisible();
-  await expect(page.locator("#workbench-station-list")).toBeHidden();
-  await page.locator("#crafting-table-back").click();
-  await expect(page.locator("#workbench-station-list")).toBeVisible();
-  await page.locator('#craft-panel [data-station="furnace"]').click();
+  await selectWorkbenchPage(page,"furnace");
   await expect(page.locator("#furnace-panel")).toBeVisible();
   await expect(page.locator("#furnace-workspace")).toBeVisible();
   await expect(page.locator("#workbench-crafting")).toBeHidden();
   await expect(page.locator("#furnace-progress-label")).toContainText("Copper Bar · 13s");
-  await page.locator('#furnace-panel [data-workbench-back]').click();
+  await expect(page.locator("[data-workbench-navigation]:visible")).toBeVisible();
+  await page.locator("#furnace-panel [data-workbench-previous]").click();
   await expect(page.locator("#craft-panel")).toBeVisible();
   await expect(page.locator("#furnace-panel")).toBeHidden();
-  await expect(page.locator("#workbench-station-list")).toBeVisible();
+  await expect(page.locator("#workbench-crafting")).toBeVisible();
 });
 
 test("Omnidraw Syringe recipe is shown in Deep Caverns and can be crafted once",async({page})=>{
@@ -44,7 +66,7 @@ test("Omnidraw Syringe recipe is shown in Deep Caverns and can be crafted once",
  })));
  await page.goto("/");
  await page.locator("#craft-open").click();
- await page.locator('#craft-panel [data-station="crafting_table"]').click();
+ await selectWorkbenchPage(page,"crafting_table");
  await page.locator('[data-craft-category="artifact"]').click();
  const recipe=page.locator('.recipe-card[data-recipe="omnidraw_syringe"]');
  await expect(recipe).toBeVisible();
@@ -67,7 +89,7 @@ test("Show Crafted Recipe keeps crafted tools at the bottom and persists",async(
  });
  await page.goto("/");
  await page.locator("#craft-open").click();
- await page.locator('#craft-panel [data-station="crafting_table"]').click();
+ await selectWorkbenchPage(page,"crafting_table");
  await page.locator('[data-craft-category="tool"]').click();
  const cards=page.locator("#workbench-recipes .recipe-card");
  await expect(cards).toHaveCount(4);
@@ -84,13 +106,16 @@ test("Show Crafted Recipe keeps crafted tools at the bottom and persists",async(
  await expect(page.locator("#setting-show-crafted-recipe")).toBeChecked();
 });
 
-test("Workbench Menu is restored after reload",async({page})=>{
+test("Workbench navigation is restored after reload without the legacy list",async({page})=>{
   await page.goto("/");
   await page.locator("#craft-open").click();
-  await expect(page.locator("#workbench-station-list")).toBeVisible();
+  await expect(page.locator("[data-workbench-navigation]:visible")).toBeVisible();
+  await expect(page.locator("#workbench-station-list")).toHaveCount(0);
   await page.reload();
   await expect(page.locator("#craft-panel")).toBeVisible();
-  await expect(page.locator("#workbench-station-list")).toBeVisible();
+  await expect(page.locator("[data-workbench-navigation]:visible")).toBeVisible();
+  await expect(page.locator("#workbench-station-list")).toHaveCount(0);
+  await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Crafting Table [1/2]");
 });
 
 test("Crafting Table is remembered as a separate Workbench page",async({page})=>{
@@ -102,14 +127,14 @@ test("Crafting Table is remembered as a separate Workbench page",async({page})=>
   })));
   await page.goto("/");
   await page.locator("#craft-open").click();
-  await page.locator('#craft-panel [data-station="crafting_table"]').click();
+  await selectWorkbenchPage(page,"crafting_table");
   await expect(page.locator("#workbench-crafting")).toBeVisible();
-  await expect(page.locator("#workbench-station-list")).toBeHidden();
+  await expect(page.locator("#workbench-station-list")).toHaveCount(0);
   await expect.poll(()=>page.evaluate(()=>localStorage.getItem("terra-beyond-last-workbench-page"))).toBe("crafting_table");
   await page.reload();
   await expect(page.locator("#craft-panel")).toBeVisible();
   await expect(page.locator("#workbench-crafting")).toBeVisible();
-  await expect(page.locator("#workbench-station-list")).toBeHidden();
+  await expect(page.locator("#workbench-station-list")).toHaveCount(0);
 });
 
 test("Furnace is restored after reload",async({page})=>{
@@ -121,7 +146,7 @@ test("Furnace is restored after reload",async({page})=>{
   })));
   await page.goto("/");
   await page.locator("#craft-open").click();
-  await page.locator('#craft-panel [data-station="furnace"]').click();
+  await selectWorkbenchPage(page,"furnace");
   await expect(page.locator("#furnace-panel")).toBeVisible();
   await page.reload();
   await expect(page.locator("#furnace-panel")).toBeVisible();
@@ -137,7 +162,7 @@ test("Closed Workbench stays closed after reload while remembering its last page
   })));
   await page.goto("/");
   await page.locator("#craft-open").click();
-  await page.locator('#craft-panel [data-station="crafting_table"]').click();
+  await selectWorkbenchPage(page,"crafting_table");
   await expect(page.locator("#workbench-crafting")).toBeVisible();
   await page.locator('#craft-panel [data-panel-close]').click();
   await expect.poll(()=>page.evaluate(()=>localStorage.getItem("terra-beyond-workbench-open"))).toBe("false");
@@ -173,7 +198,7 @@ test("Craft quantity controls are available only for Item recipes", async ({page
  })));
  await page.goto("/");
  await page.locator("#craft-open").click();
- await page.locator('#craft-panel [data-station="crafting_table"]').click();
+ await selectWorkbenchPage(page,"crafting_table");
 
  const quantityControls=page.locator("#craft-quantity-controls");
  await expect(quantityControls).toBeVisible();
@@ -205,7 +230,7 @@ test("Picking Gloves recipe appears in Artifact and crafts from the exact Plains
  })));
  await page.goto("/");
  await page.locator("#craft-open").click();
- await page.locator('#craft-panel [data-station="crafting_table"]').click();
+ await selectWorkbenchPage(page,"crafting_table");
  await page.locator('[data-craft-category="artifact"]').click();
 
  const recipe=page.locator('.recipe-card[data-recipe="picking_gloves"]');
@@ -228,58 +253,40 @@ test("Picking Gloves recipe appears in Artifact and crafts from the exact Plains
  await expect(page.locator("#item-detail-origin .origin-name")).toHaveText("Plains");
 });
 
-test("Workbench navigation closes and reopens the last active station", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("terra-beyond-game-save", JSON.stringify({
-    version: 1,
-    savedAt: Date.now(),
-    currentBiomeId: "cave",
-    unlockedBiomeIds: ["plains", "cave"],
-    blockId: "stone_block",
-    blockHp: 15,
-    inventoryCounts: { wood_scrap: 10, cobble_rock: 2, stone_item: 10, coal: 1 },
-    detachedItems: [],
-    nextWorldItemId: 1,
-    catalystBalance: 100,
-    workbenchUnlockPolicyVersion: 2,
-    unlockedStations: ["crafting_table", "furnace"],
-    craftedRecipes: [],
-    equipment: {},
-    furnaceState: { inputs: [], fuels: [], progressSeconds: 0, fuelRemainingSeconds: 0 }
+test("Workbench navigation closes and reopens the last active page",async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
+    version:1,savedAt:Date.now(),currentBiomeId:"cave",unlockedBiomeIds:["plains","cave"],blockId:"stone_block",blockHp:15,
+    inventoryCounts:{wood_scrap:10,cobble_rock:2,stone_item:10,coal:1},detachedItems:[],nextWorldItemId:1,catalystBalance:100,
+    workbenchUnlockPolicyVersion:2,unlockedStations:["crafting_table","furnace"],craftedRecipes:[],equipment:{},
+    furnaceState:{inputs:[],fuels:[],progressSeconds:0,fuelRemainingSeconds:0}
   })));
-
   await page.goto("/");
   await page.locator("#craft-open").click();
-
-  await page.locator('#craft-panel [data-station="crafting_table"]').click();
   await expect(page.locator("#workbench-crafting")).toBeVisible();
   await page.locator("#craft-open").click();
   await expect(page.locator("#craft-panel")).toBeHidden();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("terra-beyond-last-workbench-page"))).toBe("crafting_table");
+  await expect.poll(()=>page.evaluate(()=>localStorage.getItem("terra-beyond-last-workbench-page"))).toBe("crafting_table");
   await page.locator("#craft-open").click();
   await expect(page.locator("#workbench-crafting")).toBeVisible();
-
-  await page.locator("#crafting-table-back").click();
-  await page.locator('#craft-panel [data-station="furnace"]').click();
+  await selectWorkbenchPage(page,"furnace");
   await expect(page.locator("#furnace-panel")).toBeVisible();
   await page.locator("#craft-open").click();
   await expect(page.locator("#furnace-panel")).toBeHidden();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("terra-beyond-last-workbench-page"))).toBe("furnace");
+  await expect.poll(()=>page.evaluate(()=>localStorage.getItem("terra-beyond-last-workbench-page"))).toBe("furnace");
   await page.locator("#craft-open").click();
   await expect(page.locator("#furnace-panel")).toBeVisible();
-
   await page.reload();
   await expect(page.locator("#furnace-panel")).toBeVisible();
+  await expect(page.locator("#workbench-station-list")).toHaveCount(0);
   await expect(page.locator("#alloy_smelter-panel")).toHaveCount(0);
-  await expect(page.locator('#craft-panel [data-station="alloy_smelter"]')).toHaveCount(0);
 });
 
-
-
-test("unified Furnace replaces the separate Alloy Smelter Workbench entry", async ({page})=>{
+test("Furnace is the only second Workbench page; Alloy Smelter is absent",async({page})=>{
   await page.goto("/");
   await page.locator("#craft-open").click();
-  await expect(page.locator('#craft-panel [data-station="furnace"]')).toBeVisible();
-  await expect(page.locator('#craft-panel [data-station="alloy_smelter"]')).toHaveCount(0);
+  await page.locator("[data-workbench-menu-toggle]:visible").click();
+  await expect(page.locator('#workbench-page-menu [data-workbench-page="furnace"]')).toBeVisible();
+  await expect(page.locator('#workbench-page-menu [data-workbench-page="alloy_smelter"]')).toHaveCount(0);
   await expect(page.locator("#alloy_smelter-panel")).toHaveCount(0);
 });
 
@@ -292,12 +299,13 @@ test("Furnace unlock consumes 10 Stone, 1 Coal and 45 Cobble Rock",async({page})
  })));
  await page.goto("/");
  await page.locator("#craft-open").click();
- const furnaceButton=page.locator('#craft-panel [data-station="furnace"]');
- await expect(furnaceButton).toBeEnabled();
- await expect(page.locator('#craft-panel [data-station-cost="furnace"]')).toContainText("10 Stone");
- await expect(page.locator('#craft-panel [data-station-cost="furnace"]')).toContainText("1 Coal");
- await expect(page.locator('#craft-panel [data-station-cost="furnace"]')).toContainText("45 Cobble Rock");
- await furnaceButton.click();
+ await page.locator("[data-workbench-menu-toggle]:visible").click();
+  const furnaceButton=page.locator('#workbench-page-menu [data-workbench-page="furnace"]');
+  await expect(furnaceButton).toBeEnabled();
+  await expect(page.locator('[data-workbench-page-cost="furnace"]')).toContainText("10 Stone");
+  await expect(page.locator('[data-workbench-page-cost="furnace"]')).toContainText("1 Coal");
+  await expect(page.locator('[data-workbench-page-cost="furnace"]')).toContainText("45 Cobble Rock");
+  await furnaceButton.click();
  await expect(page.locator("#furnace-panel")).toBeVisible();
  await expect(page.locator("#furnace-workspace")).toBeVisible();
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("terra-beyond-game-save")));
@@ -327,11 +335,45 @@ test("legacy saves show the Furnace lock and updated unlock cost", async ({ page
 
   await page.goto("/");
   await page.locator("#craft-open").click();
-  const furnace = page.locator('#craft-panel [data-station="furnace"]');
+  await page.locator("[data-workbench-menu-toggle]:visible").click();
+  const furnace = page.locator('#workbench-page-menu [data-workbench-page="furnace"]');
   await expect(furnace).toBeDisabled();
-  await expect(page.locator('#craft-panel [data-station-status="furnace"]')).toHaveText("Locked");
-  const cost = page.locator('#craft-panel [data-station-cost="furnace"]');
+  await expect(page.locator('[data-workbench-page-status="furnace"]')).toHaveText("Locked");
+  const cost = page.locator('[data-workbench-page-cost="furnace"]');
   await expect(cost).toContainText("10 Stone");
   await expect(cost).toContainText("1 Coal");
   await expect(cost).toContainText("45 Cobble Rock");
+});
+
+test("Legacy Workbench list-page key migrates to the Crafting Table page",async({page})=>{
+  await page.addInitScript(()=>{
+    localStorage.setItem("terra-beyond-last-workbench-page","craft");
+    localStorage.setItem("terra-beyond-workbench-open","true");
+  });
+  await page.goto("/");
+  await expect(page.locator("#craft-panel")).toBeVisible();
+  await expect(page.locator("[data-workbench-navigation]:visible")).toBeVisible();
+  await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Crafting Table [1/2]");
+  await expect(page.locator("#workbench-station-list")).toHaveCount(0);
+  await expect.poll(()=>page.evaluate(()=>localStorage.getItem("terra-beyond-last-workbench-page"))).toBe("crafting_table");
+});
+
+test("Workbench page menu and Previous/Next navigate both pages",async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
+    version:1,savedAt:Date.now(),currentBiomeId:"cave",unlockedBiomeIds:["plains","cave"],blockId:"stone_block",blockHp:15,
+    inventoryCounts:{stone_item:10,coal:1,cobble_rock:45},detachedItems:[],nextWorldItemId:1,catalystBalance:100,
+    workbenchUnlockPolicyVersion:2,unlockedStations:["crafting_table","furnace"],craftedRecipes:[],equipment:{},
+    furnaceState:{inputs:[],fuels:[],progressSeconds:0,fuelRemainingSeconds:0}
+  })));
+  await page.goto("/");
+  await page.locator("#craft-open").click();
+  await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Crafting Table [1/2]");
+  await page.locator("[data-workbench-menu-toggle]:visible").click();
+  await expect(page.locator("#workbench-page-menu")).toBeVisible();
+  await page.locator('#workbench-page-menu [data-workbench-page="furnace"]').click();
+  await expect(page.locator("#furnace-panel")).toBeVisible();
+  await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Furnace [2/2]");
+  await page.locator("#furnace-panel [data-workbench-next]").click();
+  await expect(page.locator("#craft-panel")).toBeVisible();
+  await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Crafting Table [1/2]");
 });

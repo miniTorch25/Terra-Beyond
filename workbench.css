@@ -117,3 +117,19 @@
   .craft-quantity-controls button { min-height:32px; font-size:10px; }
   .recipe-craft-action b { font-size:11px; }
 }
+
+/* Workbench navigation shares Inventory's grey controls and quick-jump dialog. */
+.workbench-controls{margin-bottom:10px}
+.workbench-lock-card{display:grid;gap:9px;text-align:center}
+.workbench-lock-card p{margin:0}
+.workbench-lock-cost{color:#c0c2c7;font-size:11px;line-height:1.5}
+.workbench-unlock-button{min-height:38px;padding:0 14px;border:1px solid #85888e;border-radius:8px;background:#4b4d52;color:#f2f2f3;font-size:11px;font-weight:850}
+.workbench-unlock-button:active{background:#62656c}
+.workbench-page-option{align-items:center}
+.workbench-page-option-text{display:grid;min-width:0;flex:1;gap:4px}
+.workbench-page-option-text strong{font-size:12px}
+.workbench-page-option-text small{overflow-wrap:anywhere;color:#c2c4c9;font-size:9px;line-height:1.35}
+.workbench-page-option-status{flex:0 0 auto;color:#e0e1e4;font-size:9px;font-weight:850}
+.workbench-page-option[aria-current="page"]{border-color:#d0d2d6;background:linear-gradient(145deg,#686c74,#4d5057)}
+.workbench-page-option:disabled{opacity:.48;cursor:not-allowed}
+@media(max-width:360px){.workbench-page-option{gap:7px;padding:7px}.workbench-page-option-text strong{font-size:11px}.workbench-page-option-text small,.workbench-page-option-status{font-size:8px}}
