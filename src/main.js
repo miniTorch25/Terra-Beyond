@@ -219,7 +219,7 @@ const elements = {
   moreBack: document.querySelector("#more-back"),
   baseDamage:document.querySelector("#base-damage"),blockDamage:document.querySelector("#block-damage"),mobDamage:document.querySelector("#mob-damage"),
   workbenchCrafting:document.querySelector("#workbench-crafting"),workbenchRecipes:document.querySelector("#workbench-recipes"),workbenchTabs:[...document.querySelectorAll(".workbench-tab")],craftQuantityControls:document.querySelector("#craft-quantity-controls"),equippedToolLabel:document.querySelector("#equipped-tool-label"),
-  craftingTableLockCost:document.querySelector("#crafting-table-lock-cost"),furnaceLocked:document.querySelector("#furnace-locked"),furnaceWorkspace:document.querySelector("#furnace-workspace"),workbenchPageLabels:[...document.querySelectorAll("[data-workbench-page-label]")],
+  furnaceLocked:document.querySelector("#furnace-locked"),furnaceWorkspace:document.querySelector("#furnace-workspace"),enchantingTitle:document.querySelector("#enchanting-title"),workbenchPageLabels:[...document.querySelectorAll("[data-workbench-page-label]")],
   workbenchPageMenu:document.querySelector("#workbench-page-menu"),workbenchPageMenuDialog:document.querySelector("#workbench-page-menu-dialog"),workbenchPageMenuClose:document.querySelector("#workbench-page-menu-close"),
   workbenchPageMenuButtons:[...document.querySelectorAll("[data-workbench-page]")],workbenchPageMenuToggles:[...document.querySelectorAll("[data-workbench-menu-toggle]")],
   workbenchPagePreviousButtons:[...document.querySelectorAll("[data-workbench-previous]")],workbenchPageNextButtons:[...document.querySelectorAll("[data-workbench-next]")],
@@ -329,10 +329,19 @@ let encyclopediaView = "menu";
 let furnaceState=createFurnaceState();
 const WORKBENCH_PAGE_KEY = "terra-beyond-last-workbench-page";
 const WORKBENCH_OPEN_KEY = "terra-beyond-workbench-open";
-const WORKBENCH_PANEL_NAMES = ["craft", "furnace"];
+const WORKBENCH_PAGE_CONFIG = Object.freeze([
+  Object.freeze({ id: "crafting_table", panel: "craft", name: "Crafting Table", cost: "Cost: 10 Wood Scrap · 2 Cobble Rock", stationId: "crafting_table" }),
+  Object.freeze({ id: "furnace", panel: "furnace", name: "Furnace", cost: "Cost: 45 Cobble Rock · 1 Coal", stationId: "furnace" }),
+  Object.freeze({ id: "enchanting_table", panel: "enchanting", name: "Enchanting Table", cost: "Coming Soon", comingSoon: true }),
+]);
+const WORKBENCH_PAGE_IDS = WORKBENCH_PAGE_CONFIG.map(page => page.id);
+const WORKBENCH_PANEL_NAMES = WORKBENCH_PAGE_CONFIG.map(page => page.panel);
+const WORKBENCH_PAGE_BY_ID = new Map(WORKBENCH_PAGE_CONFIG.map(page => [page.id, page]));
+const WORKBENCH_PAGE_BY_PANEL = new Map(WORKBENCH_PAGE_CONFIG.map(page => [page.panel, page]));
 const savedWorkbenchPage = localStorage.getItem(WORKBENCH_PAGE_KEY);
-// Migrate the deleted "craft" station-list page to the Crafting Table page.
-let activeWorkbenchPage = savedWorkbenchPage==="furnace"||savedWorkbenchPage==="alloy_smelter"?"furnace":"crafting_table";
+let activeWorkbenchPage = WORKBENCH_PAGE_IDS.includes(savedWorkbenchPage)
+  ? savedWorkbenchPage
+  : savedWorkbenchPage === "alloy_smelter" ? "furnace" : "crafting_table";
 if(savedWorkbenchPage!==activeWorkbenchPage)localStorage.setItem(WORKBENCH_PAGE_KEY,activeWorkbenchPage);
 let lastFurnaceTickAt=Date.now();
 let activeCraftCategory="item";
@@ -547,7 +556,7 @@ function refreshSkillTreeEffects(previousSkillTreeState = skillTreeState) {
   }
   if(activePanels.has("gear")) renderGear();
   renderMap();
-  if (["craft", "furnace"].some(name => activePanels.has(name))) renderWorkbench();
+  if (WORKBENCH_PANEL_NAMES.some(name => activePanels.has(name))) renderWorkbench();
 }
 function applyUnlockCostDiscount(costs, discount) {
   const rate = Math.max(0, Math.min(0.5, discount || 0));
@@ -1114,7 +1123,7 @@ function render() {
     : (currentBiome?.name || "Unknown").toUpperCase() + " BIOME";
   renderDamageStats();
   renderEquipmentHotbarSlots();
-  if (["craft","furnace"].some(name=>activePanels.has(name))) renderWorkbench();
+  if (WORKBENCH_PANEL_NAMES.some(name => activePanels.has(name))) renderWorkbench();
   persistGameProgress();
 }
 
@@ -1542,19 +1551,24 @@ function renderWorkbenchUnlockCosts(stationId,costs){
   }).join("");
 }
 function renderWorkbenchNavigation(){
-  const pageIndex=activeWorkbenchPage==="furnace"?1:0,pageName=pageIndex===1?"Furnace":"Crafting Table";
-  const tableUnlocked=workbenchState.unlockedStations.has("crafting_table"),furnaceUnlocked=workbenchState.unlockedStations.has("furnace");
-  const tableCost="Cost: 10 Wood Scrap · 2 Cobble Rock";
-  const furnaceCost="Cost: 45 Cobble Rock · 1 Coal";
-  elements.workbenchPageLabels.forEach(label=>{label.textContent=pageName+" ["+(pageIndex+1)+"/2]";label.setAttribute("aria-label",pageName+", page "+(pageIndex+1)+" of 2");});
+  const pageIndex=Math.max(0,WORKBENCH_PAGE_CONFIG.findIndex(page=>page.id===activeWorkbenchPage));
+  const currentPage=WORKBENCH_PAGE_CONFIG[pageIndex];
+  elements.workbenchPageLabels.forEach(label=>{
+    label.textContent=currentPage.name+" ["+(pageIndex+1)+"/"+WORKBENCH_PAGE_CONFIG.length+"]";
+    label.setAttribute("aria-label",currentPage.name+", page "+(pageIndex+1)+" of "+WORKBENCH_PAGE_CONFIG.length);
+  });
   elements.workbenchPageMenuButtons.forEach(button=>{
-    const page=button.dataset.workbenchPage,selected=page===activeWorkbenchPage,unlocked=page==="furnace"?furnaceUnlocked:tableUnlocked;
-    // Locked stations remain navigable; unlocking is performed on the station page.
+    const page=WORKBENCH_PAGE_BY_ID.get(button.dataset.workbenchPage);
+    if(!page)return;
+    const selected=page.id===activeWorkbenchPage;
+    const unlocked=page.stationId?workbenchState.unlockedStations.has(page.stationId):false;
     button.disabled=false;
     button.classList.toggle("is-active",selected);
     if(selected)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");
-    const status=button.querySelector("[data-workbench-page-status]");if(status)status.textContent=unlocked?"Unlocked":"Locked";
-    const cost=button.querySelector("[data-workbench-page-cost]");if(cost)cost.textContent=unlocked?"Available":page==="furnace"?furnaceCost:tableCost;
+    const status=button.querySelector("[data-workbench-page-status]");
+    if(status)status.textContent=page.comingSoon?"Coming Soon":unlocked?"Unlocked":"Locked";
+    const cost=button.querySelector("[data-workbench-page-cost]");
+    if(cost)cost.textContent=page.comingSoon?"Coming Soon":unlocked?"Available":page.cost;
   });
 }
 function setWorkbenchPageMenuOpen(isOpen,restoreFocus=false){
@@ -1570,8 +1584,9 @@ function setWorkbenchPageMenuOpen(isOpen,restoreFocus=false){
   }
 }
 function navigateWorkbenchPage(direction){
-  const pages=["crafting_table","furnace"],index=pages.indexOf(activeWorkbenchPage);
-  showWorkbenchPage(pages[(index+direction+pages.length)%pages.length]);
+  const index=WORKBENCH_PAGE_IDS.indexOf(activeWorkbenchPage);
+  const nextIndex=(index+direction+WORKBENCH_PAGE_IDS.length)%WORKBENCH_PAGE_IDS.length;
+  showWorkbenchPage(WORKBENCH_PAGE_IDS[nextIndex]);
 }
 function renderWorkbench(){
   const tableUnlocked=workbenchState.unlockedStations.has("crafting_table");
@@ -1579,7 +1594,7 @@ function renderWorkbench(){
   renderWorkbenchNavigation();
   const title=document.querySelector("#craft-title");if(title)title.textContent="Workbench";
   const furnaceTitle=document.querySelector("#furnace-title");if(furnaceTitle)furnaceTitle.textContent="Workbench";
-  if(elements.craftingTableLockCost)elements.craftingTableLockCost.textContent="Cost: 10 Wood Scrap · 2 Cobble Rock";
+  if(elements.enchantingTitle)elements.enchantingTitle.textContent="Workbench";
   document.querySelector("#crafting-table-locked").hidden=tableUnlocked;
   document.querySelector("#furnace-locked").hidden=furnaceUnlocked;
   elements.furnaceWorkspace.hidden=!furnaceUnlocked;
@@ -1658,11 +1673,11 @@ function handleFurnaceCancelFuel(){
 }
 
 function showWorkbenchPage(page){
-  if(!["crafting_table","furnace"].includes(page))return;
-  const panelName=page==="crafting_table"?"craft":"furnace";
+  const pageConfig=WORKBENCH_PAGE_BY_ID.get(page);
+  if(!pageConfig)return;
   activeWorkbenchPage=page;
   localStorage.setItem(WORKBENCH_PAGE_KEY,page);
-  if(!activePanels.has(panelName))setActivePanel(panelName);
+  if(!activePanels.has(pageConfig.panel))setActivePanel(pageConfig.panel);
   setWorkbenchPageMenuOpen(false);
   renderWorkbench();
 }
@@ -2120,7 +2135,7 @@ function confirmBiomeUnlock() {
   closeActivePanel();
   renderInventoryCounts();
   if (activePanels.has("inventory")) renderInventory();
-  if (["craft","furnace"].some(name=>activePanels.has(name))) renderWorkbench();
+  if (WORKBENCH_PANEL_NAMES.some(name => activePanels.has(name))) renderWorkbench();
   elements.helper.textContent = "Entered " + biome.name + ". The biome was unlocked.";
   render();
   renderMap();
@@ -2893,13 +2908,13 @@ function setActivePanel(panelName) {
     setWorkbenchPageMenuOpen(false);
   }
   if (panelName === "more") setMorePage("menu");
-  // The old station-list page is not a valid destination; preserve the actual page.
-  if(!wasOpen&&panelName==="craft"&&!["crafting_table","furnace"].includes(activeWorkbenchPage)){
-    activeWorkbenchPage="crafting_table";localStorage.setItem(WORKBENCH_PAGE_KEY,"crafting_table");
-  }else if(!wasOpen&&panelName==="furnace"){
-    activeWorkbenchPage="furnace";localStorage.setItem(WORKBENCH_PAGE_KEY,"furnace");
+  // Keep the selected Workbench page synchronized with the visible panel.
+  const workbenchPage=WORKBENCH_PAGE_BY_PANEL.get(panelName);
+  if(!wasOpen&&workbenchPage){
+    activeWorkbenchPage=workbenchPage.id;
+    localStorage.setItem(WORKBENCH_PAGE_KEY,activeWorkbenchPage);
   }
-  const pairsWithInventory = panelName === "inventory"
+    const pairsWithInventory = panelName === "inventory"
     ? INVENTORY_SPLIT_PARTNERS.some(name => activePanels.has(name))
     : INVENTORY_SPLIT_PARTNERS.includes(panelName) && activePanels.has("inventory");
   if (panelName === "map") {
@@ -2934,7 +2949,8 @@ function setActivePanel(panelName) {
     panel.setAttribute("aria-hidden", String(!isOpen));
   });
   elements.navButtons.forEach(button => {
-    const isOpen = activePanels.has(button.dataset.navTarget) || (button.dataset.navTarget === "craft" && activePanels.has("furnace"));
+    const isOpen = activePanels.has(button.dataset.navTarget)
+      || (button.dataset.navTarget === "craft" && WORKBENCH_PANEL_NAMES.some(name=>name!=="craft"&&activePanels.has(name)));
     button.classList.toggle("is-selected", isOpen);
     button.setAttribute("aria-expanded", String(isOpen));
   });
@@ -2942,7 +2958,7 @@ function setActivePanel(panelName) {
   if (activePanels.has("inventory")) renderInventory();
   if (activePanels.has("map")) renderMap();
   if (activePanels.has("gear")) renderGear();
-  if (["craft","furnace"].some(name=>activePanels.has(name))) renderWorkbench();
+  if (WORKBENCH_PANEL_NAMES.some(name => activePanels.has(name))) renderWorkbench();
 }
 
 function closeActivePanel() {
@@ -3972,8 +3988,10 @@ renderItemHotbarSlots();
 render();
 
 function restoreLastWorkbenchPage(){
+  const pageConfig=WORKBENCH_PAGE_BY_ID.get(activeWorkbenchPage)||WORKBENCH_PAGE_BY_ID.get("crafting_table");
+  activeWorkbenchPage=pageConfig.id;
   localStorage.setItem(WORKBENCH_PAGE_KEY,activeWorkbenchPage);
-  setActivePanel(activeWorkbenchPage==="furnace"?"furnace":"craft");
+  setActivePanel(pageConfig.panel);
   renderWorkbench();
 }
 if(localStorage.getItem(WORKBENCH_OPEN_KEY)==="true")restoreLastWorkbenchPage();

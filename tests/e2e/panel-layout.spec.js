@@ -161,3 +161,18 @@ test("Opening another page while Inventory is paired replaces the old companion"
   await expect(page.locator("#inventory-panel")).toHaveClass(/is-top/);
   await expect(page.locator("#more-panel")).toHaveClass(/is-bottom/);
 });
+
+test("Enchanting Table can pair with Inventory using the shared split layout",async({page})=>{
+  await page.goto("/");
+  await page.locator("#inventory-open").click();
+  await page.locator("#craft-open").click();
+  await page.locator("#craft-panel [data-workbench-next]").click();
+  await page.locator("#furnace-panel [data-workbench-next]").click();
+  const enchanting=page.locator("#enchanting-panel");
+  await expect(page.locator("#inventory-panel")).toBeVisible();
+  await expect(enchanting).toBeVisible();
+  await expect(page.locator("#inventory-panel")).toHaveClass(/is-half/);
+  await expect(page.locator("#inventory-panel")).toHaveClass(/is-top/);
+  await expect(enchanting).toHaveClass(/is-half/);
+  await expect(enchanting).toHaveClass(/is-bottom/);
+});

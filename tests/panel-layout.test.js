@@ -18,7 +18,7 @@ function createStorage(initial = {}) {
   };
 }
 
-test("Inventory and Furnace default to the lower half when opened alone", () => {
+test("Inventory, Furnace, and Enchanting default to the lower half when opened alone", () => {
   const layouts = createDefaultPanelLayouts();
   assert.deepEqual(
     { half: layouts.inventory.half, position: layouts.inventory.position },
@@ -28,11 +28,15 @@ test("Inventory and Furnace default to the lower half when opened alone", () => 
     { half: layouts.furnace.half, position: layouts.furnace.position },
     { half: true, position: "bottom" },
   );
+  assert.deepEqual(
+    { half: layouts.enchanting.half, position: layouts.enchanting.position },
+    { half: true, position: "bottom" },
+  );
 });
 
 test("Inventory defaults to the top and each supported companion defaults to the bottom", () => {
   const layouts = createDefaultPanelLayouts();
-  for (const partner of ["craft", "furnace", "gear", "more"]) {
+  for (const partner of ["craft", "furnace", "enchanting", "gear", "more"]) {
     const effective = getEffectivePanelLayouts(layouts, new Set(["inventory", partner]));
     assert.equal(effective.inventory.half, true);
     assert.equal(effective.inventory.position, "top");

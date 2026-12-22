@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="./styles.css?v=inventory-page-jump-menu-20261222">
   <link rel="stylesheet" href="./artifact-hotbar.css?v=dynamite-count-position-20261201">
   <link rel="stylesheet" href="./item-hotbar.css?v=item-hotbar-unequip-20261218">
-<link rel="stylesheet" href="./workbench.css?v=workbench-navigation-bar-20261222">
+<link rel="stylesheet" href="./workbench.css?v=workbench-enchanting-table-20261222">
   <link rel="stylesheet" href="./loading-screen.css?v=boot-loading-screen-20261202">
 </head>
 <body class="is-game-loading" aria-busy="true">
@@ -143,7 +143,7 @@
       <div class="inventory-navigation is-without-mode workbench-navigation" data-workbench-navigation role="group" aria-label="Workbench navigation">
         <button class="inventory-nav-arrow" type="button" data-workbench-previous aria-label="Previous Workbench page">◀</button>
         <button class="inventory-page-menu-toggle" type="button" data-workbench-menu-toggle aria-label="Open Workbench page menu" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">☰</span></button>
-        <div class="inventory-category-label" data-workbench-page-label aria-live="polite">Crafting Table [1/2]</div>
+        <div class="inventory-category-label" data-workbench-page-label aria-live="polite">Crafting Table [1/3]</div>
         <button class="inventory-nav-arrow" type="button" data-workbench-next aria-label="Next Workbench page">▶</button>
       </div>
     </div>
@@ -161,7 +161,7 @@
       <div class="inventory-navigation is-without-mode workbench-navigation" data-workbench-navigation role="group" aria-label="Workbench navigation">
         <button class="inventory-nav-arrow" type="button" data-workbench-previous aria-label="Previous Workbench page">◀</button>
         <button class="inventory-page-menu-toggle" type="button" data-workbench-menu-toggle aria-label="Open Workbench page menu" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">☰</span></button>
-        <div class="inventory-category-label" data-workbench-page-label aria-live="polite">Furnace [2/2]</div>
+        <div class="inventory-category-label" data-workbench-page-label aria-live="polite">Furnace [2/3]</div>
         <button class="inventory-nav-arrow" type="button" data-workbench-next aria-label="Next Workbench page">▶</button>
       </div>
     </div>
@@ -191,6 +191,21 @@
       <p class="furnace-selection-hint" id="furnace-selection-hint" aria-live="polite">Select a recipe to queue production. Fuel is loaded separately.</p>
     </section>
   </section>
+  <section class="simple-panel navigation-panel workbench-panel enchanting-panel" id="enchanting-panel" data-nav-panel="enchanting" aria-labelledby="enchanting-title" aria-hidden="true" hidden>
+    <div class="inventory-heading"><h2 id="enchanting-title">Workbench</h2><div class="inventory-heading-actions"><button class="inventory-close" type="button" data-panel-close aria-label="Close Workbench">×</button><button class="ui-half-toggle" type="button" data-ui-half="enchanting" aria-label="Split Workbench to half screen" aria-pressed="false">↕</button><button class="ui-position-toggle" type="button" data-ui-position="enchanting" aria-label="Move Workbench to top half" disabled>↑</button></div></div>
+    <div class="inventory-controls workbench-controls">
+      <div class="inventory-navigation is-without-mode workbench-navigation" data-workbench-navigation role="group" aria-label="Workbench navigation">
+        <button class="inventory-nav-arrow" type="button" data-workbench-previous aria-label="Previous Workbench page">◀</button>
+        <button class="inventory-page-menu-toggle" type="button" data-workbench-menu-toggle aria-label="Open Workbench page menu" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">☰</span></button>
+        <div class="inventory-category-label" data-workbench-page-label aria-live="polite">Enchanting Table [3/3]</div>
+        <button class="inventory-nav-arrow" type="button" data-workbench-next aria-label="Next Workbench page">▶</button>
+      </div>
+    </div>
+    <div class="workbench-empty workbench-lock-card workbench-coming-soon" id="enchanting-coming-soon">
+      <h3>Enchanting Table</h3>
+      <p>Coming Soon</p>
+    </div>
+  </section>
   <section class="inventory-page-menu-overlay" id="workbench-page-menu" aria-hidden="true" hidden>
     <article class="inventory-page-menu-card" id="workbench-page-menu-dialog" role="dialog" aria-modal="true" aria-labelledby="workbench-page-menu-title" tabindex="-1">
       <div class="inventory-page-menu-heading">
@@ -204,6 +219,9 @@
         </button>
         <button class="inventory-page-option workbench-page-option" type="button" data-workbench-page="furnace">
           <span class="inventory-page-option-number">02</span><span class="workbench-page-option-text"><strong>Furnace</strong><small data-workbench-page-cost="furnace">Cost: 45 Cobble Rock · 1 Coal</small></span><span class="workbench-page-option-status" data-workbench-page-status="furnace">Locked</span>
+        </button>
+        <button class="inventory-page-option workbench-page-option" type="button" data-workbench-page="enchanting_table">
+          <span class="inventory-page-option-number">03</span><span class="workbench-page-option-text"><strong>Enchanting Table</strong><small data-workbench-page-cost="enchanting_table">Coming Soon</small></span><span class="workbench-page-option-status" data-workbench-page-status="enchanting_table">Coming Soon</span>
         </button>
       </div>
     </article>
@@ -568,6 +586,6 @@
     <button class="menu-button" id="map-open" type="button" data-nav-target="map" aria-label="Open Map" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⌖</span><span>Map</span></button>
   </nav>
   </div>
-  <script type="module" src="./src/main.js?v=workbench-unlock-migration-20261222"></script>
+  <script type="module" src="./src/main.js?v=workbench-enchanting-table-20261222"></script>
 </body>
 </html>

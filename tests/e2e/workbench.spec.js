@@ -9,7 +9,7 @@ test("Workbench opens with Inventory-style navigation and keeps locked stations 
   await page.locator("#craft-open").click();
   await expect(page.locator("#craft-title")).toHaveText("Workbench");
   await expect(page.locator("[data-workbench-navigation]:visible")).toBeVisible();
-  await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Crafting Table [1/2]");
+  await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Crafting Table [1/3]");
   await expect(page.locator("#workbench-station-list")).toHaveCount(0);
   await expect(page.locator("#crafting-table-locked")).toBeVisible();
   await page.locator("[data-workbench-menu-toggle]:visible").click();
@@ -20,12 +20,34 @@ test("Workbench opens with Inventory-style navigation and keeps locked stations 
   await expect(furnace).not.toContainText("Stone");
   await expect(page.locator("#workbench-crafting")).toBeHidden();
 });
-test("Crafting Table lock card shows its unlock requirements",async({page})=>{
+test("Crafting Table lock card keeps both material icons and its Unlock button visible",async({page})=>{
   await page.goto("/");
   await page.locator("#craft-open").click();
   await expect(page.locator("#crafting-table-lock-cost")).toContainText("10 Wood Scrap");
   await expect(page.locator("#crafting-table-lock-cost")).toContainText("2 Cobble Rock");
+  await expect(page.locator('[data-workbench-lock-cost-list="crafting_table"] img')).toHaveCount(2);
   await expect(page.locator("#crafting-table-unlock")).toBeVisible();
+});
+test("Unlocking Crafting Table consumes its materials and hides the full lock card",async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
+    version:1,savedAt:Date.now(),currentBiomeId:"plains",unlockedBiomeIds:["plains"],
+    blockId:"grass",blockHp:15,inventoryCounts:{wood_scrap:10,cobble_rock:2},
+    detachedItems:[],nextWorldItemId:1,catalystBalance:100,
+    workbenchUnlockPolicyVersion:2,unlockedStations:[],craftedRecipes:[],equipment:{},
+    furnaceState:{inputs:[],fuels:[],progressSeconds:0,fuelRemainingSeconds:0}
+  })));
+  await page.goto("/");
+  await page.locator("#craft-open").click();
+  await expect(page.locator("#crafting-table-locked")).toBeVisible();
+  await expect(page.locator('[data-workbench-lock-cost-list="crafting_table"] img')).toHaveCount(2);
+  await page.locator("#crafting-table-unlock").click();
+  await expect(page.locator("#crafting-table-locked")).toBeHidden();
+  await expect(page.locator("#crafting-table-lock-cost")).toBeHidden();
+  await expect(page.locator("#crafting-table-unlock")).toBeHidden();
+  await expect(page.locator("#workbench-crafting")).toBeVisible();
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("terra-beyond-game-save")));
+  expect(saved.inventoryCounts.wood_scrap).toBe(0);
+  expect(saved.inventoryCounts.cobble_rock).toBe(0);
 });
 test("Gear panel shows Player Info and damage values",async({page})=>{await page.goto("/");await page.locator("#gear-open").click();await expect(page.locator("#player-equipment")).toContainText("TOOL");await expect(page.locator("#player-equipment")).toContainText("SWORD");await expect(page.locator("#player-base-damage")).toHaveText("1");});
 test("Unowned crafted gear cannot be equipped from item details",async({page})=>{await page.goto("/");await page.locator("#inventory-open").click();await navigateToCategory(page,"tool");await page.locator('.inventory-slot[data-item-id="sharp_stone"] .inventory-item-button').click();await expect(page.locator("#detail-equip-button")).toBeVisible();await expect(page.locator("#detail-equip-button")).toBeDisabled();});
@@ -117,7 +139,7 @@ test("Workbench navigation is restored after reload without the legacy list",asy
   await expect(page.locator("#craft-panel")).toBeVisible();
   await expect(page.locator("[data-workbench-navigation]:visible")).toBeVisible();
   await expect(page.locator("#workbench-station-list")).toHaveCount(0);
-  await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Crafting Table [1/2]");
+  await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Crafting Table [1/3]");
 });
 
 test("Crafting Table is remembered as a separate Workbench page",async({page})=>{
@@ -283,12 +305,20 @@ test("Workbench navigation closes and reopens the last active page",async({page}
   await expect(page.locator("#alloy_smelter-panel")).toHaveCount(0);
 });
 
-test("Furnace is the only second Workbench page; Alloy Smelter is absent",async({page})=>{
+test("Workbench menu includes Enchanting Table as a navigable Coming Soon page",async({page})=>{
   await page.goto("/");
   await page.locator("#craft-open").click();
   await page.locator("[data-workbench-menu-toggle]:visible").click();
+  await expect(page.locator('#workbench-page-menu [data-workbench-page="crafting_table"]')).toBeVisible();
   await expect(page.locator('#workbench-page-menu [data-workbench-page="furnace"]')).toBeVisible();
-  await expect(page.locator('#workbench-page-menu [data-workbench-page="alloy_smelter"]')).toHaveCount(0);
+  const enchanting=page.locator('#workbench-page-menu [data-workbench-page="enchanting_table"]');
+  await expect(enchanting).toBeEnabled();
+  await expect(enchanting).toContainText("Coming Soon");
+  await enchanting.click();
+  await expect(page.locator("#enchanting-panel")).toBeVisible();
+  await expect(page.locator("#enchanting-coming-soon")).toContainText("Enchanting Table");
+  await expect(page.locator("#enchanting-coming-soon")).toContainText("Coming Soon");
+  await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Enchanting Table [3/3]");
   await expect(page.locator("#alloy_smelter-panel")).toHaveCount(0);
 });
 
@@ -312,6 +342,8 @@ test("Furnace unlock consumes 45 Cobble Rock and 1 Coal",async({page})=>{
  await expect(page.locator("#furnace-locked")).toBeVisible();
  await page.locator("#furnace-unlock").click();
  await expect(page.locator("#furnace-locked")).toBeHidden();
+ await expect(page.locator("#furnace-lock-cost")).toBeHidden();
+ await expect(page.locator("#furnace-unlock")).toBeHidden();
  await expect(page.locator("#furnace-workspace")).toBeVisible();
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("terra-beyond-game-save")));
  expect(saved.unlockedStations).toContain("furnace");
@@ -358,18 +390,18 @@ test("Legacy Workbench list-page key migrates to the Crafting Table page",async(
   await page.goto("/");
   await expect(page.locator("#craft-panel")).toBeVisible();
   await expect(page.locator("[data-workbench-navigation]:visible")).toBeVisible();
-  await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Crafting Table [1/2]");
+  await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Crafting Table [1/3]");
   await expect(page.locator("#workbench-station-list")).toHaveCount(0);
   await expect.poll(()=>page.evaluate(()=>localStorage.getItem("terra-beyond-last-workbench-page"))).toBe("crafting_table");
 });
 
-test("Workbench navigation opens locked Furnace and wraps in both directions",async({page})=>{
+test("Workbench navigation opens locked stations, reaches Enchanting, and wraps in both directions",async({page})=>{
   await page.goto("/");
   await page.locator("#craft-open").click();
-  await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Crafting Table [1/2]");
+  await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Crafting Table [1/3]");
   await page.locator("#craft-panel [data-workbench-next]").click();
   await expect(page.locator("#furnace-panel")).toBeVisible();
-  await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Furnace [2/2]");
+  await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Furnace [2/3]");
   await expect(page.locator("#furnace-locked")).toBeVisible();
   await expect(page.locator("#furnace-workspace")).toBeHidden();
   await expect(page.locator("#furnace-lock-cost")).toContainText("45 Cobble Rock");
@@ -378,8 +410,16 @@ test("Workbench navigation opens locked Furnace and wraps in both directions",as
   await expect(page.locator('[data-workbench-lock-cost-list="furnace"] img')).toHaveCount(2);
   await expect(page.locator("#furnace-unlock")).toBeVisible();
   await page.locator("#furnace-panel [data-workbench-next]").click();
+  await expect(page.locator("#enchanting-panel")).toBeVisible();
+  await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Enchanting Table [3/3]");
+  await expect(page.locator("#enchanting-coming-soon")).toBeVisible();
+  await page.locator("#enchanting-panel [data-workbench-next]").click();
   await expect(page.locator("#craft-panel")).toBeVisible();
+  await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Crafting Table [1/3]");
   await page.locator("#craft-panel [data-workbench-previous]").click();
+  await expect(page.locator("#enchanting-panel")).toBeVisible();
+  await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Enchanting Table [3/3]");
+  await page.locator("#enchanting-panel [data-workbench-previous]").click();
   await expect(page.locator("#furnace-panel")).toBeVisible();
 });
 
@@ -391,4 +431,17 @@ test("Workbench page menu closes when Workbench is dismissed",async({page})=>{
   await page.locator("#craft-open").click();
   await expect(page.locator("#craft-panel")).toBeHidden();
   await expect(page.locator("#workbench-page-menu")).toBeHidden();
+});
+
+test("Enchanting Table page is restored after reload",async({page})=>{
+  await page.addInitScript(()=>{
+    localStorage.setItem("terra-beyond-last-workbench-page","enchanting_table");
+    localStorage.setItem("terra-beyond-workbench-open","true");
+  });
+  await page.goto("/");
+  await expect(page.locator("#enchanting-panel")).toBeVisible();
+  await expect(page.locator("#enchanting-coming-soon")).toContainText("Coming Soon");
+  await page.reload();
+  await expect(page.locator("#enchanting-panel")).toBeVisible();
+  await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Enchanting Table [3/3]");
 });

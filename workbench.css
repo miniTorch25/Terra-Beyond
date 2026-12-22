@@ -145,3 +145,6 @@
 .workbench-lock-item strong{color:var(--panel-text,#f0f1f3);font-size:10px}
 .workbench-lock-item small{color:var(--panel-muted,#c0c2c7);font-size:9px}
 .workbench-lock-card[hidden],.furnace-workspace[hidden]{display:none!important}
+
+.workbench-coming-soon{min-height:150px;align-content:center;justify-items:center}
+.workbench-coming-soon p{font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
