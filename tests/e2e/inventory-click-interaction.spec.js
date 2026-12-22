@@ -296,44 +296,44 @@ test("each Inventory category remembers its own Click Mode when switching betwee
   const mode = page.locator("#inventory-click-mode");
   const choose = (category) => navigateToCategory(page, category);
 
-  await choose("tool").click();
+  await choose("tool");
   await expect(mode).toHaveText("Click Mode: Info");
   await mode.click();
   await expect(mode).toHaveText("Click Mode: Equip");
 
-  await choose("sword").click();
+  await choose("sword");
   await expect(mode).toHaveText("Click Mode: Info");
   await mode.click();
   await mode.click();
   await expect(mode).toHaveText("Click Mode: Drag");
 
-  await choose("artifact").click();
+  await choose("artifact");
   await expect(mode).toHaveText("Click Mode: Info");
   await mode.click();
   await expect(mode).toHaveText("Click Mode: Equip");
 
-  await choose("liquid").click();
+  await choose("liquid");
   await expect(mode).toHaveText("Click Mode: Drop");
   await mode.click();
   await expect(mode).toHaveText("Click Mode: Info");
 
-  await choose("item").click();
+  await choose("item");
   await expect(mode).toHaveText("Click Mode: Drop");
   await mode.click();
   await expect(mode).toHaveText("Click Mode: Info");
 
-  await choose("skill_tree").click();
+  await choose("skill_tree");
   await expect(mode).toBeHidden();
 
-  await choose("item").click();
+  await choose("item");
   await expect(mode).toHaveText("Click Mode: Info");
-  await choose("liquid").click();
+  await choose("liquid");
   await expect(mode).toHaveText("Click Mode: Info");
-  await choose("tool").click();
+  await choose("tool");
   await expect(mode).toHaveText("Click Mode: Equip");
-  await choose("sword").click();
+  await choose("sword");
   await expect(mode).toHaveText("Click Mode: Drag");
-  await choose("artifact").click();
+  await choose("artifact");
   await expect(mode).toHaveText("Click Mode: Equip");
 
   const savedUi = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-inventory-ui")));
