@@ -106,6 +106,7 @@ export function createGameSave({
     discoveredBlockIds: normalizedDiscoveredBlockIds,
     artifactAbilityState:restoreArtifactAbilityState(artifactAbilityState,0,upgradeBonuses.artifactUseLimit),
     unlockedStations: [...workbenchState.unlockedStations],
+    workbenchUnlockPolicyVersion: 2,
     craftedRecipes: [...workbenchState.craftedRecipes],
     furnaceState: serializeFurnaceState(furnaceState),
     equipment: Object.fromEntries(Object.entries(equipmentState).map(([slot, items]) => [slot, [...items]])),
@@ -250,10 +251,17 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
   }
 
   const workbenchState = createWorkbenchState();
-  workbenchState.unlockedStations = new Set(
+  const restoredStationIds = new Set(
     (Array.isArray(saved.unlockedStations) ? saved.unlockedStations : [])
       .filter((id) => typeof id === "string" && stationIds.has(id)),
   );
+  // Older releases granted Furnace automatically. Their saves have no
+  // unlock-policy marker, so remove only that free unlock during migration.
+  // Saves written under the current policy retain legitimately purchased stations.
+  if (!Number.isSafeInteger(saved.workbenchUnlockPolicyVersion) || saved.workbenchUnlockPolicyVersion < 2) {
+    restoredStationIds.delete("furnace");
+  }
+  workbenchState.unlockedStations = restoredStationIds;
   workbenchState.craftedRecipes = new Set(
     (Array.isArray(saved.craftedRecipes) ? saved.craftedRecipes : [])
       .filter((id) => typeof id === "string" && recipeIds.has(id)),
