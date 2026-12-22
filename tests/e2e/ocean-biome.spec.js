@@ -23,6 +23,7 @@ const oceanSave = (prestigeLevel = 5) => ({
   catalystBalance: 1000000,
   prestigeLevel,
   skillTreePoints: 0,
+  workbenchUnlockPolicyVersion: 2,
   unlockedStations: ["crafting_table", "furnace", "alloy_smelter"],
   craftedRecipes: [],
   equipment: { tool: [], sword: [], artifact: [] },
