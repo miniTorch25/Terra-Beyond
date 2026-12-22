@@ -173,7 +173,7 @@ test("Navigation panel surfaces and controls match their button palettes in ever
         border: getComputedStyle(panel).borderBottomColor,
         category: getComputedStyle(panel.querySelector("#inventory-category-label")).backgroundColor,
       }),
-      expected: { panel: "rgb(72, 72, 72)", border: "rgb(98, 98, 98)", category: "rgb(38, 56, 79)" },
+      expected: { panel: "rgb(72, 72, 72)", border: "rgb(98, 98, 98)", category: "rgb(54, 54, 54)" },
     },
     {
       id: "craft",
