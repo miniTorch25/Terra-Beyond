@@ -4,11 +4,11 @@ import {SKILL_TREE_VERSION,SKILL_TREE_BRANCHES,SKILL_TREE_UPGRADES_ENABLED,creat
 
 const state=levels=>createSkillTreeState({version:SKILL_TREE_VERSION,levels});
 
-test("Upgrade Center defines A-D with all 31 specified upgrade options",()=>{
+test("Upgrade Center defines A-D with all 32 specified upgrade options",()=>{
  assert.equal(SKILL_TREE_UPGRADES_ENABLED,true);
  assert.deepEqual(SKILL_TREE_BRANCHES.map(x=>x.id),["A","B","C","D"]);
- assert.deepEqual(SKILL_TREE_BRANCHES.map(x=>x.nodes.length),[11,11,7,2]);
- assert.equal(SKILL_TREE_BRANCHES.flatMap(x=>x.nodes).length,31);
+ assert.deepEqual(SKILL_TREE_BRANCHES.map(x=>x.nodes.length),[11,11,8,2]);
+ assert.equal(SKILL_TREE_BRANCHES.flatMap(x=>x.nodes).length,32);
 });
 test("new save ranks are versioned, bounded and reject unknown nodes",()=>{
  const s=state({a_base_damage:8,a_critical_hit:5,b_biome_cost:-1,unknown:2});
@@ -67,7 +67,7 @@ test("equipment and Furnace slot upgrades expose the requested increments",()=>{
 test("SP price schedule preserves the approved progression costs",()=>{
  assert.equal(getSkillUpgradeCost("a_base_damage",1),5);assert.equal(getSkillUpgradeCost("a_base_damage",21),6);
  assert.equal(getSkillUpgradeCost("a_base_damage_percent",260),25);assert.equal(getSkillUpgradeCost("a_block_damage_percent",1000),22);
- assert.equal(getSkillUpgradeCost("b_extra_prestige_sp",1),1000);assert.equal(getSkillUpgradeCost("c_furnace_slots",7),852);
+ assert.equal(getSkillUpgradeCost("b_extra_prestige_sp",1),1000);assert.equal(getSkillUpgradeCost("c_furnace_slots",7),852);assert.equal(getSkillUpgradeCost("c_keep_workbench_stations",1),1000);
 });
 test("purchase deducts only the next rank price and stores versioned rank",()=>{
  const result=upgradeSkill(state({}),10,"a_base_damage");
@@ -159,5 +159,15 @@ test("the rebalanced full Skill Tree budget targets approximately thirty Prestig
    for(let rank=1;rank<=node.maxLevel;rank+=1) sum+=getSkillUpgradeCost(node.id,rank);
    return sum;
  },0);
- assert.equal(total,59154);
+ assert.equal(total,60154);
+});
+
+test("Keep Workbench Stations is a one-time 1,000 SP upgrade",()=>{
+ const empty=state({});
+ assert.equal(getSkillTreeBonuses(empty).keepWorkbenchStationsOnPrestige,false);
+ assert.equal(getSkillUpgradeCost("c_keep_workbench_stations",1),1000);
+ const purchased=upgradeSkill(empty,1000,"c_keep_workbench_stations");
+ assert.equal(purchased.success,true);
+ assert.equal(purchased.skillTreePoints,0);
+ assert.equal(getSkillTreeBonuses(purchased.skillTreeState).keepWorkbenchStationsOnPrestige,true);
 });

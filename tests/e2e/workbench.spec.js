@@ -1,5 +1,5 @@
 import{test,expect,navigateToCategory}from"./fixtures.js";
-test("Workbench keeps the Crafting Table gated and opens the unified Furnace",async({page})=>{await page.goto("/");await page.locator("#craft-open").click();await expect(page.locator("#craft-title")).toHaveText("Workbench");await expect(page.locator('#craft-panel [data-station="crafting_table"]')).toBeVisible();await expect(page.locator('#craft-panel [data-station="furnace"]')).toBeEnabled();await expect(page.locator("#workbench-crafting")).toBeHidden();});
+test("Workbench keeps the Crafting Table gated and Furnace locked until its materials are ready",async({page})=>{await page.goto("/");await page.locator("#craft-open").click();await expect(page.locator("#craft-title")).toHaveText("Workbench");await expect(page.locator('#craft-panel [data-station="crafting_table"]')).toBeVisible();await expect(page.locator('#craft-panel [data-station="furnace"]')).toBeDisabled();await expect(page.locator('#craft-panel [data-station-cost="furnace"]')).toContainText("45 Cobble Rock");await expect(page.locator("#workbench-crafting")).toBeHidden();});
 test("Crafting Table shows its unlock requirements",async({page})=>{await page.goto("/");await page.locator("#craft-open").click();await expect(page.locator('#craft-panel [data-station-cost="crafting_table"]')).toContainText("10 Wood Scrap");await expect(page.locator('#craft-panel [data-station-cost="crafting_table"]')).toContainText("2 Cobble Rock");});
 test("Gear panel shows Player Info and damage values",async({page})=>{await page.goto("/");await page.locator("#gear-open").click();await expect(page.locator("#player-equipment")).toContainText("TOOL");await expect(page.locator("#player-equipment")).toContainText("SWORD");await expect(page.locator("#player-base-damage")).toHaveText("1");});
 test("Unowned crafted gear cannot be equipped from item details",async({page})=>{await page.goto("/");await page.locator("#inventory-open").click();await navigateToCategory(page,"tool");await page.locator('.inventory-slot[data-item-id="sharp_stone"] .inventory-item-button').click();await expect(page.locator("#detail-equip-button")).toBeVisible();await expect(page.locator("#detail-equip-button")).toBeDisabled();});
@@ -276,4 +276,28 @@ test("unified Furnace replaces the separate Alloy Smelter Workbench entry", asyn
   await expect(page.locator('#craft-panel [data-station="furnace"]')).toBeVisible();
   await expect(page.locator('#craft-panel [data-station="alloy_smelter"]')).toHaveCount(0);
   await expect(page.locator("#alloy_smelter-panel")).toHaveCount(0);
+});
+
+test("Furnace unlock consumes 10 Stone, 1 Coal and 45 Cobble Rock",async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
+  version:1,savedAt:Date.now(),currentBiomeId:"cave",unlockedBiomeIds:["plains","tundra","cave"],
+  blockId:"stone_block",blockHp:15,inventoryCounts:{stone_item:10,coal:1,cobble_rock:45},
+  detachedItems:[],nextWorldItemId:1,catalystBalance:100,unlockedStations:[],craftedRecipes:[],equipment:{},
+  furnaceState:{inputs:[],fuels:[],progressSeconds:0,fuelRemainingSeconds:0}
+ })));
+ await page.goto("/");
+ await page.locator("#craft-open").click();
+ const furnaceButton=page.locator('#craft-panel [data-station="furnace"]');
+ await expect(furnaceButton).toBeEnabled();
+ await expect(page.locator('#craft-panel [data-station-cost="furnace"]')).toContainText("10 Stone");
+ await expect(page.locator('#craft-panel [data-station-cost="furnace"]')).toContainText("1 Coal");
+ await expect(page.locator('#craft-panel [data-station-cost="furnace"]')).toContainText("45 Cobble Rock");
+ await furnaceButton.click();
+ await expect(page.locator("#furnace-panel")).toBeVisible();
+ await expect(page.locator("#furnace-workspace")).toBeVisible();
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("terra-beyond-game-save")));
+ expect(saved.unlockedStations).toContain("furnace");
+ expect(saved.inventoryCounts.stone_item).toBe(0);
+ expect(saved.inventoryCounts.coal).toBe(0);
+ expect(saved.inventoryCounts.cobble_rock).toBe(0);
 });

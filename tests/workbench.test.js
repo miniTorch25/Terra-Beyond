@@ -1,4 +1,4 @@
-import test from"node:test";import assert from"node:assert/strict";import{createWorkbenchState,CRAFTING_TABLE_COST,FURNACE_COST,RECIPES,getUncraftedToolRecipes,getVisibleRecipes,getMaxCraftableCount,unlockCraftingTable,unlockFurnace,craftRecipe}from"../src/workbench.js";import{createInventoryState,addInventoryItem}from"../src/inventory-state.js";import{INVENTORY_ITEMS,PLAINS_INVENTORY}from"../src/inventory.js";
+import test from"node:test";import assert from"node:assert/strict";import{createWorkbenchState,CRAFTING_TABLE_COST,FURNACE_COST,RECIPES,getUncraftedToolRecipes,getVisibleRecipes,getMaxCraftableCount,unlockCraftingTable,unlockFurnace,resetWorkbenchForPrestige,craftRecipe}from"../src/workbench.js";import{createInventoryState,addInventoryItem}from"../src/inventory-state.js";import{INVENTORY_ITEMS,PLAINS_INVENTORY}from"../src/inventory.js";
 const unlocked=()=>{const w=createWorkbenchState();w.unlockedStations.add("crafting_table");return w;};const invWith=o=>{let s=createInventoryState(INVENTORY_ITEMS);for(const[k,n]of Object.entries(o))s=addInventoryItem(s,k,n);return s;};
 test("Crafting Table costs 10 Wood Scrap and 2 Cobble Rock",()=>{assert.deepEqual(CRAFTING_TABLE_COST,{wood_scrap:10,cobble_rock:2});const r=unlockCraftingTable(createWorkbenchState(),invWith({wood_scrap:10,cobble_rock:2}));assert.equal(r.success,true);assert.equal(r.inventoryState.counts.wood_scrap,0);assert.equal(r.inventoryState.counts.cobble_rock,0);});
 test("Furnace remains locked pending Cave Biome",()=>assert.equal(createWorkbenchState().unlockedStations.has("furnace"),false));
@@ -41,16 +41,16 @@ test("Crafting recipe preview uses one large result image for all four informati
   assert.ok(!html.includes("recipe-line-icon"));
 });
 
-test("Furnace costs 10 Stone and 1 Coal and consumes both resources",()=>{
- assert.deepEqual(FURNACE_COST,{stone_item:10,coal:1});
- const r=unlockFurnace(createWorkbenchState(),invWith({stone_item:10,coal:1}));
+test("Furnace costs 10 Stone, 1 Coal and 45 Cobble Rock and consumes all resources",()=>{
+ assert.deepEqual(FURNACE_COST,{stone_item:10,coal:1,cobble_rock:45});
+ const r=unlockFurnace(createWorkbenchState(),invWith({stone_item:10,coal:1,cobble_rock:45}));
  assert.equal(r.success,true);assert.equal(r.workbenchState.unlockedStations.has("furnace"),true);
- assert.equal(r.inventoryState.counts.stone_item,0);assert.equal(r.inventoryState.counts.coal,0);
+ assert.equal(r.inventoryState.counts.stone_item,0);assert.equal(r.inventoryState.counts.coal,0);assert.equal(r.inventoryState.counts.cobble_rock,0);
 });
-test("Furnace cannot unlock without the required Cave resources",()=>{
- const r=unlockFurnace(createWorkbenchState(),invWith({stone_item:9,coal:1}));
+test("Furnace cannot unlock without all required Cave resources",()=>{
+ const r=unlockFurnace(createWorkbenchState(),invWith({stone_item:10,coal:1,cobble_rock:44}));
  assert.equal(r.success,false);assert.equal(r.reason,"missing-materials");
- assert.equal(r.inventoryState.counts.stone_item,9);assert.equal(r.inventoryState.counts.coal,1);
+ assert.equal(r.inventoryState.counts.stone_item,10);assert.equal(r.inventoryState.counts.coal,1);assert.equal(r.inventoryState.counts.cobble_rock,44);
 });
 
 test("Ice Pick recipe consumes 12 Ice Shard, 6 Spruce Wood and 12 Grass with no prerequisite",()=>{
@@ -452,4 +452,18 @@ test("Jungle Crafting Table result icons use the existing Jungle inventory sprit
   assert.equal(recipe.image, "./sprites/item/jungle/" + itemId + ".png", itemId);
   assert.equal(recipe.image, inventoryItem.image, itemId + " recipe and inventory icons match");
  }
+});
+
+test("Prestige clears every unlocked Workbench station unless station retention is enabled",()=>{
+ const wb=createWorkbenchState();
+ wb.unlockedStations.add("crafting_table");
+ wb.unlockedStations.add("furnace");
+ wb.craftedRecipes.add("sharp_stone");
+ const reset=resetWorkbenchForPrestige(wb,false);
+ assert.deepEqual([...reset.unlockedStations],[]);
+ assert.deepEqual([...reset.craftedRecipes],[]);
+ const retained=resetWorkbenchForPrestige(wb,true);
+ assert.deepEqual(new Set(retained.unlockedStations),new Set(["crafting_table","furnace"]));
+ assert.deepEqual([...retained.craftedRecipes],[]);
+ assert.notEqual(retained.unlockedStations,wb.unlockedStations);
 });

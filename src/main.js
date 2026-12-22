@@ -7,7 +7,7 @@ import { BIOMES, SUBBIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts as
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
 import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=prestige-cap-15-20261221";
 import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=equipment-damage-stacking-20261220";
-import { createWorkbenchState, CRAFTING_TABLE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, craftRecipe } from "./workbench.js?v=plains-river-content-20261219";
+import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, resetWorkbenchForPrestige, craftRecipe } from "./workbench.js?v=workbench-prestige-stations-20261222";
 import { renderRecipeCard } from "./workbench-ui.js?v=bulk-crafting-20261130";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, setPrimaryEquipment } from "./equipment.js?v=auto-equip-act-tree-20261221";
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState } from "./artifact-abilities.js?v=skill-upgrade-system-restored-20261220";
@@ -18,8 +18,8 @@ import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisp
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
 import { loadSettings, saveSettings } from "./settings.js?v=auto-equip-gear-settings-20261221";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=unified-furnace-20261204";
-import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=skill-tree-v3-paid-costs-20261221";
-import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, upgradeSkill } from "./skill-tree.js?v=skill-tree-act-split-20261221";
+import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=workbench-prestige-stations-20261222";
+import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, upgradeSkill } from "./skill-tree.js?v=workbench-prestige-stations-20261222";
 import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown } from "./skill-points.js?v=skill-tree-v3-act-split-20261221";
 import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=cloud-progress-reset-20261221";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=skill-upgrade-system-restored-20261220";
@@ -319,7 +319,6 @@ let pendingDuplicateItemId = null;
 let pendingBiomeUnlockId = null;
 let pendingSubbiomeUnlockId = null;
 let workbenchState=createWorkbenchState();
-workbenchState.unlockedStations.add("furnace");
 let workbenchView="list";
 let activeMorePage = "menu";
 let encyclopediaView = "menu";
@@ -373,7 +372,6 @@ function applyRestoredGameProgress(restoredGameProgress) {
   skillTreeState = createSkillTreeState(restoredGameProgress.skillTreeState);
   skillPointSources = createSkillPointSources(restoredGameProgress.skillPointSources, skillTreePoints, skillTreeState, { prestigeLevel, discoveredBlockIds });
   workbenchState = restoredGameProgress.workbenchState;
-  workbenchState.unlockedStations.add("furnace");
   workbenchState.unlockedStations.delete("alloy_smelter");
   furnaceState = restoredGameProgress.furnaceState || createFurnaceState();
   equipmentState = restoredGameProgress.equipmentState;
@@ -1541,6 +1539,7 @@ function renderWorkbench(){
   const wood=getInventoryCount(inventoryState,"wood_scrap"),rock=getInventoryCount(inventoryState,"cobble_rock");
   const canUnlockTable=wood>=CRAFTING_TABLE_COST.wood_scrap&&rock>=CRAFTING_TABLE_COST.cobble_rock;
   const furnaceUnlocked=workbenchState.unlockedStations.has("furnace");
+  const canUnlockFurnace=Object.entries(FURNACE_COST).every(([id,amount])=>getInventoryCount(inventoryState,id)>=amount);
   document.querySelectorAll('[data-station="crafting_table"]').forEach(button=>{
     button.disabled=false;button.classList.toggle("is-unlocked",tableUnlocked);button.classList.toggle("can-unlock",!tableUnlocked&&canUnlockTable);
     button.classList.toggle("is-current",activeWorkbenchPage==="crafting_table");button.setAttribute("aria-current",activeWorkbenchPage==="crafting_table"?"page":"false");
@@ -1548,10 +1547,24 @@ function renderWorkbench(){
   document.querySelectorAll('[data-station-status="crafting_table"]').forEach(node=>{node.textContent="Locked";node.hidden=tableUnlocked;});
   document.querySelectorAll('[data-station-cost="crafting_table"]').forEach(node=>{node.textContent="Cost: 10 Wood Scrap ("+wood+") · 2 Cobble Rock ("+rock+")";node.hidden=tableUnlocked;});
   document.querySelectorAll('[data-station="furnace"]').forEach(button=>{
-    button.disabled=!furnaceUnlocked;button.classList.toggle("is-unlocked",furnaceUnlocked);button.classList.toggle("is-current",activeWorkbenchPage==="furnace");
+    button.disabled=!furnaceUnlocked&&!canUnlockFurnace;
+    button.classList.toggle("is-unlocked",furnaceUnlocked);
+    button.classList.toggle("can-unlock",!furnaceUnlocked&&canUnlockFurnace);
+    button.classList.toggle("is-current",activeWorkbenchPage==="furnace");
     button.setAttribute("aria-current",activeWorkbenchPage==="furnace"?"page":"false");
   });
-  document.querySelectorAll('[data-station-status="furnace"],[data-station-cost="furnace"]').forEach(node=>node.hidden=true);
+  document.querySelectorAll('[data-station-status="furnace"]').forEach(node=>{
+    node.textContent=furnaceUnlocked?"Unlocked":"Locked";
+    node.hidden=furnaceUnlocked;
+  });
+  const furnaceCostLabel=Object.entries(FURNACE_COST).map(([id,amount])=>{
+    const item=inventoryItems.find(entry=>entry.id===id);
+    return amount+" "+(item?.name||id)+" ("+getInventoryCount(inventoryState,id)+")";
+  }).join(" · ");
+  document.querySelectorAll('[data-station-cost="furnace"]').forEach(node=>{
+    node.textContent="Cost: "+furnaceCostLabel;
+    node.hidden=furnaceUnlocked;
+  });
   elements.workbenchCrafting.hidden=!tableUnlocked||workbenchView!=="station";
   document.querySelector("#crafting-table-locked").hidden=true;
   const equippedTool=getEquippedItem(equipmentState.tool[0],inventoryItems),equippedSword=getEquippedItem(equipmentState.sword[0],inventoryItems);
@@ -1635,7 +1648,26 @@ function showWorkbenchPage(page){
   renderWorkbench();
 }
 function handleWorkbenchStation(id){
-  if(id==="furnace"){showWorkbenchPage("furnace");return;}
+  if(id==="furnace"){
+    if(!workbenchState.unlockedStations.has("furnace")){
+      const result=unlockFurnace(workbenchState,inventoryState);
+      if(!result.success){
+        elements.helper.textContent="Need 10 Stone, 1 Coal, and 45 Cobble Rock to unlock the Furnace.";
+        showToast("warning","Not enough materials to unlock the Furnace.");
+        renderWorkbench();
+        return;
+      }
+      workbenchState=result.workbenchState;
+      inventoryState=result.inventoryState;
+      renderInventoryCounts();
+      if(!elements.inventory.hidden)renderInventory();
+      elements.helper.textContent="Furnace unlocked.";
+      showToast("notice","Furnace unlocked.");
+      persistGameProgress();
+    }
+    showWorkbenchPage("furnace");
+    return;
+  }
   if(id!=="crafting_table")return;
   if(!workbenchState.unlockedStations.has(id)){
     const r=unlockCraftingTable(workbenchState,inventoryState);
@@ -2277,6 +2309,7 @@ function performPrestige() {
   finishEquipmentDrag(null, true);
   finishWorldDrag(null, true);
   const keepArtifacts = getSkillBonuses().keepArtifactsOnPrestige;
+  const keepWorkbenchStations = getSkillBonuses().keepWorkbenchStationsOnPrestige;
   const preservedArtifactEquipment = keepArtifacts ? [...(equipmentState.artifact || [])] : null;
   const preservedArtifactAbilities = keepArtifacts ? artifactAbilityState : null;
   const preservedArtifacts = keepArtifacts ? INVENTORY_ITEMS.filter(item => item.category === "artifact").map(item => ({id:item.id,count:Math.max(getInventoryCount(inventoryState,item.id),(equipmentState.artifact||[]).includes(item.id)?1:0)})).filter(entry => entry.count > 0) : [];
@@ -2298,7 +2331,10 @@ function performPrestige() {
   artifactAbilityState = preservedArtifactAbilities || createArtifactAbilityState(getSkillBonuses().artifactUseLimit);
   equippedToolId = null;
   furnaceState = createFurnaceState();
-  workbenchState = { ...workbenchState, craftedRecipes: new Set() };
+  workbenchState = resetWorkbenchForPrestige(workbenchState, keepWorkbenchStations);
+  workbenchView = "list";
+  activeWorkbenchPage = "craft";
+  localStorage.setItem(WORKBENCH_PAGE_KEY, "craft");
   activeCategory = "item";
   activeCraftCategory = "item";
   pendingDuplicateItemId = null;
@@ -2767,7 +2803,6 @@ async function deleteAllGameProgress() {
     destroyedBlockCounts = {};
     discoveredBlockIds.clear();
     workbenchState = createWorkbenchState();
-    workbenchState.unlockedStations.add("furnace");
     furnaceState = createFurnaceState();
     equipmentState = createEquipmentState();
     itemHotbarState = createItemHotbarState();

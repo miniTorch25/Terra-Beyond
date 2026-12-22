@@ -1,13 +1,13 @@
 import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=plains-river-content-20261219";
 import { BIOMES, SUBBIOMES } from "./biomes.js";
 import { EQUIPMENT_SLOT_COUNTS, createEquipmentState, getEquipmentSlot, isEquipmentSlotUnlocked } from "./equipment.js?v=equipment-damage-stacking-20261220";
-import { RECIPES, createWorkbenchState } from "./workbench.js?v=plains-river-content-20261219";
+import { RECIPES, createWorkbenchState } from "./workbench.js?v=workbench-prestige-stations-20261222";
 import { createFurnaceState, migrateLegacyFurnaceState, serializeFurnaceState, getFurnaceFuelDuration } from "./furnace.js?v=skill-upgrade-system-restored-20261220";
 import { restoreAlloySmelterState } from "./legacy-alloy-smelter.js";
 import { STARTING_IC } from "./economy.js";
 import { createArtifactAbilityState, restoreArtifactAbilityState } from "./artifact-abilities.js?v=skill-upgrade-system-restored-20261220";
 import { getLiquidSourcePercent, getLiquidSourceType } from "./liquid-system.js?v=volcano-slag-reaction-20261201";
-import { createSkillTreeState, getLegacySkillTreePointsSpent, getSkillTreeBonuses } from "./skill-tree.js?v=skill-tree-act-split-20261221";
+import { createSkillTreeState, getLegacySkillTreePointsSpent, getSkillTreeBonuses } from "./skill-tree.js?v=workbench-prestige-stations-20261222";
 import { createSkillPointSources } from "./skill-points.js?v=skill-upgrade-system-restored-20261220";
 import { createItemHotbarState, normalizeItemHotbarState, ITEM_HOTBAR_SLOT_COUNT } from "./item-hotbar.js?v=item-hotbar-unequip-20261218";
 import { WORLD_ITEM_LIFETIME } from "./inventory-state.js?v=world-item-lifetime-30s-20261219";

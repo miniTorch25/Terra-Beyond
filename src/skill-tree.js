@@ -55,6 +55,7 @@ export const SKILL_TREE_BRANCHES = fixed([
     upgrade("c_auto_tool_equip","Auto Tool Equip","Automatically equip the owned Pick with the highest Block Damage in the primary Tool slot. Requires the Gear toggle to be enabled.",1,()=>5,"Automatically equip the strongest owned Pick",{oneTime:true,icon:"⛏"}),
     upgrade("c_auto_sword_equip","Auto Sword Equip","Automatically equip the strongest owned Sword in the primary Sword slot. Equal damage is resolved using the equipment catalog progression order.",1,()=>5,"Automatically equip the strongest owned Sword",{oneTime:true,icon:"⚔"}),
     upgrade("c_keep_artifacts","Keep Artifacts on Prestige","Keep every Artifact in Inventory and every equipped Artifact when performing Prestige. Preserve their charge and cooldown state too.",1,()=>750,"Keep all Artifacts on Prestige",{oneTime:true,icon:"◇"}),
+    upgrade("c_keep_workbench_stations","Keep Workbench Stations on Prestige","Keep every unlocked Crafting Table and Furnace when performing Prestige.",1,()=>1000,"Keep unlocked Workbench stations on Prestige",{oneTime:true,icon:"⚒"}),
     upgrade("c_keep_equipment","Keep Equipped Tools and Swords","Keep equipped Tools and Swords in their Hotbar slots when performing Prestige.",1,()=>1000,"Keep equipped Tools and Swords",{oneTime:true,enabled:false,icon:"⚒"}),
   ])}),
   Object.freeze({ id:"D", name:"Future Mechanisms", subtitle:"Mechanisms planned for later updates", symbol:"⌁", color:"#aa98c9", nodes:fixed([
@@ -65,7 +66,7 @@ export const SKILL_TREE_BRANCHES = fixed([
 
 export const SKILL_UPGRADES = fixed(SKILL_TREE_BRANCHES.flatMap(category => category.nodes));
 const UPGRADE_BY_ID = new Map(SKILL_UPGRADES.map(entry => [entry.id, entry]));
-const UNSCALED_COST_NODE_IDS = new Set(["b_biome_cost","b_block_discovery","b_extra_prestige_sp","c_auto_tool_equip","c_auto_sword_equip"]);
+const UNSCALED_COST_NODE_IDS = new Set(["b_biome_cost","b_block_discovery","b_extra_prestige_sp","c_auto_tool_equip","c_auto_sword_equip","c_keep_workbench_stations"]);
 
 const LEGACY_SKILL_COSTS = Object.freeze({
   strong_hands:[1,1,2], lucky_break:[1,2,2], field_notes:[2,2,3],
@@ -152,6 +153,7 @@ export function getSkillTreeBonuses(state, prestigeLevel = 0) {
     autoToolEquip: unlocked("c_auto_tool_equip"),
     autoSwordEquip: unlocked("c_auto_sword_equip"),
     keepArtifactsOnPrestige: unlocked("c_keep_artifacts"),
+    keepWorkbenchStationsOnPrestige: unlocked("c_keep_workbench_stations"),
     keepEquipmentOnPrestige: unlocked("c_keep_equipment"),
     mobSpawnUnlocked: unlocked("d_mob_spawn"),
     buffDebuffUnlocked: unlocked("d_buff_debuff"),
@@ -287,6 +289,7 @@ export function getSkillNodeTotalEffect(node, level, prestigeLevel = 0, state = 
   if (node.id === "a_critical_hit") return "+1% Critical Chance · +50% Critical Damage";
   if (node.id === "c_auto_tool_equip") return "Automatically equip the strongest owned Pick";
   if (node.id === "c_auto_sword_equip") return "Automatically equip the strongest owned Sword";
+  if (node.id === "c_keep_workbench_stations") return "Keep unlocked Crafting Table and Furnace";
   if (node.id === "b_extra_prestige_sp") return "+" + (Math.max(0, prestigeLevel) * 15) + " SP already granted · +15 per future Prestige";
   if (node.id === "b_block_discovery") return "×" + (1 + level) + " Discovery Points";
   if (node.id === "b_extra_loot") return "+" + level + " Extra Loot";

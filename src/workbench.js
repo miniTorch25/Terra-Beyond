@@ -54,8 +54,15 @@ export const RECIPES=Object.freeze({item:Object.freeze(items),tool:Object.freeze
 export function getVisibleRecipes(category,unlockedBiomeIds,workbenchState,showCraftedRecipe=false,hideLockedBiomeRecipe=true){const unlocked=unlockedBiomeIds instanceof Set?unlockedBiomeIds:new Set(unlockedBiomeIds||[]);const recipes=(RECIPES[category]||[]).filter(recipe=>(!hideLockedBiomeRecipe||unlocked.has(recipe.biomeId||"plains"))&&(showCraftedRecipe||!((category==="tool"||category==="artifact")&&workbenchState.craftedRecipes?.has(recipe.id))));return showCraftedRecipe?recipes.sort((a,b)=>Number(workbenchState.craftedRecipes?.has(a.id))-Number(workbenchState.craftedRecipes?.has(b.id))):recipes;}
 export function getUncraftedToolRecipes(workbenchState,unlockedBiomeIds=new Set(["plains","tundra","cave","deep_caverns","desert","jungle","ocean","lava_fields"]),showCraftedRecipe=false,hideLockedBiomeRecipe=true){return getVisibleRecipes("tool",unlockedBiomeIds,workbenchState,showCraftedRecipe,hideLockedBiomeRecipe);}
 export const CRAFTING_TABLE_COST=Object.freeze({wood_scrap:10,cobble_rock:2});
-export const FURNACE_COST=Object.freeze({stone_item:10,coal:1});
+export const FURNACE_COST=Object.freeze({stone_item:10,coal:1,cobble_rock:45});
 export function createWorkbenchState(){return{unlockedStations:new Set(),craftedRecipes:new Set()};}
+export function resetWorkbenchForPrestige(workbenchState, keepUnlockedStations = false) {
+  return {
+    ...workbenchState,
+    unlockedStations: keepUnlockedStations ? new Set(workbenchState?.unlockedStations || []) : new Set(),
+    craftedRecipes: new Set(),
+  };
+}
 export function unlockCraftingTable(wb,inv){if(wb.unlockedStations.has("crafting_table"))return{success:true,workbenchState:wb,inventoryState:inv,alreadyUnlocked:true};for(const[id,n]of Object.entries(CRAFTING_TABLE_COST))if((inv.counts[id]??0)<n)return{success:false,reason:"missing-materials",workbenchState:wb,inventoryState:inv};const counts={...inv.counts};for(const[id,n]of Object.entries(CRAFTING_TABLE_COST))counts[id]-=n;return{success:true,workbenchState:{...wb,unlockedStations:new Set([...wb.unlockedStations,"crafting_table"])},inventoryState:{...inv,counts}};}
 export function unlockFurnace(wb,inv){
   if(wb.unlockedStations.has("furnace"))return{success:true,workbenchState:wb,inventoryState:inv,alreadyUnlocked:true};

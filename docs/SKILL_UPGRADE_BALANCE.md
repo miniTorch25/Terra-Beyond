@@ -157,7 +157,7 @@ This section is the current source of truth. Sections 2–9 record the previous 
 
 ### Current rules
 
-- Skill Tree save version is **3**. The four categories A–D now contain **31 upgrade choices**: A 11, B 11, C 7, D 2.
+- Skill Tree save version is **3**. The four categories A–D now contain **32 upgrade choices**: A 11, B 11, C 8, D 2.
 - Maximum Prestige is **15**. Prestige-based passives, if later enabled, now scale to a maximum of +375% (15 × 25%). The two existing Prestige damage passives remain Disabled.
 - A v3 Skill Tree save stores `paidCosts` by upgrade ID and rank. Version 2 saves migrate their existing ranks with their historic v2 prices, so Reset & Recalculate SP refunds the amount actually paid before the new balance was introduced.
 - Unless stated otherwise, every old per-rank price is multiplied by **1.42** and rounded up separately for each rank. The Biome Cost, Block Discovery Points, and Extra SP From Prestige income-engine upgrades retain their existing prices.
@@ -217,6 +217,7 @@ Act access is derived from the highest Act among currently unlocked main biomes.
 | Auto Tool Equip | 5 once |
 | Auto Sword Equip | 5 once |
 | Keep Artifacts on Prestige | 1,065 once |
+| Keep Workbench Stations on Prestige | 1,000 once |
 | Keep Equipped Tools/Swords | 1,420 once; Disabled |
 | Mob Spawn Mechanism | 2,130 once; Disabled |
 | Buff/Debuff Mechanism | 2,556 once; Disabled |
@@ -225,10 +226,10 @@ Act access is derived from the highest Act among currently unlocked main biomes.
 
 | Budget scope | Total SP |
 |---|---:|
-| Full Skill Tree v3 catalogue, including disabled and future entries | **59,154** |
+| Full Skill Tree v3 catalogue, including disabled and future entries | **60,154** |
 | Existing SP-income engine (Biome Cost, Discovery Points, Extra SP From Prestige) | **3,525** |
-| All remaining upgrades, including the two Auto Equip options | **55,629** |
+| All remaining upgrades, including station retention and the two Auto Equip options | **56,629** |
 
-The v2 full-content model grants 1,425 SP after the income engine has been purchased by Prestige 5, then 2,170 SP for each later full discovery cycle. The remaining upgrade budget is therefore reached at approximately Prestige 30: 1,425 + (25 × 2,170) = 55,675 SP, leaving 46 SP after the 55,629 SP spend. At Prestige 29, the model yields only 53,505 SP after the engine and is 2,124 SP short.
+The previous SP-income model remains unchanged. The added 1,000 SP Workbench retention upgrade raises the remaining upgrade budget to 56,629 SP, while the projected Prestige 30 balance remains 55,675 SP after the income engine, leaving a 954 SP shortfall. At Prestige 29, the model yields 53,505 SP after the engine, a 3,124 SP shortfall. Existing Skill Tree prices and SP rewards are intentionally unchanged; the remaining gap is deferred to a future balance update.
 
 **Important cap interaction:** Maximum Prestige is intentionally 15 for this update. The 30-cycle figure is a balance target, not a claim that a player can currently complete all upgrades within the cap. Reaching the full v3 budget will require a future SP source, a higher Prestige cap, or another progression extension. No cap increase beyond 15 is part of this change.

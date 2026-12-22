@@ -76,6 +76,7 @@ test("Prestige returns to Plains, resets every unlocked biome, closes the Map an
   allBiomesUnlocked.currentBiomeId = "jungle";
   allBiomesUnlocked.blockId = "jungle_log";
   allBiomesUnlocked.blockHp = 1215;
+  allBiomesUnlocked.unlockedStations = ["crafting_table", "furnace"];
   await page.addInitScript((save) => {
     Math.random = () => 0;
     localStorage.setItem("terra-beyond-game-save", JSON.stringify(save));
@@ -103,6 +104,7 @@ test("Prestige returns to Plains, resets every unlocked biome, closes the Map an
   expect(saved.prestigeLevel).toBe(1);
   expect(saved.skillTreePoints).toBe(5);
   expect(saved.catalystBalance).toBe(1234);
+  expect(saved.unlockedStations).toEqual([]);
 
   await page.locator("#map-open").click();
   await expect(page.locator('button[data-map-mode="biome"]')).toHaveClass(/is-active/);
@@ -283,4 +285,23 @@ test("Prestige resets Encyclopedia discovery while preserving block counts and r
   expect(saved.skillTreePoints).toBe(6);
   expect(saved.destroyedBlockCounts.grass).toBe(8);
   expect(saved.discoveredBlockIds).toContain("grass");
+});
+
+test("Keep Workbench Stations on Prestige preserves unlocked Crafting Table and Furnace",async({page})=>{
+ const save=seedProgress(["plains","tundra","cave","deep_caverns"]);
+ save.unlockedStations=["crafting_table","furnace"];
+ save.skillTree={
+  version:3,
+  levels:{c_keep_workbench_stations:1},
+  paidCosts:{c_keep_workbench_stations:[1000]}
+ };
+ await page.addInitScript(initial=>localStorage.setItem("terra-beyond-game-save",JSON.stringify(initial)),save);
+ await page.goto("/");
+ await page.locator("#map-open").click();
+ await page.locator('[data-map-mode="prestige"]').click();
+ await page.locator("[data-prestige-open]").click();
+ await page.locator("#prestige-confirm-button").click();
+ const result=await page.evaluate(()=>JSON.parse(localStorage.getItem("terra-beyond-game-save")));
+ expect(new Set(result.unlockedStations)).toEqual(new Set(["crafting_table","furnace"]));
+ expect(result.skillTree.levels.c_keep_workbench_stations).toBe(1);
 });
