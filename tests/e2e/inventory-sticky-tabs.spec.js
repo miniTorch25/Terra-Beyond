@@ -10,12 +10,14 @@ test("Inventory Previous/Next controls stay visible while the inventory panel sc
   const navigation = page.locator("#inventory-navigation");
   const label = page.locator("#inventory-category-label");
   const previous = page.locator("#inventory-category-previous");
+  const menuToggle = page.locator("#inventory-page-menu-toggle");
   const next = page.locator("#inventory-category-next");
   const modeButton = page.locator("#inventory-click-mode");
   const heading = panel.locator(".inventory-heading");
   await expect(panel).toBeVisible();
   await expect(navigation).toBeVisible();
   await expect(previous).toBeVisible();
+  await expect(menuToggle).toBeVisible();
   await expect(next).toBeVisible();
   await expect(label).toHaveText("Item [1/6]");
   await expect(modeButton).toHaveText("Click Mode: Drop");
@@ -23,7 +25,7 @@ test("Inventory Previous/Next controls stay visible while the inventory panel sc
   for (const width of [320, 360, 390, 430]) {
     await page.setViewportSize({ width, height: 640 });
     const geometry = await navigation.evaluate(node => {
-      const ids = ["inventory-category-previous", "inventory-category-label", "inventory-mode-control", "inventory-category-next"];
+      const ids = ["inventory-category-previous", "inventory-page-menu-toggle", "inventory-category-label", "inventory-mode-control", "inventory-category-next"];
       const rects = ids.map(id => document.getElementById(id).getBoundingClientRect());
       const container = node.getBoundingClientRect();
       return {

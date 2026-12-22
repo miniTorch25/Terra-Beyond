@@ -127,6 +127,11 @@ const elements = {
   inventoryCategoryLabel: document.querySelector("#inventory-category-label"),
   inventoryCategoryPrevious: document.querySelector("#inventory-category-previous"),
   inventoryCategoryNext: document.querySelector("#inventory-category-next"),
+  inventoryCategoryMenuToggle: document.querySelector("#inventory-page-menu-toggle"),
+  inventoryPageMenu: document.querySelector("#inventory-page-menu"),
+  inventoryPageMenuDialog: document.querySelector("#inventory-page-menu-dialog"),
+  inventoryPageMenuClose: document.querySelector("#inventory-page-menu-close"),
+  inventoryPageMenuButtons: [...document.querySelectorAll("[data-inventory-category]")],
   inventoryClickModeButton: document.querySelector("#inventory-click-mode"),
   inventoryModeControl: document.querySelector("#inventory-mode-control"),
   inventoryModeIndicators: document.querySelector("#inventory-mode-indicators"),
@@ -1244,6 +1249,12 @@ function renderInventory() {
   const categoryPosition = "[" + (categoryIndex + 1) + "/" + INVENTORY_CATEGORIES.length + "]";
   elements.inventoryCategoryLabel.textContent = activeCategoryData.label + " " + categoryPosition;
   elements.inventoryCategoryLabel.setAttribute("aria-label", activeCategoryData.label + ", category " + (categoryIndex + 1) + " of " + INVENTORY_CATEGORIES.length);
+  elements.inventoryPageMenuButtons.forEach(button => {
+    const isActive = button.dataset.inventoryCategory === activeCategory;
+    button.classList.toggle("is-active", isActive);
+    if (isActive) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
 
   const hideClickMode = activeCategory === "skill_tree";
   elements.inventoryModeControl.hidden = hideClickMode;
@@ -3352,23 +3363,57 @@ elements.prestigeOverlay.addEventListener("click", event => { if (event.target =
 elements.biomeUnlockConfirm.addEventListener("click", confirmBiomeUnlock);
 elements.biomeUnlockCancel.addEventListener("click", closeBiomeUnlockConfirmation);
 elements.biomeUnlockOverlay.addEventListener("click", event => { if (event.target === elements.biomeUnlockOverlay) closeBiomeUnlockConfirmation(); });
+function setInventoryPageMenuOpen(isOpen, restoreFocus = false) {
+  elements.inventoryPageMenu.hidden = !isOpen;
+  elements.inventoryPageMenu.setAttribute("aria-hidden", String(!isOpen));
+  elements.inventoryCategoryMenuToggle.setAttribute("aria-expanded", String(isOpen));
+  if (isOpen) {
+    const activeButton = elements.inventoryPageMenuButtons.find(button => button.dataset.inventoryCategory === activeCategory);
+    (activeButton || elements.inventoryPageMenuDialog).focus();
+  } else if (restoreFocus) {
+    elements.inventoryCategoryMenuToggle.focus();
+  }
+}
+
+function selectInventoryCategory(categoryId) {
+  if (!INVENTORY_CATEGORIES.some(category => category.id === categoryId)) return;
+  if (categoryId !== activeCategory) {
+    finishEquipmentDrag(null, true);
+    activeCategory = categoryId;
+    if (activeCategory === "skill_tree") activeSkillBranchId = null;
+    selectedInventoryAction = inventoryActionsByCategory[activeCategory]
+      || (["item", "liquid"].includes(activeCategory) ? "drop" : "info");
+    persistInventoryUiState();
+    renderInventory();
+  }
+  setInventoryPageMenuOpen(false, true);
+}
+
 function navigateInventoryCategory(direction) {
   const categoryCount = INVENTORY_CATEGORIES.length;
   const currentIndex = Math.max(0, INVENTORY_CATEGORIES.findIndex(category => category.id === activeCategory));
   const nextIndex = (currentIndex + direction + categoryCount) % categoryCount;
   const nextCategory = INVENTORY_CATEGORIES[nextIndex]?.id || INVENTORY_CATEGORIES[0].id;
-  if (nextCategory === activeCategory) return;
-
-  finishEquipmentDrag(null, true);
-  activeCategory = nextCategory;
-  if (activeCategory === "skill_tree") activeSkillBranchId = null;
-  selectedInventoryAction = inventoryActionsByCategory[activeCategory]
-    || (["item", "liquid"].includes(activeCategory) ? "drop" : "info");
-  persistInventoryUiState();
-  renderInventory();
+  selectInventoryCategory(nextCategory);
 }
 elements.inventoryCategoryPrevious.addEventListener("click", () => navigateInventoryCategory(-1));
 elements.inventoryCategoryNext.addEventListener("click", () => navigateInventoryCategory(1));
+elements.inventoryCategoryMenuToggle.addEventListener("click", () => {
+  setInventoryPageMenuOpen(elements.inventoryPageMenu.hidden);
+});
+elements.inventoryPageMenuClose.addEventListener("click", () => setInventoryPageMenuOpen(false, true));
+elements.inventoryPageMenu.addEventListener("click", event => {
+  if (event.target === elements.inventoryPageMenu) setInventoryPageMenuOpen(false, true);
+});
+elements.inventoryPageMenuButtons.forEach(button => {
+  button.addEventListener("click", () => selectInventoryCategory(button.dataset.inventoryCategory));
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !elements.inventoryPageMenu.hidden) {
+    event.preventDefault();
+    setInventoryPageMenuOpen(false, true);
+  }
+});
 elements.inventoryClickModeButton.addEventListener("click", () => {
   const actions = getInventoryActions();
   const currentIndex = actions.indexOf(selectedInventoryAction);

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#18251f">
   <title>Terra Beyond — Block Mining Prototype</title>
-  <link rel="stylesheet" href="./styles.css?v=skill-tree-act-auto-equip-20261221">
+  <link rel="stylesheet" href="./styles.css?v=inventory-page-jump-menu-20261222">
   <link rel="stylesheet" href="./artifact-hotbar.css?v=dynamite-count-position-20261201">
   <link rel="stylesheet" href="./item-hotbar.css?v=item-hotbar-unequip-20261218">
 <link rel="stylesheet" href="./workbench.css?v=fuel-load-down-centered-slots-20261204">
@@ -91,6 +91,7 @@
     <div class="inventory-controls">
       <div class="inventory-navigation" id="inventory-navigation" role="group" aria-label="Inventory navigation">
         <button class="inventory-nav-arrow" id="inventory-category-previous" type="button" aria-label="Previous Inventory category">◀</button>
+        <button class="inventory-page-menu-toggle" id="inventory-page-menu-toggle" type="button" aria-label="Open Inventory page menu" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">☰</span></button>
         <div class="inventory-category-label" id="inventory-category-label" aria-live="polite">Item [1/6]</div>
         <div class="inventory-mode-control" id="inventory-mode-control">
           <button class="inventory-mode-toggle" id="inventory-click-mode" type="button" aria-label="Click Mode: Drop" aria-pressed="false">Click Mode: Drop</button>
@@ -99,6 +100,23 @@
         <button class="inventory-nav-arrow" id="inventory-category-next" type="button" aria-label="Next Inventory category">▶</button>
       </div>
     </div>
+    <section class="inventory-page-menu-overlay" id="inventory-page-menu" aria-hidden="true" hidden>
+      <article class="inventory-page-menu-card" id="inventory-page-menu-dialog" role="dialog" aria-modal="true" aria-labelledby="inventory-page-menu-title" tabindex="-1">
+        <div class="inventory-page-menu-heading">
+          <div><p class="eyebrow">QUICK NAVIGATION</p><h3 id="inventory-page-menu-title">Inventory Pages</h3></div>
+          <button class="inventory-page-menu-close" id="inventory-page-menu-close" type="button" aria-label="Close Inventory page menu">×</button>
+        </div>
+        <p class="inventory-page-menu-hint">Choose a page to jump directly to it.</p>
+        <div class="inventory-page-menu-options" role="group" aria-label="Inventory pages">
+          <button class="inventory-page-option" type="button" data-inventory-category="item"><span class="inventory-page-option-number">01</span><span>Item</span></button>
+          <button class="inventory-page-option" type="button" data-inventory-category="liquid"><span class="inventory-page-option-number">02</span><span>Liquid</span></button>
+          <button class="inventory-page-option" type="button" data-inventory-category="tool"><span class="inventory-page-option-number">03</span><span>Tool</span></button>
+          <button class="inventory-page-option" type="button" data-inventory-category="sword"><span class="inventory-page-option-number">04</span><span>Sword</span></button>
+          <button class="inventory-page-option" type="button" data-inventory-category="artifact"><span class="inventory-page-option-number">05</span><span>Artifact</span></button>
+          <button class="inventory-page-option" type="button" data-inventory-category="skill_tree"><span class="inventory-page-option-number">06</span><span>Skill Tree</span></button>
+        </div>
+      </article>
+    </section>
     <div class="inventory-content" id="inventory-content"></div>
   </section>
 
@@ -507,6 +525,6 @@
     <button class="menu-button" id="map-open" type="button" data-nav-target="map" aria-label="Open Map" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⌖</span><span>Map</span></button>
   </nav>
   </div>
-  <script type="module" src="./src/main.js?v=prestige15-act-skilltree-auto-equip-20261221b"></script>
+  <script type="module" src="./src/main.js?v=inventory-page-jump-menu-20261222"></script>
 </body>
 </html>
