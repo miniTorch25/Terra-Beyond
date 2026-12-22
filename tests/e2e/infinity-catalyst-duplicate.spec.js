@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures.js";
+import { test, expect, navigateToCategory } from "./fixtures.js";
 
 async function openGrassDetails(page, withPrototype = true) {
   await page.addInitScript(() => { Math.random = () => 0.3; });
