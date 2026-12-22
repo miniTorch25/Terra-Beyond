@@ -1,8 +1,8 @@
-import{test,expect}from"./fixtures.js";
+import{test,expect,navigateToCategory}from"./fixtures.js";
 test("Workbench keeps the Crafting Table gated and opens the unified Furnace",async({page})=>{await page.goto("/");await page.locator("#craft-open").click();await expect(page.locator("#craft-title")).toHaveText("Workbench");await expect(page.locator('#craft-panel [data-station="crafting_table"]')).toBeVisible();await expect(page.locator('#craft-panel [data-station="furnace"]')).toBeEnabled();await expect(page.locator("#workbench-crafting")).toBeHidden();});
 test("Crafting Table shows its unlock requirements",async({page})=>{await page.goto("/");await page.locator("#craft-open").click();await expect(page.locator('#craft-panel [data-station-cost="crafting_table"]')).toContainText("10 Wood Scrap");await expect(page.locator('#craft-panel [data-station-cost="crafting_table"]')).toContainText("2 Cobble Rock");});
 test("Gear panel shows Player Info and damage values",async({page})=>{await page.goto("/");await page.locator("#gear-open").click();await expect(page.locator("#player-equipment")).toContainText("TOOL");await expect(page.locator("#player-equipment")).toContainText("SWORD");await expect(page.locator("#player-base-damage")).toHaveText("1");});
-test("Unowned crafted gear cannot be equipped from item details",async({page})=>{await page.goto("/");await page.locator("#inventory-open").click();await page.locator('[data-category="tool"]').click();await page.locator('.inventory-slot[data-item-id="sharp_stone"] .inventory-item-button').click();await expect(page.locator("#detail-equip-button")).toBeVisible();await expect(page.locator("#detail-equip-button")).toBeDisabled();});
+test("Unowned crafted gear cannot be equipped from item details",async({page})=>{await page.goto("/");await page.locator("#inventory-open").click();await navigateToCategory(page,"tool");await page.locator('.inventory-slot[data-item-id="sharp_stone"] .inventory-item-button').click();await expect(page.locator("#detail-equip-button")).toBeVisible();await expect(page.locator("#detail-equip-button")).toBeDisabled();});
 
 test("Gear exposes separate Tool and Sword equipment slots",async({page})=>{await page.goto("/");await page.locator("#gear-open").click();await expect(page.locator(".equipment-group-tool .equipment-slot-card")).toHaveCount(3);await expect(page.locator(".equipment-group-sword .equipment-slot-card")).toHaveCount(3);await expect(page.locator(".equipment-group-artifact .equipment-slot-card")).toHaveCount(6);await expect(page.locator(".equipment-group-tool .equipment-slot-card").nth(1)).toHaveClass(/is-locked/);await expect(page.locator(".equipment-group-sword .equipment-slot-card").nth(2)).toHaveClass(/is-locked/);});
 
@@ -219,7 +219,7 @@ test("Picking Gloves recipe appears in Artifact and crafts from the exact Plains
  expect(saved.craftedRecipes).toContain("picking_gloves");
 
  await page.locator("#inventory-open").click();
- await page.locator('[data-category="artifact"]').click();
+ await navigateToCategory(page,"artifact");
  await page.locator('.inventory-slot[data-item-id="picking_gloves"] .inventory-item-button').click();
  await expect(page.locator("#item-detail-origin .origin-name")).toHaveText("Plains");
 });
