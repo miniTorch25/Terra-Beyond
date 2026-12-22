@@ -163,7 +163,7 @@ export async function navigateToCategory(page, category) {
 
   const label = page.locator("#inventory-category-label");
   const currentText = await label.textContent();
-  const match = currentText?.match(/\\[(\\d+)\\/(\\d+)\\]/);
+  const match = currentText?.match(/\[(\d+)\/(\d+)\]/);
   if (!match) throw new Error("Inventory category position is missing");
 
   const currentIndex = Number(match[1]) - 1;
