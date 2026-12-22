@@ -180,10 +180,10 @@ test("Navigation panel surfaces and controls match their button palettes in ever
       button: "#craft-open",
       inspect: (panel) => ({
         panel: getComputedStyle(panel).backgroundImage,
-        station: getComputedStyle(panel.querySelector(".workbench-station")).backgroundImage,
+        unlockButton: getComputedStyle(panel.querySelector("#crafting-table-unlock")).backgroundColor,
         tab: getComputedStyle(panel.querySelector(".workbench-tab.is-active")).backgroundColor,
       }),
-      expected: { panel: "rgb(121, 82, 56)", station: "rgb(99, 68, 47)", tab: "rgb(121, 82, 56)" },
+      expected: { panel: "rgb(121, 82, 56)", unlockButton: "rgb(75, 77, 82)", tab: "rgb(121, 82, 56)" },
     },
     {
       id: "gear",

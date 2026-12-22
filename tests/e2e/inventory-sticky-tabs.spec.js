@@ -6,7 +6,7 @@ test("Inventory Previous/Next controls stay visible while the inventory panel sc
   await page.locator("#inventory-open").click();
 
   const panel = page.locator("#inventory-panel");
-  const controls = page.locator(".inventory-controls");
+  const controls = page.locator("#inventory-panel .inventory-controls");
   const navigation = page.locator("#inventory-navigation");
   const label = page.locator("#inventory-category-label");
   const previous = page.locator("#inventory-category-previous");

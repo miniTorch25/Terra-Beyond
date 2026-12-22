@@ -20,8 +20,8 @@ test("warning notifications are capped at three and expire after five seconds", 
   await page.clock.install();
   await page.goto("/");
   await page.locator("#craft-open").click();
-  const station = page.locator('#craft-panel [data-station="crafting_table"]');
-  for (let i = 0; i < 4; i += 1) await station.click();
+  const unlockButton = page.locator("#crafting-table-unlock");
+  for (let i = 0; i < 4; i += 1) await unlockButton.click();
   const notices = page.locator("#toast-notifications .toast-notice");
   await expect(notices).toHaveCount(3);
   await expect(notices.last()).toContainText("Not enough materials");
@@ -104,7 +104,8 @@ test("successful Item, Tool, and Artifact crafts appear in the Drop Toast", asyn
   });
   await page.goto("/");
   await page.locator("#craft-open").click();
-  await page.locator('#craft-panel [data-station="crafting_table"]').click();
+  await page.locator("#craft-panel [data-workbench-menu-toggle]").click();
+  await page.locator('#workbench-page-menu [data-workbench-page="crafting_table"]').click();
 
   const drops = page.locator("#toast-drop-log .toast-drop-entry");
 
@@ -146,7 +147,8 @@ test("crafted item Drop Toast respects the Show Drop Notifications setting", asy
   });
   await page.goto("/");
   await page.locator("#craft-open").click();
-  await page.locator('#craft-panel [data-station="crafting_table"]').click();
+  await page.locator("#craft-panel [data-workbench-menu-toggle]").click();
+  await page.locator('#workbench-page-menu [data-workbench-page="crafting_table"]').click();
   await page.locator('[data-craft-category="tool"]').click();
   await page.locator('.recipe-card[data-recipe="sharp_stone"]').click();
   await expect(page.locator("#toast-drop-log .toast-drop-entry")).toHaveCount(0);

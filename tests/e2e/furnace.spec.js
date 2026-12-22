@@ -35,7 +35,8 @@ async function seedFurnace(page, overrides = {}) {
 async function openFurnace(page) {
   await page.goto("/");
   await page.locator("#craft-open").click();
-  await page.locator('#craft-panel [data-station="furnace"]').click();
+  await page.locator("#craft-panel [data-workbench-menu-toggle]").click();
+  await page.locator('#workbench-page-menu [data-workbench-page="furnace"]').click();
   await expect(page.locator("#furnace-workspace")).toBeVisible();
 }
 
@@ -155,5 +156,6 @@ test("legacy Alloy Smelter queue is moved into Furnace on load", async ({ page }
   await expect(page.locator("#furnace-queue .furnace-queue-slot.is-filled")).toHaveCount(1);
   await expect(page.locator("#furnace-queue .furnace-queue-slot.is-filled").first()).toContainText("×2");
   await expect(page.locator("#furnace-progress-label")).toContainText("13s");
-  await expect(page.locator('#craft-panel [data-station="alloy_smelter"]')).toHaveCount(0);
+  await expect(page.locator('#workbench-page-menu [data-workbench-page="alloy_smelter"]')).toHaveCount(0);
+  await expect(page.locator("#alloy-smelter-panel")).toHaveCount(0);
 });

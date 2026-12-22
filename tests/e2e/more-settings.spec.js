@@ -182,7 +182,8 @@ test("Hide Locked Biome Recipe previews locked recipes but does not allow crafti
   await page.locator("#more-open").click();
 
   await page.locator("#craft-open").click();
-  await page.locator('#craft-panel [data-station="crafting_table"]').click();
+  await page.locator("#craft-panel [data-workbench-menu-toggle]").click();
+  await page.locator('#workbench-page-menu [data-workbench-page="crafting_table"]').click();
   await page.locator('[data-craft-category="tool"]').click();
   const lockedRecipe = page.locator('.recipe-card[data-recipe="ice_pick"]');
   await expect(lockedRecipe).toHaveCount(0);

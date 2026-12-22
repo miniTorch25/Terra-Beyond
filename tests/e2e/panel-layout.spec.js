@@ -54,7 +54,8 @@ test("Furnace opens in the lower half and pairs below Inventory", async ({ page 
   })));
   await page.goto("/");
   await page.locator("#craft-open").click();
-  await page.locator('#craft-panel [data-station="furnace"]').click();
+  await page.locator("#craft-panel [data-workbench-menu-toggle]").click();
+  await page.locator('#workbench-page-menu [data-workbench-page="furnace"]').click();
   const furnace = page.locator("#furnace-panel");
   await expect(furnace).toHaveClass(/is-half/);
   await expect(furnace).toHaveClass(/is-bottom/);
