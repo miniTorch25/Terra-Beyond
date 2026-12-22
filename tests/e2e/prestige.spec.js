@@ -13,6 +13,7 @@ const DISCOVERY_BLOCKS = {
 const BIOME_PRESTIGE = { deep_caverns: 1, desert: 2, jungle: 3, ocean: 5, lava_fields: 7 };
 const seedProgress = (unlockedBiomeIds, prestigeLevel = 0) => ({
   version: 1,
+  workbenchUnlockPolicyVersion: 2,
   savedAt: Date.now(),
   currentBiomeId: "deep_caverns",
   unlockedBiomeIds,
