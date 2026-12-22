@@ -23,6 +23,7 @@ test("Workbench opens with Inventory-style navigation and keeps locked stations 
 test("Crafting Table lock card keeps both material icons and its Unlock button visible",async({page})=>{
   await page.goto("/");
   await page.locator("#craft-open").click();
+  await expect(page.locator("#crafting-table-lock-cost")).toContainText("Cost");
   await expect(page.locator("#crafting-table-lock-cost")).toContainText("10 Wood Scrap");
   await expect(page.locator("#crafting-table-lock-cost")).toContainText("2 Cobble Rock");
   await expect(page.locator('[data-workbench-lock-cost-list="crafting_table"] img')).toHaveCount(2);
@@ -404,6 +405,7 @@ test("Workbench navigation opens locked stations, reaches Enchanting, and wraps 
   await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Furnace [2/3]");
   await expect(page.locator("#furnace-locked")).toBeVisible();
   await expect(page.locator("#furnace-workspace")).toBeHidden();
+  await expect(page.locator("#furnace-lock-cost")).toContainText("Cost");
   await expect(page.locator("#furnace-lock-cost")).toContainText("45 Cobble Rock");
   await expect(page.locator("#furnace-lock-cost")).toContainText("1 Coal");
   await expect(page.locator("#furnace-lock-cost")).not.toContainText("Stone");
