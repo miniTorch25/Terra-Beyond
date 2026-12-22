@@ -18,7 +18,7 @@ import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisp
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
 import { loadSettings, saveSettings } from "./settings.js?v=auto-equip-gear-settings-20261221";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=unified-furnace-20261204";
-import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=workbench-prestige-stations-20261222";
+import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=workbench-unlock-migration-20261222";
 import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, upgradeSkill } from "./skill-tree.js?v=workbench-prestige-stations-20261222";
 import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown } from "./skill-points.js?v=skill-tree-v3-act-split-20261221";
 import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=cloud-progress-reset-20261221";
