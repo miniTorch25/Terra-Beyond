@@ -1,61 +1,63 @@
-import { test, expect } from "./fixtures.js";
+import { test, expect, navigateToCategory } from "./fixtures.js";
 
-test("Inventory category tabs stay visible while the inventory panel scrolls", async ({ page }) => {
+test("Inventory Previous/Next controls stay visible while the inventory panel scrolls", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 640 });
   await page.goto("/");
   await page.locator("#inventory-open").click();
 
   const panel = page.locator("#inventory-panel");
   const controls = page.locator(".inventory-controls");
-  const tabs = page.locator(".inventory-tabs");
+  const navigation = page.locator("#inventory-navigation");
+  const label = page.locator("#inventory-category-label");
+  const previous = page.locator("#inventory-category-previous");
+  const next = page.locator("#inventory-category-next");
   const modeButton = page.locator("#inventory-click-mode");
   const heading = panel.locator(".inventory-heading");
   await expect(panel).toBeVisible();
-  const categories = ["item", "liquid", "tool", "sword", "artifact", "skill_tree"];
+  await expect(navigation).toBeVisible();
+  await expect(previous).toBeVisible();
+  await expect(next).toBeVisible();
+  await expect(label).toHaveText("Item [1/6]");
+  await expect(modeButton).toHaveText("Click Mode: Drop");
 
   for (const width of [320, 360, 390, 430]) {
     await page.setViewportSize({ width, height: 640 });
-    const geometry = await tabs.evaluate(node => {
-      const buttons = [...node.querySelectorAll(".inventory-tab")];
-      const rects = buttons.map(button => button.getBoundingClientRect());
+    const geometry = await navigation.evaluate(node => {
+      const ids = ["inventory-category-previous", "inventory-category-label", "inventory-mode-control", "inventory-category-next"];
+      const rects = ids.map(id => document.getElementById(id).getBoundingClientRect());
       const container = node.getBoundingClientRect();
       return {
-        tops: rects.map(rect => rect.top),
-        lastRight: rects.at(-1).right,
+        left: Math.min(...rects.map(rect => rect.left)),
+        right: Math.max(...rects.map(rect => rect.right)),
+        containerLeft: container.left,
         containerRight: container.right,
-        buttonCount: buttons.length,
-        skillTreeWhiteSpace: getComputedStyle(buttons.at(-1)).whiteSpace,
+        childWidths: rects.map(rect => rect.width),
       };
     });
-    expect(geometry.buttonCount).toBe(6);
-    expect(Math.max(...geometry.tops) - Math.min(...geometry.tops)).toBeLessThanOrEqual(1);
-    expect(geometry.lastRight).toBeLessThanOrEqual(geometry.containerRight + 1);
-    expect(geometry.skillTreeWhiteSpace).toBe("nowrap");
+    expect(geometry.left).toBeGreaterThanOrEqual(geometry.containerLeft - 1);
+    expect(geometry.right).toBeLessThanOrEqual(geometry.containerRight + 1);
+    expect(geometry.childWidths.every(width => width > 0)).toBe(true);
   }
-  await page.setViewportSize({ width: 390, height: 640 });
-  for (const category of categories) await expect(tabs.locator('[data-category="' + category + '"]')).toBeVisible();
-  await expect(await tabs.locator(".inventory-tab").allTextContents()).toEqual(["Item ✓", "Liquid", "Tool", "Sword", "Artifact", "Skill Tree"]);
-  await expect(modeButton).toBeVisible();
-  await expect(modeButton).toHaveText("[Click Mode: Drop]");
 
-  // Add scrollable content so the test does not depend on which biomes are unlocked.
-  await page.locator("#inventory-content").evaluate((content) => {
+  await page.setViewportSize({ width: 390, height: 640 });
+  // Add scrollable content so sticky behavior is independent of unlocked biomes.
+  await page.locator("#inventory-content").evaluate(content => {
     const filler = document.createElement("div");
     filler.dataset.testScrollableContent = "true";
     filler.style.height = "1200px";
     content.append(filler);
   });
 
-  await panel.evaluate((element) => { element.scrollTop = 260; });
-  await expect.poll(() => panel.evaluate((element) => element.scrollTop)).toBe(260);
+  await panel.evaluate(element => { element.scrollTop = 260; });
+  await expect.poll(() => panel.evaluate(element => element.scrollTop)).toBe(260);
   const firstControlsBox = await controls.boundingBox();
   const firstHeadingBox = await heading.boundingBox();
   expect(firstControlsBox).not.toBeNull();
   expect(firstHeadingBox).not.toBeNull();
   expect(firstControlsBox.y).toBeGreaterThanOrEqual(47);
 
-  await panel.evaluate((element) => { element.scrollTop = 620; });
-  await expect.poll(() => panel.evaluate((element) => element.scrollTop)).toBe(620);
+  await panel.evaluate(element => { element.scrollTop = 620; });
+  await expect.poll(() => panel.evaluate(element => element.scrollTop)).toBe(620);
   const secondControlsBox = await controls.boundingBox();
   expect(secondControlsBox).not.toBeNull();
   expect(Math.abs(secondControlsBox.y - firstControlsBox.y)).toBeLessThanOrEqual(1);
@@ -68,50 +70,46 @@ test("Inventory category tabs stay visible while the inventory panel scrolls", a
   expect(stickyBackground.backgroundColor).toBe("rgba(0, 0, 0, 0)");
   expect(stickyBackground.borderBottomWidth).toBe("0px");
 
-  await tabs.locator('[data-category="tool"]').click();
-  await expect(tabs.locator('[data-category="tool"]')).toHaveAttribute("aria-selected", "true");
-  await expect(modeButton).toBeVisible();
-  await expect(modeButton).toHaveText("[Click Mode: Info]");
+  await navigateToCategory(page, "tool");
+  await expect(label).toHaveText("Tool [3/6]");
+  await expect(modeButton).toHaveText("Click Mode: Info");
   await expect(modeButton).toHaveAttribute("data-click-mode", "info");
   await modeButton.click();
-  await expect(modeButton).toHaveText("[Click Mode: Equip]");
+  await expect(modeButton).toHaveText("Click Mode: Equip");
   await modeButton.click();
-  await expect(modeButton).toHaveText("[Click Mode: Drag]");
+  await expect(modeButton).toHaveText("Click Mode: Drag");
   await modeButton.click();
-  await expect(modeButton).toHaveText("[Click Mode: Info]");
+  await expect(modeButton).toHaveText("Click Mode: Info");
 
-  for (const category of ["sword", "artifact"]) {
-    await tabs.locator('[data-category="' + category + '"]').click();
-    await expect(modeButton).toHaveText("[Click Mode: Info]");
-    await modeButton.click();
-    await expect(modeButton).toHaveText("[Click Mode: Equip]");
-    await modeButton.click();
-    await expect(modeButton).toHaveText("[Click Mode: Drag]");
-    await modeButton.click();
-    await expect(modeButton).toHaveText("[Click Mode: Info]");
-  }
-
-  await tabs.locator('[data-category="liquid"]').click();
-  await expect(modeButton).toHaveText("[Click Mode: Drop]");
+  await navigateToCategory(page, "sword");
+  await expect(modeButton).toHaveText("Click Mode: Info");
   await modeButton.click();
-  await expect(modeButton).toHaveText("[Click Mode: Info]");
+  await expect(modeButton).toHaveText("Click Mode: Equip");
   await modeButton.click();
-  await expect(modeButton).toHaveText("[Click Mode: Drop]");
+  await expect(modeButton).toHaveText("Click Mode: Drag");
+  await modeButton.click();
+  await expect(modeButton).toHaveText("Click Mode: Info");
 
-  await tabs.locator('[data-category="skill_tree"]').click();
+  await navigateToCategory(page, "artifact");
+  await expect(modeButton).toHaveText("Click Mode: Info");
+  await navigateToCategory(page, "liquid");
+  await expect(modeButton).toHaveText("Click Mode: Drop");
+  await modeButton.click();
+  await expect(modeButton).toHaveText("Click Mode: Info");
+  await modeButton.click();
+  await expect(modeButton).toHaveText("Click Mode: Drop");
+
+  await navigateToCategory(page, "skill_tree");
   await expect(panel.locator(".upgrade-center")).toBeVisible();
   await expect(panel.locator(".upgrade-category-tab")).toHaveCount(4);
   await expect(panel.locator(".upgrade-category-tab").nth(0)).toContainText("Combat & Damage");
   await expect(modeButton).toBeHidden();
 
-  await tabs.locator('[data-category="item"]').click();
-  await expect(modeButton).toHaveText("[Click Mode: Drop]");
+  await navigateToCategory(page, "item");
+  await expect(modeButton).toHaveText("Click Mode: Drop");
   await modeButton.click();
-  await expect(modeButton).toHaveText("[Click Mode: Info]");
-  await modeButton.click();
-  await expect(modeButton).toHaveText("[Click Mode: Drop]");
+  await expect(modeButton).toHaveText("Click Mode: Info");
 });
-
 
 test("only Item remembers each biome drawer state across visits and reloads", async ({page}) => {
   const allBiomes = ["plains", "tundra", "cave", "deep_caverns", "desert", "jungle", "ocean"];
@@ -139,10 +137,10 @@ test("only Item remembers each biome drawer state across visits and reloads", as
   await expect(page.locator('#inventory-content [data-inventory-drawer="plains"]')).not.toHaveAttribute("open", "");
   await expect(page.locator('#inventory-content [data-inventory-drawer="tundra"]')).not.toHaveAttribute("open", "");
 
-  await page.locator('[data-category="tool"]').click();
+  await navigateToCategory(page, "tool");
   await expect(page.locator('#inventory-content [data-inventory-drawer="plains"]')).toHaveAttribute("open", "");
   await page.locator('#inventory-content [data-inventory-drawer="cave"] > summary').click();
-  await page.locator('[data-category="item"]').click();
+  await navigateToCategory(page, "item");
   await expect(page.locator('#inventory-content [data-inventory-drawer="plains"]')).not.toHaveAttribute("open", "");
   await expect(page.locator('#inventory-content [data-inventory-drawer="tundra"]')).not.toHaveAttribute("open", "");
   await expect(page.locator('#inventory-content [data-inventory-drawer="cave"]')).toHaveAttribute("open", "");
