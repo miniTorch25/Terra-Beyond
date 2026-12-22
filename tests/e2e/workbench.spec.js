@@ -4,7 +4,7 @@ async function selectWorkbenchPage(page,pageId){
   await page.locator("[data-workbench-menu-toggle]:visible").click();
   await page.locator('#workbench-page-menu [data-workbench-page="'+pageId+'"]').click();
 }
-test("Workbench opens with Inventory-style navigation and keeps locked stations gated",async({page})=>{
+test("Workbench opens with Inventory-style navigation and keeps locked stations navigable",async({page})=>{
   await page.goto("/");
   await page.locator("#craft-open").click();
   await expect(page.locator("#craft-title")).toHaveText("Workbench");
@@ -14,8 +14,10 @@ test("Workbench opens with Inventory-style navigation and keeps locked stations 
   await expect(page.locator("#crafting-table-locked")).toBeVisible();
   await page.locator("[data-workbench-menu-toggle]:visible").click();
   const furnace=page.locator('#workbench-page-menu [data-workbench-page="furnace"]');
-  await expect(furnace).toBeDisabled();
+  await expect(furnace).toBeEnabled();
   await expect(furnace).toContainText("45 Cobble Rock");
+  await expect(furnace).toContainText("1 Coal");
+  await expect(furnace).not.toContainText("Stone");
   await expect(page.locator("#workbench-crafting")).toBeHidden();
 });
 test("Crafting Table lock card shows its unlock requirements",async({page})=>{
@@ -340,12 +342,12 @@ test("legacy saves show the Furnace lock and updated unlock cost", async ({ page
   await page.locator("#craft-open").click();
   await page.locator("[data-workbench-menu-toggle]:visible").click();
   const furnace = page.locator('#workbench-page-menu [data-workbench-page="furnace"]');
-  await expect(furnace).toBeDisabled();
+  await expect(furnace).toBeEnabled();
   await expect(page.locator('[data-workbench-page-status="furnace"]')).toHaveText("Locked");
   const cost = page.locator('[data-workbench-page-cost="furnace"]');
-  await expect(cost).toContainText("10 Stone");
-  await expect(cost).toContainText("1 Coal");
   await expect(cost).toContainText("45 Cobble Rock");
+  await expect(cost).toContainText("1 Coal");
+  await expect(cost).not.toContainText("Stone");
 });
 
 test("Legacy Workbench list-page key migrates to the Crafting Table page",async({page})=>{
