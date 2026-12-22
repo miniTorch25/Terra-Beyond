@@ -49,6 +49,7 @@ test("save and load restore mining, inventory, biome, economy, workbench and equ
   assert.equal(saveGameProgress(storage, createProgress()), true);
   const raw = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
   assert.equal(raw.version, GAME_SAVE_VERSION);
+  assert.equal(raw.workbenchUnlockPolicyVersion, 2);
   const restored = loadGameProgress(storage, INVENTORY_ITEMS, 1000);
   assert.equal(restored.currentBiomeId, "tundra");
   assert.equal(restored.state.block.id, "ice_block");
@@ -64,6 +65,34 @@ test("save and load restore mining, inventory, biome, economy, workbench and equ
   assert.equal(restored.skillTreeRefundedPoints,0);
   assert.equal(restored.skillTreeMigrationPending,false);
   assert.equal(getSkillPointBreakdown(restored.skillPointSources, restored.skillTreePoints, restored.skillTreeState).currentBalance, 0);
+});
+
+
+test("legacy saves revoke the Furnace unlock previously granted automatically", () => {
+  const storage = createStorage();
+  saveGameProgress(storage, createProgress());
+  const legacySave = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  delete legacySave.workbenchUnlockPolicyVersion;
+  legacySave.unlockedStations.push("furnace");
+  storage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(legacySave));
+
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS, 1000);
+  assert.equal(restored.workbenchState.unlockedStations.has("furnace"), false);
+  assert.equal(restored.workbenchState.unlockedStations.has("crafting_table"), true);
+  assert.equal(restored.currentBiomeId, "tundra");
+  assert.equal(restored.inventoryState.counts.emerald, 85);
+});
+
+test("current saves preserve a Furnace unlock purchased under the new policy", () => {
+  const storage = createStorage();
+  const progress = createProgress();
+  progress.workbenchState.unlockedStations.add("furnace");
+  saveGameProgress(storage, progress);
+
+  const saved = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  assert.equal(saved.workbenchUnlockPolicyVersion, 2);
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS, 1000);
+  assert.equal(restored.workbenchState.unlockedStations.has("furnace"), true);
 });
 
 test("Item Hotbar assignments round-trip even when the matching Inventory count is zero", () => {
