@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures.js";
+import { test, expect, navigateToCategory } from "./fixtures.js";
 
 async function unlockTundra(page) {
   await page.addInitScript(() => {
