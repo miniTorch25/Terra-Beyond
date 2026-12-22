@@ -142,3 +142,40 @@ export const test = base.extend({
 });
 
 export { expect };
+
+const INVENTORY_CATEGORY_ORDER = ["item", "liquid", "tool", "sword", "artifact", "skill_tree"];
+const INVENTORY_CATEGORY_LABELS = {
+  item: "Item",
+  liquid: "Liquid",
+  tool: "Tool",
+  sword: "Sword",
+  artifact: "Artifact",
+  skill_tree: "Skill Tree",
+};
+
+/**
+ * Select a category through the current Previous/Next Inventory navigation.
+ * Tests should exercise the same navigation controls that players use.
+ */
+export async function navigateToCategory(page, category) {
+  const targetIndex = INVENTORY_CATEGORY_ORDER.indexOf(category);
+  if (targetIndex < 0) throw new Error("Unknown Inventory category: " + category);
+
+  const label = page.locator("#inventory-category-label");
+  const currentText = await label.textContent();
+  const match = currentText?.match(/\\[(\\d+)\\/(\\d+)\\]/);
+  if (!match) throw new Error("Inventory category position is missing");
+
+  const currentIndex = Number(match[1]) - 1;
+  const steps = (targetIndex - currentIndex + INVENTORY_CATEGORY_ORDER.length)
+    % INVENTORY_CATEGORY_ORDER.length;
+  for (let step = 0; step < steps; step += 1) {
+    await page.locator("#inventory-category-next").click();
+  }
+
+  await expect(label).toHaveText(
+    INVENTORY_CATEGORY_LABELS[category] + " [" + (targetIndex + 1)
+      + "/" + INVENTORY_CATEGORY_ORDER.length + "]"
+  );
+}
+
