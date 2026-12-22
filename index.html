@@ -89,16 +89,14 @@
       <div class="inventory-heading-actions"><button class="ui-half-toggle" type="button" data-ui-half="inventory" aria-label="Split Inventory to half screen" aria-pressed="false">↕</button><button class="ui-position-toggle" type="button" data-ui-position="inventory" aria-label="Move Inventory to top half" disabled>↑</button><button class="inventory-close" id="inventory-close" type="button" aria-label="Close inventory">×</button></div>
     </div>
     <div class="inventory-controls">
-      <div class="inventory-tabs" role="tablist" aria-label="Inventory categories">
-        <button class="inventory-tab is-active" type="button" role="tab" aria-selected="true" data-category="item">Item <span class="tab-check" aria-hidden="true">✓</span></button>
-        <button class="inventory-tab" type="button" role="tab" aria-selected="false" data-category="liquid">Liquid</button>
-        <button class="inventory-tab" type="button" role="tab" aria-selected="false" data-category="tool">Tool</button>
-        <button class="inventory-tab" type="button" role="tab" aria-selected="false" data-category="sword">Sword</button>
-        <button class="inventory-tab" type="button" role="tab" aria-selected="false" data-category="artifact">Artifact</button>
-        <button class="inventory-tab" type="button" role="tab" aria-selected="false" data-category="skill_tree">Skill Tree</button>
-      </div>
-      <div class="inventory-mode-control">
-        <button class="inventory-tab inventory-mode-toggle" id="inventory-click-mode" type="button" aria-label="Click Mode: Drop" aria-pressed="false">[Click Mode: Drop]</button>
+      <div class="inventory-navigation" id="inventory-navigation" role="group" aria-label="Inventory navigation">
+        <button class="inventory-nav-arrow" id="inventory-category-previous" type="button" aria-label="Previous Inventory category">◀</button>
+        <div class="inventory-category-label" id="inventory-category-label" aria-live="polite">Item [1/6]</div>
+        <div class="inventory-mode-control" id="inventory-mode-control">
+          <button class="inventory-mode-toggle" id="inventory-click-mode" type="button" aria-label="Click Mode: Drop" aria-pressed="false">Click Mode: Drop</button>
+          <div class="inventory-mode-indicators" id="inventory-mode-indicators" aria-hidden="true"></div>
+        </div>
+        <button class="inventory-nav-arrow" id="inventory-category-next" type="button" aria-label="Next Inventory category">▶</button>
       </div>
     </div>
     <div class="inventory-content" id="inventory-content"></div>
