@@ -96,7 +96,7 @@ test("Omnidraw Syringe recipe is shown in Deep Caverns and can be crafted once",
  const recipe=page.locator('.recipe-card[data-recipe="omnidraw_syringe"]');
  await expect(recipe).toBeVisible();
  await expect(recipe).toContainText("Omnidraw Syringe");
- await recipe.click();
+ await recipe.locator('.recipe-card-action').click();
  await expect(page.locator('.recipe-card[data-recipe="omnidraw_syringe"]')).toHaveCount(0);
  await expect(page.locator("#helper-text")).toContainText("Crafted Omnidraw Syringe");
 });
@@ -264,7 +264,7 @@ test("Picking Gloves recipe appears in Artifact and crafts from the exact Plains
  await expect(recipe.locator('.recipe-ingredient[title^="Oak Planks"]')).toHaveCount(1);
  await expect(recipe).toContainText("4");
  await expect(recipe).toContainText("8");
- await recipe.click();
+ await recipe.locator('.recipe-card-action').click();
  await expect(page.locator("#helper-text")).toContainText("Crafted Picking Gloves ×1");
 
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("terra-beyond-game-save")));
@@ -446,4 +446,73 @@ test("Enchanting Table page is restored after reload",async({page})=>{
   await page.reload();
   await expect(page.locator("#enchanting-panel")).toBeVisible();
   await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Enchanting Table [3/3]");
+});
+
+
+test("Crafting recipes use a compact two-column layout with a full details dialog", async ({page})=>{
+  await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
+    version:1,savedAt:Date.now(),currentBiomeId:"plains",unlockedBiomeIds:["plains"],
+    blockId:"grass",blockHp:15,inventoryCounts:{item_grass:128,oak_planks:4,cobble_rock:4,emerald:8},
+    detachedItems:[],nextWorldItemId:1,catalystBalance:100,
+    unlockedStations:["crafting_table"],craftedRecipes:[],equipment:{},
+    furnaceState:{inputs:[],fuels:[],progressSeconds:0,fuelRemainingSeconds:0}
+  })));
+  await page.setViewportSize({width:375,height:812});
+  await page.goto("/");
+  await page.locator("#craft-open").click();
+  await selectWorkbenchPage(page,"crafting_table");
+  await page.locator('[data-craft-category="artifact"]').click();
+
+  const recipe=page.locator('.recipe-card[data-recipe="picking_gloves"]');
+  await expect(recipe).toBeVisible();
+  await expect(recipe.locator(".recipe-material-preview .recipe-ingredient")).toHaveCount(3);
+  await expect(recipe.locator(".recipe-more-materials")).toHaveText("+1");
+  await expect(recipe.locator(".recipe-flavor")).toHaveCount(0);
+  const columnCount=await page.locator("#workbench-recipes").evaluate(node=>getComputedStyle(node).gridTemplateColumns.trim().split(/\\s+/).length);
+  expect(columnCount).toBe(2);
+
+  await recipe.locator("[data-recipe-info]").click();
+  await expect(page.locator("#recipe-detail-overlay")).toBeVisible();
+  await expect(page.locator("#recipe-detail-name")).toHaveText("Picking Gloves");
+  await expect(page.locator("#recipe-detail-description")).toContainText("instantly breaks a targeted block");
+  await expect(page.locator("#recipe-detail-materials .recipe-detail-cost-row")).toHaveCount(4);
+  await expect(page.locator("#recipe-detail-requirements")).toContainText("None");
+
+  await page.locator("#recipe-detail-craft").click();
+  await expect(page.locator("#helper-text")).toContainText("Crafted Picking Gloves ×1");
+  await expect(page.locator("#recipe-detail-status")).toHaveText("Already crafted");
+  await expect(page.locator("#recipe-detail-craft")).toBeDisabled();
+});
+
+test("Craft quantity buttons are hidden behind the Workbench menu and keep the selected amount", async ({page})=>{
+  await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
+    version:1,savedAt:Date.now(),currentBiomeId:"plains",unlockedBiomeIds:["plains"],
+    blockId:"grass",blockHp:15,inventoryCounts:{wood_scrap:100,oak_planks:20,item_grass:100},
+    detachedItems:[],nextWorldItemId:1,catalystBalance:100,
+    unlockedStations:["crafting_table"],craftedRecipes:[],equipment:{},
+    furnaceState:{inputs:[],fuels:[],progressSeconds:0,fuelRemainingSeconds:0}
+  })));
+  await page.goto("/");
+  await page.locator("#craft-open").click();
+  await selectWorkbenchPage(page,"crafting_table");
+
+  const toggle=page.locator("#craft-quantity-menu-toggle");
+  const controls=page.locator("#craft-quantity-controls");
+  await expect(toggle).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-expanded","false");
+  await expect(controls).toBeHidden();
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded","true");
+  await expect(controls).toBeVisible();
+  await controls.locator('[data-craft-quantity="25"]').click();
+  await expect(controls.locator('[data-craft-quantity="25"]')).toHaveAttribute("aria-pressed","true");
+
+  await page.locator('[data-craft-category="tool"]').click();
+  await expect(toggle).toBeHidden();
+  await expect(controls).toBeHidden();
+  await page.locator('[data-craft-category="item"]').click();
+  await expect(toggle).toBeVisible();
+  await expect(controls).toBeVisible();
+  await expect(controls.locator('[data-craft-quantity="25"]')).toHaveAttribute("aria-pressed","true");
 });

@@ -148,3 +148,67 @@
 
 .workbench-coming-soon{min-height:150px;align-content:center;justify-items:center}
 .workbench-coming-soon p{font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
+
+
+/* Compact Crafting Table recipe grid and full recipe information dialog. */
+.workbench-recipes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+.recipe-card{position:relative;display:flex;min-width:0;min-height:112px;overflow:hidden;border:1px solid #526b53;border-radius:9px;background:#1a2a20;color:#edf4ec}
+.recipe-card.is-unavailable{border-color:#66534c}
+.recipe-card[aria-disabled="true"]{opacity:.78}
+.recipe-card-action{display:flex;width:100%;min-width:0;min-height:112px;flex-direction:column;align-items:stretch;justify-content:space-between;gap:7px;padding:18px 7px 7px;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.recipe-card-action:disabled{cursor:not-allowed}
+.recipe-card-heading{display:flex;min-width:0;align-items:center;gap:6px}
+.recipe-result-image{width:38px;height:38px;flex:0 0 38px;object-fit:contain;image-rendering:pixelated}
+.recipe-card-title{display:flex;min-width:0;flex-direction:column;gap:3px}
+.recipe-card-title strong{display:-webkit-box;overflow:hidden;color:#edf4ec;font-size:11px;font-weight:850;line-height:1.2;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.recipe-status{overflow:hidden;color:#a9bda6;font-size:8px;line-height:1.2;text-overflow:ellipsis;white-space:nowrap}
+.recipe-card.is-unavailable .recipe-status{color:#d5a49b}
+.recipe-material-preview{display:flex;min-width:0;flex-wrap:wrap;align-items:center;gap:3px}
+.recipe-material-preview .recipe-ingredient{min-height:19px;gap:1px}
+.recipe-material-preview .recipe-ingredient img{width:17px;height:17px}
+.recipe-material-preview .recipe-ingredient small{font-size:8px}
+.recipe-more-materials{display:inline-flex;min-width:20px;height:19px;align-items:center;justify-content:center;padding:0 4px;border:1px solid #607b57;border-radius:5px;color:#d4e7bd;font-size:9px;font-weight:900}
+.recipe-craft-amount{align-self:flex-end;color:#cfe4ae;font-size:9px;font-weight:900}
+.recipe-info-button{position:absolute;top:4px;left:4px;z-index:2;display:grid;width:20px;height:20px;place-items:center;padding:0;border:1px solid #93ac7e;border-radius:50%;background:#31472f;color:#f3f8ec;font-size:12px;font-weight:950;line-height:1;cursor:pointer}
+.recipe-info-button:focus-visible,.recipe-card-action:focus-visible{outline:2px solid #d6e9b9;outline-offset:2px}
+.recipe-card:has(.recipe-card-action:not(:disabled)):active{border-color:#a3c47c;background:#263b2b}
+.craft-quantity-toolbar{display:flex;align-items:center;gap:7px;margin:0 0 10px}
+.craft-quantity-menu-toggle{display:grid;width:34px;height:32px;flex:0 0 34px;place-items:center;border:1px solid #78965f;border-radius:7px;background:#263a2b;color:#e4efdc;font-size:17px;font-weight:900;cursor:pointer}
+.craft-quantity-menu-toggle[hidden],.craft-quantity-controls[hidden]{display:none}
+.craft-quantity-controls{display:flex;min-width:0;flex-wrap:wrap;gap:5px}
+.craft-quantity-controls button{min-width:39px;min-height:30px;padding:0 7px;border:1px solid #526b53;border-radius:6px;background:#1a2a20;color:#c4d3bd;font-size:10px;font-weight:850}
+.craft-quantity-controls button.is-active,.craft-quantity-controls button[aria-pressed="true"]{border-color:#a3c47c;background:#354e35;color:#f0f7e8}
+.recipe-detail-card{display:flex;flex-direction:column;gap:10px}
+.recipe-detail-topline{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.recipe-detail-heading{min-width:0;margin:0}
+.recipe-detail-heading h2{overflow-wrap:anywhere}
+.recipe-detail-heading small{display:block;margin-top:4px;color:#b9cbb2;font-size:10px}
+.recipe-detail-close{width:32px;height:32px;flex:0 0 32px;border:1px solid #607b57;border-radius:8px;background:#24372a;color:#edf4ec;font-size:21px;line-height:1;cursor:pointer}
+.recipe-detail-card .detail-item-description{margin:0}
+.recipe-detail-status{margin:0;padding:8px 10px;border:1px solid #607b57;border-radius:7px;background:#233628;color:#d6e7cd;font-size:11px;font-weight:850}
+.recipe-detail-status[data-state="ready"]{border-color:#6d9d68;color:#c8e8bd}
+.recipe-detail-status[data-state="missing"],.recipe-detail-status[data-state="locked"]{border-color:#87645a;color:#e7b4a9}
+.recipe-detail-status[data-state="crafted"]{border-color:#8a8056;color:#e5d9a7}
+.recipe-detail-section{padding-top:9px;border-top:1px solid #405744}
+.recipe-detail-cost-list{display:grid;gap:4px;margin-top:6px}
+.recipe-detail-cost-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px;border:1px solid #405744;border-radius:7px;background:#1a2a20}
+.recipe-detail-cost-row>img{width:30px;height:30px;object-fit:contain;image-rendering:pixelated}
+.recipe-detail-cost-copy{display:flex;min-width:0;flex-direction:column;gap:3px}
+.recipe-detail-cost-copy strong{overflow-wrap:anywhere;color:#edf4ec;font-size:11px}
+.recipe-detail-cost-copy small{color:#a9bda6;font-size:9px;line-height:1.35}
+.recipe-detail-cost-row>b{color:#d7e8c9;font-size:11px;white-space:nowrap}
+.recipe-detail-cost-row.is-insufficient{border-color:#74554e}
+.recipe-detail-cost-row.is-insufficient .recipe-detail-cost-copy small{color:#e2a59a}
+.recipe-detail-empty{margin:7px 0 0;color:#9fb39b;font-size:10px}
+.recipe-detail-craft-button{width:100%;min-height:42px;margin-top:2px;border:1px solid #91ae70;border-radius:8px;background:#354e35;color:#f0f7e8;font-size:12px;font-weight:900;cursor:pointer}
+.recipe-detail-craft-button:disabled{border-color:#525d50;background:#303932;color:#a1a99e;cursor:not-allowed}
+@media(max-width:420px){
+  .workbench-recipes{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .recipe-card,.recipe-card-action{min-height:106px}
+  .recipe-card-action{gap:5px;padding:17px 5px 6px}
+  .recipe-result-image{width:32px;height:32px;flex-basis:32px}
+  .recipe-card-title strong{font-size:10px}
+  .recipe-material-preview .recipe-ingredient img{width:15px;height:15px}
+  .recipe-info-button{width:19px;height:19px;font-size:11px}
+  .recipe-detail-card{padding:16px}
+}

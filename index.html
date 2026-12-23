@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="./styles.css?v=inventory-page-jump-menu-20261222">
   <link rel="stylesheet" href="./artifact-hotbar.css?v=dynamite-count-position-20261201">
   <link rel="stylesheet" href="./item-hotbar.css?v=item-hotbar-unequip-20261218">
-<link rel="stylesheet" href="./workbench.css?v=workbench-enchanting-table-20261222">
+<link rel="stylesheet" href="./workbench.css?v=crafting-recipe-detail-grid-20261223">
   <link rel="stylesheet" href="./loading-screen.css?v=boot-loading-screen-20261202">
 </head>
 <body class="is-game-loading" aria-busy="true">
@@ -153,7 +153,30 @@
       <div class="workbench-lock-cost" id="crafting-table-lock-cost"><span class="workbench-lock-cost-title">Cost</span><div class="workbench-lock-cost-items" data-workbench-lock-cost-list="crafting_table"></div></div>
       <button class="workbench-unlock-button" id="crafting-table-unlock" type="button" data-workbench-unlock="crafting_table">Unlock Crafting Table</button>
     </div>
-    <section class="workbench-crafting" id="workbench-crafting" hidden><div class="workbench-section-heading"><h3>Crafting Recipes</h3><span id="equipped-tool-label">No tool equipped</span></div><div class="workbench-tabs" role="tablist" aria-label="Crafting categories"><button type="button" class="workbench-tab is-active" data-craft-category="item" aria-selected="true">Item</button><button type="button" class="workbench-tab" data-craft-category="tool" aria-selected="false">Tool</button><button type="button" class="workbench-tab" data-craft-category="artifact" aria-selected="false">Artifact</button></div><div class="craft-quantity-controls" id="craft-quantity-controls" role="group" aria-label="Crafting quantity"><button type="button" data-craft-quantity="1" aria-pressed="true">x1</button><button type="button" data-craft-quantity="5" aria-pressed="false">x5</button><button type="button" data-craft-quantity="25" aria-pressed="false">x25</button><button type="button" data-craft-quantity="100" aria-pressed="false">x100</button><button type="button" data-craft-quantity="max" aria-pressed="false">xMax</button></div><div class="workbench-recipes" id="workbench-recipes"></div></section>
+    <section class="workbench-crafting" id="workbench-crafting" hidden><div class="workbench-section-heading"><h3>Crafting Recipes</h3><span id="equipped-tool-label">No tool equipped</span></div><div class="workbench-tabs" role="tablist" aria-label="Crafting categories"><button type="button" class="workbench-tab is-active" data-craft-category="item" aria-selected="true">Item</button><button type="button" class="workbench-tab" data-craft-category="tool" aria-selected="false">Tool</button><button type="button" class="workbench-tab" data-craft-category="artifact" aria-selected="false">Artifact</button></div><div class="craft-quantity-toolbar"><button type="button" class="craft-quantity-menu-toggle" id="craft-quantity-menu-toggle" aria-label="Show crafting quantities" aria-controls="craft-quantity-controls" aria-expanded="false"><span aria-hidden="true">☰</span></button><div class="craft-quantity-controls" id="craft-quantity-controls" role="group" aria-label="Crafting quantity" hidden><button type="button" data-craft-quantity="1" aria-pressed="true">x1</button><button type="button" data-craft-quantity="5" aria-pressed="false">x5</button><button type="button" data-craft-quantity="25" aria-pressed="false">x25</button><button type="button" data-craft-quantity="100" aria-pressed="false">x100</button><button type="button" data-craft-quantity="max" aria-pressed="false">xMax</button></div></div><div class="workbench-recipes" id="workbench-recipes"></div></section>
+  </section>
+
+  <section class="item-detail-overlay recipe-detail-overlay" id="recipe-detail-overlay" aria-hidden="true" hidden>
+    <article class="item-detail-card recipe-detail-card" id="recipe-detail-card" role="dialog" aria-modal="true" aria-labelledby="recipe-detail-name" tabindex="-1">
+      <div class="recipe-detail-topline">
+        <div class="detail-item-heading recipe-detail-heading">
+          <img id="recipe-detail-image" src="" alt="">
+          <div><h2 id="recipe-detail-name"></h2><small id="recipe-detail-meta"></small></div>
+        </div>
+        <button class="recipe-detail-close" id="recipe-detail-close" type="button" aria-label="Close recipe details">×</button>
+      </div>
+      <p class="detail-item-description" id="recipe-detail-description"></p>
+      <p class="recipe-detail-status" id="recipe-detail-status" data-state="missing" role="status" aria-live="polite"></p>
+      <section class="recipe-detail-section" aria-labelledby="recipe-detail-materials-title">
+        <span class="detail-label" id="recipe-detail-materials-title">Materials</span>
+        <div class="recipe-detail-cost-list" id="recipe-detail-materials"></div>
+      </section>
+      <section class="recipe-detail-section" aria-labelledby="recipe-detail-requirements-title">
+        <span class="detail-label" id="recipe-detail-requirements-title">Requirements</span>
+        <div class="recipe-detail-cost-list" id="recipe-detail-requirements"></div>
+      </section>
+      <button class="recipe-detail-craft-button" id="recipe-detail-craft" type="button" disabled>Craft ×1</button>
+    </article>
   </section>
   <section class="simple-panel navigation-panel workbench-panel furnace-panel" id="furnace-panel" data-nav-panel="furnace" aria-labelledby="furnace-title" aria-hidden="true" hidden>
     <div class="inventory-heading"><h2 id="furnace-title">Workbench</h2><div class="inventory-heading-actions"><button class="inventory-close" type="button" data-panel-close aria-label="Close Workbench">×</button><button class="ui-half-toggle" type="button" data-ui-half="furnace" aria-label="Split Workbench to half screen" aria-pressed="false">↕</button><button class="ui-position-toggle" type="button" data-ui-position="furnace" aria-label="Move Workbench to top half" disabled>↑</button></div></div>
@@ -586,6 +609,6 @@
     <button class="menu-button" id="map-open" type="button" data-nav-target="map" aria-label="Open Map" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⌖</span><span>Map</span></button>
   </nav>
   </div>
-  <script type="module" src="./src/main.js?v=workbench-enchanting-table-20261222"></script>
+  <script type="module" src="./src/main.js?v=crafting-recipe-detail-grid-20261223"></script>
 </body>
 </html>

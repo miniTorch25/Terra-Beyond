@@ -8,7 +8,7 @@ import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./
 import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=prestige-cap-15-20261221";
 import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=equipment-damage-stacking-20261220";
 import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, resetWorkbenchForPrestige, craftRecipe } from "./workbench.js?v=workbench-prestige-stations-20261222";
-import { renderRecipeCard } from "./workbench-ui.js?v=bulk-crafting-20261130";
+import { renderRecipeCard } from "./workbench-ui.js?v=crafting-recipe-detail-grid-20261223";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, setPrimaryEquipment } from "./equipment.js?v=auto-equip-act-tree-20261221";
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState } from "./artifact-abilities.js?v=skill-upgrade-system-restored-20261220";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js?v=skill-upgrade-system-restored-20261220";
@@ -218,7 +218,7 @@ const elements = {
   moreTitle: document.querySelector("#more-title"),
   moreBack: document.querySelector("#more-back"),
   baseDamage:document.querySelector("#base-damage"),blockDamage:document.querySelector("#block-damage"),mobDamage:document.querySelector("#mob-damage"),
-  workbenchCrafting:document.querySelector("#workbench-crafting"),workbenchRecipes:document.querySelector("#workbench-recipes"),workbenchTabs:[...document.querySelectorAll(".workbench-tab")],craftQuantityControls:document.querySelector("#craft-quantity-controls"),equippedToolLabel:document.querySelector("#equipped-tool-label"),
+  workbenchCrafting:document.querySelector("#workbench-crafting"),workbenchRecipes:document.querySelector("#workbench-recipes"),workbenchTabs:[...document.querySelectorAll(".workbench-tab")],craftQuantityControls:document.querySelector("#craft-quantity-controls"),craftQuantityMenuToggle:document.querySelector("#craft-quantity-menu-toggle"),recipeDetailOverlay:document.querySelector("#recipe-detail-overlay"),recipeDetailCard:document.querySelector("#recipe-detail-card"),recipeDetailClose:document.querySelector("#recipe-detail-close"),recipeDetailImage:document.querySelector("#recipe-detail-image"),recipeDetailName:document.querySelector("#recipe-detail-name"),recipeDetailMeta:document.querySelector("#recipe-detail-meta"),recipeDetailDescription:document.querySelector("#recipe-detail-description"),recipeDetailStatus:document.querySelector("#recipe-detail-status"),recipeDetailMaterials:document.querySelector("#recipe-detail-materials"),recipeDetailRequirements:document.querySelector("#recipe-detail-requirements"),recipeDetailCraft:document.querySelector("#recipe-detail-craft"),equippedToolLabel:document.querySelector("#equipped-tool-label"),
   furnaceLocked:document.querySelector("#furnace-locked"),furnaceWorkspace:document.querySelector("#furnace-workspace"),enchantingTitle:document.querySelector("#enchanting-title"),workbenchPageLabels:[...document.querySelectorAll("[data-workbench-page-label]")],
   workbenchPageMenu:document.querySelector("#workbench-page-menu"),workbenchPageMenuDialog:document.querySelector("#workbench-page-menu-dialog"),workbenchPageMenuClose:document.querySelector("#workbench-page-menu-close"),
   workbenchPageMenuButtons:[...document.querySelectorAll("[data-workbench-page]")],workbenchPageMenuToggles:[...document.querySelectorAll("[data-workbench-menu-toggle]")],
@@ -347,6 +347,8 @@ let lastFurnaceTickAt=Date.now();
 let activeCraftCategory="item";
 let activeFurnaceCategory="common";
 let selectedCraftQuantity="1";
+let isCraftQuantityMenuOpen=false;
+let activeRecipeDetailId=null;
 let equipmentState=createEquipmentState();
 let itemHotbarState=createItemHotbarState();
 let artifactAbilityState=createArtifactAbilityState();
@@ -1588,6 +1590,87 @@ function navigateWorkbenchPage(direction){
   const nextIndex=(index+direction+WORKBENCH_PAGE_IDS.length)%WORKBENCH_PAGE_IDS.length;
   showWorkbenchPage(WORKBENCH_PAGE_IDS[nextIndex]);
 }
+
+function getRecipeCategory(recipeId) {
+  return Object.entries(RECIPES).find(([, recipes]) => recipes.some(recipe => recipe.id === recipeId))?.[0] || "item";
+}
+
+function renderRecipeDetailCosts(costs, quantity, discount = 0, isMaterial = false) {
+  const entries = Object.entries(costs || {});
+  if (!entries.length) return '<p class="recipe-detail-empty">None</p>';
+  return entries.map(([id, amount]) => {
+    const item = inventoryItems.find(entry => entry.id === id);
+    const perCraft = isMaterial ? Math.max(1, Math.ceil(amount * (1 - discount))) : amount;
+    const total = isMaterial && quantity > 0 ? perCraft * quantity : perCraft;
+    const owned = getInventoryCount(inventoryState, id);
+    const enough = owned >= total;
+    const detail = isMaterial
+      ? 'Per craft ×' + perCraft + ' · Total ×' + total + ' · Owned ×' + owned
+      : 'Required ×' + perCraft + ' · Owned ×' + owned;
+    return '<div class="recipe-detail-cost-row' + (enough ? '' : ' is-insufficient') + '">' +
+      '<img src="' + (item?.image || '') + '" alt="">' +
+      '<span class="recipe-detail-cost-copy"><strong>' + (item?.name || id) + '</strong><small>' + detail + '</small></span>' +
+      '<b>×' + (isMaterial ? total : perCraft) + '</b>' +
+    '</div>';
+  }).join("");
+}
+
+function renderRecipeDetails(recipeId) {
+  const recipe = Object.values(RECIPES).flat().find(entry => entry.id === recipeId);
+  if (!recipe) return false;
+  const category = getRecipeCategory(recipeId);
+  const item = getItemDetails(recipe.itemId);
+  const biome = getBiomeById(recipe.biomeId || "plains");
+  const discount = getSkillBonuses().craftingDiscount;
+  const owned = getInventoryCount(inventoryState, recipe.itemId);
+  const alreadyOwned = Boolean(recipe.unique && (workbenchState.craftedRecipes?.has(recipe.id) || owned > 0));
+  const biomeLocked = !unlockedBiomeIds.has(recipe.biomeId || "plains");
+  const hasMaterials = Object.entries(recipe.materials).every(([id, amount]) =>
+    getInventoryCount(inventoryState, id) >= Math.max(1, Math.ceil(amount * (1 - discount))));
+  const hasRequirements = Object.entries(recipe.requirements).every(([id, amount]) =>
+    getInventoryCount(inventoryState, id) >= amount);
+  const maxCraftable = getMaxCraftableCount(workbenchState, inventoryState, recipe.id, unlockedBiomeIds, discount);
+  const requestedAmount = category === "item"
+    ? (selectedCraftQuantity === "max" ? maxCraftable : Number(selectedCraftQuantity))
+    : 1;
+  const canCraft = requestedAmount > 0 && maxCraftable >= requestedAmount;
+  const status = alreadyOwned ? "Already crafted"
+    : biomeLocked ? "Biome locked"
+      : !hasRequirements ? "Missing requirements"
+        : !hasMaterials ? "Missing materials"
+          : !canCraft ? "Not enough materials" : "Ready to craft";
+
+  elements.recipeDetailImage.src = recipe.image;
+  elements.recipeDetailImage.alt = recipe.name;
+  elements.recipeDetailName.textContent = recipe.name;
+  elements.recipeDetailMeta.textContent = (category === "item" ? "Item" : category === "tool" ? "Tool" : "Artifact") + " · " + (biome?.name || recipe.biomeId || "Plains");
+  elements.recipeDetailDescription.textContent = item?.description || recipe.flavorText || "No description available.";
+  elements.recipeDetailStatus.textContent = status;
+  elements.recipeDetailStatus.dataset.state = canCraft ? "ready"
+    : alreadyOwned ? "crafted" : biomeLocked ? "locked" : "missing";
+  elements.recipeDetailMaterials.innerHTML = renderRecipeDetailCosts(recipe.materials, requestedAmount, discount, true);
+  elements.recipeDetailRequirements.innerHTML = renderRecipeDetailCosts(recipe.requirements, requestedAmount);
+  elements.recipeDetailCraft.disabled = !canCraft;
+  elements.recipeDetailCraft.dataset.recipeId = recipe.id;
+  elements.recipeDetailCraft.dataset.craftAmount = String(requestedAmount);
+  elements.recipeDetailCraft.textContent = requestedAmount > 0 ? "Craft ×" + requestedAmount : "Not Craftable";
+  return true;
+}
+
+function openRecipeDetails(recipeId) {
+  if (!renderRecipeDetails(recipeId)) return;
+  activeRecipeDetailId = recipeId;
+  elements.recipeDetailOverlay.hidden = false;
+  elements.recipeDetailOverlay.setAttribute("aria-hidden", "false");
+  elements.recipeDetailCard.focus();
+}
+
+function closeRecipeDetails() {
+  elements.recipeDetailOverlay.hidden = true;
+  elements.recipeDetailOverlay.setAttribute("aria-hidden", "true");
+  activeRecipeDetailId = null;
+}
+
 function renderWorkbench(){
   const tableUnlocked=workbenchState.unlockedStations.has("crafting_table");
   const furnaceUnlocked=workbenchState.unlockedStations.has("furnace");
@@ -1604,7 +1687,9 @@ function renderWorkbench(){
   const equippedTool=getEquippedItem(equipmentState.tool[0],inventoryItems),equippedSword=getEquippedItem(equipmentState.sword[0],inventoryItems);
   elements.equippedToolLabel.textContent="Tool: "+(equippedTool?.name||"None")+" · Sword: "+(equippedSword?.name||"None");
   elements.workbenchTabs.forEach(t=>{const active=t.dataset.craftCategory===activeCraftCategory;t.classList.toggle("is-active",active);t.setAttribute("aria-selected",String(active));});
-  if(elements.craftQuantityControls) elements.craftQuantityControls.hidden=activeCraftCategory!=="item";
+  const showQuantityMenu=activeCraftCategory==="item";
+  if(elements.craftQuantityMenuToggle){elements.craftQuantityMenuToggle.hidden=!showQuantityMenu;elements.craftQuantityMenuToggle.setAttribute("aria-expanded",String(showQuantityMenu&&isCraftQuantityMenuOpen));}
+  if(elements.craftQuantityControls) elements.craftQuantityControls.hidden=!showQuantityMenu||!isCraftQuantityMenuOpen;
   elements.craftQuantityControls?.querySelectorAll("[data-craft-quantity]").forEach(button=>{
     const active=button.dataset.craftQuantity===selectedCraftQuantity;
     button.classList.toggle("is-active",active);
@@ -1626,10 +1711,11 @@ function renderWorkbench(){
         const maxCraftable=getMaxCraftableCount(workbenchState,inventoryState,recipe.id,unlockedBiomeIds,discount);
         const requestedAmount=activeCraftCategory==="item"?(selectedCraftQuantity==="max"?maxCraftable:Number(selectedCraftQuantity)):1;
         const can=requestedAmount>0&&maxCraftable>=requestedAmount;
-        const materials=Object.entries(recipe.materials).map(([id,n])=>icon(id,Math.max(1,Math.ceil(n*(1-discount))))).join("")||'<span class="recipe-none">None</span>';
-        const requirements=Object.entries(recipe.requirements).map(([id,n])=>icon(id,n)).join("")||'<span class="recipe-none">None</span>';
+        const materialEntries=Object.entries(recipe.materials);
+        const materials=materialEntries.slice(0,3).map(([id,n])=>icon(id,Math.max(1,Math.ceil(n*(1-discount))))).join("")||'<span class="recipe-none">None</span>';
+        const extraMaterialsCount=Math.max(0,materialEntries.length-3);
         const status=alreadyOwned?"Already crafted":biomeLocked?"Biome locked":!hasRequirements?"Missing requirements":!hasMaterials?"Missing materials":!can?"Not enough materials":"Ready to craft";
-        return renderRecipeCard(recipe,inventoryItems,{can,status,materials,requirements,craftAmount:requestedAmount});
+        return renderRecipeCard(recipe,{can,status,materials,extraMaterialsCount,craftAmount:requestedAmount});
       }).join("");
     }
   }
@@ -1712,7 +1798,7 @@ function handleCraftRecipe(id, quantity = 1) {
   if (!result.success) {
     elements.helper.textContent = "Cannot craft this recipe: " + result.reason + ".";
     showToast("warning", getCraftFailureAdvice(result.reason));
-    return;
+    return false;
   }
 
   workbenchState = result.workbenchState;
@@ -1725,6 +1811,7 @@ function handleCraftRecipe(id, quantity = 1) {
     showDropLog({ itemId: result.itemId, amount: result.quantity });
   }
   elements.helper.textContent = "Crafted " + result.item.name + " ×" + result.quantity + ". It is now in your Inventory.";
+  return true;
 }
 function handleAutoEquipItem(id) {
   const item = inventoryItems.find(entry => entry.id === id);
@@ -3300,13 +3387,18 @@ elements.furnaceFuels.addEventListener("click",event=>{
 });
 elements.furnaceTabs.forEach(tab=>tab.addEventListener("click",()=>{activeFurnaceCategory=tab.dataset.furnaceCategory;renderFurnace();}));
 elements.workbenchTabs.forEach(t=>t.addEventListener("click",()=>{activeCraftCategory=t.dataset.craftCategory;renderWorkbench();}));
+elements.craftQuantityMenuToggle?.addEventListener("click",()=>{if(activeCraftCategory!=="item")return;isCraftQuantityMenuOpen=!isCraftQuantityMenuOpen;renderWorkbench();});
 elements.craftQuantityControls?.addEventListener("click",event=>{
   const button=event.target.closest("[data-craft-quantity]");
   if(!button)return;
   selectedCraftQuantity=button.dataset.craftQuantity;
   renderWorkbench();
 });
-elements.workbenchRecipes.addEventListener("click",e=>{const b=e.target.closest("[data-recipe]");if(b&&!b.disabled)handleCraftRecipe(b.dataset.recipe,Number(b.dataset.craftAmount));});
+elements.workbenchRecipes.addEventListener("click",e=>{const info=e.target.closest("[data-recipe-info]");if(info){e.preventDefault();e.stopPropagation();openRecipeDetails(info.dataset.recipeInfo);return;}const b=e.target.closest("[data-recipe-craft]");if(b&&!b.disabled)handleCraftRecipe(b.dataset.recipeCraft,Number(b.dataset.craftAmount));});
+elements.recipeDetailClose.addEventListener("click",closeRecipeDetails);
+elements.recipeDetailOverlay.addEventListener("click",event=>{if(event.target===elements.recipeDetailOverlay)closeRecipeDetails();});
+elements.recipeDetailCard.addEventListener("click",event=>event.stopPropagation());
+elements.recipeDetailCraft.addEventListener("click",()=>{if(!activeRecipeDetailId||elements.recipeDetailCraft.disabled)return;const recipeId=activeRecipeDetailId;const quantity=Number(elements.recipeDetailCraft.dataset.craftAmount||1);if(handleCraftRecipe(recipeId,quantity))renderRecipeDetails(recipeId);});
 elements.workbenchPageMenuToggles.forEach(toggle=>toggle.addEventListener("click",()=>setWorkbenchPageMenuOpen(elements.workbenchPageMenu.hidden)));
 elements.workbenchPageMenuClose.addEventListener("click",()=>setWorkbenchPageMenuOpen(false,true));
 elements.workbenchPageMenu.addEventListener("click",event=>{if(event.target===elements.workbenchPageMenu)setWorkbenchPageMenuOpen(false,true);});
@@ -3951,6 +4043,7 @@ document.addEventListener("keydown", (event) => {
   else if (event.key === "Escape" && !elements.prestigeOverlay.hidden) closePrestigeConfirmation();
   else if (event.key === "Escape" && !elements.biomeUnlockOverlay.hidden) closeBiomeUnlockConfirmation();
   else if (event.key === "Escape" && !elements.duplicateOverlay.hidden) closeDuplicateConfirmation();
+  else if (event.key === "Escape" && !elements.recipeDetailOverlay.hidden) closeRecipeDetails();
   else if (event.key === "Escape" && !elements.biomeDetailOverlay.hidden) closeBiomeDetails();
   else if (event.key === "Escape" && !elements.skillInfoOverlay.hidden) {
     if (skillResetConfirmationOpen) {
