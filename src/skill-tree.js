@@ -67,7 +67,7 @@ export const SKILL_TREE_BRANCHES = fixed([
 
 export const SKILL_UPGRADES = fixed(SKILL_TREE_BRANCHES.flatMap(category => category.nodes));
 const UPGRADE_BY_ID = new Map(SKILL_UPGRADES.map(entry => [entry.id, entry]));
-const UNSCALED_COST_NODE_IDS = new Set(["b_biome_cost","b_block_discovery","b_extra_prestige_sp","c_auto_tool_equip","c_auto_sword_equip","c_auto_craft_artifact","c_keep_workbench_stations"]);
+const UNSCALED_COST_NODE_IDS = new Set(["b_biome_cost","b_block_discovery","b_extra_prestige_sp","c_auto_tool_equip","c_auto_sword_equip","c_auto_craft_artifact","c_keep_artifacts","c_keep_workbench_stations"]);
 
 const LEGACY_SKILL_COSTS = Object.freeze({
   strong_hands:[1,1,2], lucky_break:[1,2,2], field_notes:[2,2,3],
