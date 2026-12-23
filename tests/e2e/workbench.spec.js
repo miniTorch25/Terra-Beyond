@@ -691,3 +691,40 @@ test("Crafting Table recipe status refreshes immediately when mining adds materi
   await expect(copperBar.locator(".recipe-card-action")).toBeEnabled();
   await expect(page.locator("#craft-panel")).toBeVisible();
 });
+
+test("Jungle Pick recipe images load from their biome tool sprite folder", async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem("terra-beyond-game-save", JSON.stringify({
+    version: 1,
+    savedAt: Date.now(),
+    currentBiomeId: "jungle",
+    unlockedBiomeIds: ["plains", "tundra", "cave", "deep_caverns", "desert", "jungle"],
+    blockId: "jungle_log",
+    blockHp: 1215,
+    inventoryCounts: {},
+    detachedItems: [],
+    nextWorldItemId: 1,
+    catalystBalance: 100,
+    unlockedStations: ["crafting_table"],
+    craftedRecipes: [],
+    equipment: {},
+    furnaceState: { inputs: [], fuels: [], progressSeconds: 0, fuelRemainingSeconds: 0 }
+  })));
+
+  await page.goto("/");
+  await page.locator("#craft-open").click();
+  await selectWorkbenchPage(page, "crafting_table");
+  await page.locator('[data-craft-category="tool"]').click();
+
+  const expectedImages = {
+    nickel_alloy_pick: "./sprites/tool/jungle/nickel_alloy_pick.png",
+    jade_pick: "./sprites/tool/jungle/jade_pick.png",
+    titanium_pick: "./sprites/tool/jungle/titanium_pick.png",
+  };
+
+  for (const [recipeId, imagePath] of Object.entries(expectedImages)) {
+    const image = page.locator('.recipe-card[data-recipe="' + recipeId + '"] .recipe-result-image');
+    await expect(image).toBeVisible();
+    await expect(image).toHaveAttribute("src", imagePath);
+    await expect.poll(() => image.evaluate(element => element.naturalWidth)).toBeGreaterThan(0);
+  }
+});
