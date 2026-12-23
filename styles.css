@@ -2050,6 +2050,7 @@ body[data-biome="lava_fields"] .navigation-panel > .inventory-heading { backgrou
 .skill-upgrade-button { padding:10px 14px; border:1px solid #86b77d; background:linear-gradient(135deg,#3c7048,#274b34); color:#f2f8ed; font-size:13px; }
 .skill-upgrade-button:disabled { border-color:#45564a; background:#29372e; color:#89988b; cursor:default; opacity:.8; }
 .skill-reset-button { display:grid; width:48px; height:48px; place-items:center; padding:0; border:1px solid #7a6750; background:#3a3025; color:#e9c99d; font-size:27px; line-height:1; }
+.skill-reset-button[hidden] { display:none; }
 .skill-reset-button:disabled { border-color:#4a5149; background:#252f28; color:#778579; cursor:default; opacity:.55; }
 .skill-reset-confirm { margin-top:14px; padding:12px; border:1px solid #8a6743; border-radius:10px; background:#3b2d20; }
 .skill-reset-confirm[hidden] { display:none; }
