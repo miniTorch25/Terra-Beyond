@@ -507,13 +507,13 @@ test("Crafting recipes use a compact two-column layout with a full details dialo
     expect(geometry.leftGap).toBeGreaterThan(geometry.cardWidth/2);
   };
 
-  // Verify actual button geometry instead of getComputedStyle(left), which
-  // reports a resolved pixel coordinate even when the authored value is auto.
-  await expectRightAlignment(3,27);
+  // The positioned right inset is measured from the card's inner border edge.
+  // Bounding boxes use the outer edge, so include the card's 1px border.
+  await expectRightAlignment(4,27);
 
   // Desktop must use the same right alignment at its larger dimensions.
   await page.setViewportSize({width:768,height:900});
-  await expectRightAlignment(4,29);
+  await expectRightAlignment(5,29);
   await page.setViewportSize({width:375,height:812});
   await infoButton.click();
   await expect(page.locator("#recipe-detail-overlay")).toBeVisible();
