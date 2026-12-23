@@ -577,6 +577,13 @@ test("Craft quantity buttons are hidden behind the Workbench menu and keep the s
 
 
 test("Craft quantity controls remain in normal flow and do not overlay Workbench navigation", async ({page})=>{
+  await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
+    version:1,savedAt:Date.now(),currentBiomeId:"plains",unlockedBiomeIds:["plains"],
+    blockId:"grass",blockHp:15,inventoryCounts:{wood_scrap:100,oak_planks:20,item_grass:100},
+    detachedItems:[],nextWorldItemId:1,catalystBalance:100,
+    unlockedStations:["crafting_table"],craftedRecipes:[],equipment:{},
+    furnaceState:{inputs:[],fuels:[],progressSeconds:0,fuelRemainingSeconds:0}
+  })));
   await page.setViewportSize({width:375,height:812});
   await page.goto("/");
   await page.locator("#craft-open").click();
