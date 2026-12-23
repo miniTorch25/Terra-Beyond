@@ -4,11 +4,11 @@ import {SKILL_TREE_VERSION,SKILL_TREE_BRANCHES,SKILL_TREE_UPGRADES_ENABLED,creat
 
 const state=levels=>createSkillTreeState({version:SKILL_TREE_VERSION,levels});
 
-test("Upgrade Center defines A-D with all 32 specified upgrade options",()=>{
+test("Upgrade Center defines A-D with all 33 specified upgrade options",()=>{
  assert.equal(SKILL_TREE_UPGRADES_ENABLED,true);
  assert.deepEqual(SKILL_TREE_BRANCHES.map(x=>x.id),["A","B","C","D"]);
- assert.deepEqual(SKILL_TREE_BRANCHES.map(x=>x.nodes.length),[11,11,8,2]);
- assert.equal(SKILL_TREE_BRANCHES.flatMap(x=>x.nodes).length,32);
+ assert.deepEqual(SKILL_TREE_BRANCHES.map(x=>x.nodes.length),[11,11,9,2]);
+ assert.equal(SKILL_TREE_BRANCHES.flatMap(x=>x.nodes).length,33);
 });
 test("new save ranks are versioned, bounded and reject unknown nodes",()=>{
  const s=state({a_base_damage:8,a_critical_hit:5,b_biome_cost:-1,unknown:2});
