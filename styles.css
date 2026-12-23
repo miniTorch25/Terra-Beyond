@@ -2629,3 +2629,21 @@ body[data-biome] .map-biome-row .subbiome-info-toggle:focus-visible {
 .prestige-multi-controls small { color: #c9bdad; font-size: 11px; line-height: 1.45; }
 .prestige-confirm-dialog .prestige-penalty-preview { margin: 0 0 12px; padding: 9px 10px; border: 1px solid #9b744e; border-radius: 8px; background: #3a2d25; color: #f2cfaa; }
 .prestige-penalty-notice { margin: 0; padding: 10px; border: 1px solid #b17f51; border-radius: 8px; background: #392b24; color: #f2c99e; font-size: 12px; font-weight: 800; line-height: 1.5; }
+
+
+/* Auto Equip slot preferences and individually pinned Artifacts. */
+.gear-auto-equip-row{grid-template-columns:minmax(0,1fr) auto auto}
+.gear-auto-equip-settings{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;padding:0;border:1px solid #77858a;border-radius:8px;background:#454b4f;color:#f0f2f3;font-size:17px;font-weight:900;cursor:pointer}
+.auto-equip-slot-panel{display:flex;flex-wrap:wrap;gap:8px;padding:8px;border:1px solid #53645a;border-radius:8px;background:#202c25}
+.auto-equip-slot-panel[hidden]{display:none}
+.auto-equip-slot-option{display:flex;align-items:center;gap:5px;color:#e5eee5;font-size:10px;font-weight:800}
+.auto-equip-slot-option input{accent-color:#9bc77b}
+.equipment-artifact-slot-wrap{position:relative;min-width:0;min-height:0}
+.equipment-artifact-slot-wrap>.equipment-slot-card{width:100%;height:100%}
+.artifact-pin-toggle{position:absolute;top:2px;right:2px;z-index:3;display:grid;place-items:center;width:20px;height:20px;padding:0;border:1px solid #6d7378;border-radius:5px;background:#202326;color:#090a0b;font-size:14px;line-height:1;cursor:pointer}
+.artifact-pin-toggle.is-pinned{border-color:#f1f1f1;background:#5c6064;color:#fff}
+.artifact-pin-toggle:focus-visible,.gear-auto-equip-settings:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.auto-crafting-artifact-toggle{width:100%;min-height:36px;margin:0 0 9px;padding:7px 10px;border:1px solid #77858a;border-radius:8px;background:#454b4f;color:#f1f2f3;font-size:11px;font-weight:900;cursor:pointer}
+.auto-crafting-artifact-toggle[hidden]{display:none}
+.auto-crafting-artifact-toggle[aria-pressed="true"]{border-color:#a3c47c;background:#354e35;color:#f0f7e8}
+.auto-crafting-artifact-toggle:disabled{opacity:.6;cursor:not-allowed}
