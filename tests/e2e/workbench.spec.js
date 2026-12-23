@@ -657,3 +657,37 @@ test("Crafting cards show recipe Requirements after materials and the extra-mate
   expect(ordered).toBe(true);
   await expect(requirements).toBeVisible();
 });
+
+test("Crafting Table recipe status refreshes immediately when mining adds materials", async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem("terra-beyond-game-save", JSON.stringify({
+    version: 1,
+    savedAt: Date.now(),
+    currentBiomeId: "cave",
+    unlockedBiomeIds: ["plains", "cave"],
+    blockId: "copper_ore",
+    blockHp: 1,
+    inventoryCounts: { raw_copper: 3, coal: 5 },
+    detachedItems: [],
+    nextWorldItemId: 1,
+    catalystBalance: 100,
+    workbenchUnlockPolicyVersion: 2,
+    unlockedStations: ["crafting_table"],
+    craftedRecipes: [],
+    equipment: {},
+    furnaceState: { inputs: [], fuels: [], progressSeconds: 0, fuelRemainingSeconds: 0 }
+  })));
+
+  await page.goto("/");
+  await page.locator("#craft-open").click();
+
+  const copperBar = page.locator('.recipe-card[data-recipe="copper_bar"]');
+  await expect(copperBar).toBeVisible();
+  await expect(copperBar.locator(".recipe-status")).toHaveText("Missing materials");
+
+  // One hit breaks this prepared Copper Ore block and adds the missing Raw Copper.
+  await page.locator("#mine-button").click();
+
+  await expect(copperBar.locator(".recipe-status")).toHaveText("Ready to craft");
+  await expect(copperBar.locator(".recipe-card-action")).toBeEnabled();
+  await expect(page.locator("#craft-panel")).toBeVisible();
+});

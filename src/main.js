@@ -3356,7 +3356,14 @@ function mineCurrentBlock() {
     inventoryState = addInventoryItem(inventoryState, drop.itemId, drop.amount);
     if (result.broken && gameSettings.showDropNotifications) showDropLog(drop);
   }
-  if (result.drops.length > 0) renderInventoryCounts();
+  if (result.drops.length > 0) {
+    renderInventoryCounts();
+    // Mining can complete a recipe while the Crafting Table stays open.
+    // Refresh its material availability immediately after inventory changes.
+    if (activeWorkbenchPage === "crafting_table" && activePanels.has("craft")) {
+      renderWorkbench();
+    }
+  }
   const dropMessage = result.drops.map((drop) => {
     const item = inventoryItems.find((entry) => entry.id === drop.itemId);
     return (item?.name || drop.itemId) + " +" + drop.amount;
