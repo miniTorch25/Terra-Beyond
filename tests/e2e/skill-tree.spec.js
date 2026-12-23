@@ -55,3 +55,40 @@ test("Upgrade Center exposes the four categories and purchases upgrades",async({
  await expect(detail.locator("#skill-info-upgrade")).toBeDisabled();
  await expect(detail.locator("#skill-info-upgrade")).toHaveText("Disabled");
 });
+
+test("Upgrade buttons display green progress and split Act-locked upgrades into four sections",async({page})=>{
+ await page.addInitScript(()=>{
+  localStorage.setItem("terra-beyond-game-save",JSON.stringify({
+   version:1,savedAt:Date.now(),currentBiomeId:"plains",unlockedBiomeIds:["plains"],
+   blockId:"grass",blockHp:1,inventoryCounts:{},detachedItems:[],nextWorldItemId:1,
+   catalystBalance:100,prestigeLevel:0,unlockedStations:[],craftedRecipes:[],furnaceState:null,equipment:{},
+   skillTree:{version:3,levels:{a_base_damage:25,a_base_damage_percent:65}},skillTreePoints:5000,
+   skillPointSources:{prestige:0,encyclopedia:0,biomeUnlock:0,recovered:5000}
+  }));
+ });
+ await page.goto("/");
+ await page.locator("#inventory-open").click();
+ const panel=page.locator("#inventory-panel");
+ await navigateToCategory(page,"skill_tree");
+ await panel.locator('[data-skill-branch="A"]').click();
+
+ const regular=panel.locator('[data-skill-node-open="a_base_damage"] .upgrade-progress');
+ await expect(regular).toHaveAttribute("aria-valuenow","25");
+ await expect(regular).toHaveAttribute("aria-valuemax","100");
+ await expect(regular.locator(".upgrade-progress-fill")).toHaveAttribute("style",/width:\s*25%/);
+ await expect(regular.locator(".upgrade-progress-segment")).toHaveCount(0);
+
+ const actSplit=panel.locator('[data-skill-node-open="a_base_damage_percent"] .upgrade-progress');
+ await expect(actSplit).toHaveAttribute("aria-valuenow","65");
+ await expect(actSplit).toHaveAttribute("aria-valuemax","260");
+ await expect(actSplit.locator(".upgrade-progress-segment")).toHaveCount(4);
+ await expect(actSplit.locator('[data-act="1"]')).toHaveAttribute("data-act-level","65");
+ await expect(actSplit.locator('[data-act="1"]')).toHaveAttribute("data-act-cap","65");
+ for(let act=2;act<=4;act+=1){
+  await expect(actSplit.locator('[data-act="'+act+'"]')).toHaveAttribute("data-act-level","0");
+ }
+ await panel.locator('[data-skill-node-open="a_base_damage_percent"]').click();
+ const detail=page.locator("#skill-info-overlay");
+ await expect(detail).toBeVisible();
+ await expect(detail.locator("#skill-info-progress-track")).toHaveAttribute("aria-valuenow","65");
+});
