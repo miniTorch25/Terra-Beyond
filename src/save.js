@@ -292,6 +292,7 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
       }
     }
   }
+  equipmentState.artifactPinnedSlots = Array.from({length:EQUIPMENT_SLOT_COUNTS.artifact},(_,index)=>saved.equipment?.artifactPinnedSlots?.[index] === true && Boolean(equipmentState.artifact[index]));
 
   const itemHotbarState = normalizeItemHotbarState(saved.itemHotbar, inventoryItems);
 
