@@ -3052,6 +3052,7 @@ function setActivePanel(panelName) {
 }
 
 function closeActivePanel() {
+  if(WORKBENCH_PANEL_NAMES.some(name=>activePanels.has(name)))isCraftQuantityMenuOpen=false;
   if (activePanels.has("inventory")) persistInventoryUiState();
   if (activePanels.has("map")) expandedBiomeDrawers.clear();
   setMorePage("menu");

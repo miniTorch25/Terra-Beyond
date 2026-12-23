@@ -573,6 +573,18 @@ test("Craft quantity buttons are hidden behind the Workbench menu and keep the s
   await expect(page.locator("#craft-panel")).toBeVisible();
   await expect(toggle).toHaveAttribute("aria-expanded","false");
   await expect(controls).toBeHidden();
+
+  // Closing through the panel's X button also resets visibility, but keeps the selected multiplier.
+  await toggle.click();
+  await expect(controls).toBeVisible();
+  await page.locator("#craft-panel [data-panel-close]").click();
+  await expect(page.locator("#craft-panel")).toBeHidden();
+  await page.locator("#craft-open").click();
+  await expect(page.locator("#craft-panel")).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-expanded","false");
+  await expect(controls).toBeHidden();
+  await toggle.click();
+  await expect(controls.locator('[data-craft-quantity="25"]')).toHaveAttribute("aria-pressed","true");
 });
 
 
