@@ -2647,3 +2647,6 @@ body[data-biome] .map-biome-row .subbiome-info-toggle:focus-visible {
 .auto-crafting-artifact-toggle[hidden]{display:none}
 .auto-crafting-artifact-toggle[aria-pressed="true"]{border-color:#a3c47c;background:#354e35;color:#f0f7e8}
 .auto-crafting-artifact-toggle:disabled{opacity:.6;cursor:not-allowed}
+
+.equipment-artifact-grid .equipment-artifact-slot-wrap{display:block;min-width:0;min-height:0}
+.equipment-artifact-grid .equipment-artifact-slot-wrap .equipment-slot-card{width:100%;height:100%}
