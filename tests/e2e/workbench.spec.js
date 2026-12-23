@@ -491,16 +491,29 @@ test("Crafting recipes use a compact two-column layout with a full details dialo
   await expect(page.locator("#recipe-detail-overlay")).toBeHidden();
 
   const infoButton=recipe.locator(".recipe-info-button");
-  // Mobile: the legacy left offset must be cleared so right positioning takes effect.
-  await expect(infoButton).toHaveCSS("left","auto");
-  await expect(infoButton).toHaveCSS("right","3px");
-  await expect(infoButton).toHaveCSS("width","27px");
+  const expectRightAlignment=async(expectedInset,expectedWidth)=>{
+    const geometry=await recipe.evaluate(card=>{
+      const cardRect=card.getBoundingClientRect();
+      const buttonRect=card.querySelector(".recipe-info-button").getBoundingClientRect();
+      return {
+        cardWidth:cardRect.width,
+        buttonWidth:buttonRect.width,
+        leftGap:buttonRect.left-cardRect.left,
+        rightGap:cardRect.right-buttonRect.right
+      };
+    });
+    expect(geometry.buttonWidth).toBe(expectedWidth);
+    expect(geometry.rightGap).toBeCloseTo(expectedInset,0);
+    expect(geometry.leftGap).toBeGreaterThan(geometry.cardWidth/2);
+  };
+
+  // Verify actual button geometry instead of getComputedStyle(left), which
+  // reports a resolved pixel coordinate even when the authored value is auto.
+  await expectRightAlignment(3,27);
 
   // Desktop must use the same right alignment at its larger dimensions.
   await page.setViewportSize({width:768,height:900});
-  await expect(infoButton).toHaveCSS("left","auto");
-  await expect(infoButton).toHaveCSS("right","4px");
-  await expect(infoButton).toHaveCSS("width","29px");
+  await expectRightAlignment(4,29);
   await page.setViewportSize({width:375,height:812});
   await infoButton.click();
   await expect(page.locator("#recipe-detail-overlay")).toBeVisible();
