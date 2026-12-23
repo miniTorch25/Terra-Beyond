@@ -12,7 +12,7 @@ import { renderRecipeCard } from "./workbench-ui.js?v=crafting-recipe-requiremen
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, setAutoEquipment } from "./equipment.js?v=auto-equip-ranked-slots-20261223";
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState } from "./artifact-abilities.js?v=skill-upgrade-system-restored-20261220";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js?v=artifact-pin-ui-20261223";
-import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=skill-upgrade-system-restored-20261220";
+import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=pinned-artifact-disabled-20261223";
 import { createItemHotbarState, isItemHotbarItem, setItemHotbarSlot, removeItemHotbarSlot, getNextAutoItemHotbarSlotIndex, renderItemHotbar } from "./item-hotbar.js?v=item-hotbar-unequip-20261218";
 import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, isPointWithinLiquidSourceArea, applyLiquidYieldMultiplier } from "./liquid-system.js?v=liquid-yield-sync-20261202";
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
@@ -881,7 +881,7 @@ function updateWorldItemTimers() {
   }) };
 
   let collectedByRockHopper = false;
-  if (equipmentState.artifact.includes("rock_hopper")) {
+  if (equipmentState.artifact.includes("rock_hopper") && getInventoryCount(inventoryState,"rock_hopper") > 0) {
     const pickupIds = getRockHopperPickupIds(inventoryState.detached, now, {
       transformedIds: transformedWorldItemIds,
       excludedIds: activeWorldDrag ? [activeWorldDrag.instanceId] : [],
@@ -2074,7 +2074,7 @@ function renderGear() {
   renderItemHotbarSlots();
   renderGearAutoEquipControls();
   elements.playerEquipment.innerHTML = renderEquipmentSlots(equipmentState, inventoryItems,{tool:getSkillBonuses().toolSlots,sword:getSkillBonuses().swordSlots});
-  elements.abilityLog.innerHTML = renderAbilityLog(equipmentState, inventoryItems);
+  const activeEquipmentState = {...equipmentState,artifact:(equipmentState.artifact||[]).map(id=>id && getInventoryCount(inventoryState,id)>0?id:null)};\n  elements.abilityLog.innerHTML = renderAbilityLog(activeEquipmentState, inventoryItems);
   elements.playerEquipment.querySelectorAll("[data-unequip-slot]").forEach(button => {
     button.addEventListener("click", () => handleEquipItem(
       equipmentState[button.dataset.unequipSlot][Number(button.dataset.slotIndex)],
