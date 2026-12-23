@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getPlayerDamageStats, getBlockDamage, getMobDamage, formatDamage, getNonZeroDamageStats } from "../src/damage.js";
+import { getPlayerDamageStats, getBlockDamage, getMobDamage, formatDamage, getNonZeroDamageStats, applyMultiPrestigeBlockDamagePenalty } from "../src/damage.js";
 
 test("default damage remains 1", () => {
   assert.deepEqual(getPlayerDamageStats(), { baseDamage: 1, blockDamage: 0, mobDamage: 0 });
@@ -77,4 +77,12 @@ test("Upgrade Center flat and percentage bonuses apply once after equipment dama
     blockDamagePercent: 0.0025,
   };
   assert.ok(Math.abs(getBlockDamage(["ice_pick", "sapphire_pick"], { id: "stone_block" }, bonuses) - 14.68125) < 1e-10);
+});
+
+
+test("Multi-Prestige reduces regular block damage by exactly 25% while active", () => {
+  const normalDamage = getBlockDamage("iron_pick", { id: "stone_block" });
+  assert.equal(applyMultiPrestigeBlockDamagePenalty(normalDamage, false), normalDamage);
+  assert.equal(applyMultiPrestigeBlockDamagePenalty(normalDamage, true), normalDamage * 0.75);
+  assert.equal(getMobDamage("stone_dagger"), 1);
 });

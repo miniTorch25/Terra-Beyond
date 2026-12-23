@@ -1,4 +1,35 @@
 export const MAX_PRESTIGE_LEVEL = 15;
+export const MULTI_PRESTIGE_UNLOCK_LEVEL = 5;
+export const MAX_MULTI_PRESTIGE_COUNT = 5;
+
+export function getMultiPrestigeMaxCount(biomes, unlockedBiomeIds, prestigeLevel = 0) {
+  if (!Array.isArray(biomes) || !(unlockedBiomeIds instanceof Set)
+    || !Number.isSafeInteger(prestigeLevel) || prestigeLevel < 0) {
+    throw new TypeError("Valid biome progression data is required.");
+  }
+  if (prestigeLevel >= MAX_PRESTIGE_LEVEL) return 0;
+  if (prestigeLevel < MULTI_PRESTIGE_UNLOCK_LEVEL) return 1;
+  const remainingPrestige = MAX_PRESTIGE_LEVEL - prestigeLevel;
+  // Include planned main biomes: Nether may be next after Volcano is unlocked.
+  const nextLockedBiome = biomes.find(biome => biome && typeof biome.id === "string"
+    && !unlockedBiomeIds.has(biome.id)) || null;
+  const requiredPrestige = Number.isSafeInteger(nextLockedBiome?.requiredPrestige)
+    && nextLockedBiome.requiredPrestige > 0 ? nextLockedBiome.requiredPrestige : 0;
+  const biomeLimit = requiredPrestige > prestigeLevel
+    ? requiredPrestige - prestigeLevel : MAX_MULTI_PRESTIGE_COUNT;
+  return Math.max(1, Math.min(MAX_MULTI_PRESTIGE_COUNT, remainingPrestige, biomeLimit));
+}
+
+export function getPrestigePenaltyBiomeId(biomes, prestigeLevel = 0) {
+  if (!Array.isArray(biomes) || !Number.isSafeInteger(prestigeLevel) || prestigeLevel < 0) {
+    throw new TypeError("Valid biome progression data is required.");
+  }
+  const eligibleBiomes = biomes.filter(biome => !biome.planned
+    && Number.isSafeInteger(biome.requiredPrestige)
+    && biome.requiredPrestige > 0
+    && biome.requiredPrestige <= prestigeLevel);
+  return eligibleBiomes.length ? eligibleBiomes[eligibleBiomes.length - 1].id : null;
+}
 
 export function canUnlockBiome(biome, prestigeLevel = 0) {
   const requiredPrestige = Number.isSafeInteger(biome?.requiredPrestige) && biome.requiredPrestige > 0 ? biome.requiredPrestige : 0;

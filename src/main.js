@@ -5,8 +5,8 @@ import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPic
 import { sortArtifactInventoryItems } from "./artifact-inventory.js";
 import { BIOMES, SUBBIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts as getBaseBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, canUnlockSubbiome, getSubbiomeUnlockCosts as getBaseSubbiomeUnlockCosts } from "./biomes.js?v=playful-biome-descriptions-20261223";
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
-import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=prestige-cap-15-20261221";
-import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=equipment-damage-stacking-20261220";
+import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, getMultiPrestigeMaxCount, getPrestigePenaltyBiomeId, MULTI_PRESTIGE_UNLOCK_LEVEL, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=multi-prestige-20261223";
+import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, applyMultiPrestigeBlockDamagePenalty, formatDamage, getNonZeroDamageStats } from "./damage.js?v=multi-prestige-20261223";
 import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, resetWorkbenchForPrestige, craftRecipe } from "./workbench.js?v=jungle-pick-recipe-image-paths-20261223";
 import { renderRecipeCard } from "./workbench-ui.js?v=crafting-recipe-requirements-20261223";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, setAutoEquipment } from "./equipment.js?v=auto-equip-ranked-slots-20261223";
@@ -231,6 +231,11 @@ const elements = {
   prestigeOverlay: document.querySelector("#prestige-confirm-overlay"),
   prestigeConfirm: document.querySelector("#prestige-confirm-button"),
   prestigeCancel: document.querySelector("#prestige-cancel-button"),
+  prestigeMultiControls: document.querySelector("#prestige-multi-controls"),
+  prestigeCountSelect: document.querySelector("#prestige-count-select"),
+  prestigeMultiLimit: document.querySelector("#prestige-multi-limit"),
+  prestigeReward: document.querySelector("#prestige-confirm-reward"),
+  prestigePenaltyPreview: document.querySelector("#prestige-penalty-preview"),
   furnaceQueue: document.querySelector("#furnace-queue"), furnaceRecipes: document.querySelector("#furnace-recipes"),
   furnaceTabs: [...document.querySelectorAll(".furnace-tab")], furnaceFuels: document.querySelector("#furnace-fuels"),
   furnaceProgressFill: document.querySelector("#furnace-progress-fill"), furnaceProgressTrack: document.querySelector("#furnace-progress-track"),
@@ -311,6 +316,8 @@ const inventoryItems = INVENTORY_ITEMS;
 let inventoryState = createInventoryState(inventoryItems);
 let catalystBalance = STARTING_IC;
 let prestigeLevel = 0;
+let multiPrestigePenaltyBiomeId = null;
+let selectedPrestigeCount = 1;
 let skillTreePoints = 0;
 let skillTreeState = createSkillTreeState();
 let pendingSkillTreeMigration = false;
@@ -389,6 +396,7 @@ function applyRestoredGameProgress(restoredGameProgress) {
   discoveredBlockIds = restoredGameProgress.discoveredBlockIds || new Set();
   catalystBalance = restoredGameProgress.catalystBalance;
   prestigeLevel = restoredGameProgress.prestigeLevel;
+  multiPrestigePenaltyBiomeId = restoredGameProgress.multiPrestigePenaltyBiomeId || null;
   skillTreePoints = restoredGameProgress.skillTreePoints;
   skillTreeState = createSkillTreeState(restoredGameProgress.skillTreeState);
   skillPointSources = createSkillPointSources(restoredGameProgress.skillPointSources, skillTreePoints, skillTreeState, { prestigeLevel, discoveredBlockIds });
@@ -440,7 +448,7 @@ setCloudSaveIntervalMinutes(gameSettings.cloudSaveIntervalMinutes);
 let panelLayouts = loadPanelLayouts(localStorage);
 function getCurrentGameSave() {
   const saved = saveGameProgress(gameSaveMemoryStorage, {
-    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, skillTreePoints, skillTreeState, skillPointSources, destroyedBlockCounts, discoveredBlockIds, workbenchState, furnaceState, equipmentState, itemHotbarState, artifactAbilityState,
+    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, multiPrestigePenaltyBiomeId, skillTreePoints, skillTreeState, skillPointSources, destroyedBlockCounts, discoveredBlockIds, workbenchState, furnaceState, equipmentState, itemHotbarState, artifactAbilityState,
   });
   if (!saved) return null;
   try { return JSON.parse(gameSaveMemoryStorage.getItem(GAME_SAVE_STORAGE_KEY) || "null"); }
@@ -460,6 +468,10 @@ function getCurrentPrestigeEligibility() {
     discoveredBlockIds, unlockedBiomeIds, prestigeLevel,
   );
   return getPrestigeEligibility(BIOMES, unlockedBiomeIds, prestigeLevel, { encyclopedia });
+}
+function getActiveMultiPrestigePenaltyBiome() {
+  if (!multiPrestigePenaltyBiomeId || unlockedBiomeIds.has(multiPrestigePenaltyBiomeId)) return null;
+  return getBiomeById(multiPrestigePenaltyBiomeId);
 }
 function awardSkillPoints(source, amount) {
   if (!Number.isSafeInteger(amount) || amount <= 0) return 0;
@@ -1998,6 +2010,7 @@ function renderMap() {
   });
   if (activeMapMode === "prestige") {
     const eligibility = getCurrentPrestigeEligibility();
+    const penaltyBiome = getActiveMultiPrestigePenaltyBiome();
     const encyclopedia = eligibility.encyclopedia;
     const nextBiome = eligibility.nextBiome;
     const eligibilityText = eligibility.reason === "max-prestige-reached"
@@ -2025,11 +2038,12 @@ function renderMap() {
           '<div class="prestige-stat"><span>Infinity Catalyst</span><strong>' + formatItemCount(catalystBalance) + '</strong></div>' +
         '</div>' +
         '<p class="prestige-eligibility' + (eligibility.allowed ? ' is-eligible' : '') + '">' + eligibilityText + '</p>' +
+        (penaltyBiome ? '<p class="prestige-penalty-notice">Multi-Prestige penalty: Block damage is reduced by 25% until ' + penaltyBiome.name + ' is unlocked.</p>' : '') +
         '<h3>Encyclopedia Requirements</h3>' +
         '<div class="prestige-encyclopedia-list">' + encyclopediaRows + '</div>' +
         '<button class="prestige-action-button" type="button" data-prestige-open' + (eligibility.allowed ? '' : ' disabled') + '>Prestige</button>' +
         '<h3>After Prestige</h3>' +
-        '<ul><li>Inventory items, liquids, tools, weapons and artifacts are cleared.</li><li>Furnace slots and all dropped world items are cleared.</li><li>Equipped items and crafted item unlocks are cleared.</li><li>Gain +1 Prestige and +5 Skill Points (plus any unlocked Prestige bonus).</li><li>Return to Plains and reset all biome unlocks; their costs must be paid again.</li><li>Keep your Infinity Catalyst balance.</li></ul>' +
+        '<ul><li>Inventory items, liquids, tools, weapons and artifacts are cleared.</li><li>Furnace slots and all dropped world items are cleared.</li><li>Equipped items and crafted item unlocks are cleared.</li><li>Gain Prestige and Skill Points for each selected cycle.</li><li>Multi-Prestige unlocks at Prestige 5 and can be used up to 5 times, subject to the next biome and Prestige cap.</li><li>Return to Plains and reset all biome unlocks; their costs must be paid again.</li><li>Keep your Infinity Catalyst balance.</li></ul>' +
       '</section>';
     return;
   }
@@ -2252,6 +2266,7 @@ function confirmBiomeUnlock() {
   for (const cost of costs) nextCounts[cost.itemId] = (nextCounts[cost.itemId] || 0) - cost.amount;
   inventoryState = { ...inventoryState, counts: nextCounts };
   unlockedBiomeIds.add(biome.id);
+  if (multiPrestigePenaltyBiomeId === biome.id) multiPrestigePenaltyBiomeId = null;
   awardBiomeUnlockPoints();
   currentBiomeId = biome.id;
   currentSubbiomeId = null;
@@ -2428,6 +2443,36 @@ function closeItemDetails() {
   elements.detailOverlay.setAttribute("aria-hidden", "true");
 }
 
+function renderPrestigeConfirmation() {
+  const maxCount = getMultiPrestigeMaxCount(BIOMES, unlockedBiomeIds, prestigeLevel);
+  const canChooseMultiple = prestigeLevel >= MULTI_PRESTIGE_UNLOCK_LEVEL && maxCount > 1;
+  selectedPrestigeCount = Math.max(1, Math.min(maxCount || 1, selectedPrestigeCount));
+  if (!canChooseMultiple) selectedPrestigeCount = 1;
+  elements.prestigeMultiControls.hidden = !canChooseMultiple;
+  elements.prestigeCountSelect.innerHTML = Array.from({ length: Math.max(1, maxCount) }, (_, index) => {
+    const count = index + 1;
+    return '<option value="' + count + '">' + count + '× Prestige</option>';
+  }).join("");
+  elements.prestigeCountSelect.value = String(selectedPrestigeCount);
+  const nextLockedBiome = BIOMES.find(biome => !unlockedBiomeIds.has(biome.id));
+  const nextRequirement = Number.isSafeInteger(nextLockedBiome?.requiredPrestige) ? nextLockedBiome.requiredPrestige : 0;
+  elements.prestigeMultiLimit.textContent = "Maximum: ×" + maxCount
+    + (nextRequirement > prestigeLevel
+      ? " — " + nextLockedBiome.name + " requires Prestige " + nextRequirement + "."
+      : " — limited by the next locked biome and the Prestige cap.");
+  const count = selectedPrestigeCount;
+  const reward = (5 + getSkillBonuses().extraPrestigeSP) * count;
+  elements.prestigeReward.textContent = "You will gain +" + count + " Prestige and +" + reward
+    + " Skill Tree Points. All biome unlocks will reset, so their costs must be paid again. Your Infinity Catalyst balance will remain.";
+  const targetId = count > 1 ? getPrestigePenaltyBiomeId(BIOMES, prestigeLevel + count) : null;
+  const targetBiome = targetId ? getBiomeById(targetId) : null;
+  elements.prestigePenaltyPreview.textContent = targetBiome
+    ? "Multi-Prestige penalty: Block damage is reduced by 25% until " + targetBiome.name + " is unlocked."
+    : count > 1
+      ? "Multi-Prestige applies a 25% block-damage penalty until the latest eligible biome is unlocked."
+      : "Single Prestige does not apply a block-damage penalty.";
+}
+
 function openPrestigeConfirmation() {
   const eligibility = getCurrentPrestigeEligibility();
   if (!eligibility.allowed) {
@@ -2439,6 +2484,8 @@ function openPrestigeConfirmation() {
     renderMap();
     return;
   }
+  selectedPrestigeCount = 1;
+  renderPrestigeConfirmation();
   elements.prestigeOverlay.hidden = false;
   elements.prestigeOverlay.setAttribute("aria-hidden", "false");
   elements.prestigeConfirm.focus();
@@ -2447,6 +2494,7 @@ function openPrestigeConfirmation() {
 function closePrestigeConfirmation() {
   elements.prestigeOverlay.hidden = true;
   elements.prestigeOverlay.setAttribute("aria-hidden", "true");
+  selectedPrestigeCount = 1;
 }
 
 function performPrestige() {
@@ -2461,6 +2509,14 @@ function performPrestige() {
         : "Prestige requirements are no longer met.");
     return;
   }
+  const maxCount = getMultiPrestigeMaxCount(BIOMES, unlockedBiomeIds, prestigeLevel);
+  const prestigeCount = selectedPrestigeCount;
+  if (!Number.isSafeInteger(prestigeCount) || prestigeCount < 1 || prestigeCount > maxCount) {
+    closePrestigeConfirmation();
+    showToast("warning", "The selected Multi-Prestige amount is no longer available. Reopen the confirmation and choose again.");
+    return;
+  }
+
   finishArtifactDrag(null, true);
   finishEquipmentDrag(null, true);
   finishWorldDrag(null, true);
@@ -2469,8 +2525,13 @@ function performPrestige() {
   const preservedArtifactEquipment = keepArtifacts ? [...(equipmentState.artifact || [])] : null;
   const preservedArtifactAbilities = keepArtifacts ? artifactAbilityState : null;
   const preservedArtifacts = keepArtifacts ? INVENTORY_ITEMS.filter(item => item.category === "artifact").map(item => ({id:item.id,count:Math.max(getInventoryCount(inventoryState,item.id),(equipmentState.artifact||[]).includes(item.id)?1:0)})).filter(entry => entry.count > 0) : [];
-  prestigeLevel += 1;
-  awardSkillPoints("prestige", 5 + getSkillBonuses().extraPrestigeSP);
+
+  // One batch reward and one normal Prestige reset, regardless of batch size.
+  prestigeLevel += prestigeCount;
+  const totalPrestigeReward = (5 + getSkillBonuses().extraPrestigeSP) * prestigeCount;
+  awardSkillPoints("prestige", totalPrestigeReward);
+  if (prestigeCount > 1) multiPrestigePenaltyBiomeId = getPrestigePenaltyBiomeId(BIOMES, prestigeLevel);
+
   discoveredBlockIds.clear();
   lastFurnaceTickAt = Date.now();
   const biomeProgress = createPrestigeBiomeReset();
@@ -2508,8 +2569,8 @@ function performPrestige() {
   persistGameProgress();
   activeMapMode = "biome";
   activeMapAct = 1;
-  elements.helper.textContent = "Prestige " + prestigeLevel + " complete. +" + (5 + getSkillBonuses().extraPrestigeSP) + " Skill Points.";
-  showToast("danger", "Prestige complete! Returned to Plains. All biome unlocks have been reset.");
+  elements.helper.textContent = "Prestige " + prestigeCount + "× complete. +" + totalPrestigeReward + " Skill Points.";
+  showToast("danger", "Prestige complete! +" + prestigeCount + " Prestige and +" + totalPrestigeReward + " Skill Points. Returned to Plains; all biome unlocks have been reset.");
 }
 
 function renderGameSettings() {
@@ -3371,7 +3432,7 @@ function mineCurrentBlock() {
   const equippedDamageIds = [...(equipmentState.tool || []), ...(equipmentState.sword || [])].filter(Boolean);
   const baseDamage = getBlockDamage(equippedDamageIds, state.block, getSkillBonuses());
   const hit = applyCriticalDamage(baseDamage, getSkillBonuses());
-  const damage = hit.damage;
+  const damage = applyMultiPrestigeBlockDamagePenalty(hit.damage, Boolean(getActiveMultiPrestigePenaltyBiome()));
   const result = mineBlock(state, damage, Math.random, currentBiomeId, equippedToolId, {
     protectLiquidSources: gameSettings.protectLiquidSources,
     subBiomeId: currentSubbiomeId,
@@ -3577,6 +3638,11 @@ document.querySelector("#skill-tree-reset-overlay").addEventListener("click", ev
   if (event.target === document.querySelector("#skill-tree-reset-overlay")) closeSkillTreeResetConfirmation();
 });
 elements.prestigeConfirm.addEventListener("click", performPrestige);
+elements.prestigeCountSelect.addEventListener("change", () => {
+  const nextCount = Number(elements.prestigeCountSelect.value);
+  if (Number.isSafeInteger(nextCount)) selectedPrestigeCount = nextCount;
+  renderPrestigeConfirmation();
+});
 elements.prestigeCancel.addEventListener("click", closePrestigeConfirmation);
 elements.prestigeOverlay.addEventListener("click", event => { if (event.target === elements.prestigeOverlay) closePrestigeConfirmation(); });
 elements.biomeUnlockConfirm.addEventListener("click", confirmBiomeUnlock);

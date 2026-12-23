@@ -59,6 +59,7 @@ export function createGameSave({
   itemHotbarState = createItemHotbarState(),
   furnaceState = createFurnaceState(),
   prestigeLevel = 0,
+  multiPrestigePenaltyBiomeId = null,
   skillTreePoints = 0,
   skillTreeState = createSkillTreeState(),
   skillPointSources = null,
@@ -99,6 +100,10 @@ export function createGameSave({
     nextWorldItemId: inventoryState.nextId,
     catalystBalance,
     prestigeLevel,
+    multiPrestigePenaltyBiomeId: typeof multiPrestigePenaltyBiomeId === "string"
+      && biomeIds.has(multiPrestigePenaltyBiomeId)
+      && !unlockedBiomeIds.has(multiPrestigePenaltyBiomeId)
+      ? multiPrestigePenaltyBiomeId : null,
     skillTreePoints,
     skillTree: normalizedSkillTreeState,
     skillPointSources: normalizedSkillPointSources,
@@ -327,6 +332,10 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     inventoryState,
     catalystBalance: validCount(saved.catalystBalance) ? saved.catalystBalance : STARTING_IC,
     prestigeLevel: validCount(saved.prestigeLevel) ? saved.prestigeLevel : 0,
+    multiPrestigePenaltyBiomeId: typeof saved.multiPrestigePenaltyBiomeId === "string"
+      && biomeIds.has(saved.multiPrestigePenaltyBiomeId)
+      && !unlockedBiomeIds.has(saved.multiPrestigePenaltyBiomeId)
+      ? saved.multiPrestigePenaltyBiomeId : null,
     skillTreePoints: restoredSkillTreePoints,
     skillTreeState: restoredSkillTreeState,
     skillTreeRefundedPoints:legacyRefundedPoints,

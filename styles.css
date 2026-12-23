@@ -2618,3 +2618,13 @@ body[data-biome] .map-biome-row .subbiome-info-toggle:focus-visible {
   .inventory-page-option { min-height: 48px; gap: 7px; padding: 7px; font-size: 11px; }
   .inventory-page-option-number { flex-basis: 25px; width: 25px; height: 25px; }
 }
+
+
+/* Multi-Prestige selection and temporary mining penalty. */
+.prestige-multi-controls { display: grid; gap: 7px; margin: 0 0 12px; padding: 11px; border: 1px solid #84745f; border-radius: 9px; background: #292431; }
+.prestige-multi-controls[hidden] { display: none; }
+.prestige-multi-controls label { color: #f0e5d5; font-size: 12px; font-weight: 850; }
+.prestige-multi-controls select { width: 100%; min-height: 40px; padding: 7px 10px; border: 1px solid #88795f; border-radius: 7px; background: #191720; color: #fff4df; font: inherit; font-weight: 800; }
+.prestige-multi-controls small { color: #c9bdad; font-size: 11px; line-height: 1.45; }
+.prestige-confirm-dialog .prestige-penalty-preview { margin: 0 0 12px; padding: 9px 10px; border: 1px solid #9b744e; border-radius: 8px; background: #3a2d25; color: #f2cfaa; }
+.prestige-penalty-notice { margin: 0; padding: 10px; border: 1px solid #b17f51; border-radius: 8px; background: #392b24; color: #f2c99e; font-size: 12px; font-weight: 800; line-height: 1.5; }

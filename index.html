@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#18251f">
   <title>Terra Beyond — Block Mining Prototype</title>
-  <link rel="stylesheet" href="./styles.css?v=skill-tree-upgrade-progress-20261223">
+  <link rel="stylesheet" href="./styles.css?v=multi-prestige-20261223">
   <link rel="stylesheet" href="./artifact-hotbar.css?v=dynamite-count-position-20261201">
   <link rel="stylesheet" href="./item-hotbar.css?v=item-hotbar-unequip-20261218">
 <link rel="stylesheet" href="./workbench.css?v=recipe-info-button-right-fix-20261223">
@@ -489,7 +489,15 @@
         <li>All items currently dropped in the world</li>
         <li>Equipped gear and crafted item unlocks</li>
       </ul>
-      <p class="prestige-confirm-reward">You will gain +1 Prestige and +5 Skill Tree Points. All biome unlocks will be reset, so their costs must be paid again. Your Infinity Catalyst balance will remain.</p>
+      <section class="prestige-multi-controls" id="prestige-multi-controls" hidden>
+        <label for="prestige-count-select">Prestige at once</label>
+        <select id="prestige-count-select" aria-describedby="prestige-multi-limit">
+          <option value="1">1× Prestige</option>
+        </select>
+        <small id="prestige-multi-limit">Maximum: ×1</small>
+      </section>
+      <p class="prestige-confirm-reward" id="prestige-confirm-reward">You will gain +1 Prestige and +5 Skill Tree Points. All biome unlocks will be reset, so their costs must be paid again. Your Infinity Catalyst balance will remain.</p>
+      <p class="prestige-penalty-preview" id="prestige-penalty-preview">Single Prestige does not apply a block-damage penalty.</p>
       <div class="prestige-confirm-actions">
         <button id="prestige-cancel-button" type="button">Cancel</button>
         <button id="prestige-confirm-button" type="button">Confirm Prestige</button>
@@ -609,6 +617,6 @@
     <button class="menu-button" id="map-open" type="button" data-nav-target="map" aria-label="Open Map" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⌖</span><span>Map</span></button>
   </nav>
   </div>
-  <script type="module" src="./src/main.js?v=skill-tree-upgrade-progress-20261223"></script>
+  <script type="module" src="./src/main.js?v=multi-prestige-20261223"></script>
 </body>
 </html>

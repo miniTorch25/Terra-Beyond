@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { BIOMES } from "../src/biomes.js";
-import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "../src/prestige.js";
+import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, getMultiPrestigeMaxCount, getPrestigePenaltyBiomeId, MAX_PRESTIGE_LEVEL } from "../src/prestige.js";
 
 test("planned biomes do not block Prestige eligibility for current progression", () => {
   const currentBiomeIds = BIOMES.filter((biome) => !biome.planned).map((biome) => biome.id);
@@ -136,4 +136,30 @@ test("Prestige eligibility applies Encyclopedia completion only after biome gate
  assert.equal(result.reason,"encyclopedia-incomplete");
  const locked=getPrestigeEligibility(biomes,new Set(),0,{encyclopedia:incomplete});
  assert.equal(locked.reason,"unlock-next-biome");
+});
+
+
+test("Multi-Prestige stops at Volcano when it is the next biome with a higher Prestige requirement", () => {
+  const unlocked = new Set(["plains", "tundra", "cave", "deep_caverns", "desert", "jungle", "ocean"]);
+  assert.equal(getMultiPrestigeMaxCount(BIOMES, unlocked, 5), 2);
+});
+
+test("Multi-Prestige allows five cycles when Nether is next and has no Prestige requirement", () => {
+  const unlocked = new Set(BIOMES.filter(biome => !biome.planned).map(biome => biome.id));
+  assert.equal(getMultiPrestigeMaxCount(BIOMES, unlocked, 7), 5);
+  assert.equal(getMultiPrestigeMaxCount(BIOMES, unlocked, 12), 3);
+  assert.equal(getMultiPrestigeMaxCount(BIOMES, unlocked, 14), 1);
+  assert.equal(getMultiPrestigeMaxCount(BIOMES, unlocked, 15), 0);
+});
+
+test("Multi-Prestige is not available before Prestige 5", () => {
+  const unlocked = new Set(["plains", "tundra", "cave", "deep_caverns"]);
+  assert.equal(getMultiPrestigeMaxCount(BIOMES, unlocked, 4), 1);
+});
+
+test("Multi-Prestige penalty target follows the latest eligible released biome", () => {
+  assert.equal(getPrestigePenaltyBiomeId(BIOMES, 0), null);
+  assert.equal(getPrestigePenaltyBiomeId(BIOMES, 5), "ocean");
+  assert.equal(getPrestigePenaltyBiomeId(BIOMES, 7), "lava_fields");
+  assert.equal(getPrestigePenaltyBiomeId(BIOMES, 12), "lava_fields");
 });

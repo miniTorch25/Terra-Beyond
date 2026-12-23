@@ -96,3 +96,11 @@ export function getNonZeroDamageStats(id = null) {
     { key: "mobDamage", label: "Mob Dmg", value: stats.mobDamage },
   ].filter((entry) => entry.key === "blockDamage" ? stats.blockDamage !== 0 : entry.value !== 0);
 }
+
+
+export function applyMultiPrestigeBlockDamagePenalty(damage, penaltyActive = false) {
+  if (!Number.isFinite(damage) || damage <= 0) {
+    throw new RangeError("Block damage must be a positive number.");
+  }
+  return penaltyActive ? damage * 0.75 : damage;
+}
