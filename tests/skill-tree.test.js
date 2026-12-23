@@ -67,7 +67,8 @@ test("equipment and Furnace slot upgrades expose the requested increments",()=>{
 test("SP price schedule preserves the approved progression costs",()=>{
  assert.equal(getSkillUpgradeCost("a_base_damage",1),5);assert.equal(getSkillUpgradeCost("a_base_damage",21),6);
  assert.equal(getSkillUpgradeCost("a_base_damage_percent",260),25);assert.equal(getSkillUpgradeCost("a_block_damage_percent",1000),22);
- assert.equal(getSkillUpgradeCost("b_extra_prestige_sp",1),1000);assert.equal(getSkillUpgradeCost("c_furnace_slots",7),852);assert.equal(getSkillUpgradeCost("c_keep_workbench_stations",1),1000);\n assert.equal(getSkillUpgradeCost("c_auto_craft_artifact",1),5);assert.equal(getSkillUpgradeCost("c_keep_artifacts",1),256);
+ assert.equal(getSkillUpgradeCost("b_extra_prestige_sp",1),1000);assert.equal(getSkillUpgradeCost("c_furnace_slots",7),852);assert.equal(getSkillUpgradeCost("c_keep_workbench_stations",1),1000);
+ assert.equal(getSkillUpgradeCost("c_auto_craft_artifact",1),5);assert.equal(getSkillUpgradeCost("c_keep_artifacts",1),256);
 });
 test("purchase deducts only the next rank price and stores versioned rank",()=>{
  const result=upgradeSkill(state({}),10,"a_base_damage");
@@ -145,7 +146,8 @@ test("Auto Equip upgrades unlock separately at five SP each and default inactive
  const empty=state({});
  const bonuses=getSkillTreeBonuses(empty,1);
  assert.equal(bonuses.autoToolEquip,false);
- assert.equal(bonuses.autoSwordEquip,false);\n assert.equal(bonuses.autoCraftingArtifact,false);
+ assert.equal(bonuses.autoSwordEquip,false);
+ assert.equal(bonuses.autoCraftingArtifact,false);
  assert.equal(getSkillUpgradeCost("c_auto_tool_equip",1),5);
  assert.equal(getSkillUpgradeCost("c_auto_sword_equip",1),5);
  const tool=upgradeSkill(empty,5,"c_auto_tool_equip",1);
