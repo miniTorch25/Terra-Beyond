@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked } from "../src/equipment.js";
+import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, setAutoEquipment } from "../src/equipment.js";
 import { createInventoryState, addInventoryItem } from "../src/inventory-state.js";
 import { INVENTORY_ITEMS } from "../src/inventory.js";
 const owned = (...ids) => ids.reduce((state, id) => addInventoryItem(state, id, 1), createInventoryState(INVENTORY_ITEMS));
@@ -127,4 +127,30 @@ test("setPrimaryEquipment selects the requested best owned item and preserves th
  assert.deepEqual(result.equipmentState.tool,["diamond_pick","iron_pick",null]);
  const same=setPrimaryEquipment(result.equipmentState,"tool","diamond_pick");
  assert.equal(same.changed,false);
+});
+
+test("Auto Equip fills unlocked Tool and Sword slots in ranked order without duplicates", () => {
+  const initial = {
+    ...createEquipmentState(),
+    tool: ["old_pick", null, "locked_pick"],
+    sword: ["old_sword", null, "locked_sword"],
+  };
+  const tools = setAutoEquipment(initial, "tool", ["best_pick", "second_pick", "third_pick"], { tool: 2 });
+  assert.equal(tools.success, true);
+  assert.equal(tools.changed, true);
+  assert.deepEqual(tools.equipmentState.tool, ["best_pick", "second_pick", "third_pick"]);
+
+  const swords = setAutoEquipment(tools.equipmentState, "sword", ["best_sword", "second_sword", "third_sword"], { sword: 2 });
+  assert.equal(swords.success, true);
+  assert.deepEqual(swords.equipmentState.sword, ["best_sword", "second_sword", "third_sword"]);
+});
+
+test("Auto Equip respects locked slots, clears missing ranked items, and removes duplicates", () => {
+  const initial = { ...createEquipmentState(), tool: ["old_pick", "old_second", "locked_pick"] };
+  const result = setAutoEquipment(initial, "tool", ["best_pick", "best_pick"], { tool: 1 });
+  assert.equal(result.success, true);
+  assert.deepEqual(result.equipmentState.tool, ["best_pick", null, "locked_pick"]);
+  const unchanged = setAutoEquipment(result.equipmentState, "tool", ["best_pick", "best_pick"], { tool: 1 });
+  assert.equal(unchanged.changed, false);
+  assert.equal(unchanged.equipmentState, result.equipmentState);
 });
