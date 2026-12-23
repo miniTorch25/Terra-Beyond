@@ -8,7 +8,7 @@ import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./
 import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=prestige-cap-15-20261221";
 import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=equipment-damage-stacking-20261220";
 import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, resetWorkbenchForPrestige, craftRecipe } from "./workbench.js?v=workbench-prestige-stations-20261222";
-import { renderRecipeCard } from "./workbench-ui.js?v=crafting-recipe-detail-grid-20261223";
+import { renderRecipeCard } from "./workbench-ui.js?v=crafting-recipe-requirements-20261223";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, setPrimaryEquipment } from "./equipment.js?v=auto-equip-act-tree-20261221";
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState } from "./artifact-abilities.js?v=skill-upgrade-system-restored-20261220";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js?v=skill-upgrade-system-restored-20261220";
@@ -1714,8 +1714,9 @@ function renderWorkbench(){
         const materialEntries=Object.entries(recipe.materials);
         const materials=materialEntries.slice(0,3).map(([id,n])=>icon(id,Math.max(1,Math.ceil(n*(1-discount))))).join("")||'<span class="recipe-none">None</span>';
         const extraMaterialsCount=Math.max(0,materialEntries.length-3);
+        const requirements=Object.entries(recipe.requirements).map(([id,n])=>icon(id,n)).join("")||'<span class="recipe-none">None</span>';
         const status=alreadyOwned?"Already crafted":biomeLocked?"Biome locked":!hasRequirements?"Missing requirements":!hasMaterials?"Missing materials":!can?"Not enough materials":"Ready to craft";
-        return renderRecipeCard(recipe,{can,status,materials,extraMaterialsCount,craftAmount:requestedAmount});
+        return renderRecipeCard(recipe,{can,status,materials,requirements,extraMaterialsCount,craftAmount:requestedAmount});
       }).join("");
     }
   }

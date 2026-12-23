@@ -475,7 +475,18 @@ test("Crafting recipes use a compact two-column layout with a full details dialo
   const columnCount=await page.locator("#workbench-recipes").evaluate(node=>getComputedStyle(node).gridTemplateColumns.trim().split(/\s+/).length);
   expect(columnCount).toBe(2);
 
-  await recipe.locator("[data-recipe-info]").click();
+  const extraMaterialsButton=recipe.locator(".recipe-more-materials");
+  await expect(extraMaterialsButton).toHaveAttribute("type","button");
+  await extraMaterialsButton.click();
+  await expect(page.locator("#recipe-detail-overlay")).toBeVisible();
+  await expect(page.locator("#recipe-detail-materials .recipe-detail-cost-row")).toHaveCount(4);
+  await page.locator("#recipe-detail-close").click();
+  await expect(page.locator("#recipe-detail-overlay")).toBeHidden();
+
+  const infoButton=recipe.locator(".recipe-info-button");
+  await expect(infoButton).toHaveCSS("right","4px");
+  await expect(infoButton).toHaveCSS("width","29px");
+  await infoButton.click();
   await expect(page.locator("#recipe-detail-overlay")).toBeVisible();
   await expect(page.locator("#recipe-detail-name")).toHaveText("Picking Gloves");
   await expect(page.locator("#recipe-detail-description")).toContainText("instantly breaks a targeted block");
@@ -519,4 +530,36 @@ test("Craft quantity buttons are hidden behind the Workbench menu and keep the s
   await expect(toggle).toBeVisible();
   await expect(controls).toBeVisible();
   await expect(controls.locator('[data-craft-quantity="25"]')).toHaveAttribute("aria-pressed","true");
+});
+
+
+test("Crafting cards show recipe Requirements after materials and the extra-materials action", async ({page})=>{
+  await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
+    version:1,savedAt:Date.now(),currentBiomeId:"plains",unlockedBiomeIds:["plains"],
+    blockId:"grass",blockHp:15,inventoryCounts:{item_grass:100,oak_planks:100,cobble_rock:100},
+    detachedItems:[],nextWorldItemId:1,catalystBalance:100,
+    unlockedStations:["crafting_table"],craftedRecipes:[],equipment:{},
+    furnaceState:{inputs:[],fuels:[],progressSeconds:0,fuelRemainingSeconds:0}
+  })));
+  await page.setViewportSize({width:375,height:812});
+  await page.goto("/");
+  await page.locator("#craft-open").click();
+  await selectWorkbenchPage(page,"crafting_table");
+  await page.locator('[data-craft-category="tool"]').click();
+
+  const recipe=page.locator('.recipe-card[data-recipe="wood_pick"]');
+  await expect(recipe).toBeVisible();
+  const materials=recipe.locator(".recipe-material-items");
+  const more=recipe.locator(".recipe-more-materials");
+  const requirements=recipe.locator(".recipe-requirements-preview");
+  await expect(materials.locator(".recipe-ingredient")).toHaveCount(2);
+  await expect(more).toBeVisible();
+  await expect(requirements).toContainText("Req");
+  await expect(requirements.locator("img[alt='Sharp Stone']")).toBeVisible();
+  const ordered=await materials.evaluate(node=>{
+    const siblings=[...node.parentElement.children];
+    return siblings.indexOf(node)<siblings.indexOf(node.parentElement.querySelector(".recipe-requirements-preview"));
+  });
+  expect(ordered).toBe(true);
+  await expect(requirements).toBeVisible();
 });
