@@ -765,3 +765,16 @@ test("duplicate block IDs restore the block definition from the active region", 
   assert.equal(restoredRiver.state.block.name, "Cobble Rock");
   assert.equal(restoredRiver.state.hp, 7);
 });
+
+test("pinned equipped Artifacts survive save/load without remaining usable inventory", () => {
+ const storage=createStorage();
+ const progress=createProgress();
+ progress.inventoryState.counts.wood_bucket=0;
+ progress.equipmentState.artifact[2]="wood_bucket";
+ progress.equipmentState.artifactPinnedSlots[2]=true;
+ assert.equal(saveGameProgress(storage,progress),true);
+ const restored=loadGameProgress(storage,INVENTORY_ITEMS,1000);
+ assert.equal(restored.equipmentState.artifact[2],"wood_bucket");
+ assert.equal(restored.equipmentState.artifactPinnedSlots[2],true);
+ assert.equal(restored.inventoryState.counts.wood_bucket,0);
+});
