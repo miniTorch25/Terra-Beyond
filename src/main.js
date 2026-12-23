@@ -24,6 +24,11 @@ import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown
 import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=cloud-progress-reset-20261221";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=skill-upgrade-system-restored-20261220";
 
+const ALL_KNOWN_BLOCKS = Object.freeze([
+  ...Object.values(BLOCKS_BY_BIOME),
+  ...Object.values(BLOCKS_BY_SUBBIOME),
+].flat());
+
 const gameLoadingScreen = document.querySelector("#game-loading-screen");
 const gameLoadingMessage = document.querySelector("#game-loading-message");
 const gameLoadingDetail = document.querySelector("#game-loading-detail");
@@ -2501,7 +2506,7 @@ function getDestroyedBlockCount(blockId) {
 }
 
 function recordDestroyedBlock(block) {
-  if (!block?.id || ![...Object.values(BLOCKS_BY_BIOME), ...Object.values(BLOCKS_BY_SUBBIOME)].flat().some(entry => entry.id === block.id)) return;
+  if (!block?.id || !ALL_KNOWN_BLOCKS.some(entry => entry.id === block.id)) return;
   const current = getDestroyedBlockCount(block.id);
   destroyedBlockCounts[block.id] = Math.min(Number.MAX_SAFE_INTEGER, current + 1);
 
@@ -3462,7 +3467,7 @@ document.querySelector("#encyclopedia-options")?.addEventListener("click", event
 document.querySelector("#block-encyclopedia-list")?.addEventListener("click", event => {
   const blockButton = event.target.closest("[data-encyclopedia-block]");
   if (!blockButton || blockButton.disabled) return;
-  const block = Object.values(BLOCKS_BY_BIOME).flat().find(entry => entry.id === blockButton.dataset.encyclopediaBlock);
+  const block = ALL_KNOWN_BLOCKS.find(entry => entry.id === blockButton.dataset.encyclopediaBlock);
   if (!block || !discoveredBlockIds.has(block.id)) return;
   openBlockEncyclopediaDetails(block);
 });

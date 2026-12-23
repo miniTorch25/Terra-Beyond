@@ -103,3 +103,79 @@ test("Discovery Toast remains visible for four seconds", async ({ page }) => {
   await page.clock.fastForward(1000);
   await expect(discoveryToast).toHaveCount(0);
 });
+
+
+test("discovered River-exclusive blocks open their own Encyclopedia details", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("terra-beyond-game-save", JSON.stringify({
+      version: 1,
+      savedAt: Date.now(),
+      currentBiomeId: "plains",
+      currentSubbiomeId: "plains_river",
+      unlockedBiomeIds: ["plains"],
+      unlockedSubbiomeIds: ["plains_river"],
+      blockId: "sugar_cane_crops",
+      blockHp: 1,
+      waterPuddle: false,
+      waterPuddleType: null,
+      waterSourcePercent: 0,
+      inventoryCounts: { sugar_cane: 1, clay_ball: 4 },
+      detachedItems: [],
+      nextWorldItemId: 1,
+      catalystBalance: 1000,
+      prestigeLevel: 0,
+      skillTreePoints: 0,
+      destroyedBlockCounts: { sugar_cane_crops: 2, clay: 3 },
+      discoveredBlockIds: ["sugar_cane_crops", "clay"],
+      unlockedStations: [],
+      craftedRecipes: [],
+      equipment: { tool: [], sword: [], artifact: [] },
+    }));
+    Math.random = () => 0.5;
+  });
+
+  await page.goto("/");
+  await openBlockEncyclopedia(page);
+
+  const plains = page.locator('#block-encyclopedia-list [data-encyclopedia-biome="plains"]');
+  const riverBlocks = [
+    {
+      id: "sugar_cane_crops",
+      name: "Sugar Cane Crops",
+      health: "6",
+      drop: "Sugar Cane",
+      amount: "×1",
+      destroyed: "2",
+    },
+    {
+      id: "clay",
+      name: "Clay",
+      health: "8",
+      drop: "Clay Ball",
+      amount: "×4",
+      destroyed: "3",
+    },
+  ];
+
+  for (const block of riverBlocks) {
+    const slot = plains.locator('[data-block-id="' + block.id + '"]');
+    const button = slot.locator(".inventory-item-button");
+    await expect(button).toBeEnabled();
+    await expect(button.locator("img")).toHaveCount(1);
+
+    await button.click();
+    await expect(page.locator("#item-detail-overlay")).toBeVisible();
+    await expect(page.locator("#detail-item-name")).toHaveText(block.name);
+    await expect(page.locator("#detail-item-block-health")).toContainText(block.health);
+    await expect(page.locator("#detail-item-description")).toContainText("Found in: River.");
+    await expect(page.locator("#detail-item-damage .detail-label")).toHaveText("Drops");
+    await expect(page.locator("#detail-item-damage-list")).toContainText(block.drop);
+    await expect(page.locator("#detail-item-damage-list")).toContainText(block.amount);
+    await expect(page.locator("#item-detail-origin .detail-label")).toHaveText("Found In");
+    await expect(page.locator("#item-detail-origin .origin-name")).toHaveText("River");
+    await expect(page.locator("#detail-item-count")).toHaveText(block.destroyed);
+
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#item-detail-overlay")).toBeHidden();
+  }
+});

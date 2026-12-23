@@ -52,3 +52,32 @@ test("every inventory item has a description and Pick flavor text does not repea
     }
   }
 });
+
+
+test("River-exclusive blocks have complete Encyclopedia data and valid drops", () => {
+  const riverBlocks = BLOCKS_BY_SUBBIOME.plains_river;
+  const sugarCane = riverBlocks.find(block => block.id === "sugar_cane_crops");
+  const clay = riverBlocks.find(block => block.id === "clay");
+
+  assert.deepEqual(
+    [sugarCane?.name, sugarCane?.maxHp, sugarCane?.spawnRate],
+    ["Sugar Cane Crops", 6, 25],
+  );
+  assert.deepEqual(
+    [clay?.name, clay?.maxHp, clay?.spawnRate],
+    ["Clay", 8, 20],
+  );
+  assert.match(BLOCK_DESCRIPTIONS.sugar_cane_crops, /River/);
+  assert.match(BLOCK_DESCRIPTIONS.clay, /River/);
+  assert.deepEqual(getBlockDrops(sugarCane), [{ itemId: "sugar_cane", amount: 1 }]);
+  assert.deepEqual(getBlockDrops(clay), [{ itemId: "clay_ball", amount: 4 }]);
+
+  const itemIds = new Set(INVENTORY_ITEMS.map(item => item.id));
+  for (const block of riverBlocks) {
+    assert.ok(typeof BLOCK_DESCRIPTIONS[block.id] === "string" && BLOCK_DESCRIPTIONS[block.id].trim(), block.id);
+    for (const drop of getBlockDrops(block)) {
+      assert.ok(itemIds.has(drop.itemId), `${block.id} drops unknown item ${drop.itemId}`);
+      assert.ok(Number.isInteger(drop.amount) && drop.amount > 0, block.id);
+    }
+  }
+});
