@@ -16,7 +16,7 @@ test("More settings persist and control mining feedback, drops, and damage overl
   await page.locator("#mine-button").click();
 
   await expect(page.locator("#hp-current")).toHaveText("4");
-  await expect(page.locator("#helper-text")).toHaveText("Each click deals 1 damage.");
+  await expect(page.locator("#helper-text")).toHaveText("One tap, one tiny geological disagreement.");
   await expect(page.locator("#damage-image")).toBeHidden();
 
   for (let hit = 0; hit < 4; hit += 1) await page.locator("#mine-button").click();
