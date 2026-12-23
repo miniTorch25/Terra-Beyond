@@ -59,7 +59,7 @@ test("attempting an unavailable craft shows yellow resource advice", async ({ pa
     button.textContent = "Sharp Stone";
     container.append(button);
   });
-  await page.locator('[data-recipe="sharp_stone"]').click();
+  await page.locator('[data-recipe-craft="sharp_stone"]').click();
   const notice = page.locator("#toast-notifications .toast-notice").last();
   await expect(notice).toHaveText("Gather the required resources before crafting this item.");
   await expect(notice).toHaveClass(/toast-notice--warning/);
