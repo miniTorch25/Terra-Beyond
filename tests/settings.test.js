@@ -33,6 +33,9 @@ test("settings load valid saved values and safely default missing options", () =
     hideDuplicateMode: true,
     autoToolEquip: false,
     autoSwordEquip: false,
+    autoToolEquipSlots: [true,true,true],
+    autoSwordEquipSlots: [true,true,true],
+    autoCraftingArtifact: false,
     cloudSaveIntervalMinutes: 1,
   });
 });
@@ -44,7 +47,7 @@ test("invalid stored settings fall back to defaults", () => {
 test("saveSettings persists only supported boolean settings", () => {
   const storage = createStorage();
   const saved = saveSettings(storage, { showMiningFeedback: false, unknownOption: true });
-  assert.deepEqual(saved, { showMiningFeedback: false, showDropNotifications: true, showDiscoveryToast: true, showDamageOverlay: true, protectLiquidSources: false, liquidSourceHeight: 48, liquidSourceOffset: 0, magnetizeWorldItems: false, alwaysShowArtifacts: true, hideLockedBiomeItems: true, hideLockedBiomeRecipe: true, hideUpcomingBiomes: true, showCraftedRecipe: false, hideDuplicateMode: true, autoToolEquip: false, autoSwordEquip: false, cloudSaveIntervalMinutes: 1 });
+  assert.deepEqual(saved, { showMiningFeedback: false, showDropNotifications: true, showDiscoveryToast: true, showDamageOverlay: true, protectLiquidSources: false, liquidSourceHeight: 48, liquidSourceOffset: 0, magnetizeWorldItems: false, alwaysShowArtifacts: true, hideLockedBiomeItems: true, hideLockedBiomeRecipe: true, hideUpcomingBiomes: true, showCraftedRecipe: false, hideDuplicateMode: true, autoToolEquip: false, autoSwordEquip: false, autoToolEquipSlots: [true,true,true], autoSwordEquipSlots: [true,true,true], autoCraftingArtifact: false, cloudSaveIntervalMinutes: 1 });
   assert.deepEqual(loadSettings(storage), saved);
 });
 
@@ -210,4 +213,16 @@ test("Auto Equip toggles default to OFF and persist independently",()=>{
   assert.equal(saved.autoSwordEquip,false);
   assert.equal(loadSettings(storage).autoToolEquip,true);
   assert.equal(loadSettings(storage).autoSwordEquip,false);
+});
+
+test("Auto Equip slot selections and Auto Crafting state persist independently",()=>{
+ const storage=createStorage();
+ const saved=saveSettings(storage,{autoToolEquip:true,autoToolEquipSlots:[true,false,true],autoSwordEquipSlots:[false,true,false],autoCraftingArtifact:true});
+ assert.deepEqual(saved.autoToolEquipSlots,[true,false,true]);
+ assert.deepEqual(saved.autoSwordEquipSlots,[false,true,false]);
+ assert.equal(saved.autoCraftingArtifact,true);
+ const restored=loadSettings(storage);
+ assert.deepEqual(restored.autoToolEquipSlots,[true,false,true]);
+ assert.deepEqual(restored.autoSwordEquipSlots,[false,true,false]);
+ assert.equal(restored.autoCraftingArtifact,true);
 });
