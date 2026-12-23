@@ -159,7 +159,7 @@ test("the rebalanced full Skill Tree budget targets approximately thirty Prestig
    for(let rank=1;rank<=node.maxLevel;rank+=1) sum+=getSkillUpgradeCost(node.id,rank);
    return sum;
  },0);
- assert.equal(total,60154);
+ assert.equal(total,59665);
 });
 
 test("Keep Workbench Stations is a one-time 1,000 SP upgrade",()=>{
