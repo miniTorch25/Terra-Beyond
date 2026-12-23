@@ -17,6 +17,9 @@ export const DEFAULT_SETTINGS = Object.freeze({
   hideDuplicateMode: true,
   autoToolEquip: false,
   autoSwordEquip: false,
+  autoToolEquipSlots: [true, true, true],
+  autoSwordEquipSlots: [true, true, true],
+  autoCraftingArtifact: false,
   cloudSaveIntervalMinutes: 1,
 });
 
@@ -44,6 +47,9 @@ export function normalizeSettings(value) {
     hideDuplicateMode: source.hideDuplicateMode !== false,
     autoToolEquip: source.autoToolEquip === true,
     autoSwordEquip: source.autoSwordEquip === true,
+    autoToolEquipSlots: Array.from({length:3},(_,index)=>Array.isArray(source.autoToolEquipSlots)?source.autoToolEquipSlots[index]!==false:true),
+    autoSwordEquipSlots: Array.from({length:3},(_,index)=>Array.isArray(source.autoSwordEquipSlots)?source.autoSwordEquipSlots[index]!==false:true),
+    autoCraftingArtifact: source.autoCraftingArtifact === true,
     cloudSaveIntervalMinutes: [1, 3, 5, 15].includes(source.cloudSaveIntervalMinutes)
       ? source.cloudSaveIntervalMinutes
       : 1,
