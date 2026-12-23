@@ -89,3 +89,11 @@ test("equipment Hotbar removes Locked labels as Tool and Sword slots unlock", ()
   assert.equal(unlocked.split(">Locked</span>").length - 1, 2);
   assert.doesNotMatch(unlocked, /Tool slot 2 locked|Weapon slot 2 locked/);
 });
+
+test("Gear marks pinned Artifacts with a white star and unpinned Artifacts with a black star", () => {
+ const item={id:"relic",name:"Relic",image:"./relic.png",category:"artifact"};
+ const state={...createEquipmentState(),artifact:["relic",null,null,null,null,null],artifactPinnedSlots:[true,false,false,false,false,false]};
+ const html=renderEquipmentSlots(state,[item]);
+ assert.match(html,/artifact-pin-toggle is-pinned[^"]*" data-artifact-pin-toggle="0" aria-pressed="true"/);
+ assert.match(html,/★<\/button>/);
+});
