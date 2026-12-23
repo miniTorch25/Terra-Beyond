@@ -1,6 +1,6 @@
 export const EQUIPMENT_SLOT_COUNTS = Object.freeze({ tool: 3, sword: 3, artifact: 6 });
 export function createEquipmentState() {
-  return Object.fromEntries(Object.entries(EQUIPMENT_SLOT_COUNTS).map(([type, count]) => [type, Array(count).fill(null)]));
+  return { ...Object.fromEntries(Object.entries(EQUIPMENT_SLOT_COUNTS).map(([type, count]) => [type, Array(count).fill(null)])), artifactPinnedSlots: Array(EQUIPMENT_SLOT_COUNTS.artifact).fill(false) };
 }
 export function getEquipmentSlot(item) {
   return item?.disabled === true ? null : ["tool", "sword", "artifact"].includes(item?.category) ? item.category : null;
@@ -52,7 +52,7 @@ export function equipItem(equipmentState, itemId, inventoryState, inventoryItems
  * Fill every unlocked Tool or Sword slot with the supplied ranked item IDs.
  * IDs are assigned in order (best first); locked slots are left untouched.
  */
-export function setAutoEquipment(equipmentState, type, rankedItemIds, bonuses = {}) {
+export function setAutoEquipment(equipmentState, type, rankedItemIds, bonuses = {}, selectedSlotIndices = null) {
   if (!["tool", "sword"].includes(type) || !Array.isArray(rankedItemIds)) {
     return { success:false, changed:false, reason:"invalid-equipment", equipmentState };
   }
