@@ -285,7 +285,7 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
           && item
           && getEquipmentSlot(item) === slot
           && isEquipmentSlotUnlocked(slot,index,{tool:upgradeBonuses.toolSlots,sword:upgradeBonuses.swordSlots})
-          && inventoryCounts[itemId] > 0
+          && (inventoryCounts[itemId] > 0 || (slot === "artifact" && saved.equipment?.artifactPinnedSlots?.[index] === true))
           && !equipmentState[slot].includes(itemId)) {
           equipmentState[slot][index] = itemId;
         }
