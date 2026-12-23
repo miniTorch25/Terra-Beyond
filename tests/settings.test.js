@@ -226,3 +226,15 @@ test("Auto Equip slot selections and Auto Crafting state persist independently",
  assert.deepEqual(restored.autoSwordEquipSlots,[false,true,false]);
  assert.equal(restored.autoCraftingArtifact,true);
 });
+
+test("Auto Equip slot selections and Auto Crafting state persist independently",()=>{
+ const storage=createStorage();
+ const saved=saveSettings(storage,{autoToolEquip:true,autoToolEquipSlots:[true,false,true],autoSwordEquipSlots:[false,true,false],autoCraftingArtifact:true});
+ assert.deepEqual(saved.autoToolEquipSlots,[true,false,true]);
+ assert.deepEqual(saved.autoSwordEquipSlots,[false,true,false]);
+ assert.equal(saved.autoCraftingArtifact,true);
+ const restored=loadSettings(storage);
+ assert.deepEqual(restored.autoToolEquipSlots,[true,false,true]);
+ assert.deepEqual(restored.autoSwordEquipSlots,[false,true,false]);
+ assert.equal(restored.autoCraftingArtifact,true);
+});
