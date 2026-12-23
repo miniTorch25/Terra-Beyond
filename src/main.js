@@ -1762,6 +1762,7 @@ function handleFurnaceCancelFuel(){
 function showWorkbenchPage(page){
   const pageConfig=WORKBENCH_PAGE_BY_ID.get(page);
   if(!pageConfig)return;
+  if(page!==activeWorkbenchPage)isCraftQuantityMenuOpen=false;
   activeWorkbenchPage=page;
   localStorage.setItem(WORKBENCH_PAGE_KEY,page);
   if(!activePanels.has(pageConfig.panel))setActivePanel(pageConfig.panel);
@@ -2990,6 +2991,7 @@ async function deleteAllGameProgress() {
 
 function setActivePanel(panelName) {
   const wasOpen = activePanels.has(panelName);
+  if(wasOpen&&WORKBENCH_PANEL_NAMES.includes(panelName))isCraftQuantityMenuOpen=false;
   // A floating Workbench page menu must never remain over another screen or
   // after the Workbench panel itself has been toggled closed.
   if(!elements.workbenchPageMenu.hidden&&(wasOpen||!WORKBENCH_PANEL_NAMES.includes(panelName))){
@@ -3387,7 +3389,12 @@ elements.furnaceFuels.addEventListener("click",event=>{
   if(slot&&!slot.disabled)handleFurnaceFuelCancel(Number(slot.dataset.furnaceFuelSlot));
 });
 elements.furnaceTabs.forEach(tab=>tab.addEventListener("click",()=>{activeFurnaceCategory=tab.dataset.furnaceCategory;renderFurnace();}));
-elements.workbenchTabs.forEach(t=>t.addEventListener("click",()=>{activeCraftCategory=t.dataset.craftCategory;renderWorkbench();}));
+elements.workbenchTabs.forEach(t=>t.addEventListener("click",()=>{
+  const nextCategory=t.dataset.craftCategory;
+  if(nextCategory!==activeCraftCategory)isCraftQuantityMenuOpen=false;
+  activeCraftCategory=nextCategory;
+  renderWorkbench();
+}));
 elements.craftQuantityMenuToggle?.addEventListener("click",()=>{if(activeCraftCategory!=="item")return;isCraftQuantityMenuOpen=!isCraftQuantityMenuOpen;renderWorkbench();});
 elements.craftQuantityControls?.addEventListener("click",event=>{
   const button=event.target.closest("[data-craft-quantity]");

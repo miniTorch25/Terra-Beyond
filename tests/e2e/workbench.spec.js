@@ -243,6 +243,9 @@ test("Craft quantity controls are available only for Item recipes", async ({page
  await expect(page.locator('.recipe-card[data-recipe="omnidraw_syringe"]')).toHaveAttribute("data-craft-amount","1");
 
  await page.locator('[data-craft-category="item"]').click();
+ await expect(quantityControls).toBeHidden();
+ await expect(quantityMenuToggle).toHaveAttribute("aria-expanded","false");
+ await quantityMenuToggle.click();
  await expect(quantityControls).toBeVisible();
  await expect(quantityControls.locator('[data-craft-quantity="25"]')).toHaveAttribute("aria-pressed","true");
 });
@@ -557,8 +560,53 @@ test("Craft quantity buttons are hidden behind the Workbench menu and keep the s
   await expect(controls).toBeHidden();
   await page.locator('[data-craft-category="item"]').click();
   await expect(toggle).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-expanded","false");
+  await expect(controls).toBeHidden();
+  await toggle.click();
   await expect(controls).toBeVisible();
   await expect(controls.locator('[data-craft-quantity="25"]')).toHaveAttribute("aria-pressed","true");
+
+  // Leaving the Crafting Table page also closes the quantity strip.
+  await page.locator("#craft-panel [data-workbench-next]").click();
+  await expect(page.locator("#furnace-panel")).toBeVisible();
+  await page.locator("#furnace-panel [data-workbench-previous]").click();
+  await expect(page.locator("#craft-panel")).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-expanded","false");
+  await expect(controls).toBeHidden();
+});
+
+
+test("Craft quantity controls remain in normal flow and do not overlay Workbench navigation", async ({page})=>{
+  await page.setViewportSize({width:375,height:812});
+  await page.goto("/");
+  await page.locator("#craft-open").click();
+  await selectWorkbenchPage(page,"crafting_table");
+
+  const toggle=page.locator("#craft-quantity-menu-toggle");
+  const controls=page.locator("#craft-quantity-controls");
+  await toggle.click();
+  await expect(controls).toBeVisible();
+
+  const mobileLayout=await controls.evaluate(el=>({
+    position:getComputedStyle(el).position,
+    zIndex:getComputedStyle(el).zIndex,
+    display:getComputedStyle(el).display
+  }));
+  expect(mobileLayout.position).toBe("static");
+  expect(mobileLayout.zIndex).toBe("auto");
+  expect(mobileLayout.display).toBe("flex");
+
+  const beforeTop=await controls.evaluate(el=>el.getBoundingClientRect().top);
+  await page.locator("#craft-panel").evaluate(panel=>{panel.scrollTop=180;});
+  await expect.poll(()=>controls.evaluate(el=>el.getBoundingClientRect().top)).toBeLessThan(beforeTop-40);
+
+  await page.setViewportSize({width:768,height:900});
+  const desktopLayout=await controls.evaluate(el=>({
+    position:getComputedStyle(el).position,
+    zIndex:getComputedStyle(el).zIndex
+  }));
+  expect(desktopLayout.position).toBe("static");
+  expect(desktopLayout.zIndex).toBe("auto");
 });
 
 
