@@ -468,7 +468,7 @@ test("Crafting recipes use a compact two-column layout with a full details dialo
   await expect(recipe.locator(".recipe-material-preview .recipe-ingredient")).toHaveCount(3);
   await expect(recipe.locator(".recipe-more-materials")).toHaveText("+1");
   await expect(recipe.locator(".recipe-flavor")).toHaveCount(0);
-  const columnCount=await page.locator("#workbench-recipes").evaluate(node=>getComputedStyle(node).gridTemplateColumns.trim().split(/\\s+/).length);
+  const columnCount=await page.locator("#workbench-recipes").evaluate(node=>getComputedStyle(node).gridTemplateColumns.trim().split(/\s+/).length);
   expect(columnCount).toBe(2);
 
   await recipe.locator("[data-recipe-info]").click();
