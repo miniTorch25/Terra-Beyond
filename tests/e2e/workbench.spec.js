@@ -521,7 +521,7 @@ test("Crafting recipes use a compact two-column layout with a full details dialo
   await infoButton.click();
   await expect(page.locator("#recipe-detail-overlay")).toBeVisible();
   await expect(page.locator("#recipe-detail-name")).toHaveText("Picking Gloves");
-  await expect(page.locator("#recipe-detail-description")).toContainText("instantly breaks a targeted block");
+  await expect(page.locator("#recipe-detail-description")).toContainText("Instantly breaks a targeted block");
   await expect(page.locator("#recipe-detail-materials .recipe-detail-cost-row")).toHaveCount(4);
   await expect(page.locator("#recipe-detail-requirements")).toContainText("None");
 
