@@ -2075,7 +2075,8 @@ function renderGear() {
   renderItemHotbarSlots();
   renderGearAutoEquipControls();
   elements.playerEquipment.innerHTML = renderEquipmentSlots(equipmentState, inventoryItems,{tool:getSkillBonuses().toolSlots,sword:getSkillBonuses().swordSlots});
-  const activeEquipmentState = {...equipmentState,artifact:(equipmentState.artifact||[]).map(id=>id && getInventoryCount(inventoryState,id)>0?id:null)};\n  elements.abilityLog.innerHTML = renderAbilityLog(activeEquipmentState, inventoryItems);
+  const activeEquipmentState = {...equipmentState,artifact:(equipmentState.artifact||[]).map(id=>id && getInventoryCount(inventoryState,id)>0?id:null)};
+  elements.abilityLog.innerHTML = renderAbilityLog(activeEquipmentState, inventoryItems);
   elements.playerEquipment.querySelectorAll("[data-unequip-slot]").forEach(button => {
     button.addEventListener("click", () => handleEquipItem(
       equipmentState[button.dataset.unequipSlot][Number(button.dataset.slotIndex)],
