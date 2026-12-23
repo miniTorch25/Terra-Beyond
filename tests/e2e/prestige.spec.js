@@ -376,6 +376,12 @@ test("unlocking the Multi-Prestige penalty target removes it from the save", asy
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
   expect(saved.unlockedBiomeIds).toContain("lava_fields");
   expect(saved.multiPrestigePenaltyBiomeId).toBeNull();
+  await page.waitForFunction(() => {
+    const raw = localStorage.getItem("__tb_e2e_firestore_user_save:terra-beyond-e2e-user");
+    const cloud = raw ? JSON.parse(raw) : null;
+    return cloud?.gameProgress?.multiPrestigePenaltyBiomeId === null
+      && cloud?.gameProgress?.unlockedBiomeIds?.includes("lava_fields");
+  });
   await page.reload();
   const reloaded = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
   expect(reloaded.multiPrestigePenaltyBiomeId).toBeNull();

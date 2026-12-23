@@ -607,6 +607,19 @@ function persistGameProgress({ flush = false } = {}) {
   else queueCloudSave(save, gameSettings.cloudSaveIntervalMinutes);
   return true;
 }
+async function persistGameProgressImmediately() {
+  if (!persistGameProgress()) return false;
+  const save = getCurrentGameSave();
+  try {
+    const synced = await flushCloudSave(save);
+    if (!synced) queueCloudSave(save, gameSettings.cloudSaveIntervalMinutes);
+    return synced;
+  } catch (error) {
+    queueCloudSave(save, gameSettings.cloudSaveIntervalMinutes);
+    setCloudStatus(error instanceof Error ? error.message : "Cloud Save could not finish. The next automatic save will retry.", "error");
+    return false;
+  }
+}
 function persistPendingSkillTreeMigration() {
   if (!pendingSkillTreeMigration) return false;
   const cloudReady = isCloudSyncReady();
@@ -2224,7 +2237,7 @@ function closeBiomeUnlockConfirmation() {
   pendingSubbiomeUnlockId = null;
 }
 
-function confirmBiomeUnlock() {
+async function confirmBiomeUnlock() {
   if (pendingSubbiomeUnlockId) {
     const subbiome = getSubbiomeById(pendingSubbiomeUnlockId);
     if (!subbiome || subbiome.planned || unlockedSubbiomeIds.has(subbiome.id)) {
@@ -2266,7 +2279,8 @@ function confirmBiomeUnlock() {
   for (const cost of costs) nextCounts[cost.itemId] = (nextCounts[cost.itemId] || 0) - cost.amount;
   inventoryState = { ...inventoryState, counts: nextCounts };
   unlockedBiomeIds.add(biome.id);
-  if (multiPrestigePenaltyBiomeId === biome.id) multiPrestigePenaltyBiomeId = null;
+  const clearedMultiPrestigePenalty = multiPrestigePenaltyBiomeId === biome.id;
+  if (clearedMultiPrestigePenalty) multiPrestigePenaltyBiomeId = null;
   awardBiomeUnlockPoints();
   currentBiomeId = biome.id;
   currentSubbiomeId = null;
@@ -2279,7 +2293,8 @@ function confirmBiomeUnlock() {
   elements.helper.textContent = "Entered " + biome.name + ". The biome was unlocked.";
   render();
   renderMap();
-  persistGameProgress();
+  if (clearedMultiPrestigePenalty) await persistGameProgressImmediately();
+  else persistGameProgress();
 }
 
 function openItemDetails(id, fallbackTag) {
@@ -2570,7 +2585,7 @@ function performPrestige() {
   activeMapMode = "biome";
   activeMapAct = 1;
   elements.helper.textContent = "Prestige " + prestigeCount + "× complete. +" + totalPrestigeReward + " Skill Points.";
-  showToast("danger", "Prestige complete! +" + prestigeCount + " Prestige and +" + totalPrestigeReward + " Skill Points. Returned to Plains; all biome unlocks have been reset.");
+  showToast("danger", "Prestige complete! +" + prestigeCount + " Prestige and +" + totalPrestigeReward + " Skill Points. Returned to Plains. All biome unlocks have been reset.");
 }
 
 function renderGameSettings() {
