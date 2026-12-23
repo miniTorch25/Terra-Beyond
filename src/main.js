@@ -1589,7 +1589,8 @@ function applyAutoEquipment() {
     if (!unlocked || !enabled) continue;
     const configuredSlots = gameSettings[type === "tool" ? "autoToolEquipSlots" : "autoSwordEquipSlots"];
     const selectedSlots = [0,1,2].filter(index => configuredSlots?.[index] !== false && isEquipmentSlotUnlocked(type,index,slotBonuses));
-    const rankedItemIds = findBestOwnedAutoEquipmentIds(type, selectedSlots.length);
+    const protectedIds = new Set((equipmentState[type] || []).filter((itemId,index)=>itemId && !selectedSlots.includes(index)));
+    const rankedItemIds = findBestOwnedAutoEquipmentIds(type,3).filter(itemId=>!protectedIds.has(itemId)).slice(0,selectedSlots.length);
     const result = setAutoEquipment(equipmentState, type, rankedItemIds, slotBonuses, selectedSlots);
     if (result.success && result.changed) {
       equipmentState = result.equipmentState;
