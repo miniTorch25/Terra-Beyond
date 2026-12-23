@@ -58,18 +58,16 @@ export function setAutoEquipment(equipmentState, type, rankedItemIds, bonuses = 
   }
   const slots = Array.isArray(equipmentState?.[type]) ? equipmentState[type] : createEquipmentState()[type];
   const nextSlots = [...slots];
+  const targets = Array.isArray(selectedSlotIndices)
+    ? [...new Set(selectedSlotIndices)].filter(index => Number.isInteger(index) && isEquipmentSlotUnlocked(type,index,bonuses)).sort((a,b)=>a-b)
+    : Array.from({length:EQUIPMENT_SLOT_COUNTS[type]},(_,index)=>index).filter(index=>isEquipmentSlotUnlocked(type,index,bonuses));
+  const targetSet = new Set(targets);
+  const seen = new Set(nextSlots.filter((itemId,index)=>itemId && !targetSet.has(index)));
   let rankedIndex = 0;
-  for (let index = 0; index < EQUIPMENT_SLOT_COUNTS[type]; index += 1) {
-    if (!isEquipmentSlotUnlocked(type, index, bonuses)) continue;
+  for (const index of targets) {
     const itemId = rankedItemIds[rankedIndex++];
-    nextSlots[index] = typeof itemId === "string" && itemId.length > 0 ? itemId : null;
-  }
-  const seen = new Set();
-  for (let index = 0; index < nextSlots.length; index += 1) {
-    const itemId = nextSlots[index];
-    if (!itemId) continue;
-    if (seen.has(itemId)) nextSlots[index] = null;
-    else seen.add(itemId);
+    nextSlots[index] = typeof itemId === "string" && itemId.length > 0 && !seen.has(itemId) ? itemId : null;
+    if (nextSlots[index]) seen.add(nextSlots[index]);
   }
   const changed = nextSlots.some((itemId, index) => itemId !== slots[index]);
   return {
