@@ -2058,7 +2058,7 @@ function renderGearAutoEquipControls() {
   if (!container) return;
   const bonuses = getSkillBonuses();
   const options = [
-    { key:"autoToolEquip", title:"Auto Tool Equip", description:"Fill unlocked Tool slots with your strongest owned Picks, in descending damage order.", unlocked:bonuses.autoToolEquip },
+    { key:"autoToolEquip", slotsKey:"autoToolEquipSlots", title:"Auto Tool Equip", description:"Fill selected unlocked Tool slots with your strongest owned Picks, in descending damage order.", unlocked:bonuses.autoToolEquip },
     { key:"autoSwordEquip", slotsKey:"autoSwordEquipSlots", title:"Auto Sword Equip", description:"Fill selected unlocked Sword slots with your strongest owned Swords, in ranked order.", unlocked:bonuses.autoSwordEquip },
   ];
   container.innerHTML = options.map(option => {
@@ -2630,7 +2630,7 @@ function performPrestige() {
   const keepWorkbenchStations = getSkillBonuses().keepWorkbenchStationsOnPrestige;
   const pinnedSlots = equipmentState.artifactPinnedSlots || [];
   const preservedArtifactEquipment = (equipmentState.artifact || []).map((id,index) => keepArtifacts || pinnedSlots[index] ? id : null);
-  const preservedArtifactPins = (equipmentState.artifact || []).map((id,index) => Boolean(id && (keepArtifacts || pinnedSlots[index])));
+  const preservedArtifactPins = (equipmentState.artifact || []).map((id,index) => Boolean(id && pinnedSlots[index]));
   const keptArtifactIds = new Set(preservedArtifactEquipment.filter(Boolean));
   const preservedArtifactAbilities = keepArtifacts || keptArtifactIds.size ? artifactAbilityState : null;
   const preservedArtifacts = INVENTORY_ITEMS.filter(item => item.category === "artifact").map(item => ({
