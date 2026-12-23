@@ -212,3 +212,11 @@
   .recipe-info-button{width:19px;height:19px;font-size:11px}
   .recipe-detail-card{padding:16px}
 }
+
+/* Ensure compact cards do not inherit the old tall-card padding. */
+.recipe-card{width:100%;min-height:108px;padding:0;gap:0;cursor:default}
+.recipe-card-action{min-height:108px;padding:24px 7px 6px}
+@media(max-width:420px){
+  .recipe-card,.recipe-card-action{min-height:104px}
+  .recipe-card-action{padding:22px 5px 5px}
+}

@@ -120,7 +120,7 @@ test("Show Crafted Recipe keeps crafted tools at the bottom and persists",async(
  await expect(cards).toHaveCount(4);
  await expect(cards.first()).not.toHaveAttribute("data-recipe","sharp_stone");
  await expect(cards.last()).toHaveAttribute("data-recipe","sharp_stone");
- await expect(cards.last()).toBeDisabled();
+ await expect(cards.last().locator(".recipe-card-action")).toBeDisabled();
  await page.locator("#more-open").click();
  await page.locator('[data-more-page="settings"]').click();
  await expect(page.locator("#setting-show-crafted-recipe")).toBeChecked();
@@ -226,6 +226,10 @@ test("Craft quantity controls are available only for Item recipes", async ({page
  await selectWorkbenchPage(page,"crafting_table");
 
  const quantityControls=page.locator("#craft-quantity-controls");
+ const quantityMenuToggle=page.locator("#craft-quantity-menu-toggle");
+ await expect(quantityMenuToggle).toBeVisible();
+ await expect(quantityControls).toBeHidden();
+ await quantityMenuToggle.click();
  await expect(quantityControls).toBeVisible();
  await quantityControls.locator('[data-craft-quantity="25"]').click();
  await expect(quantityControls.locator('[data-craft-quantity="25"]')).toHaveAttribute("aria-pressed","true");

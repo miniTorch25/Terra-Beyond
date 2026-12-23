@@ -199,7 +199,7 @@ test("Hide Locked Biome Recipe previews locked recipes but does not allow crafti
   await expect(page.locator("#workbench-crafting")).toBeVisible();
   await page.locator('[data-craft-category="tool"]').click();
   await expect(lockedRecipe).toBeVisible();
-  await expect(lockedRecipe).toBeDisabled();
+  await expect(lockedRecipe.locator(".recipe-card-action")).toBeDisabled();
   await expect(lockedRecipe).toContainText("Biome locked");
 
   await page.reload();

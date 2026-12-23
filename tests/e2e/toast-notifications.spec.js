@@ -53,8 +53,9 @@ test("attempting an unavailable craft shows yellow resource advice", async ({ pa
   await page.locator("#workbench-recipes").evaluate((container) => {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "recipe-card";
-    button.dataset.recipe = "sharp_stone";
+    button.className = "recipe-card-action";
+    button.dataset.recipeCraft = "sharp_stone";
+    button.dataset.craftAmount = "1";
     button.textContent = "Sharp Stone";
     container.append(button);
   });
@@ -109,18 +110,18 @@ test("successful Item, Tool, and Artifact crafts appear in the Drop Toast", asyn
 
   const drops = page.locator("#toast-drop-log .toast-drop-entry");
 
-  await page.locator('.recipe-card[data-recipe="copper_bar"]').click();
+  await page.locator('.recipe-card-action[data-recipe-craft="copper_bar"]').click();
   await expect(drops).toHaveCount(1);
   await expect(drops.last().locator(".toast-drop-amount")).toHaveText("+1");
   await expect(drops.last().locator("img")).toHaveAttribute("src", /copper_bar\.png$/);
 
   await page.locator('[data-craft-category="tool"]').click();
-  await page.locator('.recipe-card[data-recipe="sharp_stone"]').click();
+  await page.locator('.recipe-card-action[data-recipe-craft="sharp_stone"]').click();
   await expect(drops).toHaveCount(2);
   await expect(drops.last().locator("img")).toHaveAttribute("src", /sharp_stone\.png$/);
 
   await page.locator('[data-craft-category="artifact"]').click();
-  await page.locator('.recipe-card[data-recipe="wood_bucket"]').click();
+  await page.locator('.recipe-card-action[data-recipe-craft="wood_bucket"]').click();
   await expect(drops).toHaveCount(3);
   await expect(drops.last().locator("img")).toHaveAttribute("src", /wood_bucket\.png$/);
 });
@@ -150,6 +151,6 @@ test("crafted item Drop Toast respects the Show Drop Notifications setting", asy
   await page.locator("#craft-panel [data-workbench-menu-toggle]").click();
   await page.locator('#workbench-page-menu [data-workbench-page="crafting_table"]').click();
   await page.locator('[data-craft-category="tool"]').click();
-  await page.locator('.recipe-card[data-recipe="sharp_stone"]').click();
+  await page.locator('.recipe-card-action[data-recipe-craft="sharp_stone"]').click();
   await expect(page.locator("#toast-drop-log .toast-drop-entry")).toHaveCount(0);
 });
