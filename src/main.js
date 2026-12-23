@@ -19,7 +19,7 @@ import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enque
 import { loadSettings, saveSettings } from "./settings.js?v=auto-equip-gear-settings-20261221";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=unified-furnace-20261204";
 import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=multi-prestige-save-20261223";
-import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, upgradeSkill } from "./skill-tree.js?v=ranked-auto-equip-slots-20261223";
+import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, getSkillNodeResetPreview, refundSkillNodePoints, upgradeSkill } from "./skill-tree.js?v=skill-reset-restore-20261223";
 import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown } from "./skill-points.js?v=skill-tree-v3-act-split-20261221";
 import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=cloud-progress-reset-20261221";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=skill-upgrade-system-restored-20261220";
@@ -1228,8 +1228,14 @@ function renderSkillDetails() {
   elements.skillInfoNextCost.textContent=availability.canUpgrade?"Next rank cost: "+availability.cost+" SP":availability.reason==="disabled"?"This upgrade is disabled for now.":availability.reason==="max-level"?"Maximum rank reached.":availability.reason==="prerequisite"?"Requires "+(SKILL_TREE_BRANCHES.flatMap(item=>item.nodes).find(item=>item.id===node.prerequisite)?.name||"the previous upgrade")+" at maximum rank.":availability.reason==="act-locked"?"Reach Act "+availability.requiredAct+" to unlock the next rank.":"Need "+availability.cost+" SP for the next rank.";
   elements.skillInfoUpgrade.disabled=!availability.canUpgrade;
   elements.skillInfoUpgrade.textContent=availability.canUpgrade?"Upgrade · "+availability.cost+" SP":availability.reason==="disabled"?"Disabled":availability.reason==="max-level"?"Max Rank":availability.reason==="prerequisite"?"Locked":availability.reason==="act-locked"?"Act "+availability.requiredAct+" Required":"Need "+availability.cost+" SP";
-  elements.skillInfoReset.hidden=true;
-  elements.skillResetConfirm.hidden=true;
+  const resetPreview=getSkillNodeResetPreview(skillTreeState,skillTreePoints,node.id);
+  elements.skillInfoReset.hidden=level<=0;
+  elements.skillInfoReset.disabled=level<=0;
+  elements.skillInfoReset.title=resetPreview.reason==="dependent-upgrades"?"Reset dependent upgrades first":"Reset this upgrade";
+  elements.skillResetConfirm.hidden=!skillResetConfirmationOpen||!resetPreview.canReset;
+  if(!elements.skillResetConfirm.hidden){
+    elements.skillResetMessage.textContent="Reset "+node.name+" from Rank "+level+" to Rank 0 and refund "+formatItemCount(resetPreview.refundedPoints)+" SP? Other upgrades and lifetime Skill Point sources will remain unchanged.";
+  }
 }
 function openSkillDetails(nodeId) {
   if (!SKILL_TREE_BRANCHES.some(branch => branch.nodes.some(node => node.id === nodeId))) return;
@@ -1268,7 +1274,55 @@ function upgradeActiveSkill() {
   renderSkillDetails();
   showToast("notice", "Skill upgraded to level " + result.level + ".");
 }
-function confirmActiveSkillReset() { return false; }
+function openActiveSkillResetConfirmation() {
+  if (!activeSkillDetailNodeId) return;
+  const preview = getSkillNodeResetPreview(skillTreeState, skillTreePoints, activeSkillDetailNodeId);
+  if (!preview.canReset) {
+    if (preview.reason === "dependent-upgrades") {
+      const names = preview.dependentNodeIds.map(id =>
+        SKILL_TREE_BRANCHES.flatMap(branch => branch.nodes).find(node => node.id === id)?.name || id
+      );
+      showToast("warning", "Reset dependent upgrades first: " + names.join(", ") + ".");
+    } else if (preview.reason === "points-overflow") {
+      showToast("warning", "SP total exceeds the safe calculation limit.");
+    } else {
+      showToast("warning", "This upgrade has no purchased ranks to reset.");
+    }
+    return;
+  }
+  skillResetConfirmationOpen = true;
+  renderSkillDetails();
+  elements.skillResetCancelButton.focus();
+}
+
+function confirmActiveSkillReset() {
+  if (!activeSkillDetailNodeId || !skillResetConfirmationOpen) return;
+  const activeNode = SKILL_TREE_BRANCHES.flatMap(branch => branch.nodes)
+    .find(node => node.id === activeSkillDetailNodeId);
+  const result = refundSkillNodePoints(skillTreeState, skillTreePoints, activeSkillDetailNodeId);
+  if (!result.success) {
+    skillResetConfirmationOpen = false;
+    renderSkillDetails();
+    showToast("warning", result.reason === "dependent-upgrades"
+      ? "Reset dependent upgrades first."
+      : result.reason === "points-overflow"
+        ? "SP total exceeds the safe calculation limit."
+        : "This upgrade can no longer be reset.");
+    return;
+  }
+
+  const previousSkillTreeState = skillTreeState;
+  skillTreeState = result.skillTreeState;
+  skillTreePoints = result.skillTreePoints;
+  skillResetConfirmationOpen = false;
+  refreshSkillTreeEffects(previousSkillTreeState);
+  renderSkillTree();
+  renderSkillDetails();
+  renderSkillPointsDetails();
+  persistGameProgress({ flush:true });
+  showToast("notice", (activeNode?.name || "Upgrade") + " reset. Refunded "
+    + formatItemCount(result.refundedPoints) + " SP; other upgrades and lifetime SP sources were preserved.");
+}
 
 function openSkillTreeResetConfirmation() {
   const preview = getSkillResetPreview(skillTreeState, skillTreePoints);
@@ -4043,13 +4097,7 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 elements.skillInfoUpgrade.addEventListener("click", upgradeActiveSkill);
-elements.skillInfoReset.addEventListener("click", () => {
-  const preview = activeSkillDetailNodeId ? getSkillResetPreview(skillTreeState, activeSkillDetailNodeId) : null;
-  if (!preview?.canReset) return;
-  skillResetConfirmationOpen = true;
-  renderSkillDetails();
-  elements.skillResetCancelButton.focus();
-});
+elements.skillInfoReset.addEventListener("click", openActiveSkillResetConfirmation);
 elements.skillResetCancelButton.addEventListener("click", () => {
   skillResetConfirmationOpen = false;
   renderSkillDetails();

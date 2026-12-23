@@ -61,3 +61,71 @@ test("Skill Tree reset refunds every v2 rank once and keeps lifetime SP sources 
     recovered: 100,
   });
 });
+
+
+test("Skill detail reset refunds only the selected upgrade and preserves other ranks", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("terra-beyond-game-save", JSON.stringify({
+      version: 1,
+      savedAt: Date.now(),
+      currentBiomeId: "plains",
+      unlockedBiomeIds: ["plains"],
+      blockId: "grass",
+      blockHp: 5,
+      inventoryCounts: {},
+      detachedItems: [],
+      nextWorldItemId: 1,
+      catalystBalance: 100,
+      prestigeLevel: 0,
+      skillTree: {
+        version: 3,
+        levels: { a_base_damage: 2, b_extra_fuel: 1 },
+        paidCosts: { a_base_damage: [5, 5], b_extra_fuel: [6] },
+      },
+      skillTreePoints: 10,
+      skillPointSources: { prestige: 0, encyclopedia: 0, biomeUnlock: 0, recovered: 26 },
+      destroyedBlockCounts: {},
+      discoveredBlockIds: ["grass"],
+      unlockedStations: [],
+      craftedRecipes: [],
+      furnaceState: null,
+      equipment: {},
+      itemHotbar: [null, null, null, null, null, null],
+    }));
+  });
+
+  await page.goto("/");
+  await page.locator("#inventory-open").click();
+  const inventory = page.locator("#inventory-panel");
+  await navigateToCategory(page, "skill_tree");
+  await inventory.locator('[data-skill-branch="A"]').click();
+  await inventory.locator('[data-skill-node-open="a_base_damage"]').click();
+
+  const detail = page.locator("#skill-info-overlay");
+  const reset = detail.locator("#skill-info-reset");
+  await expect(detail).toBeVisible();
+  await expect(reset).toBeVisible();
+  await expect(reset).toBeEnabled();
+  await reset.click();
+
+  const confirmation = detail.locator("#skill-reset-confirm");
+  await expect(confirmation).toBeVisible();
+  await expect(detail.locator("#skill-reset-message")).toContainText("refund 10 SP");
+  await confirmation.locator("#skill-reset-confirm-button").click();
+
+  await expect(confirmation).toBeHidden();
+  await expect(detail.locator("#skill-info-progress-label")).toHaveText("0 / 100");
+  await expect(reset).toBeHidden();
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
+  expect(saved.skillTree.version).toBe(3);
+  expect(saved.skillTree.levels).toEqual({ b_extra_fuel: 1 });
+  expect(saved.skillTree.paidCosts).toEqual({ b_extra_fuel: [6] });
+  expect(saved.skillTreePoints).toBe(20);
+  expect(saved.skillPointSources).toEqual({
+    prestige: 0,
+    encyclopedia: 0,
+    biomeUnlock: 0,
+    recovered: 26,
+  });
+});

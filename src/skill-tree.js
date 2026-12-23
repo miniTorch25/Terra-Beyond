@@ -258,6 +258,97 @@ export function refundAllSkillPoints(state, skillPoints) {
   };
 }
 
+
+/** Preview resetting one purchased upgrade without disturbing other ranks. */
+export function getSkillNodeResetPreview(state, skillPoints, nodeId) {
+  const node = UPGRADE_BY_ID.get(nodeId);
+  const current = createSkillTreeState(state);
+  const available = Number.isSafeInteger(skillPoints) && skillPoints >= 0 ? skillPoints : 0;
+  if (!node) {
+    return { canReset:false, reason:"unknown-skill", nodeId, level:0, investedPoints:0, refundedPoints:0, availableSkillPoints:available, resultingSkillPoints:available, dependentNodeIds:[] };
+  }
+
+  const level = getSkillNodeLevel(current, node.id);
+  if (level <= 0) {
+    return { canReset:false, reason:"not-purchased", nodeId, level:0, investedPoints:0, refundedPoints:0, availableSkillPoints:available, resultingSkillPoints:available, dependentNodeIds:[] };
+  }
+
+  // Keep prerequisite chains valid. A purchased descendant must be reset
+  // before its prerequisite can be removed.
+  const visited = new Set([node.id]);
+  const queue = [node.id];
+  const dependentNodeIds = [];
+  while (queue.length > 0) {
+    const prerequisiteId = queue.shift();
+    for (const candidate of SKILL_UPGRADES) {
+      if (candidate.prerequisite !== prerequisiteId || visited.has(candidate.id)) continue;
+      visited.add(candidate.id);
+      queue.push(candidate.id);
+      if (getSkillNodeLevel(current, candidate.id) > 0) dependentNodeIds.push(candidate.id);
+    }
+  }
+
+  const paid = current.paidCosts[node.id] || [];
+  let investedPoints = 0;
+  let overflow = false;
+  for (let index = 0; index < level; index += 1) {
+    const storedCost = paid[index];
+    const cost = Number.isSafeInteger(storedCost) && storedCost >= 0
+      ? storedCost
+      : getSkillUpgradeCost(node.id, index + 1);
+    if (!Number.isSafeInteger(investedPoints + cost)) {
+      overflow = true;
+      break;
+    }
+    investedPoints += cost;
+  }
+  overflow = overflow || investedPoints > Number.MAX_SAFE_INTEGER - available;
+  const reason = overflow ? "points-overflow"
+    : dependentNodeIds.length > 0 ? "dependent-upgrades" : null;
+  return {
+    canReset: reason === null,
+    reason,
+    nodeId,
+    level,
+    investedPoints,
+    refundedPoints: overflow ? 0 : investedPoints,
+    availableSkillPoints: available,
+    resultingSkillPoints: overflow ? available : available + investedPoints,
+    dependentNodeIds,
+  };
+}
+
+/** Refund exactly the selected upgrade's recorded investment and keep all others. */
+export function refundSkillNodePoints(state, skillPoints, nodeId) {
+  const current = createSkillTreeState(state);
+  const available = Number.isSafeInteger(skillPoints) && skillPoints >= 0 ? skillPoints : 0;
+  const preview = getSkillNodeResetPreview(current, available, nodeId);
+  if (!preview.canReset) {
+    return {
+      success:false,
+      reason:preview.reason,
+      skillTreeState:current,
+      skillTreePoints:available,
+      refundedPoints:0,
+      nodeId,
+      dependentNodeIds:preview.dependentNodeIds,
+    };
+  }
+
+  const next = createSkillTreeState(current);
+  delete next.levels[nodeId];
+  delete next.paidCosts[nodeId];
+  return {
+    success:true,
+    reason:null,
+    skillTreeState:next,
+    skillTreePoints:preview.resultingSkillPoints,
+    refundedPoints:preview.refundedPoints,
+    nodeId,
+    level:preview.level,
+  };
+}
+
 function prerequisiteMet(state, node) {
   if (!node.prerequisite) return true;
   const required = UPGRADE_BY_ID.get(node.prerequisite);

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {SKILL_TREE_VERSION,SKILL_TREE_BRANCHES,SKILL_TREE_UPGRADES_ENABLED,createSkillTreeState,getSkillNodeLevel,getSkillTreeBonuses,getSkillUpgradeCost,getSkillNodeTotalEffect,getSkillTreePointsSpent,getLegacySkillTreePointsSpent,getSkillUpgradeAvailability,upgradeSkill,getSkillResetPreview,refundAllSkillPoints} from "../src/skill-tree.js";
+import {SKILL_TREE_VERSION,SKILL_TREE_BRANCHES,SKILL_TREE_UPGRADES_ENABLED,createSkillTreeState,getSkillNodeLevel,getSkillTreeBonuses,getSkillUpgradeCost,getSkillNodeTotalEffect,getSkillTreePointsSpent,getLegacySkillTreePointsSpent,getSkillUpgradeAvailability,upgradeSkill,getSkillResetPreview,refundAllSkillPoints,getSkillNodeResetPreview,refundSkillNodePoints} from "../src/skill-tree.js";
 
 const state=levels=>createSkillTreeState({version:SKILL_TREE_VERSION,levels});
 
@@ -170,4 +170,41 @@ test("Keep Workbench Stations is a one-time 1,000 SP upgrade",()=>{
  assert.equal(purchased.success,true);
  assert.equal(purchased.skillTreePoints,0);
  assert.equal(getSkillTreeBonuses(purchased.skillTreeState).keepWorkbenchStationsOnPrestige,true);
+});
+
+
+test("single-upgrade reset refunds only the selected node's recorded costs",()=>{
+ const investedTree={
+  version:SKILL_TREE_VERSION,
+  levels:{a_base_damage:2,b_extra_fuel:1},
+  paidCosts:{a_base_damage:[5,5],b_extra_fuel:[6]}
+ };
+ const preview=getSkillNodeResetPreview(investedTree,10,"a_base_damage");
+ assert.equal(preview.canReset,true);
+ assert.equal(preview.level,2);
+ assert.equal(preview.investedPoints,10);
+ assert.equal(preview.refundedPoints,10);
+ assert.equal(preview.resultingSkillPoints,20);
+
+ const result=refundSkillNodePoints(investedTree,10,"a_base_damage");
+ assert.equal(result.success,true);
+ assert.equal(result.skillTreePoints,20);
+ assert.equal(result.refundedPoints,10);
+ assert.equal(getSkillNodeLevel(result.skillTreeState,"a_base_damage"),0);
+ assert.equal(getSkillNodeLevel(result.skillTreeState,"b_extra_fuel"),1);
+ assert.deepEqual(result.skillTreeState.paidCosts,{b_extra_fuel:[6]});
+ assert.equal(getSkillTreePointsSpent(result.skillTreeState),6);
+});
+
+test("single-upgrade reset cannot remove a prerequisite with purchased descendants",()=>{
+ const investedTree=state({a_base_damage:1,a_base_damage_percent:1});
+ const preview=getSkillNodeResetPreview(investedTree,100,"a_base_damage");
+ assert.equal(preview.canReset,false);
+ assert.equal(preview.reason,"dependent-upgrades");
+ assert.deepEqual(preview.dependentNodeIds,["a_base_damage_percent"]);
+ const result=refundSkillNodePoints(investedTree,100,"a_base_damage");
+ assert.equal(result.success,false);
+ assert.equal(result.reason,"dependent-upgrades");
+ assert.equal(getSkillNodeLevel(result.skillTreeState,"a_base_damage"),1);
+ assert.equal(getSkillNodeLevel(result.skillTreeState,"a_base_damage_percent"),1);
 });
