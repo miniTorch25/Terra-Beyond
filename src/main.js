@@ -9,7 +9,7 @@ import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress
 import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=equipment-damage-stacking-20261220";
 import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, resetWorkbenchForPrestige, craftRecipe } from "./workbench.js?v=playful-recipe-descriptions-20261223-2";
 import { renderRecipeCard } from "./workbench-ui.js?v=crafting-recipe-requirements-20261223";
-import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, setPrimaryEquipment } from "./equipment.js?v=auto-equip-act-tree-20261221";
+import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, setAutoEquipment } from "./equipment.js?v=auto-equip-ranked-slots-20261223";
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState } from "./artifact-abilities.js?v=skill-upgrade-system-restored-20261220";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js?v=skill-upgrade-system-restored-20261220";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=skill-upgrade-system-restored-20261220";
@@ -1450,7 +1450,7 @@ function handleArtifactHotbarUse(slotIndex, itemId) {
   const handled = !window.dispatchEvent(useEvent);
   if (!handled) showToast("warning", item.id === "omnidraw_syringe" ? "Drag Omnidraw Syringe anywhere inside a liquid source area to collect liquid." : item.name + " does not have an active ability yet.");
 }
-function findBestOwnedAutoEquipmentId(type) {
+function findBestOwnedAutoEquipmentIds(type, limit = 3) {
   const candidates = inventoryItems.map((item, index) => ({ item, index }))
     .filter(({ item }) => item.category === type
       && getInventoryCount(inventoryState, item.id) > 0);
@@ -1461,19 +1461,20 @@ function findBestOwnedAutoEquipmentId(type) {
     const bPower = type === "tool" ? bStats.baseDamage + bStats.blockDamage : bStats.baseDamage + bStats.mobDamage;
     return bPower - aPower || b.index - a.index;
   });
-  return candidates[0]?.item.id ?? null;
+  return candidates.slice(0, limit).map(({ item }) => item.id);
 }
 function applyAutoEquipment() {
   const bonuses = getSkillBonuses();
+  const slotBonuses = { tool:bonuses.toolSlots, sword:bonuses.swordSlots };
   let changed = false;
   for (const [type, unlocked, enabled] of [
     ["tool", bonuses.autoToolEquip, gameSettings.autoToolEquip],
     ["sword", bonuses.autoSwordEquip, gameSettings.autoSwordEquip],
   ]) {
     if (!unlocked || !enabled) continue;
-    const bestItemId = findBestOwnedAutoEquipmentId(type);
-    if (!bestItemId) continue;
-    const result = setPrimaryEquipment(equipmentState, type, bestItemId);
+    const unlockedSlotCount = [0, 1, 2].filter(index => isEquipmentSlotUnlocked(type, index, slotBonuses)).length;
+    const rankedItemIds = findBestOwnedAutoEquipmentIds(type, unlockedSlotCount);
+    const result = setAutoEquipment(equipmentState, type, rankedItemIds, slotBonuses);
     if (result.success && result.changed) {
       equipmentState = result.equipmentState;
       changed = true;
@@ -1922,8 +1923,8 @@ function renderGearAutoEquipControls() {
   if (!container) return;
   const bonuses = getSkillBonuses();
   const options = [
-    { key:"autoToolEquip", title:"Auto Tool Equip", description:"Let the game audition your Picks and put the strongest one in the main Tool slot.", unlocked:bonuses.autoToolEquip },
-    { key:"autoSwordEquip", title:"Auto Sword Equip", description:"Let the game rank your Swords and send the strongest one to the front.", unlocked:bonuses.autoSwordEquip },
+    { key:"autoToolEquip", title:"Auto Tool Equip", description:"Fill unlocked Tool slots with your strongest owned Picks, in descending damage order.", unlocked:bonuses.autoToolEquip },
+    { key:"autoSwordEquip", title:"Auto Sword Equip", description:"Fill unlocked Sword slots with your strongest owned Swords, in ranked order.", unlocked:bonuses.autoSwordEquip },
   ];
   container.innerHTML = options.map(option => {
     const enabled = option.unlocked && gameSettings[option.key] === true;
