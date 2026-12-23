@@ -533,7 +533,7 @@ test("Crafting recipes use a compact two-column layout with a full details dialo
 
 test("Craft quantity buttons are hidden behind the Workbench menu and keep the selected amount", async ({page})=>{
   await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
-    version:1,savedAt:Date.now(),currentBiomeId:"plains",unlockedBiomeIds:["plains"],
+    version:1,savedAt:Date.now(),currentBiomeId:"plains",unlockedBiomeIds:["plains","tundra","cave","deep_caverns","desert","jungle","ocean","lava_fields"],
     blockId:"grass",blockHp:15,inventoryCounts:{wood_scrap:100,oak_planks:20,item_grass:100},
     detachedItems:[],nextWorldItemId:1,catalystBalance:100,
     unlockedStations:["crafting_table"],craftedRecipes:[],equipment:{},
