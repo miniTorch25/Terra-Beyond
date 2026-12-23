@@ -11,15 +11,15 @@ import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUn
 import { renderRecipeCard } from "./workbench-ui.js?v=crafting-recipe-requirements-20261223";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, setAutoEquipment } from "./equipment.js?v=auto-equip-ranked-slots-20261223";
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState } from "./artifact-abilities.js?v=skill-upgrade-system-restored-20261220";
-import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js?v=skill-upgrade-system-restored-20261220";
+import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js?v=artifact-pin-ui-20261223";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=skill-upgrade-system-restored-20261220";
 import { createItemHotbarState, isItemHotbarItem, setItemHotbarSlot, removeItemHotbarSlot, getNextAutoItemHotbarSlotIndex, renderItemHotbar } from "./item-hotbar.js?v=item-hotbar-unequip-20261218";
 import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, isPointWithinLiquidSourceArea, applyLiquidYieldMultiplier } from "./liquid-system.js?v=liquid-yield-sync-20261202";
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
-import { loadSettings, saveSettings } from "./settings.js?v=auto-equip-gear-settings-20261221";
+import { loadSettings, saveSettings } from "./settings.js?v=auto-equip-slot-preferences-20261223";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=unified-furnace-20261204";
-import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=multi-prestige-save-20261223";
-import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, getSkillNodeResetPreview, refundSkillNodePoints, upgradeSkill } from "./skill-tree.js?v=skill-reset-restore-20261223";
+import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=pinned-artifact-save-20261223";
+import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, getSkillNodeResetPreview, refundSkillNodePoints, upgradeSkill } from "./skill-tree.js?v=auto-artifact-crafting-20261223";
 import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown } from "./skill-points.js?v=skill-reset-restore-20261223";
 import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=cloud-progress-reset-20261221";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=skill-upgrade-system-restored-20261220";
@@ -404,6 +404,7 @@ function applyRestoredGameProgress(restoredGameProgress) {
   workbenchState.unlockedStations.delete("alloy_smelter");
   furnaceState = restoredGameProgress.furnaceState || createFurnaceState();
   equipmentState = restoredGameProgress.equipmentState;
+  equipmentState.artifactPinnedSlots = Array.from({length:6},(_,index)=>equipmentState.artifactPinnedSlots?.[index] === true && Boolean(equipmentState.artifact[index]));
   itemHotbarState = restoredGameProgress.itemHotbarState || createItemHotbarState();
   artifactAbilityState = restoredGameProgress.artifactAbilityState || createArtifactAbilityState(getSkillBonuses().artifactUseLimit);
   if (restoredGameProgress.skillTreeRefundedPoints > 0 && restoredGameProgress.skillTreePreviousState) {
@@ -961,6 +962,7 @@ window.setInterval(() => {
   renderArtifactHotbarSlots();
 }, 1000);
 window.setInterval(() => {
+  runAutoCraftingArtifacts();
   const now=Date.now(),elapsed=Math.floor((now-lastFurnaceTickAt)/1000);
   if(elapsed<1)return;
   lastFurnaceTickAt+=elapsed*1000;
@@ -1256,7 +1258,8 @@ function closeSkillDetails() {
 }
 function upgradeActiveSkill() {
   if (!activeSkillDetailNodeId) return;
-  const result = upgradeSkill(skillTreeState, skillTreePoints, activeSkillDetailNodeId, getCurrentSkillTreeAct());
+  const upgradingNodeId = activeSkillDetailNodeId;
+  const result = upgradeSkill(skillTreeState, skillTreePoints, upgradingNodeId, getCurrentSkillTreeAct());
   if (!result.success) {
     showToast("warning", result.reason === "disabled" ? "This upgrade is currently disabled."
       : result.reason === "not-enough-points" ? "Not enough Skill Points."
@@ -1268,6 +1271,9 @@ function upgradeActiveSkill() {
   const previousSkillTreeState = skillTreeState;
   skillTreeState = result.skillTreeState;
   skillTreePoints = result.skillTreePoints;
+  if (upgradingNodeId === "c_auto_craft_artifact") {
+    gameSettings = saveSettings(localStorage, {...gameSettings,autoCraftingArtifact:true});
+  }
   refreshSkillTreeEffects(previousSkillTreeState);
   persistGameProgress();
   renderSkillTree();
@@ -1581,9 +1587,10 @@ function applyAutoEquipment() {
     ["sword", bonuses.autoSwordEquip, gameSettings.autoSwordEquip],
   ]) {
     if (!unlocked || !enabled) continue;
-    const unlockedSlotCount = [0, 1, 2].filter(index => isEquipmentSlotUnlocked(type, index, slotBonuses)).length;
-    const rankedItemIds = findBestOwnedAutoEquipmentIds(type, unlockedSlotCount);
-    const result = setAutoEquipment(equipmentState, type, rankedItemIds, slotBonuses);
+    const configuredSlots = gameSettings[type === "tool" ? "autoToolEquipSlots" : "autoSwordEquipSlots"];
+    const selectedSlots = [0,1,2].filter(index => configuredSlots?.[index] !== false && isEquipmentSlotUnlocked(type,index,slotBonuses));
+    const rankedItemIds = findBestOwnedAutoEquipmentIds(type, selectedSlots.length);
+    const result = setAutoEquipment(equipmentState, type, rankedItemIds, slotBonuses, selectedSlots);
     if (result.success && result.changed) {
       equipmentState = result.equipmentState;
       changed = true;
@@ -1802,6 +1809,14 @@ function renderWorkbench(){
   const equippedTool=getEquippedItem(equipmentState.tool[0],inventoryItems),equippedSword=getEquippedItem(equipmentState.sword[0],inventoryItems);
   elements.equippedToolLabel.textContent="Tool: "+(equippedTool?.name||"None")+" · Sword: "+(equippedSword?.name||"None");
   elements.workbenchTabs.forEach(t=>{const active=t.dataset.craftCategory===activeCraftCategory;t.classList.toggle("is-active",active);t.setAttribute("aria-selected",String(active));});
+  const autoCraftButton = document.querySelector("#auto-crafting-artifact-toggle");
+  if (autoCraftButton) {
+    const unlocked = getSkillBonuses().autoCraftingArtifact;
+    autoCraftButton.hidden = activeCraftCategory !== "artifact";
+    autoCraftButton.disabled = !unlocked;
+    autoCraftButton.setAttribute("aria-pressed",String(unlocked && gameSettings.autoCraftingArtifact));
+    autoCraftButton.textContent = !unlocked ? "Auto Crafting Artifact · Locked" : "Auto Crafting Artifact · " + (gameSettings.autoCraftingArtifact ? "ON" : "OFF");
+  }
   const showQuantityMenu=activeCraftCategory==="item";
   if(elements.craftQuantityMenuToggle){elements.craftQuantityMenuToggle.hidden=!showQuantityMenu;elements.craftQuantityMenuToggle.setAttribute("aria-expanded",String(showQuantityMenu&&isCraftQuantityMenuOpen));}
   if(elements.craftQuantityControls) elements.craftQuantityControls.hidden=!showQuantityMenu||!isCraftQuantityMenuOpen;
@@ -1930,6 +1945,17 @@ function handleCraftRecipe(id, quantity = 1) {
   elements.helper.textContent = "Crafted " + result.item.name + " ×" + result.quantity + ". It is now in your Inventory.";
   return true;
 }
+function runAutoCraftingArtifacts() {
+  if (!getSkillBonuses().autoCraftingArtifact || !gameSettings.autoCraftingArtifact || !workbenchState.unlockedStations.has("crafting_table")) return false;
+  let crafted = false;
+  for (const recipe of RECIPES.artifact) {
+    const available = getMaxCraftableCount(workbenchState,inventoryState,recipe.id,unlockedBiomeIds,getSkillBonuses().craftingDiscount);
+    if (available < 1) continue;
+    if (handleCraftRecipe(recipe.id,1)) crafted = true;
+  }
+  if (crafted) persistGameProgress();
+  return crafted;
+}
 function handleAutoEquipItem(id) {
   const item = inventoryItems.find(entry => entry.id === id);
   if (!item || activeCategory === "item" || item.category !== activeCategory || selectedInventoryAction !== "equip" || !getInventoryActions(activeCategory).includes("equip")) {
@@ -2033,12 +2059,14 @@ function renderGearAutoEquipControls() {
   const bonuses = getSkillBonuses();
   const options = [
     { key:"autoToolEquip", title:"Auto Tool Equip", description:"Fill unlocked Tool slots with your strongest owned Picks, in descending damage order.", unlocked:bonuses.autoToolEquip },
-    { key:"autoSwordEquip", title:"Auto Sword Equip", description:"Fill unlocked Sword slots with your strongest owned Swords, in ranked order.", unlocked:bonuses.autoSwordEquip },
+    { key:"autoSwordEquip", slotsKey:"autoSwordEquipSlots", title:"Auto Sword Equip", description:"Fill selected unlocked Sword slots with your strongest owned Swords, in ranked order.", unlocked:bonuses.autoSwordEquip },
   ];
   container.innerHTML = options.map(option => {
     const enabled = option.unlocked && gameSettings[option.key] === true;
     const status = !option.unlocked ? "Locked · Skill Tree" : enabled ? "ON" : "OFF";
-    return '<div class="gear-auto-equip-row"><div class="gear-auto-equip-copy"><strong>' + option.title + '</strong><small>' + option.description + '</small></div><button type="button" class="gear-auto-equip-toggle" data-auto-equip-toggle="' + option.key + '" aria-pressed="' + enabled + '"' + (!option.unlocked ? ' disabled' : '') + '>' + status + '</button></div>';
+    const selected = gameSettings[option.slotsKey] || [true,true,true];
+    const slots = [0,1,2].map(index => '<label class="auto-equip-slot-option"><input type="checkbox" data-auto-equip-slot="' + option.slotsKey + '" data-slot-index="' + index + '"' + (selected[index] !== false ? ' checked' : '') + (index > 0 && index >= 1 + (option.key === "autoToolEquip" ? bonuses.toolSlots : bonuses.swordSlots) ? ' disabled' : '') + '> Slot ' + (index + 1) + '</label>').join("");
+    return '<div class="gear-auto-equip-row"><div class="gear-auto-equip-copy"><strong>' + option.title + '</strong><small>' + option.description + '</small></div><button type="button" class="gear-auto-equip-toggle" data-auto-equip-toggle="' + option.key + '" aria-pressed="' + enabled + '"' + (!option.unlocked ? ' disabled' : '') + '>' + status + '</button><button type="button" class="gear-auto-equip-settings" data-auto-equip-settings="' + option.slotsKey + '" aria-label="Configure ' + option.title + ' slots" aria-expanded="false">⚙</button></div><div class="auto-equip-slot-panel" data-auto-equip-panel="' + option.slotsKey + '" hidden>' + slots + '</div>';
   }).join("");
 }
 function renderGear() {
@@ -2053,6 +2081,15 @@ function renderGear() {
       Number(button.dataset.slotIndex)
     ));
   });
+  elements.playerEquipment.querySelectorAll("[data-artifact-pin-toggle]").forEach(button => button.addEventListener("click", event => {
+    event.preventDefault();
+    event.stopPropagation();
+    const index = Number(button.dataset.artifactPinToggle);
+    if (!Number.isInteger(index) || !equipmentState.artifact[index]) return;
+    equipmentState.artifactPinnedSlots[index] = !equipmentState.artifactPinnedSlots[index];
+    renderGear();
+    persistGameProgress();
+  }));
 }
 
 let activeMapMode = "biome";
@@ -2591,9 +2628,16 @@ function performPrestige() {
   finishWorldDrag(null, true);
   const keepArtifacts = getSkillBonuses().keepArtifactsOnPrestige;
   const keepWorkbenchStations = getSkillBonuses().keepWorkbenchStationsOnPrestige;
-  const preservedArtifactEquipment = keepArtifacts ? [...(equipmentState.artifact || [])] : null;
-  const preservedArtifactAbilities = keepArtifacts ? artifactAbilityState : null;
-  const preservedArtifacts = keepArtifacts ? INVENTORY_ITEMS.filter(item => item.category === "artifact").map(item => ({id:item.id,count:Math.max(getInventoryCount(inventoryState,item.id),(equipmentState.artifact||[]).includes(item.id)?1:0)})).filter(entry => entry.count > 0) : [];
+  const pinnedSlots = equipmentState.artifactPinnedSlots || [];
+  const preservedArtifactEquipment = (equipmentState.artifact || []).map((id,index) => keepArtifacts || pinnedSlots[index] ? id : null);
+  const preservedArtifactPins = (equipmentState.artifact || []).map((id,index) => Boolean(id && (keepArtifacts || pinnedSlots[index])));
+  const keptArtifactIds = new Set(preservedArtifactEquipment.filter(Boolean));
+  const preservedArtifactAbilities = keepArtifacts || keptArtifactIds.size ? artifactAbilityState : null;
+  const preservedArtifacts = INVENTORY_ITEMS.filter(item => item.category === "artifact").map(item => ({
+    id:item.id,
+    count:keepArtifacts ? Math.max(getInventoryCount(inventoryState,item.id),(equipmentState.artifact||[]).includes(item.id)?1:0)
+      : keptArtifactIds.has(item.id) ? Math.max(1,getInventoryCount(inventoryState,item.id)) : 0,
+  })).filter(entry => entry.count > 0);
 
   // One batch reward and one normal Prestige reset, regardless of batch size.
   prestigeLevel += prestigeCount;
@@ -2613,7 +2657,8 @@ function performPrestige() {
   inventoryState = createInventoryState(inventoryItems);
   for (const entry of preservedArtifacts) inventoryState = addInventoryItem(inventoryState,entry.id,entry.count);
   equipmentState = createEquipmentState();
-  if (preservedArtifactEquipment) equipmentState.artifact = preservedArtifactEquipment;
+  equipmentState.artifact = preservedArtifactEquipment;
+  equipmentState.artifactPinnedSlots = preservedArtifactPins;
   artifactAbilityState = preservedArtifactAbilities || createArtifactAbilityState(getSkillBonuses().artifactUseLimit);
   equippedToolId = null;
   furnaceState = createFurnaceState();
@@ -3603,6 +3648,26 @@ function toggleWorkbenchNavigation() {
 }
 
 document.querySelector("#gear-auto-equip")?.addEventListener("click", event => {
+  const settingsButton = event.target.closest("[data-auto-equip-settings]");
+  if (settingsButton) {
+    const panel = document.querySelector('[data-auto-equip-panel="' + settingsButton.dataset.autoEquipSettings + '"]');
+    if (!panel) return;
+    panel.hidden = !panel.hidden;
+    settingsButton.setAttribute("aria-expanded",String(!panel.hidden));
+    return;
+  }
+  const slotInput = event.target.closest("[data-auto-equip-slot]");
+  if (slotInput) {
+    const key = slotInput.dataset.autoEquipSlot;
+    const slots = [...(gameSettings[key] || [true,true,true])];
+    slots[Number(slotInput.dataset.slotIndex)] = slotInput.checked;
+    gameSettings = saveSettings(localStorage,{...gameSettings,[key]:slots});
+    if (gameSettings.autoToolEquip || gameSettings.autoSwordEquip) applyAutoEquipment();
+    renderDamageStats();
+    renderGear();
+    persistGameProgress();
+    return;
+  }
   const button = event.target.closest("[data-auto-equip-toggle]");
   if (!button || button.disabled) return;
   const key = button.dataset.autoEquipToggle;
@@ -3612,6 +3677,13 @@ document.querySelector("#gear-auto-equip")?.addEventListener("click", event => {
   renderDamageStats();
   renderGear();
   persistGameProgress();
+});
+document.querySelector("#auto-crafting-artifact-toggle")?.addEventListener("click",event=>{
+  if(!getSkillBonuses().autoCraftingArtifact)return;
+  gameSettings=saveSettings(localStorage,{...gameSettings,autoCraftingArtifact:!gameSettings.autoCraftingArtifact});
+  renderWorkbench();
+  persistGameProgress();
+  if(gameSettings.autoCraftingArtifact)runAutoCraftingArtifacts();
 });
 elements.navButtons.forEach((button) => {
   button.addEventListener("click", () => {
