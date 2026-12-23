@@ -2636,7 +2636,7 @@ function performPrestige() {
   const preservedArtifacts = INVENTORY_ITEMS.filter(item => item.category === "artifact").map(item => ({
     id:item.id,
     count:keepArtifacts ? Math.max(getInventoryCount(inventoryState,item.id),(equipmentState.artifact||[]).includes(item.id)?1:0)
-      : keptArtifactIds.has(item.id) ? Math.max(1,getInventoryCount(inventoryState,item.id)) : 0,
+      : 0,
   })).filter(entry => entry.count > 0);
 
   // One batch reward and one normal Prestige reset, regardless of batch size.
