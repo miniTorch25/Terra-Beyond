@@ -54,7 +54,8 @@ export const SKILL_TREE_BRANCHES = fixed([
     upgrade("c_furnace_slots","Furnace Queue Slots","Add more production queue slots to the Furnace. More jobs, more tiny metal workers in your imagination.",7,rank=>[75,100,150,225,325,450,600][rank-1]||0,"+1 Furnace Slot / Lv.",{icon:"♨"}),
     upgrade("c_auto_tool_equip","Auto Tool Equip","When enabled in Gear, fill every unlocked Tool slot with your strongest owned Picks in descending damage order.",1,()=>5,"Automatically equip the strongest owned Picks",{oneTime:true,icon:"⛏"}),
     upgrade("c_auto_sword_equip","Auto Sword Equip","When enabled in Gear, fill every unlocked Sword slot with your strongest owned Swords in ranked order. Ties follow the equipment catalog order.",1,()=>5,"Automatically equip the strongest owned Swords",{oneTime:true,icon:"⚔"}),
-    upgrade("c_keep_artifacts","Keep Artifacts on Prestige","Keep every Artifact in Inventory and every equipped Artifact through Prestige, including charge and cooldown state. Your weird gadgets can come along.",1,()=>750,"Keep all Artifacts on Prestige",{oneTime:true,icon:"◇"}),
+    upgrade("c_auto_craft_artifact","Auto Crafting Artifact","Automatically craft unlocked Artifact recipes whenever you have enough materials. Turns on when purchased; can be switched off at the Crafting Table.",1,()=>5,"Automatically craft available Artifacts",{oneTime:true,icon:"✦"}),
+    upgrade("c_keep_artifacts","Keep Artifacts on Prestige","Keep every Artifact in Inventory and every equipped Artifact through Prestige, including charge and cooldown state. Your weird gadgets can come along.",1,()=>256,"Keep all Artifacts on Prestige",{oneTime:true,icon:"◇"}),
     upgrade("c_keep_workbench_stations","Keep Workbench Stations on Prestige","Keep every unlocked Crafting Table and Furnace through Prestige. The workshop survives the dramatic reset.",1,()=>1000,"Keep unlocked Workbench stations on Prestige",{oneTime:true,icon:"⚒"}),
     upgrade("c_keep_equipment","Keep Equipped Tools and Swords","Keep equipped Tools and Swords in their Hotbar slots through Prestige. Currently disabled, but the gear has hope.",1,()=>1000,"Keep equipped Tools and Swords",{oneTime:true,enabled:false,icon:"⚒"}),
   ])}),
@@ -66,7 +67,7 @@ export const SKILL_TREE_BRANCHES = fixed([
 
 export const SKILL_UPGRADES = fixed(SKILL_TREE_BRANCHES.flatMap(category => category.nodes));
 const UPGRADE_BY_ID = new Map(SKILL_UPGRADES.map(entry => [entry.id, entry]));
-const UNSCALED_COST_NODE_IDS = new Set(["b_biome_cost","b_block_discovery","b_extra_prestige_sp","c_auto_tool_equip","c_auto_sword_equip","c_keep_workbench_stations"]);
+const UNSCALED_COST_NODE_IDS = new Set(["b_biome_cost","b_block_discovery","b_extra_prestige_sp","c_auto_tool_equip","c_auto_sword_equip","c_auto_craft_artifact","c_keep_workbench_stations"]);
 
 const LEGACY_SKILL_COSTS = Object.freeze({
   strong_hands:[1,1,2], lucky_break:[1,2,2], field_notes:[2,2,3],
@@ -152,6 +153,7 @@ export function getSkillTreeBonuses(state, prestigeLevel = 0) {
     furnaceSlots: level("c_furnace_slots"),
     autoToolEquip: unlocked("c_auto_tool_equip"),
     autoSwordEquip: unlocked("c_auto_sword_equip"),
+    autoCraftingArtifact: unlocked("c_auto_craft_artifact"),
     keepArtifactsOnPrestige: unlocked("c_keep_artifacts"),
     keepWorkbenchStationsOnPrestige: unlocked("c_keep_workbench_stations"),
     keepEquipmentOnPrestige: unlocked("c_keep_equipment"),
@@ -380,6 +382,7 @@ export function getSkillNodeTotalEffect(node, level, prestigeLevel = 0, state = 
   if (node.id === "a_critical_hit") return "+1% Critical Chance · +50% Critical Damage";
   if (node.id === "c_auto_tool_equip") return "Automatically equip the strongest owned Pick";
   if (node.id === "c_auto_sword_equip") return "Automatically equip the strongest owned Sword";
+  if (node.id === "c_auto_craft_artifact") return "Automatically craft available Artifacts";
   if (node.id === "c_keep_workbench_stations") return "Keep unlocked Crafting Table and Furnace";
   if (node.id === "b_extra_prestige_sp") return "+" + (Math.max(0, prestigeLevel) * 15) + " SP already granted · +15 per future Prestige";
   if (node.id === "b_block_discovery") return "×" + (1 + level) + " Discovery Points";
