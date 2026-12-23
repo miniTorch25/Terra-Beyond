@@ -47,6 +47,39 @@ export function equipItem(equipmentState, itemId, inventoryState, inventoryItems
   nextSlots[targetIndex] = current === itemId ? null : itemId;
   return { success: true, slot, slotIndex: targetIndex, equipmentState: { ...createEquipmentState(), ...equipmentState, [slot]: nextSlots } };
 }
+
+/**
+ * Fill every unlocked Tool or Sword slot with the supplied ranked item IDs.
+ * IDs are assigned in order (best first); locked slots are left untouched.
+ */
+export function setAutoEquipment(equipmentState, type, rankedItemIds, bonuses = {}) {
+  if (!["tool", "sword"].includes(type) || !Array.isArray(rankedItemIds)) {
+    return { success:false, changed:false, reason:"invalid-equipment", equipmentState };
+  }
+  const slots = Array.isArray(equipmentState?.[type]) ? equipmentState[type] : createEquipmentState()[type];
+  const nextSlots = [...slots];
+  let rankedIndex = 0;
+  for (let index = 0; index < EQUIPMENT_SLOT_COUNTS[type]; index += 1) {
+    if (!isEquipmentSlotUnlocked(type, index, bonuses)) continue;
+    const itemId = rankedItemIds[rankedIndex++];
+    nextSlots[index] = typeof itemId === "string" && itemId.length > 0 ? itemId : null;
+  }
+  const seen = new Set();
+  for (let index = 0; index < nextSlots.length; index += 1) {
+    const itemId = nextSlots[index];
+    if (!itemId) continue;
+    if (seen.has(itemId)) nextSlots[index] = null;
+    else seen.add(itemId);
+  }
+  const changed = nextSlots.some((itemId, index) => itemId !== slots[index]);
+  return {
+    success:true,
+    changed,
+    reason:null,
+    equipmentState:changed ? { ...createEquipmentState(), ...equipmentState, [type]:nextSlots } : equipmentState,
+  };
+}
+
 export function getEquippedItem(id, items) { return items.find(item => item.id === id) ?? null; }
 
 
