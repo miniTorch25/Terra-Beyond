@@ -9,10 +9,13 @@ function renderSlot(type, index, equipmentState, inventoryItems, bonuses) {
   if (locked) classes.push("is-locked");
   const ariaLabel = locked ? label + " " + (index + 1) + " locked" : item ? "Unequip " + label + " " + (index + 1) + ": " + item.name : "Empty " + label + " " + (index + 1) + " slot";
   const content = locked ? "Locked" : item ? '<img src="' + escapeHtml(item.image) + '" alt="' + escapeHtml(item.name) + '">' : "";
-  return '<button type="button" class="' + classes.join(" ") + '" data-equipment-slot="' + type + '" data-slot-index="' + index + '"' +
+  const slotButton = '<button type="button" class="' + classes.join(" ") + '" data-equipment-slot="' + type + '" data-slot-index="' + index + '"' +
     (locked ? " disabled" : "") +
     (item ? ' data-unequip-slot="' + type + '"' : "") +
     ' aria-label="' + escapeHtml(ariaLabel) + '" title="' + escapeHtml(ariaLabel) + '">' + content + "</button>";
+  if (type !== "artifact" || !item) return slotButton;
+  const pinned = equipmentState.artifactPinnedSlots?.[index] === true;
+  return '<div class="equipment-artifact-slot-wrap">' + slotButton + '<button type="button" class="artifact-pin-toggle' + (pinned ? " is-pinned" : "") + '" data-artifact-pin-toggle="' + index + '" aria-pressed="' + pinned + '" aria-label="' + (pinned ? "Unpin" : "Pin") + " Artifact slot " + (index + 1) + '" title="' + (pinned ? "Unpin Artifact" : "Pin Artifact") + '">★</button></div>';
 }
 
 export function renderEquipmentSlots(equipmentState, inventoryItems, bonuses = {}) {
