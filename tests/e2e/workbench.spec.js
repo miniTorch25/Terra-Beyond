@@ -491,8 +491,17 @@ test("Crafting recipes use a compact two-column layout with a full details dialo
   await expect(page.locator("#recipe-detail-overlay")).toBeHidden();
 
   const infoButton=recipe.locator(".recipe-info-button");
+  // Mobile: the legacy left offset must be cleared so right positioning takes effect.
+  await expect(infoButton).toHaveCSS("left","auto");
   await expect(infoButton).toHaveCSS("right","3px");
   await expect(infoButton).toHaveCSS("width","27px");
+
+  // Desktop must use the same right alignment at its larger dimensions.
+  await page.setViewportSize({width:768,height:900});
+  await expect(infoButton).toHaveCSS("left","auto");
+  await expect(infoButton).toHaveCSS("right","4px");
+  await expect(infoButton).toHaveCSS("width","29px");
+  await page.setViewportSize({width:375,height:812});
   await infoButton.click();
   await expect(page.locator("#recipe-detail-overlay")).toBeVisible();
   await expect(page.locator("#recipe-detail-name")).toHaveText("Picking Gloves");

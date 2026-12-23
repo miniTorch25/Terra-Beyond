@@ -242,7 +242,7 @@
 .recipe-card.is-unavailable .recipe-status{color:#d5a49b}
 .recipe-craft-amount{align-self:center;color:#cfe4ae;font-size:9px;font-weight:900;white-space:nowrap}
 .recipe-info-button{
-  position:absolute;top:4px;right:4px;z-index:3;display:grid;width:29px;height:29px;
+  position:absolute;top:4px;right:4px;left:auto;z-index:3;display:grid;width:29px;height:29px;
   place-items:center;padding:0;border:1px solid #a1bc86;border-radius:50%;
   background:#31472f;color:#f3f8ec;font-size:17px;font-weight:950;line-height:1;cursor:pointer;
 }
