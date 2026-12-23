@@ -48,7 +48,7 @@ test("every inventory item has a description and Pick flavor text does not repea
     const details = getItemDetails(item.id);
     assert.ok(details && typeof details.description === "string" && details.description.trim().length > 0, item.id);
     if (item.category === "tool") {
-      assert.doesNotMatch(details.description, /Block\\s+Dmg|damage\\s+of\\s+\\d+/i, item.id);
+      assert.doesNotMatch(details.description, /Block\s+Dmg|damage\s+of\s+\d+/i, item.id);
     }
   }
 });
