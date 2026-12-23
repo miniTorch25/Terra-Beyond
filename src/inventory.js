@@ -31,7 +31,7 @@ export const PLAINS_INVENTORY = Object.freeze({
       item("brick","Bricks","plains"),
     ]
   ),
-  tool: craftedOnly([tool("sharp_stone","Sharp Stone","plains",["Oak Logs are stubborn: gain +2 Block Dmg against them. Even trees need a little motivation."]),tool("oak_pick","Wood Pick","plains",["Emerald Ore is awkwardly resistant: take -1 Block Dmg against it. It knows it is valuable."]),tool("rock_pick","Rock Pick","plains"),tool("emerald_pick","Emerald Pick","plains",["Find +1 extra Emerald from Emerald Ore. The green rocks have agreed to share."])]),
+  tool: craftedOnly([tool("sharp_stone","Sharp Stone","plains",["Oak Logs are stubborn: gain +2 Block Dmg when mining them. Even trees need a little motivation."]),tool("oak_pick","Wood Pick","plains",["Emerald Ore is awkwardly resistant: deal -1 Block Dmg when mining it. It knows it is valuable."]),tool("rock_pick","Rock Pick","plains"),tool("emerald_pick","Emerald Pick","plains",["Find +1 extra Emerald from Emerald Ore. The green rocks have agreed to share."])]),
   sword: craftedOnly([sword("stone_dagger","Stone Dagger","plains")]),
   artifact: craftedOnly([
     Object.freeze({
@@ -53,7 +53,7 @@ export const PLAINS_INVENTORY = Object.freeze({
 });
 export const TUNDRA_INVENTORY = Object.freeze({
   item: sections([item("sweet_berry","Sweet Berry","tundra"),item("snowball","Snowball","tundra"),item("spruce_wood","Spruce Wood","tundra"),item("ice_shard","Ice Shard","tundra"),item("sapphire","Sapphire","tundra")]),
-  tool: craftedOnly([tool("ice_pick","Ice Pick","tundra",["Breaks an Ice Block in one click, whatever its HP. Ice has been asked to stop being difficult."]),tool("sapphire_pick","Sapphire Pick","tundra")]),
+  tool: craftedOnly([tool("ice_pick","Ice Pick","tundra",["Instantly breaks an Ice Block in one click, regardless of its HP. Ice has been asked to stop being difficult."]),tool("sapphire_pick","Sapphire Pick","tundra")]),
   sword: craftedOnly([sword("sapphire_dagger","Sapphire Dagger","tundra")]), artifact: craftedOnly(),
 });
 export const CAVE_INVENTORY = Object.freeze({
@@ -164,7 +164,7 @@ export const VOLCANO_INVENTORY = Object.freeze({
   ]),
   artifact: craftedOnly([Object.freeze({
     id:"dynamite",name:"Dynamite",biomeId:"lava_fields",origin:"Volcano",category:"artifact",
-    image:"./sprites/artifact/dynamite.png",count:0,unique:true,disabled:false,abilities:Object.freeze(["Drag onto the block area to destroy 10 blocks instantly, even without an active Liquid Source. The surrounding blocks have been notified.","Has 10 uses per cycle with a 5-second pause between uses, then recharges for 70 seconds after the tenth. It is dynamite, not a machine gun."]),
+    image:"./sprites/artifact/dynamite.png",count:0,unique:true,disabled:false,abilities:Object.freeze(["Drag onto the block area to destroy 10 blocks instantly, even without an active Liquid Source. The surrounding blocks have been notified.","10 uses per cycle; 5-second cooldown between uses, then recharges for 70 seconds after the tenth use. It is dynamite, not a machine gun."]),
   })]),
 });
 export const DEEP_CAVERNS_INVENTORY = Object.freeze({
@@ -172,7 +172,7 @@ export const DEEP_CAVERNS_INVENTORY = Object.freeze({
     [item("deepslate_item","Deepslate","deep_caverns"),item("lapis_cube","Lapis","deep_caverns"),item("raw_gold","Raw Gold","deep_caverns"),item("raw_tungsten","Raw Tungsten","deep_caverns"),item("diamond","Diamond","deep_caverns")],
     [item("gold_bar","Gold Bar","deep_caverns"),item("tungsten_bar","Tungsten Bar","deep_caverns")]
   ),
-  tool: craftedOnly([tool("gold_pick","Gold Pick","deep_caverns"),tool("tungsten_pick","Tungsten Pick","deep_caverns",["Adds +3 drops from blocks in Deep Caverns and earlier biomes; Gold, Tungsten, and Diamond Ore give +1. The Pick is generous, not reckless."]),tool("diamond_pick","Diamond Pick","deep_caverns",["Deals 2× Block Dmg to Diamond Ore. Apparently, this Pick takes diamonds personally.","Grants +2 extra Diamonds from Diamond Ore. It has negotiated a very shiny bonus."])]),
+  tool: craftedOnly([tool("gold_pick","Gold Pick","deep_caverns"),tool("tungsten_pick","Tungsten Pick","deep_caverns",["Drops +3 from blocks in Deep Caverns and earlier biomes; +1 from Gold, Tungsten, and Diamond Ore. The Pick is generous, not reckless."]),tool("diamond_pick","Diamond Pick","deep_caverns",["2× Block Dmg when mining Diamond Ore. Apparently, this Pick takes diamonds personally.","+2 Diamond when mining Diamond Ore. It has negotiated a very shiny bonus."])]),
   sword: craftedOnly([
     Object.freeze({ ...sword("lapis_sword","Lapis Sword","deep_caverns"), image:"./sprites/tool/deep_caverns/lapis_sword.png" }),
     Object.freeze({ ...sword("gold_sword","Gold Sword","deep_caverns"), image:"./sprites/tool/deep_caverns/gold_sword.png" }),
@@ -286,7 +286,7 @@ const ITEM_DESCRIPTIONS = Object.freeze({
   "nickel_sword": "An alloy blade with a polished attitude and a very tidy edge.",
   "jade_sword": "A green gemstone blade. It is beautiful, but please do not use it as jewelry.",
   "titanium_sword": "A strong titanium blade built for people who prefer their problems solved decisively.",
-  "petrol_can": "A portable can of petrol. Useful fuel, terrible picnic companion.",
+  "petrol_can": "A portable can of petrol used as fuel in the Furnace. Useful fuel, terrible picnic companion.",
   "liquid_poison": "A Jungle liquid that looks like it should come with a warning label and a lawyer.",
   "sand_pebble": "A tiny sandstone fragment. It is small, but it has big desert energy.",
   "ancient_inscription": "A mysterious old message. The translation is either important history or someone's shopping list.",
@@ -335,7 +335,7 @@ const ITEM_DESCRIPTIONS = Object.freeze({
   "rose_quartz_sword": "A rose-pink blade. Pretty enough for a display case, sharp enough to leave it.",
   "cinnabar_sword": "A red mineral sword with a fiery look. No actual relationship advice included.",
   "obsidian_sword": "A dark glass-edged blade. It looks like a final boss reward because it basically is one.",
-  "dynamite": "A small package with a very loud opinion about overcrowded blocks. Please admire it from a sensible distance.",
+  "dynamite": "A small package with a very loud opinion about overcrowded blocks. It has 10 uses per cycle, a 5-second cooldown between uses, then recharges for 70 seconds after the tenth use. Please admire it from a sensible distance.",
   "slag": "Molten amber liquid from the Volcano. It is technically a resource and emotionally a hazard."
 });;
 const ORIGIN_BLOCKS = Object.freeze({

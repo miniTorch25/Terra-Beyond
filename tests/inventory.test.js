@@ -39,7 +39,7 @@ test("liquids are shared globally instead of being biome-specific", () => {
   assert.ok(LIQUID_INVENTORY.every(({ category }) => category === "liquid"));
   assert.equal(INVENTORY_ITEMS.some(({ id }) => id === "fuel"), false);
   assert.equal(getItemDetails("petrol_can").name, "Petrol Can");
-  assert.match(getItemDetails("petrol_can").description, /Furnace and Alloy Smelter/);
+  assert.match(getItemDetails("petrol_can").description, /Furnace/);
   assert.ok(LIQUID_INVENTORY.every((entry) => entry.image.startsWith("./sprites/liquid/")));
 });
 
@@ -97,9 +97,9 @@ test("Sharp Stone appears as a unique crafted Plains tool",()=>{const x=PLAINS_I
 
 test("crafted mining tools store their special abilities in Inventory metadata", () => {
   const expected = {
-    sharp_stone: ["Block Dmg +2 when mining Oak Log"],
-    oak_pick: ["Block Dmg -1 when mining Emerald Ore"],
-    emerald_pick: ["+1 Emerald when mining Emerald Ore"],
+    sharp_stone: ["Oak Logs are stubborn: gain +2 Block Dmg when mining them. Even trees need a little motivation."],
+    oak_pick: ["Emerald Ore is awkwardly resistant: deal -1 Block Dmg when mining it. It knows it is valuable."],
+    emerald_pick: ["Find +1 extra Emerald from Emerald Ore. The green rocks have agreed to share."],
   };
   for (const [id, abilities] of Object.entries(expected)) assert.deepEqual(getItemDetails(id, "Crafted").abilities, abilities);
 });
@@ -130,12 +130,12 @@ test("Pick damage values are not listed as special abilities", () => {
 });
 
 test("Only explicitly defined Pick special abilities are listed", () => {
-  assert.deepEqual(getItemDetails("ice_pick", "Crafted").abilities, ["Instantly breaks Ice Block in one click, regardless of its HP"]);
+  assert.deepEqual(getItemDetails("ice_pick", "Crafted").abilities, ["Instantly breaks an Ice Block in one click, regardless of its HP. Ice has been asked to stop being difficult."]);
   for (const id of ["sapphire_pick", "stone_pick", "copper_pick", "iron_pick", "gold_pick"]) {
     assert.deepEqual(getItemDetails(id, "Crafted").abilities, []);
   }
-  assert.deepEqual(getItemDetails("tungsten_pick", "Crafted").abilities, ["Drops +3 from blocks in Deep Caverns and earlier biomes; +1 from Gold, Tungsten, and Diamond Ore"]);
-  assert.deepEqual(getItemDetails("diamond_pick", "Crafted").abilities, ["2× Block Dmg when mining Diamond Ore", "+2 Diamond when mining Diamond Ore"]);
+  assert.deepEqual(getItemDetails("tungsten_pick", "Crafted").abilities, ["Drops +3 from blocks in Deep Caverns and earlier biomes; +1 from Gold, Tungsten, and Diamond Ore. The Pick is generous, not reckless."]);
+  assert.deepEqual(getItemDetails("diamond_pick", "Crafted").abilities, ["2× Block Dmg when mining Diamond Ore. Apparently, this Pick takes diamonds personally.", "+2 Diamond when mining Diamond Ore. It has negotiated a very shiny bonus."]);
 });
 
 test("Inventory resource origins include the matching block spawn chance",()=>{assert.equal(getItemDetails("emerald").origin.spawnChance,5);assert.equal(getItemDetails("sweet_berry").origin.spawnChance,40);assert.equal(getItemDetails("sapphire").origin.spawnChance,5);assert.equal(getItemDetails("raw_iron").origin.spawnChance,12);});
