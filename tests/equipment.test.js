@@ -154,3 +154,14 @@ test("Auto Equip respects locked slots, clears missing ranked items, and removes
   assert.equal(unchanged.changed, false);
   assert.equal(unchanged.equipmentState, result.equipmentState);
 });
+
+
+test("Auto Equip changes only the selected unlocked slots and preserves other assignments", () => {
+  const initial = { ...createEquipmentState(), tool: ["kept_pick", "replace_pick", "locked_pick"] };
+  const result = setAutoEquipment(initial, "tool", ["best_pick"], { tool: 1 }, [1]);
+  assert.equal(result.success, true);
+  assert.deepEqual(result.equipmentState.tool, ["kept_pick", "best_pick", "locked_pick"]);
+  const none = setAutoEquipment(result.equipmentState, "tool", [], { tool: 1 }, []);
+  assert.equal(none.changed, false);
+  assert.equal(none.equipmentState, result.equipmentState);
+});
