@@ -1,13 +1,13 @@
-import { createInitialState, mineBlock, detonateDynamite, canDropDynamiteAtTarget, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, getBlockDrops, reactWaterWithSlag } from "./game.js?v=plains-river-content-20261219";
-import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, SUNKEN_SEA_INVENTORY, VOLCANO_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=plains-river-content-20261219";
+import { createInitialState, mineBlock, detonateDynamite, canDropDynamiteAtTarget, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, BLOCK_DESCRIPTIONS, getBlockDrops, reactWaterWithSlag } from "./game.js?v=playful-block-descriptions-20261223";
+import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, SUNKEN_SEA_INVENTORY, VOLCANO_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=playful-item-descriptions-20261223";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget, loadInventoryUiState, saveInventoryUiState } from "./inventory-state.js?v=world-item-lifetime-30s-20261219";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPickupIds } from "./world-item-physics.js?v=wood-bucket-rock-hopper-20261130";
 import { sortArtifactInventoryItems } from "./artifact-inventory.js";
-import { BIOMES, SUBBIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts as getBaseBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, canUnlockSubbiome, getSubbiomeUnlockCosts as getBaseSubbiomeUnlockCosts } from "./biomes.js?v=prestige-subbiome-parent-20261221";
+import { BIOMES, SUBBIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts as getBaseBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, canUnlockSubbiome, getSubbiomeUnlockCosts as getBaseSubbiomeUnlockCosts } from "./biomes.js?v=playful-biome-descriptions-20261223";
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
 import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=prestige-cap-15-20261221";
 import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, formatDamage, getNonZeroDamageStats } from "./damage.js?v=equipment-damage-stacking-20261220";
-import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, resetWorkbenchForPrestige, craftRecipe } from "./workbench.js?v=workbench-prestige-stations-20261222";
+import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, resetWorkbenchForPrestige, craftRecipe } from "./workbench.js?v=playful-recipe-descriptions-20261223";
 import { renderRecipeCard } from "./workbench-ui.js?v=crafting-recipe-requirements-20261223";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, setPrimaryEquipment } from "./equipment.js?v=auto-equip-act-tree-20261221";
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState } from "./artifact-abilities.js?v=skill-upgrade-system-restored-20261220";
@@ -19,7 +19,7 @@ import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enque
 import { loadSettings, saveSettings } from "./settings.js?v=auto-equip-gear-settings-20261221";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=unified-furnace-20261204";
 import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=workbench-unlock-migration-20261222";
-import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, upgradeSkill } from "./skill-tree.js?v=workbench-prestige-stations-20261222";
+import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, upgradeSkill } from "./skill-tree.js?v=playful-skill-descriptions-20261223";
 import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown } from "./skill-points.js?v=skill-tree-v3-act-split-20261221";
 import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=cloud-progress-reset-20261221";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=skill-upgrade-system-restored-20261220";
@@ -467,13 +467,13 @@ function awardSkillPoints(source, amount) {
 function renderSkillPointsDetails() {
   const breakdown = getSkillPointBreakdown(skillPointSources, skillTreePoints, skillTreeState, { prestigeLevel, discoveredBlockIds });
   const descriptions = {
-    prestige: "Base +5 SP per Prestige, plus the Prestige Wisdom bonus at the time of Prestige.",
-    encyclopedia: "Base SP for each new block discovery after Prestige, plus Field Notes and Treasure Lore bonuses.",
-    biomeUnlock: "First Contact rewards from unlocking Biomes.",
-    recovered: "Previously earned points whose exact source or historical skill bonus cannot be reconstructed from the old save.",
+    prestige: "Prestige pays a base +5 SP, plus any Prestige Wisdom bonus active at the time. A reset with a tiny bonus attached.",
+    encyclopedia: "SP earned for discovering new blocks after Prestige, including the relevant discovery bonuses. Curiosity has benefits.",
+    biomeUnlock: "First Contact rewards from unlocking Biomes. The map is finally giving something back.",
+    recovered: "Points recovered from older saves when their exact source or historical bonus could not be identified. Mystery SP, now accounted for.",
   };
   const rows = breakdown.sources.map(source => ({ label: source.label, description: descriptions[source.key], points: source.points }));
-  rows.push({ label: "Other Sources", description: "Additional SP sources added by future updates", points: breakdown.otherSources });
+  rows.push({ label: "Other Sources", description: "More ways to earn SP may arrive later. The points department is hiring.", points: breakdown.otherSources });
   elements.skillPointsSourceList.innerHTML = rows.map(row =>
     '<div class="skill-points-source-row"><div><strong>' + row.label + '</strong><small>' + row.description + '</small></div><b>' + formatItemCount(row.points) + ' SP</b></div>'
   ).join("");
@@ -1917,8 +1917,8 @@ function renderGearAutoEquipControls() {
   if (!container) return;
   const bonuses = getSkillBonuses();
   const options = [
-    { key:"autoToolEquip", title:"Auto Tool Equip", description:"Automatically equip your strongest owned Pick.", unlocked:bonuses.autoToolEquip },
-    { key:"autoSwordEquip", title:"Auto Sword Equip", description:"Automatically equip your strongest owned Sword.", unlocked:bonuses.autoSwordEquip },
+    { key:"autoToolEquip", title:"Auto Tool Equip", description:"Let the game audition your Picks and put the strongest one in the main Tool slot.", unlocked:bonuses.autoToolEquip },
+    { key:"autoSwordEquip", title:"Auto Sword Equip", description:"Let the game rank your Swords and send the strongest one to the front.", unlocked:bonuses.autoSwordEquip },
   ];
   container.innerHTML = options.map(option => {
     const enabled = option.unlocked && gameSettings[option.key] === true;
@@ -2283,7 +2283,7 @@ function openBlockEncyclopediaDetails(block) {
   elements.detailImage.src = block.image;
   elements.detailImage.alt = block.name;
   elements.detailName.textContent = block.name;
-  elements.detailDescription.textContent = "A breakable block found in " + foundLocations.join(", ") + ".";
+  elements.detailDescription.textContent = (BLOCK_DESCRIPTIONS[block.id] || "A block with a mysterious past and a very breakable future.") + " Found in: " + foundLocations.join(", ") + ".";
   elements.detailDescription.hidden = false;
   elements.detailBlockHealthValue.textContent = block.maxHp.toLocaleString("en-US");
   elements.detailBlockHealth.hidden = false;

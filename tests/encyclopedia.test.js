@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, getBlockDrops } from "../src/game.js";
-import { INVENTORY_ITEMS } from "../src/inventory.js";
+import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, BLOCK_DESCRIPTIONS, getBlockDrops } from "../src/game.js";
+import { INVENTORY_ITEMS, getItemDetails } from "../src/inventory.js";
 
 test("every block encyclopedia entry has a valid health value and sprite", () => {
   const blocks = Object.values(BLOCKS_BY_BIOME).flat();
@@ -32,5 +32,23 @@ test("River shares existing parent blocks and registers its new exclusive resour
     assert.equal(plainsIds.has(block.id), false);
     assert.ok(block.image.startsWith("./sprites/block/plains/"));
     assert.ok(Number.isFinite(block.maxHp) && block.maxHp > 0);
+  }
+});
+
+
+test("every block in the Biome and Sub-biome catalogs has its own encyclopedia description", () => {
+  const blocks = [...Object.values(BLOCKS_BY_BIOME).flat(), ...Object.values(BLOCKS_BY_SUBBIOME).flat()];
+  for (const block of blocks) {
+    assert.ok(typeof BLOCK_DESCRIPTIONS[block.id] === "string" && BLOCK_DESCRIPTIONS[block.id].trim().length > 0, block.id);
+  }
+});
+
+test("every inventory item has a description and Pick flavor text does not repeat damage stats", () => {
+  for (const item of INVENTORY_ITEMS) {
+    const details = getItemDetails(item.id);
+    assert.ok(details && typeof details.description === "string" && details.description.trim().length > 0, item.id);
+    if (item.category === "tool") {
+      assert.doesNotMatch(details.description, /Block\\s+Dmg|damage\\s+of\\s+\\d+/i, item.id);
+    }
   }
 });

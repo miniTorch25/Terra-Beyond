@@ -69,10 +69,10 @@
         <div class="artifact-hotbar-slots" id="artifact-hotbar-slots" role="group" aria-label="Six equipped artifact slots"></div>
       </section>
       <section class="item-hotbar" id="item-hotbar" aria-label="Item and Liquid quick slots">
-        <div class="item-hotbar-heading"><span>ITEM HOTBAR</span><small>Tap to drop · Drag to use</small></div>
+        <div class="item-hotbar-heading"><span>ITEM HOTBAR</span><small>Tap to use · Double-tap to drop</small></div>
         <div class="item-hotbar-slots" id="item-hotbar-slots" role="group" aria-label="Six Item Hotbar slots"></div>
       </section>
-      <p class="helper-text" id="helper-text" aria-live="polite">Each click deals 1 damage.</p>
+      <p class="helper-text" id="helper-text" aria-live="polite">One tap, one tiny geological disagreement.</p>
     </section>
 
     <section class="rules-panel" aria-label="Mining rules">
@@ -106,7 +106,7 @@
           <div><p class="eyebrow">QUICK NAVIGATION</p><h3 id="inventory-page-menu-title">Inventory Pages</h3></div>
           <button class="inventory-page-menu-close" id="inventory-page-menu-close" type="button" aria-label="Close Inventory page menu">×</button>
         </div>
-        <p class="inventory-page-menu-hint">Choose a page to jump directly to it.</p>
+        <p class="inventory-page-menu-hint">Choose a page and skip the walking. Your thumb has places to be.</p>
         <div class="inventory-page-menu-options" role="group" aria-label="Inventory pages">
           <button class="inventory-page-option" type="button" data-inventory-category="item"><span class="inventory-page-option-number">01</span><span>Item</span></button>
           <button class="inventory-page-option" type="button" data-inventory-category="liquid"><span class="inventory-page-option-number">02</span><span>Liquid</span></button>
@@ -127,7 +127,7 @@
       <button type="button" data-map-mode="prestige" aria-pressed="false">Prestige <small>Reset &amp; Rewards</small></button>
       <button type="button" data-map-mode="ascension" aria-pressed="false">Ascension <small>Coming Soon</small></button>
     </div>
-    <p class="map-intro">Explore the biomes of Terra Beyond.</p>
+    <p class="map-intro">Pick a destination. The rocks are not going to mine themselves.</p>
     <div class="map-act-tabs" role="tablist" aria-label="Biome acts">
       <button type="button" data-map-act="1" class="is-active" aria-pressed="true">Act 1</button>
       <button type="button" data-map-act="2" aria-pressed="false">Act 2</button>
@@ -149,7 +149,7 @@
     </div>
     <div class="workbench-empty workbench-lock-card" id="crafting-table-locked" hidden>
       <h3>Crafting Table Locked</h3>
-      <p>Unlock the Crafting Table to access crafting recipes.</p>
+      <p>The Crafting Table is waiting for its unlock fee. Pay up and the recipe cards will appear.</p>
       <div class="workbench-lock-cost" id="crafting-table-lock-cost"><span class="workbench-lock-cost-title">Cost</span><div class="workbench-lock-cost-items" data-workbench-lock-cost-list="crafting_table"></div></div>
       <button class="workbench-unlock-button" id="crafting-table-unlock" type="button" data-workbench-unlock="crafting_table">Unlock Crafting Table</button>
     </div>
@@ -190,7 +190,7 @@
     </div>
     <div class="workbench-empty workbench-lock-card" id="furnace-locked" hidden>
       <h3>Furnace Locked</h3>
-      <p>Unlock the Furnace to access smelting recipes and production.</p>
+      <p>The Furnace is cold, unemployed, and waiting for its unlock fee.</p>
       <div class="workbench-lock-cost" id="furnace-lock-cost">
         <span class="workbench-lock-cost-title">Cost</span>
         <div class="workbench-lock-cost-items" data-workbench-lock-cost-list="furnace"></div>
@@ -210,8 +210,8 @@
         <button type="button" class="furnace-tab" data-furnace-category="alloy" aria-selected="false">Alloy</button>
         <button type="button" class="furnace-tab" data-furnace-category="fuel" aria-selected="false">Fuel</button>
       </div>
-      <div class="furnace-recipes" id="furnace-recipes"><p class="furnace-empty">Select a recipe to add it to the queue.</p></div>
-      <p class="furnace-selection-hint" id="furnace-selection-hint" aria-live="polite">Select a recipe to queue production. Fuel is loaded separately.</p>
+      <div class="furnace-recipes" id="furnace-recipes"><p class="furnace-empty">Pick a recipe. The Furnace is ready to turn your ingredients into a different pile of ingredients.</p></div>
+      <p class="furnace-selection-hint" id="furnace-selection-hint" aria-live="polite">Choose what to smelt; load fuel separately. The Furnace is talented, not psychic.</p>
     </section>
   </section>
   <section class="simple-panel navigation-panel workbench-panel enchanting-panel" id="enchanting-panel" data-nav-panel="enchanting" aria-labelledby="enchanting-title" aria-hidden="true" hidden>
@@ -235,7 +235,7 @@
         <div><p class="eyebrow">QUICK NAVIGATION</p><h3 id="workbench-page-menu-title">Workbench Pages</h3></div>
         <button class="inventory-page-menu-close" id="workbench-page-menu-close" type="button" aria-label="Close Workbench page menu">×</button>
       </div>
-      <p class="inventory-page-menu-hint">Choose a Workbench page to switch stations.</p>
+      <p class="inventory-page-menu-hint">Pick a station. The workshop tour is self-guided.</p>
       <div class="inventory-page-menu-options workbench-page-options" role="group" aria-label="Workbench pages">
         <button class="inventory-page-option workbench-page-option" type="button" data-workbench-page="crafting_table">
           <span class="inventory-page-option-number">01</span><span class="workbench-page-option-text"><strong>Crafting Table</strong><small data-workbench-page-cost="crafting_table">Cost: 10 Wood Scrap · 2 Cobble Rock</small></span><span class="workbench-page-option-status" data-workbench-page-status="crafting_table">Locked</span>
@@ -251,7 +251,7 @@
   </section>
   <section class="simple-panel navigation-panel" id="gear-panel" data-nav-panel="gear" aria-labelledby="gear-title" aria-hidden="true" hidden>
     <div class="inventory-heading"><h2 id="gear-title">Gear</h2><div class="inventory-heading-actions"><button class="inventory-close" type="button" data-panel-close aria-label="Close Gear">×</button><button class="ui-half-toggle" type="button" data-ui-half="gear" aria-label="Split Gear to half screen" aria-pressed="false">↕</button><button class="ui-position-toggle" type="button" data-ui-position="gear" aria-label="Move Gear to top half" disabled>↑</button></div></div>
-    <div class="player-info-panel"><h3>Player Info</h3><p class="player-info-hint">Equip up to 3 Tools, 3 Swords and 6 Artifacts. Slots 2–3 for Tool and Sword are locked.</p><div id="player-equipment" class="player-equipment"></div><section id="gear-auto-equip" class="gear-auto-equip" aria-label="Automatic Equipment"></section><section class="item-hotbar-gear" aria-labelledby="gear-item-hotbar-title"><h4 id="gear-item-hotbar-title">ITEM HOTBAR</h4><p class="item-hotbar-gear-hint">Drag a dropped Item or Liquid here to assign it. Existing slots are replaced automatically.</p><div class="item-hotbar-slots" id="gear-item-hotbar-slots" role="group" aria-label="Six Item Hotbar Gear slots"></div></section><section class="ability-log-panel" aria-labelledby="ability-log-title"><h4 id="ability-log-title">Ability Log</h4><ul id="ability-log" class="ability-log-list"><li>No special abilities.</li></ul></section><div class="player-info-damage"><div><span>Base Dmg</span><strong id="player-base-damage">1</strong></div><div><span>Block Dmg</span><strong id="player-block-damage">0</strong></div><div><span>Mob Dmg</span><strong id="player-mob-damage">0</strong></div></div></div>
+    <div class="player-info-panel"><h3>Player Info</h3><p class="player-info-hint">Carry up to 3 Tools, 3 Swords, and 6 Artifacts. Tool and Sword slots 2–3 are locked until upgraded. Even your pockets have rules.</p><div id="player-equipment" class="player-equipment"></div><section id="gear-auto-equip" class="gear-auto-equip" aria-label="Automatic Equipment"></section><section class="item-hotbar-gear" aria-labelledby="gear-item-hotbar-title"><h4 id="gear-item-hotbar-title">ITEM HOTBAR</h4><p class="item-hotbar-gear-hint">Drag an Item or Liquid here to assign its slot. An occupied slot gets replaced; no committee meeting required.</p><div class="item-hotbar-slots" id="gear-item-hotbar-slots" role="group" aria-label="Six Item Hotbar Gear slots"></div></section><section class="ability-log-panel" aria-labelledby="ability-log-title"><h4 id="ability-log-title">Ability Log</h4><ul id="ability-log" class="ability-log-list"><li>No special abilities yet. The equipment is thinking about it.</li></ul></section><div class="player-info-damage"><div><span>Base Dmg</span><strong id="player-base-damage">1</strong></div><div><span>Block Dmg</span><strong id="player-block-damage">0</strong></div><div><span>Mob Dmg</span><strong id="player-mob-damage">0</strong></div></div></div>
   </section>
   <section class="simple-panel navigation-panel" id="more-panel" data-nav-panel="more" aria-labelledby="more-title" aria-hidden="true" hidden>
     <div class="inventory-heading">
@@ -265,11 +265,11 @@
     </div>
 
     <div class="more-menu" id="more-menu" data-more-content="menu">
-      <p class="panel-placeholder">Choose an option to manage your adventure.</p>
+      <p class="panel-placeholder">Choose a destination in the menu. Adventure administration starts here.</p>
       <div class="more-option-list" role="group" aria-label="More options">
         <button class="more-option" id="more-option-encyclopedia" type="button" data-more-page="encyclopedia">
           <span class="more-option-icon" aria-hidden="true">▤</span>
-          <span class="more-option-copy"><strong>Encyclopedia</strong><small>Explore blocks and creatures found in Terra Beyond.</small></span>
+          <span class="more-option-copy"><strong>Encyclopedia</strong><small>Meet the blocks, inspect their drops, and pretend the rocks are not judging you.</small></span>
           <span class="more-option-arrow" aria-hidden="true">›</span>
         </button>
         <button class="more-option" id="more-option-account" type="button" data-more-page="account">
@@ -279,27 +279,27 @@
         </button>
         <button class="more-option" id="more-option-quest" type="button" data-more-page="quest" disabled>
           <span class="more-option-icon" aria-hidden="true">⚑</span>
-          <span class="more-option-copy"><strong>Quest</strong><small>Follow objectives and challenges.</small></span>
+          <span class="more-option-copy"><strong>Quest</strong><small>A future list of things to do, because apparently mining everything is not enough.</small></span>
           <span class="more-option-status">Coming Soon</span>
         </button>
         <button class="more-option" id="more-option-achievement" type="button" data-more-page="achievement" disabled>
           <span class="more-option-icon" aria-hidden="true">🏆</span>
-          <span class="more-option-copy"><strong>Achievement</strong><small>Track your milestones and rewards.</small></span>
+          <span class="more-option-copy"><strong>Achievement</strong><small>A future record of your achievements. The humblebrags are being prepared.</small></span>
           <span class="more-option-status">Coming Soon</span>
         </button>
         <button class="more-option" id="more-option-code-entry" type="button" data-more-page="code-entry" disabled>
           <span class="more-option-icon more-option-code-icon" aria-hidden="true">&lt;/&gt;</span>
-          <span class="more-option-copy"><strong>Code Entry</strong><small>Redeem special codes.</small></span>
+          <span class="more-option-copy"><strong>Code Entry</strong><small>A future place to enter mysterious codes. Keep your secret handshake ready.</small></span>
           <span class="more-option-status">Coming Soon</span>
         </button>
         <button class="more-option" id="more-option-language" type="button" data-more-page="language" disabled>
           <span class="more-option-icon" aria-hidden="true">文</span>
-          <span class="more-option-copy"><strong>Language</strong><small>Choose the game display language.</small></span>
+          <span class="more-option-copy"><strong>Language</strong><small>A future language selector, so the jokes can travel.</small></span>
           <span class="more-option-status">Coming Soon</span>
         </button>
         <button class="more-option" id="more-option-settings" type="button" data-more-page="settings">
           <span class="more-option-icon" aria-hidden="true">⚙</span>
-          <span class="more-option-copy"><strong>Setting</strong><small>Configure gameplay and interface options.</small></span>
+          <span class="more-option-copy"><strong>Setting</strong><small>Adjust the game without asking the rocks for permission.</small></span>
           <span class="more-option-arrow" aria-hidden="true">›</span>
         </button>
       </div>
@@ -339,11 +339,11 @@
 
     <div class="more-page encyclopedia-page" data-more-content="encyclopedia" hidden>
       <div id="encyclopedia-options">
-        <p class="more-page-intro">Discover the blocks and creatures of Terra Beyond.</p>
+        <p class="more-page-intro">Discover the local wildlife and local rocks. The rocks are currently winning.</p>
         <div class="more-option-list" role="group" aria-label="Encyclopedia categories">
           <button class="more-option" type="button" data-encyclopedia-view="blocks">
             <span class="more-option-icon" aria-hidden="true">▦</span>
-            <span class="more-option-copy"><strong>Block Encyclopedia</strong><small>Browse blocks by biome and view their properties.</small></span>
+            <span class="more-option-copy"><strong>Block Encyclopedia</strong><small>Browse each biome's blocks, stats, and drops. Geological gossip lives here.</small></span>
             <span class="more-option-arrow" aria-hidden="true">›</span>
           </button>
           <button class="more-option" type="button" data-encyclopedia-view="creatures" disabled>
@@ -354,7 +354,7 @@
         </div>
       </div>
       <section id="block-encyclopedia-content" hidden>
-        <p class="more-page-intro">Select a block to view its health, drops, and biomes.</p>
+        <p class="more-page-intro">Select a discovered block to inspect its health, drops, and hangout locations.</p>
         <div class="inventory-content" id="block-encyclopedia-list"></div>
       </section>
       <section id="creature-encyclopedia-content" hidden>
@@ -563,7 +563,7 @@
         <span class="skill-points-icon" aria-hidden="true">✧</span>
         <div><h2 id="skill-points-title">Skill Tree Points</h2><small>Point Sources &amp; Usage</small></div>
       </div>
-      <p class="detail-item-description">A breakdown of every Skill Point earned from gameplay. Skill Tree bonuses are included in the source that triggered them and are not counted twice.</p>
+      <p class="detail-item-description">A receipt for every Skill Point you earned. Bonuses are counted with their source, not twice; the points department has strict accounting rules.</p>
       <div class="skill-points-source-list" id="skill-points-source-list"></div>
       <div class="skill-points-summary">
         <div class="detail-row"><span class="detail-label">SP Used</span><strong id="skill-points-used">0 SP</strong></div>
@@ -583,7 +583,7 @@
       <section class="biome-detail-section" id="biome-detail-cost-section"><span class="detail-label">Unlock Requirements</span><div id="biome-detail-costs"></div></section>
       <div class="detail-row" id="biome-detail-prestige-row"><span class="detail-label">Required Prestige</span><strong id="biome-detail-prestige"></strong></div>
       <section class="biome-detail-section" id="biome-detail-spawn-section"><span class="detail-label">Block Spawn Chance</span><ul class="biome-detail-spawn-list" id="biome-detail-spawn"></ul></section>
-      <p class="biome-detail-coming-soon" id="biome-detail-coming-soon" hidden>Coming Soon. This sub-biome is a preview only and cannot be unlocked or visited yet.</p>
+      <p class="biome-detail-coming-soon" id="biome-detail-coming-soon" hidden>Coming Soon. Preview only: this sub-biome cannot be unlocked or visited yet. It is still getting its boots on.</p>
       <button class="biome-detail-close" id="biome-detail-close" type="button">Close</button>
     </article>
   </section>
@@ -609,6 +609,6 @@
     <button class="menu-button" id="map-open" type="button" data-nav-target="map" aria-label="Open Map" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⌖</span><span>Map</span></button>
   </nav>
   </div>
-  <script type="module" src="./src/main.js?v=crafting-recipe-requirements-20261223"></script>
+  <script type="module" src="./src/main.js?v=descriptive-overhaul-20261223"></script>
 </body>
 </html>
