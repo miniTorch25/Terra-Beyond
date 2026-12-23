@@ -1134,6 +1134,35 @@ function render() {
   persistGameProgress();
 }
 
+function renderSkillUpgradeProgress(node, level) {
+  const maxLevel = node.maxLevel;
+  const progressLevel = Math.max(0, Math.min(maxLevel, level));
+  const isActSplit = Array.isArray(node.actRanks) && node.actRanks.length === 4;
+  let segments = "";
+
+  if (isActSplit) {
+    let remaining = progressLevel;
+    segments = node.actRanks.map((actRank, index) => {
+      const actLevel = Math.min(actRank, Math.max(0, remaining));
+      remaining -= actLevel;
+      const fill = actRank > 0 ? actLevel / actRank * 100 : 0;
+      return '<span class="upgrade-progress-segment" data-act="' + (index + 1)
+        + '" data-act-level="' + actLevel + '" data-act-cap="' + actRank
+        + '" style="--act-ranks:' + actRank + '" title="Act ' + (index + 1)
+        + ': ' + actLevel + ' / ' + actRank + '"><span style="width:' + fill + '%"></span></span>';
+    }).join("");
+  } else {
+    const fill = maxLevel > 0 ? progressLevel / maxLevel * 100 : 0;
+    segments = '<span class="upgrade-progress-fill" style="width:' + fill + '%"></span>';
+  }
+
+  return '<span class="upgrade-progress" role="progressbar" aria-label="' + node.name
+    + ' upgrade progress" aria-valuemin="0" aria-valuemax="' + maxLevel
+    + '" aria-valuenow="' + progressLevel + '" aria-valuetext="Rank ' + progressLevel
+    + ' of ' + maxLevel + '"><span class="upgrade-progress-track'
+    + (isActSplit ? ' is-act-split' : '') + '">' + segments + '</span></span>';
+}
+
 function renderSkillTree() {
   const unlockedAct=getCurrentSkillTreeAct();
   const totalRanks=SKILL_TREE_BRANCHES.reduce((sum,category)=>sum+category.nodes.reduce((n,node)=>n+getSkillNodeLevel(skillTreeState,node.id),0),0);
@@ -1149,7 +1178,8 @@ function renderSkillTree() {
     const level=getSkillNodeLevel(skillTreeState,node.id),availability=getSkillUpgradeAvailability(skillTreeState,skillTreePoints,node.id,unlockedAct);
     const state=level>=node.maxLevel?"MAX":!node.enabled?"DISABLED":availability.reason==="prerequisite"?"LOCKED":availability.reason==="act-locked"?"ACT "+availability.requiredAct+" REQUIRED":availability.canUpgrade?"AVAILABLE":"NEED SP";
     const actBreakdown=node.actRanks?'<small class="upgrade-act-split">'+node.actRanks.map((r,index)=>'Act '+(index+1)+': '+r).join(' · ')+'</small>':'';
-    return '<button class="upgrade-card '+(state==="DISABLED"?"is-disabled":state==="LOCKED"||availability.reason==="act-locked"?"is-locked":level>0?"is-purchased":"")+'" type="button" data-skill-node-open="'+node.id+'"><span class="upgrade-card-icon">'+node.icon+'</span><span class="upgrade-card-main"><strong>'+node.name+'</strong><small>'+node.description+'</small><em>'+node.effectLabel+'</em>'+actBreakdown+'</span><span class="upgrade-card-meta"><b>'+level+'/'+node.maxLevel+'</b><small>'+state+'</small><small>'+(availability.cost?availability.cost+' SP':'—')+'</small></span></button>';
+    const progress=renderSkillUpgradeProgress(node,level);
+    return '<button class="upgrade-card '+(state==="DISABLED"?"is-disabled":state==="LOCKED"||availability.reason==="act-locked"?"is-locked":level>0?"is-purchased":"")+'" type="button" data-skill-node-open="'+node.id+'"><span class="upgrade-card-icon">'+node.icon+'</span><span class="upgrade-card-main"><strong>'+node.name+'</strong><small>'+node.description+'</small><em>'+node.effectLabel+'</em>'+progress+actBreakdown+'</span><span class="upgrade-card-meta"><b>'+level+'/'+node.maxLevel+'</b><small>'+state+'</small><small>'+(availability.cost?availability.cost+' SP':'—')+'</small></span></button>';
   }).join("")+'</div></section>';
 }
 function renderSkillDetails() {
