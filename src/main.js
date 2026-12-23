@@ -2463,7 +2463,7 @@ function renderPrestigeConfirmation() {
   const count = selectedPrestigeCount;
   const reward = (5 + getSkillBonuses().extraPrestigeSP) * count;
   elements.prestigeReward.textContent = "You will gain +" + count + " Prestige and +" + reward
-    + " Skill Tree Points. All biome unlocks will reset, so their costs must be paid again. Your Infinity Catalyst balance will remain.";
+    + " Skill Tree Points. All biome unlocks will be reset, so their costs must be paid again. Your Infinity Catalyst balance will remain.";
   const targetId = count > 1 ? getPrestigePenaltyBiomeId(BIOMES, prestigeLevel + count) : null;
   const targetBiome = targetId ? getBiomeById(targetId) : null;
   elements.prestigePenaltyPreview.textContent = targetBiome
