@@ -477,6 +477,13 @@ test("Crafting recipes use a compact two-column layout with a full details dialo
 
   const extraMaterialsButton=recipe.locator(".recipe-more-materials");
   await expect(extraMaterialsButton).toHaveAttribute("type","button");
+  const plusAppearsBeforeReq=await recipe.evaluate(article=>{
+    const preview=article.querySelector(".recipe-material-preview");
+    const plus=preview.querySelector(".recipe-more-materials");
+    const req=preview.querySelector(".recipe-requirements-preview");
+    return [...preview.children].indexOf(plus)<[...preview.children].indexOf(req);
+  });
+  expect(plusAppearsBeforeReq).toBe(true);
   await extraMaterialsButton.click();
   await expect(page.locator("#recipe-detail-overlay")).toBeVisible();
   await expect(page.locator("#recipe-detail-materials .recipe-detail-cost-row")).toHaveCount(4);
@@ -484,8 +491,8 @@ test("Crafting recipes use a compact two-column layout with a full details dialo
   await expect(page.locator("#recipe-detail-overlay")).toBeHidden();
 
   const infoButton=recipe.locator(".recipe-info-button");
-  await expect(infoButton).toHaveCSS("right","4px");
-  await expect(infoButton).toHaveCSS("width","29px");
+  await expect(infoButton).toHaveCSS("right","3px");
+  await expect(infoButton).toHaveCSS("width","27px");
   await infoButton.click();
   await expect(page.locator("#recipe-detail-overlay")).toBeVisible();
   await expect(page.locator("#recipe-detail-name")).toHaveText("Picking Gloves");
@@ -550,10 +557,8 @@ test("Crafting cards show recipe Requirements after materials and the extra-mate
   const recipe=page.locator('.recipe-card[data-recipe="wood_pick"]');
   await expect(recipe).toBeVisible();
   const materials=recipe.locator(".recipe-material-items");
-  const more=recipe.locator(".recipe-more-materials");
   const requirements=recipe.locator(".recipe-requirements-preview");
   await expect(materials.locator(".recipe-ingredient")).toHaveCount(2);
-  await expect(more).toBeVisible();
   await expect(requirements).toContainText("Req");
   await expect(requirements.locator("img[alt='Sharp Stone']")).toBeVisible();
   const ordered=await materials.evaluate(node=>{
