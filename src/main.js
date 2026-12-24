@@ -3144,6 +3144,7 @@ function showCloudConflict(cloudSave, updatedAt, legacySave = null, isInitial = 
   document.querySelector("#cloud-remote-date").textContent = updatedAt
     ? updatedAt.toLocaleString() : (cloudSave.savedAt ? new Date(cloudSave.savedAt).toLocaleString() : "Date unavailable");
   document.querySelector("#cloud-import-legacy").hidden = !legacySave;
+  document.querySelector("#cloud-keep-local").hidden = Boolean(legacySave);
   document.querySelector("#cloud-conflict-description").textContent = legacySave
     ? "An older save from this device and a Cloud Save both exist. Choose which progress to keep."
     : "A Cloud Save already exists for this Google Account. Choose whether to keep this active session or load the cloud copy.";
