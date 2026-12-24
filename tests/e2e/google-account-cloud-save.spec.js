@@ -369,3 +369,35 @@ test("a failed autosave is retried automatically without another player action",
   await expect.poll(async () => (await readAccountSave(page, uid))?.gameProgress?.blockHp, { timeout: 10_000 })
     .toBe(expectedHp);
 });
+
+test("a newer device recovery copy is offered before the Cloud Save is replaced", async ({ page }) => {
+  await page.goto("/");
+  await openGoogleAccount(page);
+  const uid = "terra-beyond-e2e-user";
+  await expect.poll(async () => Boolean(await readAccountSave(page, uid))).toBe(true);
+  const expected = await page.evaluate(accountId => {
+    const cloud = JSON.parse(localStorage.getItem("__tb_e2e_firestore_user_save:" + accountId));
+    const localSave = {
+      ...cloud.gameProgress,
+      blockHp: Math.max(1, cloud.gameProgress.blockHp - 1),
+      savedAt: Date.now() + 10_000,
+    };
+    localStorage.setItem("terra-beyond-cloud-backup:" + accountId, JSON.stringify({
+      schemaVersion: 1,
+      savedAt: localSave.savedAt,
+      gameProgress: localSave,
+    }));
+    return { cloudHp: cloud.gameProgress.blockHp, localHp: localSave.blockHp };
+  }, uid);
+
+  await page.reload();
+  await openGoogleAccount(page);
+  await expect(page.locator("#cloud-conflict")).toBeVisible();
+  await expect(page.locator("#cloud-import-legacy")).toBeVisible();
+  await expect(page.locator("#cloud-keep-local")).toBeHidden();
+  expect((await readAccountSave(page, uid)).gameProgress.blockHp).toBe(expected.cloudHp);
+
+  await page.locator("#cloud-import-legacy").click();
+  await expect(page.locator("#cloud-conflict")).toBeHidden();
+  await expect.poll(async () => (await readAccountSave(page, uid))?.gameProgress?.blockHp).toBe(expected.localHp);
+});
