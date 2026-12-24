@@ -15,6 +15,7 @@ let pendingCloudSave = null;
 let lastSuccessfulSaveAt = null;
 let saveIntervalMinutes = 1;
 let autoSaveInProgress = false;
+let saveRetryDelayMs = 5000;
 let writeQueue = Promise.resolve();
 let cloudResetInProgress = false;
 let cloudResetUserId = null;
@@ -93,7 +94,7 @@ function getAutoSaveIntervalMs() {
 function scheduleQueuedSave() {
   if (cloudResetInProgress || !pendingCloudSave || !currentUser || !syncReady || saveTimer !== null || autoSaveInProgress) return;
   const referenceTime = Number.isFinite(lastSuccessfulSaveAt) ? lastSuccessfulSaveAt : Date.now();
-  const dueAt = referenceTime + getAutoSaveIntervalMs();
+  const dueAt = Math.max(referenceTime + getAutoSaveIntervalMs(), Date.now() + saveRetryDelayMs);
   saveTimer = window.setTimeout(runQueuedCloudSave, Math.max(0, dueAt - Date.now()));
 }
 async function runQueuedCloudSave() {
@@ -105,8 +106,12 @@ async function runQueuedCloudSave() {
   autoSaveInProgress = true;
   try {
     await writeCloudSave(save, user);
+    saveRetryDelayMs = 5000;
   } catch (error) {
-    status(error instanceof Error ? error.message : "Cloud Save failed. Your progress is only in this session until it can sync.", "error");
+    // Keep the failed snapshot unless a newer save has already been queued.
+    if (!pendingCloudSave) pendingCloudSave = save;
+    saveRetryDelayMs = Math.min(Math.max(saveRetryDelayMs * 2, 5000), 60_000);
+    status(error instanceof Error ? error.message : "Cloud Save failed. Your progress is only in this session until it can sync; retrying automatically.", "error");
   } finally {
     autoSaveInProgress = false;
     scheduleQueuedSave();
@@ -441,11 +446,19 @@ export function initializeCloudSave({
             return;
           }
           if (initialSession?.source === "cloud") {
+            if (initialSession.legacySave) {
+              // Keep the device save until the player explicitly chooses
+              // Cloud or legacy progress from the conflict dialog.
+              syncReady = false;
+              sessionOwnerUid = user.uid;
+              conflictHandler(initialSession.gameSave, initialSession.updatedAt, initialSession.legacySave, true);
+              status("A previous device save and a Cloud Save both exist. Choose which progress to keep.", "conflict");
+              return;
+            }
             syncReady = true;
             sessionOwnerUid = user.uid;
             lastSuccessfulSaveAt = Date.now();
             restoreHandler(initialSession.gameSave, initialSession.updatedAt);
-            if (initialSession.legacySave) legacyMigratedHandler();
             status("Cloud Save loaded successfully.", "saved");
             return;
           }
@@ -513,6 +526,13 @@ async function handleUserChange(user, changeVersion) {
     }
     validateSave(data.gameProgress);
     if (!isCurrentAuthChange(user, changeVersion)) return;
+    // A guest session has no owning account. Do not silently replace its
+    // progress with an existing Cloud Save when the player signs in.
+    if (!sessionOwnerUid && getCurrentSaveHandler()) {
+      conflictHandler(data.gameProgress, data.updatedAt?.toDate?.() || null, null, false);
+      status("A Cloud Save and your current guest progress both exist. Choose which progress to keep.", "conflict");
+      return;
+    }
     restoreHandler(data.gameProgress, data.updatedAt?.toDate?.() || null);
     if (!isCurrentAuthChange(user, changeVersion)) return;
     syncReady = true;
