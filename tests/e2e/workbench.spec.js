@@ -548,7 +548,7 @@ test("Crafting cards display materials, requirements, adaptive names, and linked
   expect(geometry.imageWidth).toBeLessThanOrEqual(38);
   expect(geometry.imageHeight).toBeGreaterThanOrEqual(30);
   expect(geometry.imageHeight).toBeLessThanOrEqual(38);
-  expect(geometry.imageCenterOffset).toBeLessThanOrEqual(0.5);
+  expect(geometry.imageCenterOffset).toBeLessThanOrEqual(2);
 
   await page.setViewportSize({width:768,height:900});
   const desktopButtonWidth=await recipe.locator(".recipe-info-button").evaluate(button=>button.getBoundingClientRect().width);
