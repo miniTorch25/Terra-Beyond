@@ -472,3 +472,114 @@ body[data-biome] .navigation-panel[data-nav-panel="craft"] .recipe-card.is-unava
   .recipe-material-preview .recipe-ingredient small{font-size:7px}
   .recipe-more-materials{min-width:17px;height:17px;font-size:8px}
 }
+
+
+/* Compact centered Crafting Table recipe cards with responsive 4/3/2-column layout. */
+.workbench-recipes{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:6px;
+  align-items:stretch;
+}
+.recipe-card{
+  box-sizing:border-box;
+  display:flex;
+  min-width:0;
+  width:100%;
+  height:76px;
+  min-height:76px;
+  aspect-ratio:auto;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:flex-start;
+  gap:0;
+  overflow:hidden;
+  padding:0;
+}
+.recipe-card-action{
+  position:relative;
+  inset:auto;
+  z-index:1;
+  display:grid;
+  box-sizing:border-box;
+  width:100%;
+  height:53px;
+  min-height:53px;
+  flex:0 0 53px;
+  place-items:center;
+  margin:0;
+  padding:0;
+}
+.recipe-result-image{
+  display:block;
+  width:36px;
+  height:36px;
+  max-width:none;
+  max-height:none;
+  flex:0 0 36px;
+  margin:0;
+  object-fit:contain;
+}
+.recipe-material-preview{
+  position:relative;
+  z-index:2;
+  display:flex;
+  box-sizing:border-box;
+  width:100%;
+  height:21px;
+  min-width:0;
+  min-height:21px;
+  flex:0 0 21px;
+  flex-wrap:nowrap;
+  align-items:center;
+  justify-content:center;
+  gap:2px;
+  overflow:hidden;
+  padding:0 2px 2px;
+}
+.recipe-material-items{
+  display:flex;
+  min-width:0;
+  max-width:100%;
+  flex-wrap:nowrap;
+  align-items:center;
+  justify-content:center;
+  gap:2px;
+}
+.recipe-material-preview .recipe-ingredient{
+  display:inline-flex;
+  min-width:0;
+  min-height:16px;
+  flex:0 1 auto;
+  align-items:center;
+  gap:1px;
+}
+.recipe-material-preview .recipe-ingredient img{
+  width:13px;
+  height:13px;
+  flex:0 0 13px;
+}
+.recipe-material-preview .recipe-ingredient small{
+  max-width:18px;
+  overflow:hidden;
+  font-size:7px;
+  line-height:1;
+  text-overflow:clip;
+  white-space:nowrap;
+}
+.recipe-more-materials{
+  display:inline-flex;
+  min-width:16px;
+  height:16px;
+  flex:0 0 auto;
+  align-items:center;
+  justify-content:center;
+  padding:0 2px;
+  font-size:8px;
+}
+@media(max-width:419px){
+  .workbench-recipes{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:359px){
+  .workbench-recipes{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+}

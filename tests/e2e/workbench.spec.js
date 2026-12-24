@@ -495,6 +495,9 @@ test("Crafting recipes show up to three materials below the result image and kee
 
   const columnCount=async()=>page.locator("#workbench-recipes").evaluate(node=>getComputedStyle(node).gridTemplateColumns.trim().split(/\s+/).length);
   expect(await columnCount()).toBe(3);
+  await page.setViewportSize({width:430,height:812});
+  expect(await columnCount()).toBe(4);
+  await page.setViewportSize({width:375,height:812});
   await expect(recipe).toHaveClass(/is-ready/);
   const readyBorder=await recipe.evaluate(card=>getComputedStyle(card).borderTopColor);
   expect(readyBorder).toBe("rgb(50, 182, 106)");
@@ -514,10 +517,21 @@ test("Crafting recipes show up to three materials below the result image and kee
   const geometry=await recipe.evaluate(card=>{
     const cardRect=card.getBoundingClientRect();
     const buttonRect=card.querySelector(".recipe-info-button").getBoundingClientRect();
-    return {buttonWidth:buttonRect.width,rightGap:cardRect.right-buttonRect.right};
+    const imageRect=card.querySelector(".recipe-result-image").getBoundingClientRect();
+    const materialsRect=card.querySelector(".recipe-material-preview").getBoundingClientRect();
+    return {
+      buttonWidth:buttonRect.width,
+      rightGap:cardRect.right-buttonRect.right,
+      cardHeight:cardRect.height,
+      imageCenterOffset:Math.abs((imageRect.left+imageRect.width/2)-(cardRect.left+cardRect.width/2)),
+      imageMaterialsGap:materialsRect.top-imageRect.bottom
+    };
   });
   expect(geometry.buttonWidth).toBe(24);
   expect(geometry.rightGap).toBeCloseTo(5,0);
+  expect(geometry.cardHeight).toBe(76);
+  expect(geometry.imageCenterOffset).toBeLessThanOrEqual(0.5);
+  expect(geometry.imageMaterialsGap).toBeGreaterThanOrEqual(0);
 
   await page.setViewportSize({width:768,height:900});
   const desktopButtonWidth=await infoButton.evaluate(button=>button.getBoundingClientRect().width);
