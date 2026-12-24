@@ -1388,23 +1388,22 @@ function closeSkillTreeResetConfirmation() {
 function performSkillTreeReset() {
   const preview = getSkillResetPreview(skillTreeState, skillTreePoints);
   const recoveryPreview = getSkillPointRecoveryPreview(skillPointSources, skillTreePoints, skillTreeState, { prestigeLevel, discoveredBlockIds });
-  const result = refundAllSkillPoints(skillTreeState, skillTreePoints);
-  const shouldResetTree = preview.canReset && result.success;
+  const shouldResetTree = preview.canReset;
   if ((!shouldResetTree && !recoveryPreview.canRestore) || recoveryPreview.reason === "points-overflow") {
     closeSkillTreeResetConfirmation();
-    showToast("warning", result.reason === "points-overflow" || recoveryPreview.reason === "points-overflow"
+    showToast("warning", recoveryPreview.reason === "points-overflow" || preview.reason === "points-overflow"
       ? "SP total exceeds the safe calculation limit."
       : "There are no Skill Tree upgrades to reset and no missing Prestige SP to restore.");
     return;
   }
 
-  const previousSkillTreeState = skillTreeState;
-  const nextSkillTreeState = shouldResetTree ? result.skillTreeState : skillTreeState;
-  const nextSkillPoints = shouldResetTree ? result.skillTreePoints : skillTreePoints;
+  // Recover against the current tree before resetting it. In particular, an
+  // owned Extra SP From Prestige rank must still count toward historical
+  // rewards even though this action removes that rank afterward.
   const recovery = restoreMissingPrestigeSkillPoints(
     skillPointSources,
-    nextSkillPoints,
-    nextSkillTreeState,
+    skillTreePoints,
+    skillTreeState,
     { prestigeLevel, discoveredBlockIds },
   );
   if (recovery.reason) {
@@ -1413,8 +1412,20 @@ function performSkillTreeReset() {
     return;
   }
 
-  skillTreeState = nextSkillTreeState;
-  skillTreePoints = recovery.skillTreePoints;
+  const previousSkillTreeState = skillTreeState;
+  const resetResult = shouldResetTree
+    ? refundAllSkillPoints(skillTreeState, recovery.skillTreePoints)
+    : null;
+  if (shouldResetTree && !resetResult.success) {
+    closeSkillTreeResetConfirmation();
+    showToast("warning", resetResult.reason === "points-overflow"
+      ? "SP total exceeds the safe calculation limit."
+      : "The Skill Tree could not be reset.");
+    return;
+  }
+
+  skillTreeState = shouldResetTree ? resetResult.skillTreeState : skillTreeState;
+  skillTreePoints = shouldResetTree ? resetResult.skillTreePoints : recovery.skillTreePoints;
   skillPointSources = recovery.skillPointSources;
   closeSkillTreeResetConfirmation();
   if (shouldResetTree) refreshSkillTreeEffects(previousSkillTreeState);
@@ -1422,7 +1433,7 @@ function performSkillTreeReset() {
   renderSkillPointsDetails();
   if (!elements.skillInfoOverlay.hidden) renderSkillDetails();
   persistGameProgress({ flush: true });
-  const refundedPoints = shouldResetTree ? result.refundedPoints : 0;
+  const refundedPoints = shouldResetTree ? resetResult.refundedPoints : 0;
   const actionParts = [];
   if (shouldResetTree) actionParts.push("refunded " + formatItemCount(refundedPoints) + " invested SP");
   if (recovery.restoredPoints > 0) actionParts.push("restored " + formatItemCount(recovery.restoredPoints) + " missing Prestige SP");

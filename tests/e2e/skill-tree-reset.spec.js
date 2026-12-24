@@ -181,3 +181,56 @@ test("Restore & Recalculate SP recovers missing points from a past Multi-Prestig
   expect(saved.skillPointSources.prestige).toBe(25);
   expect(saved.skillTree.levels).toEqual({});
 });
+
+
+test("Restore & Recalculate counts an owned Prestige SP bonus before resetting that upgrade", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("terra-beyond-game-save", JSON.stringify({
+      version: 1,
+      workbenchUnlockPolicyVersion: 2,
+      savedAt: Date.now(),
+      currentBiomeId: "plains",
+      unlockedBiomeIds: ["plains"],
+      prestigeLevel: 5,
+      blockId: "grass",
+      blockHp: 5,
+      inventoryCounts: {},
+      detachedItems: [],
+      nextWorldItemId: 1,
+      catalystBalance: 1234,
+      skillTree: {
+        version: 3,
+        levels: { b_extra_prestige_sp: 1 },
+        paidCosts: { b_extra_prestige_sp: [1000] },
+      },
+      skillTreePoints: 0,
+      skillPointSources: { prestige: 5, encyclopedia: 0, biomeUnlock: 995, recovered: 0 },
+      destroyedBlockCounts: {},
+      discoveredBlockIds: [],
+      unlockedStations: [],
+      craftedRecipes: [],
+      furnaceState: null,
+      equipment: {},
+      itemHotbar: [null, null, null, null, null, null],
+    }));
+  });
+  await page.goto("/");
+  await page.locator("#inventory-open").click();
+  const inventory = page.locator("#inventory-panel");
+  await navigateToCategory(page, "skill_tree");
+
+  const reset = inventory.locator("[data-skill-tree-reset]");
+  await expect(reset).toBeEnabled();
+  await reset.click();
+  const dialog = page.locator("#skill-tree-reset-overlay");
+  await expect(dialog.locator("#skill-tree-reset-invested")).toHaveText("1,000 SP");
+  await expect(dialog.locator("#skill-tree-reset-recovery")).toHaveText("95 SP");
+  await expect(dialog.locator("#skill-tree-reset-result")).toHaveText("1,095 SP");
+  await dialog.locator("#skill-tree-reset-confirm").click();
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
+  expect(saved.skillTree.levels).toEqual({});
+  expect(saved.skillTreePoints).toBe(1095);
+  expect(saved.skillPointSources.prestige).toBe(100);
+  expect(saved.skillPointSources.biomeUnlock).toBe(995);
+});
