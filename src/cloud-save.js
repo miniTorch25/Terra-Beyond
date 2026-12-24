@@ -529,6 +529,7 @@ export async function signOutFromGoogle() {
   stopQueuedSave();
   await sdk.signOut(auth);
   clearGuestCloudBackup();
+  try { localStorage.setItem(LOCAL_BACKUP_LAST_OWNER_KEY, "guest"); } catch {}
 }
 export function initializeCloudSave({
   initialSession,
