@@ -12,6 +12,10 @@ Skill Tree v3 records the actual SP paid for each purchased rank. Version 2 save
 
 Before every implementation, bug fix, or content update, read [`docs/PROJECT_CONTEXT.md`](docs/PROJECT_CONTEXT.md) together with this README. Then inspect the latest source files, related tests, and GitHub Actions status on `main`. Keep the context guide updated whenever a compatibility rule, design decision, or balance value changes.
 
+## Player Buffs
+
+The Buff system is active from the beginning of a new game and is independent of Skill Tree unlocks. The top-left indicator shows up to three Buff icons with a `+N` count for additional effects; pressing anywhere on the frame opens the complete details list. The six current effects are Warm, Heat, Freezing, Hot, Suffocation, and Peaceful. Peaceful reduces Artifact cooldown duration by 25% for ten seconds and stacks with Skill Tree cooldown reductions. The other effects respond to Furnace operation, Tundra, Desert, Volcano, Sunken Sea, Hot/Cold Water, and current Air. Buff state is temporary session state and does not alter the saved game schema.
+
 ## Item Tags
 
 Every Inventory item has a `tags` array. Tags are the shared source of truth for item type and gameplay eligibility; a single item may have multiple tags at the same time.

@@ -166,6 +166,16 @@ The Furnace replaced the former separate Alloy Smelter station.
 - `migrateLegacyFurnaceState` combines old Furnace input data and `alloySmelterState` into the unified queue. Duplicate recipes stack. If the queue exceeds ten distinct jobs, the extra queued costs are refunded to Inventory.
 - Keep `src/legacy-alloy-smelter.js` and the old-save migration until removing them is demonstrably safe. Do not restore an Alloy Smelter station to the active UI as a side effect of unrelated changes.
 
+## Player Buff system
+
+- The Buff system is available from the start of a new game and is not gated by the Skill Tree or a Buff/Debuff Mechanism upgrade. The six active Buffs are Warm, Heat, Freezing, Hot, Suffocation, and Peaceful.
+- The top-left Buff indicator is offset below the screen edge, shows icon-only entries, displays at most three icons plus a `+N` count, and opens the full Buff details list when any part of its single clickable frame is pressed. Details show the icon, name, description, duration or condition, and Air percentage for Suffocation.
+- Warm is derived from a Furnace actively processing a queued recipe with burning fuel. It immediately removes and prevents Freezing. Heat is active while Warm and Hot coexist, except in Tundra; Hot's penalty cap is 45%, or 90% with Warm/Heat. Removing Warm immediately limits the current penalty to 45%.
+- Freezing adds 0.25 seconds to Mining Cooldown, refreshes to 20 seconds in Tundra, and expires after leaving. Hot reduces Block Damage by one percentage point per second in Desert/Volcano, refreshes its 20-second in-biome timer, and recovers by one percentage point per second outside those biomes. Hot is removed at zero penalty. Cold Water used from Item Hotbar consumes one item and removes five percentage points from the active Hot penalty while Heat is active.
+- Suffocation adds 0.75 seconds to Mining Cooldown. Air drains by 2.5 percentage points per second in Sunken Sea; at zero Air, the player moves to a randomly selected unlocked biome other than Sunken Sea. Air then regenerates by one percentage point every 0.25 seconds and the Buff disappears at 100%. Re-entering Sunken Sea resumes draining from the current Air value.
+- Peaceful gives a separate 25% Artifact cooldown duration reduction for ten seconds. It is not refreshed while active; a new ten-second cycle starts immediately after expiration while the player remains in Plains. Its cooldown multiplier stacks multiplicatively with the Skill Tree multiplier. Buff state is session-only and does not change the game-save schema.
+- Buff gameplay calculations live in `src/buffs.js`; orchestration and the indicator/details UI live in `src/main.js`. Keep unit tests in `tests/buffs.test.js` and include new Browser Tests in `tests/e2e/suites/ui-interaction.spec.js`.
+
 ## Cloud Save and local preferences
 
 - Gameplay progress is stored in Cloud Firestore for the signed-in Google Account. The cloud save includes biome/block state, unlocks, inventory, world drops (30-second lifetime) and remaining lifetime, IC, Workbench station/recipe state, equipment, six Item Hotbar item-ID assignments (including slots whose inventory count is zero), Furnace state, Prestige, Skill Tree levels/points, and Artifact charges/cooldowns.

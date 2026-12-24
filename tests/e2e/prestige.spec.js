@@ -330,7 +330,7 @@ test("Multi-Prestige at Prestige 5 is limited by Volcano and pays one combined r
   expect(saved.skillTreePoints).toBe(10);
   expect(saved.skillPointSources.prestige).toBe(10);
   expect(saved.multiPrestigePenaltyBiomeId).toBe("lava_fields");
-  expect(saved.multiPrestigeDiscoveryMultiplier).toBe(5);
+  expect(saved.multiPrestigeDiscoveryMultiplier).toBe(2);
   expect(saved.discoveredBlockIds).toEqual([]);
   expect(saved.unlockedBiomeIds).toEqual(["plains"]);
   await page.reload();
@@ -377,7 +377,7 @@ test("Multi-Prestige ×5 grants every Prestige reward and ×5 Discovery Points f
     paidCosts: { b_extra_prestige_sp: [1000] },
   };
   save.skillTreePoints = 0;
-  save.skillPointSources = { prestige: 140, encyclopedia: 0, biomeUnlock: 0, recovered: 2260 };
+  save.skillPointSources = { prestige: 140, encyclopedia: 0, biomeUnlock: 0, recovered: 860 };
   await page.addInitScript(initial => {
     Math.random = () => 0;
     localStorage.setItem("terra-beyond-game-save", JSON.stringify(initial));

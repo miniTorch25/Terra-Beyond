@@ -24,6 +24,7 @@ import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown
 import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=cloud-progress-reset-20261221";
 import { hasItemTag, hasAnyItemTag, getInventoryCategoryTag } from "./item-tags.js?v=item-tags-system-20261224";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=item-tags-system-20261224";
+import { advanceBuffState, coolHotPenaltyWithColdWater, createBuffState, getActiveBuffs, getArtifactBuffCooldownMultiplier, getHotPenaltyPercent, getMiningCooldownMs } from "./buffs.js?v=player-buffs-20261224";
 
 const ALL_KNOWN_BLOCKS = Object.freeze([
   ...Object.values(BLOCKS_BY_BIOME),
@@ -209,6 +210,10 @@ const elements = {
   toastNotifications: document.querySelector("#toast-notifications"),
   toastEncyclopediaDiscoveries: document.querySelector("#toast-encyclopedia-discoveries"),
   toastDropLog: document.querySelector("#toast-drop-log"),
+  buffBar: document.querySelector("#buff-bar"),
+  buffDetailsOverlay: document.querySelector("#buff-details-overlay"),
+  buffDetailsList: document.querySelector("#buff-details-list"),
+  buffDetailsClose: document.querySelector("#buff-details-close"),
   duplicateOverlay: document.querySelector("#duplicate-confirm-overlay"),
   duplicateImage: document.querySelector("#duplicate-item-image"),
   duplicateName: document.querySelector("#duplicate-item-name"),
@@ -372,6 +377,9 @@ let activeRecipeDetailId=null;
 let equipmentState=createEquipmentState();
 let itemHotbarState=createItemHotbarState();
 let artifactAbilityState=createArtifactAbilityState();
+let buffState = createBuffState();
+let lastBuffTickAt = Date.now();
+let nextMiningAllowedAt = 0;
 let equippedToolId=null;
 let destroyedBlockCounts = {};
 let discoveredBlockIds = new Set();
@@ -523,8 +531,150 @@ function closeSkillPointsDetails() {
   skillPointsReturnFocus = null;
   if (returnFocus instanceof HTMLElement && returnFocus.isConnected) returnFocus.focus();
 }
-function getArtifactCooldownMultiplier(treeState = skillTreeState) {
-  return Math.max(0.5, 1 - getSkillTreeBonuses(treeState, prestigeLevel).artifactCooldownReduction);
+function getArtifactCooldownMultiplier(treeState = skillTreeState, activeBuffState = buffState) {
+  const skillTreeMultiplier = Math.max(0.5, 1 - getSkillTreeBonuses(treeState, prestigeLevel).artifactCooldownReduction);
+  return skillTreeMultiplier * getArtifactBuffCooldownMultiplier(activeBuffState, furnaceState, currentBiomeId);
+}
+function formatBuffSeconds(milliseconds) {
+  return Math.max(0, Math.ceil(milliseconds / 1000)) + "s";
+}
+function openBuffDetails() {
+  renderBuffUI();
+  elements.buffDetailsOverlay.hidden = false;
+  elements.buffDetailsOverlay.setAttribute("aria-hidden", "false");
+  elements.buffDetailsClose.focus();
+}
+function closeBuffDetails() {
+  elements.buffDetailsOverlay.hidden = true;
+  elements.buffDetailsOverlay.setAttribute("aria-hidden", "true");
+  elements.buffBar?.focus();
+}
+function renderBuffUI() {
+  if (!elements.buffBar || !elements.buffDetailsList) return;
+  const activeBuffs = getActiveBuffs(buffState, furnaceState, currentBiomeId);
+  elements.buffBar.hidden = activeBuffs.length === 0;
+  elements.buffBar.replaceChildren();
+  elements.buffBar.setAttribute("aria-label", activeBuffs.length
+    ? "Open Buff details. " + activeBuffs.length + " active Buffs."
+    : "No active Buffs.");
+  activeBuffs.slice(0, 3).forEach(buff => {
+    const icon = document.createElement("span");
+    icon.className = "buff-icon";
+    icon.dataset.buffId = buff.id;
+    icon.textContent = buff.icon;
+    icon.setAttribute("aria-hidden", "true");
+    elements.buffBar.append(icon);
+  });
+  if (activeBuffs.length > 3) {
+    const more = document.createElement("span");
+    more.className = "buff-more";
+    more.textContent = "+" + (activeBuffs.length - 3);
+    more.setAttribute("aria-hidden", "true");
+    elements.buffBar.append(more);
+  }
+
+  elements.buffDetailsList.replaceChildren();
+  for (const buff of activeBuffs) {
+    const item = document.createElement("article");
+    item.className = "buff-detail-item";
+    item.dataset.buffDetail = buff.id;
+    const heading = document.createElement("div");
+    heading.className = "buff-detail-heading";
+    const icon = document.createElement("span");
+    icon.className = "buff-detail-icon";
+    icon.textContent = buff.icon;
+    icon.setAttribute("aria-hidden", "true");
+    const title = document.createElement("h3");
+    title.textContent = buff.name;
+    heading.append(icon, title);
+    const description = document.createElement("p");
+    description.className = "buff-detail-description";
+    description.textContent = buff.description;
+    item.append(heading, description);
+
+    const duration = document.createElement("p");
+    duration.className = "buff-detail-meta";
+    if (buff.id === "freezing") {
+      duration.textContent = "Duration: " + formatBuffSeconds(buffState.freezingRemainingMs);
+    } else if (buff.id === "hot" && ["desert", "lava_fields"].includes(currentBiomeId)) {
+      duration.textContent = "Duration: " + formatBuffSeconds(buffState.hotRemainingMs) + " (refreshes while in this biome)";
+    } else if (buff.id === "hot") {
+      duration.textContent = "Condition: Recovering by 1% per second · Current penalty: " + buffState.hotPenaltyPercent.toFixed(1) + "%";
+    } else if (buff.id === "suffocation") {
+      duration.textContent = "Air: " + buffState.suffocationAirPercent.toFixed(1) + "%";
+    } else if (buff.id === "peaceful") {
+      duration.textContent = "Duration: " + formatBuffSeconds(buffState.peacefulRemainingMs);
+    } else if (buff.id === "warm") {
+      duration.textContent = "Condition: Furnace is actively processing with burning fuel.";
+    } else if (buff.id === "heat") {
+      duration.textContent = "Condition: Warm and Hot are active together.";
+    }
+    item.append(duration);
+
+    if (buff.id === "freezing") {
+      const condition = document.createElement("p");
+      condition.className = "buff-detail-meta";
+      condition.textContent = "Condition: Refreshed while in Tundra; Warm prevents it.";
+      item.append(condition);
+    } else if (buff.id === "suffocation") {
+      const condition = document.createElement("p");
+      condition.className = "buff-detail-meta";
+      condition.textContent = "Condition: Air drains in Sunken Sea and regenerates outside it.";
+      item.append(condition);
+    }
+    elements.buffDetailsList.append(item);
+  }
+}
+function updateBuffs(now = Date.now()) {
+  const elapsedMs = Math.max(0, now - lastBuffTickAt);
+  lastBuffTickAt = now;
+  const previousBuffState = buffState;
+  const previousCooldownMultiplier = getArtifactCooldownMultiplier(skillTreeState, previousBuffState);
+  const result = advanceBuffState(buffState, {
+    biomeId: currentBiomeId,
+    furnaceState,
+    elapsedMs,
+  });
+  buffState = result.state;
+  const nextCooldownMultiplier = getArtifactCooldownMultiplier(skillTreeState, buffState);
+  if (previousCooldownMultiplier !== nextCooldownMultiplier) {
+    artifactAbilityState = refreshArtifactAbilityCooldowns(
+      artifactAbilityState,
+      previousCooldownMultiplier,
+      nextCooldownMultiplier,
+      now,
+      getSkillBonuses().artifactUseLimit,
+    );
+    renderArtifactHotbarSlots();
+  }
+
+  if (result.shouldTeleport) {
+    const destinations = [...unlockedBiomeIds].filter(id => id !== "ocean");
+    const destination = destinations.length
+      ? destinations[Math.floor(Math.random() * destinations.length)]
+      : "plains";
+    currentBiomeId = destination;
+    currentSubbiomeId = null;
+    state = createInitialState(Math.random, currentBiomeId);
+    elements.helper.textContent = "Air depleted. You were moved to " + (getBiomeById(destination)?.name || destination) + ".";
+    showToast("warning", "Air depleted. You were moved to another unlocked biome.");
+    render();
+    renderMap();
+    persistGameProgress();
+  } else {
+    renderBuffUI();
+  }
+}
+elements.buffBar?.addEventListener("click", openBuffDetails);
+elements.buffDetailsClose?.addEventListener("click", closeBuffDetails);
+elements.buffDetailsOverlay?.addEventListener("click", event => {
+  if (event.target === elements.buffDetailsOverlay) closeBuffDetails();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && elements.buffDetailsOverlay && !elements.buffDetailsOverlay.hidden) {
+    closeBuffDetails();
+  }
+});
 }
 function refreshSkillTreeEffects(previousSkillTreeState = skillTreeState) {
   const previousBonuses = getSkillTreeBonuses(previousSkillTreeState, prestigeLevel);
@@ -977,6 +1127,7 @@ function updateWorldItemTimers() {
   }
 }
 window.setInterval(updateWorldItemTimers, 250);
+window.setInterval(() => updateBuffs(Date.now()), 250);
 window.setInterval(() => {
   const refreshed = refreshArtifactAbilityState(artifactAbilityState, Date.now(), getSkillBonuses().artifactUseLimit);
   if (refreshed !== artifactAbilityState) {
@@ -1091,6 +1242,23 @@ function ejectItemHotbarItem(slotIndex, slotButton) {
 
 function useItemHotbarItem(itemId) {
   const item = inventoryItems.find(entry => entry.id === itemId);
+  if (itemId === "cold_water") {
+    const cooled = coolHotPenaltyWithColdWater(buffState, furnaceState, currentBiomeId);
+    if (!cooled.success || getInventoryCount(inventoryState, itemId) < 1) {
+      showToast("warning", "Cold Water can reduce Heat only while Warm and Hot are active.");
+      return false;
+    }
+    inventoryState = {
+      ...inventoryState,
+      counts: { ...inventoryState.counts, [itemId]: getInventoryCount(inventoryState, itemId) - 1 },
+    };
+    buffState = cooled.state;
+    renderBuffUI();
+    renderInventoryCounts();
+    persistGameProgress();
+    showToast("notice", "Cold Water reduced the Hot penalty by " + cooled.reducedPercent + "%.");
+    return true;
+  }
   const action = ITEM_HOTBAR_USE_ACTIONS.get(itemId);
   if (!item || !isItemHotbarItem(item) || getInventoryCount(inventoryState, itemId) < 1 || typeof action !== "function") {
     return false;
@@ -1177,6 +1345,7 @@ function render() {
   elements.currentBiomeLabel.textContent = currentSubbiome
     ? currentSubbiome.name.toUpperCase() + " SUBBIOME"
     : (currentBiome?.name || "Unknown").toUpperCase() + " BIOME";
+  renderBuffUI();
   renderDamageStats();
   renderEquipmentHotbarSlots();
   if (WORKBENCH_PANEL_NAMES.some(name => activePanels.has(name))) renderWorkbench();
@@ -3618,10 +3787,14 @@ elements.artifactHotbarSlots.addEventListener("pointerdown", event => {
 });
 
 function mineCurrentBlock() {
+  const now = Date.now();
+  if (now < nextMiningAllowedAt) return;
   const equippedDamageIds = [...(equipmentState.tool || []), ...(equipmentState.sword || [])].filter(Boolean);
   const baseDamage = getBlockDamage(equippedDamageIds, state.block, getSkillBonuses());
   const hit = applyCriticalDamage(baseDamage, getSkillBonuses());
-  const damage = applyMultiPrestigeBlockDamagePenalty(hit.damage, Boolean(getActiveMultiPrestigePenaltyBiome()));
+  let damage = applyMultiPrestigeBlockDamagePenalty(hit.damage, Boolean(getActiveMultiPrestigePenaltyBiome()));
+  const hotPenaltyPercent = getHotPenaltyPercent(buffState, furnaceState, currentBiomeId);
+  damage *= Math.max(0.1, 1 - hotPenaltyPercent / 100);
   const result = mineBlock(state, damage, Math.random, currentBiomeId, equippedToolId, {
     protectLiquidSources: gameSettings.protectLiquidSources,
     subBiomeId: currentSubbiomeId,
@@ -3630,6 +3803,7 @@ function mineCurrentBlock() {
     showToast("warning", "Liquid source protected. Disable Preserve Liquid Sources in More to mine this block.");
     return;
   }
+  nextMiningAllowedAt = now + getMiningCooldownMs(buffState, furnaceState);
   if (result.broken) recordDestroyedBlock(state.block);
   state = result.state;
   for (const drop of applySkillDropBonus(result.drops)) {
@@ -4400,6 +4574,15 @@ window.addEventListener("online", () => {
 });
 
 setGameLoadingStage("Finishing setup...", "Preparing the world view and game controls.");
+if (window.__TB_E2E_CLOUD__ === true) {
+  window.__TB_E2E_BUFFS__ = {
+    setState(nextState) { buffState = createBuffState(nextState); renderBuffUI(); },
+    setBiome(biomeId) { currentBiomeId = biomeId; currentSubbiomeId = null; lastBuffTickAt = Date.now(); updateBuffs(lastBuffTickAt); render(); },
+    setFurnace(nextState) { furnaceState = nextState; lastBuffTickAt = Date.now(); updateBuffs(lastBuffTickAt); },
+    getState() { return { ...buffState, active: getActiveBuffs(buffState, furnaceState, currentBiomeId).map(buff => buff.id) }; },
+    tick(elapsedMs) { const now = lastBuffTickAt + elapsedMs; updateBuffs(now); },
+  };
+}
 applyAllPanelLayouts();
 renderGameSettings();
 renderCurrency();
