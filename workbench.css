@@ -593,37 +593,36 @@ body[data-biome] .navigation-panel[data-nav-panel="craft"] .recipe-card.is-unava
 }
 
 
-/* Pin Crafting Table filters below the existing Workbench page navigation.
-   The page navigation is the only .inventory-controls sticky layer (top: 48px,
-   z-index: 17); this inner strip sits beneath it and never replaces that bar. */
+/* Crafting controls live inside the existing Inventory-style Workbench sticky wrapper.
+   The shared .inventory-controls is the only sticky layer; navigation and Crafting
+   filters therefore move and pin together instead of competing for scroll offsets. */
+.workbench-crafting-toolbar{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:6px;
+}
+.workbench-crafting-toolbar .workbench-section-heading{
+  margin:0;
+  padding-top:5px;
+  border-top:1px solid var(--panel-border,#405744);
+}
 .workbench-crafting-controls{
-  position:sticky;
-  top:98px;
-  z-index:16;
+  position:static;
   display:flex;
   flex-direction:column;
   align-items:stretch;
   gap:7px;
-  margin:0 0 8px;
-  padding:7px 0 8px;
-  border-bottom:1px solid var(--panel-border,#405744);
-  background:var(--panel-bg,#19261d);
-  box-shadow:0 5px 12px rgba(0,0,0,.2);
-  backdrop-filter:blur(8px);
-}
-.workbench-crafting-controls .workbench-tabs{
   margin:0;
+  padding:0 0 7px;
+  border-bottom:1px solid var(--panel-border,#405744);
+  background:transparent;
+  box-shadow:none;
+  backdrop-filter:none;
 }
+.workbench-crafting-controls .workbench-tabs,
 .workbench-crafting-controls .craft-quantity-toolbar{
   margin:0;
-}
-
-
-/* Keep the Crafting title and filter bar at panel level so sticky positioning
-   is constrained by the full Workbench panel, not the shorter recipe section. */
-#workbench-crafting-heading{
-  padding-top:14px;
-  border-top:1px solid var(--panel-border,#405744);
 }
 #workbench-crafting{
   padding-top:0;

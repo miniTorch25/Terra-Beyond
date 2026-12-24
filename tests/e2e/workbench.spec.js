@@ -622,7 +622,8 @@ test("Craft quantity controls stay pinned below the shared Workbench navigation"
   await selectWorkbenchPage(page,"crafting_table");
 
   const panel=page.locator("#craft-panel");
-  const navigation=page.locator("#craft-panel > .workbench-controls");
+  const stickyNavigation=page.locator("#craft-panel > .workbench-controls");
+  const navigation=page.locator("#craft-panel [data-workbench-navigation]");
   const stickyControls=page.locator("#workbench-crafting-controls");
   const toggle=page.locator("#craft-quantity-menu-toggle");
   const controls=page.locator("#craft-quantity-controls");
@@ -642,11 +643,23 @@ test("Craft quantity controls stay pinned below the shared Workbench navigation"
   await expect.poll(()=>panel.evaluate(node=>node.scrollTop)).toBeGreaterThan(0);
   await expect(toggle).toBeInViewport();
   await expect(controls).toBeInViewport();
-  const layout=await panel.evaluate(node=>({
-    navigationBottom:node.querySelector(":scope > .workbench-controls").getBoundingClientRect().bottom,
-    stickyTop:node.querySelector("#workbench-crafting-controls").getBoundingClientRect().top
-  }));
-  expect(layout.stickyTop).toBeGreaterThanOrEqual(layout.navigationBottom-1);
+  const layout=await panel.evaluate(node=>{
+    const sticky=node.querySelector(":scope > .workbench-controls");
+    const nav=sticky.querySelector("[data-workbench-navigation]").getBoundingClientRect();
+    const toolbar=sticky.querySelector("#workbench-crafting-controls").getBoundingClientRect();
+    return {
+      stickyPosition:getComputedStyle(sticky).position,
+      stickyTop:getComputedStyle(sticky).top,
+      stickyRectTop:sticky.getBoundingClientRect().top,
+      navigationBottom:nav.bottom,
+      toolbarTop:toolbar.top,
+      toolbarBottom:toolbar.bottom
+    };
+  });
+  expect(layout.stickyPosition).toBe("sticky");
+  expect(layout.stickyTop).toBe("48px");
+  expect(layout.stickyRectTop).toBeGreaterThanOrEqual(0);
+  expect(layout.toolbarTop).toBeGreaterThanOrEqual(layout.navigationBottom-1);
 
   await page.setViewportSize({width:768,height:900});
   await expect(stickyControls).toBeVisible();
@@ -784,6 +797,7 @@ test("Crafting category and quantity controls stay pinned below Workbench naviga
 
   await expect(pageNavigation).toBeVisible();
   await expect(navigation).toBeVisible();
+  await expect(stickyNavigation).toHaveCSS("position","sticky");
   await expect(page.locator("[data-workbench-navigation]:visible")).toHaveCount(1);
   await expect(page.locator(".workbench-stations,#workbench-station-list")).toHaveCount(0);
   await expect(categoryTabs.locator("[data-craft-category]")).toHaveCount(3);

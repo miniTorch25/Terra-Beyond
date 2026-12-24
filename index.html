@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="./styles.css?v=auto-equip-pinned-artifacts-20261223">
   <link rel="stylesheet" href="./artifact-hotbar.css?v=dynamite-count-position-20261201">
   <link rel="stylesheet" href="./item-hotbar.css?v=item-hotbar-unequip-20261218">
-<link rel="stylesheet" href="./workbench.css?v=sticky-workbench-controls-panel-level-20261224">
+<link rel="stylesheet" href="./workbench.css?v=unified-workbench-sticky-toolbar-20261224">
   <link rel="stylesheet" href="./loading-screen.css?v=boot-loading-screen-20261202">
 </head>
 <body class="is-game-loading" aria-busy="true">
@@ -146,6 +146,10 @@
         <div class="inventory-category-label" data-workbench-page-label aria-live="polite">Crafting Table [1/3]</div>
         <button class="inventory-nav-arrow" type="button" data-workbench-next aria-label="Next Workbench page">▶</button>
       </div>
+      <div class="workbench-crafting-toolbar">
+        <div class="workbench-section-heading" id="workbench-crafting-heading" hidden><h3>Crafting Recipes</h3><span id="equipped-tool-label">No tool equipped</span></div>
+        <div class="workbench-crafting-controls" id="workbench-crafting-controls" hidden><div class="workbench-tabs" role="tablist" aria-label="Crafting categories"><button type="button" class="workbench-tab is-active" data-craft-category="item" aria-selected="true">Item</button><button type="button" class="workbench-tab" data-craft-category="tool" aria-selected="false">Tool</button><button type="button" class="workbench-tab" data-craft-category="artifact" aria-selected="false">Artifact</button></div><button type="button" id="auto-crafting-artifact-toggle" class="auto-crafting-artifact-toggle" hidden disabled aria-pressed="false">Auto Crafting Artifact · Locked</button><div class="craft-quantity-toolbar"><button type="button" class="craft-quantity-menu-toggle" id="craft-quantity-menu-toggle" aria-label="Show crafting quantities" aria-controls="craft-quantity-controls" aria-expanded="false"><span aria-hidden="true">☰</span></button><div class="craft-quantity-controls" id="craft-quantity-controls" role="group" aria-label="Crafting quantity" hidden><button type="button" data-craft-quantity="1" aria-pressed="true">x1</button><button type="button" data-craft-quantity="5" aria-pressed="false">x5</button><button type="button" data-craft-quantity="25" aria-pressed="false">x25</button><button type="button" data-craft-quantity="100" aria-pressed="false">x100</button><button type="button" data-craft-quantity="max" aria-pressed="false">xMax</button></div></div></div>
+      </div>
     </div>
     <div class="workbench-empty workbench-lock-card" id="crafting-table-locked" hidden>
       <h3>Crafting Table Locked</h3>
@@ -153,7 +157,7 @@
       <div class="workbench-lock-cost" id="crafting-table-lock-cost"><span class="workbench-lock-cost-title">Cost</span><div class="workbench-lock-cost-items" data-workbench-lock-cost-list="crafting_table"></div></div>
       <button class="workbench-unlock-button" id="crafting-table-unlock" type="button" data-workbench-unlock="crafting_table">Unlock Crafting Table</button>
     </div>
-    <div class="workbench-section-heading" id="workbench-crafting-heading" hidden><h3>Crafting Recipes</h3><span id="equipped-tool-label">No tool equipped</span></div><div class="workbench-crafting-controls" id="workbench-crafting-controls" hidden><div class="workbench-tabs" role="tablist" aria-label="Crafting categories"><button type="button" class="workbench-tab is-active" data-craft-category="item" aria-selected="true">Item</button><button type="button" class="workbench-tab" data-craft-category="tool" aria-selected="false">Tool</button><button type="button" class="workbench-tab" data-craft-category="artifact" aria-selected="false">Artifact</button></div><button type="button" id="auto-crafting-artifact-toggle" class="auto-crafting-artifact-toggle" hidden disabled aria-pressed="false">Auto Crafting Artifact · Locked</button><div class="craft-quantity-toolbar"><button type="button" class="craft-quantity-menu-toggle" id="craft-quantity-menu-toggle" aria-label="Show crafting quantities" aria-controls="craft-quantity-controls" aria-expanded="false"><span aria-hidden="true">☰</span></button><div class="craft-quantity-controls" id="craft-quantity-controls" role="group" aria-label="Crafting quantity" hidden><button type="button" data-craft-quantity="1" aria-pressed="true">x1</button><button type="button" data-craft-quantity="5" aria-pressed="false">x5</button><button type="button" data-craft-quantity="25" aria-pressed="false">x25</button><button type="button" data-craft-quantity="100" aria-pressed="false">x100</button><button type="button" data-craft-quantity="max" aria-pressed="false">xMax</button></div></div></div><section class="workbench-crafting" id="workbench-crafting" hidden><div class="workbench-recipes" id="workbench-recipes"></div></section>
+    <section class="workbench-crafting" id="workbench-crafting" hidden><div class="workbench-recipes" id="workbench-recipes"></div></section>
   </section>
 
   <section class="item-detail-overlay recipe-detail-overlay" id="recipe-detail-overlay" aria-hidden="true" hidden>
