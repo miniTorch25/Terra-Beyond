@@ -774,7 +774,9 @@ function persistGameProgress({ flush = false } = {}) {
   // E2E compatibility only: mirror the legacy save key for older browser
   // assertions. Production recovery data is written separately to a UID-scoped
   // backup key by backupCloudSaveLocally().
-  backupCloudSaveLocally(save);
+  let clearingSession = false;
+  try { clearingSession = sessionStorage.getItem("terra-beyond-reset-game-session") === "true"; } catch {}
+  if (!clearingSession) backupCloudSaveLocally(save);
   if (window.__TB_E2E_CLOUD__ === true && window.__TB_E2E_CLEAR_GAME_SAVE_MIRROR__ !== true) {
     try { localStorage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(save)); } catch {}
   }
