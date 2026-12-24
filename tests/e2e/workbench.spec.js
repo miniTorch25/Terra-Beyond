@@ -797,7 +797,7 @@ test("Crafting category and quantity controls stay pinned below Workbench naviga
 
   await expect(pageNavigation).toBeVisible();
   await expect(navigation).toBeVisible();
-  await expect(stickyNavigation).toHaveCSS("position","sticky");
+  await expect(pageNavigation).toHaveCSS("position","sticky");
   await expect(page.locator("[data-workbench-navigation]:visible")).toHaveCount(1);
   await expect(page.locator(".workbench-stations,#workbench-station-list")).toHaveCount(0);
   await expect(categoryTabs.locator("[data-craft-category]")).toHaveCount(3);
@@ -814,20 +814,27 @@ test("Crafting category and quantity controls stay pinned below Workbench naviga
   await expect(quantityControls).toBeInViewport();
 
   const layout=await panel.evaluate(node=>{
-    const navigation=node.querySelector(":scope > .workbench-controls").getBoundingClientRect();
-    const sticky=node.querySelector(".workbench-crafting-controls").getBoundingClientRect();
+    const shared=node.querySelector(":scope > .workbench-controls");
+    const navigation=shared.querySelector("[data-workbench-navigation]").getBoundingClientRect();
+    const toolbar=shared.querySelector(".workbench-crafting-controls").getBoundingClientRect();
+    const sharedRect=shared.getBoundingClientRect();
     const panelRect=node.getBoundingClientRect();
     return {
+      stickyPosition:getComputedStyle(shared).position,
+      stickyTop:getComputedStyle(shared).top,
+      sharedTop:sharedRect.top,
       navigationBottom:navigation.bottom,
-      stickyTop:sticky.top,
-      stickyBottom:sticky.bottom,
+      toolbarTop:toolbar.top,
+      toolbarBottom:toolbar.bottom,
       panelTop:panelRect.top,
       panelBottom:panelRect.bottom
     };
   });
-  expect(layout.stickyTop).toBeGreaterThanOrEqual(layout.navigationBottom-1);
-  expect(layout.stickyTop).toBeGreaterThan(layout.panelTop);
-  expect(layout.stickyBottom).toBeLessThan(layout.panelBottom);
+  expect(layout.stickyPosition).toBe("sticky");
+  expect(layout.stickyTop).toBe("48px");
+  expect(layout.sharedTop).toBeGreaterThanOrEqual(0);
+  expect(layout.toolbarTop).toBeGreaterThanOrEqual(layout.navigationBottom-1);
+  expect(layout.toolbarBottom).toBeLessThan(layout.panelBottom);
 
   await quantityControls.locator('[data-craft-quantity="25"]').click();
   await expect(quantityControls.locator('[data-craft-quantity="25"]')).toHaveAttribute("aria-pressed","true");
