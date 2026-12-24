@@ -377,18 +377,17 @@ test("a newer device recovery copy is offered before the Cloud Save is replaced"
   await expect.poll(async () => Boolean(await readAccountSave(page, uid))).toBe(true);
   const expected = await page.evaluate(accountId => {
     const cloud = JSON.parse(localStorage.getItem("__tb_e2e_firestore_user_save:" + accountId));
-    const localSave = {
-      ...cloud.gameProgress,
-      blockHp: Math.max(1, cloud.gameProgress.blockHp - 1),
-      savedAt: Date.now() + 10_000,
-    };
+    return { cloudHp: cloud.gameProgress.blockHp, localHp: Math.max(1, cloud.gameProgress.blockHp - 1) };
+  }, uid);
+  await page.addInitScript(({ accountId, localHp }) => {
+    const cloud = JSON.parse(localStorage.getItem("__tb_e2e_firestore_user_save:" + accountId));
+    const localSave = { ...cloud.gameProgress, blockHp: localHp, savedAt: Date.now() + 60_000 };
     localStorage.setItem("terra-beyond-cloud-backup:" + accountId, JSON.stringify({
       schemaVersion: 1,
       savedAt: localSave.savedAt,
       gameProgress: localSave,
     }));
-    return { cloudHp: cloud.gameProgress.blockHp, localHp: localSave.blockHp };
-  }, uid);
+  }, { accountId: uid, localHp: expected.localHp });
 
   await page.reload();
   await openGoogleAccount(page);
