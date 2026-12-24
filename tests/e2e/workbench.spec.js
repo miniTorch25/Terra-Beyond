@@ -608,67 +608,69 @@ test("Craft quantity buttons are hidden behind the Workbench menu and keep the s
 });
 
 
-test("Craft quantity controls stay pinned below the shared Workbench navigation", async ({page})=>{
+test("Craft quantity controls remain visible while the recipe list scrolls", async ({page})=>{
   await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
-    version:1,savedAt:Date.now(),currentBiomeId:"plains",unlockedBiomeIds:["plains"],
-    blockId:"grass",blockHp:15,inventoryCounts:{wood_scrap:100,oak_planks:20,item_grass:100},
+    version:1,savedAt:Date.now(),currentBiomeId:"deep_caverns",
+    unlockedBiomeIds:["plains","tundra","cave","deep_caverns","desert","jungle"],
+    blockId:"deepslate_block",blockHp:135,
+    inventoryCounts:{raw_copper:100,coal:100,cobble_rock:20,iron_bar:25,lead_bar:25,deepslate_item:25,lapis_cube:50,tungsten_bar:50,diamond:8},
     detachedItems:[],nextWorldItemId:1,catalystBalance:100,
     unlockedStations:["crafting_table"],craftedRecipes:[],equipment:{},
     furnaceState:{inputs:[],fuels:[],progressSeconds:0,fuelRemainingSeconds:0}
   })));
-  await page.setViewportSize({width:375,height:812});
+  await page.setViewportSize({width:375,height:420});
   await page.goto("/");
   await page.locator("#craft-open").click();
   await selectWorkbenchPage(page,"crafting_table");
 
   const panel=page.locator("#craft-panel");
-  const stickyNavigation=page.locator("#craft-panel > .workbench-controls");
   const navigation=page.locator("#craft-panel [data-workbench-navigation]");
-  const stickyControls=page.locator("#workbench-crafting-controls");
+  const toolbar=page.locator("#workbench-crafting-controls");
+  const recipeList=page.locator("#workbench-crafting");
   const toggle=page.locator("#craft-quantity-menu-toggle");
   const controls=page.locator("#craft-quantity-controls");
+
   await toggle.click();
   await expect(controls).toBeVisible();
+  await expect(navigation).toBeVisible();
 
-  const childLayout=await controls.evaluate(el=>({
-    position:getComputedStyle(el).position,
-    zIndex:getComputedStyle(el).zIndex,
-    display:getComputedStyle(el).display
+  const panelLayout=await panel.evaluate(node=>({
+    display:getComputedStyle(node).display,
+    overflowY:getComputedStyle(node).overflowY,
+    navigationPosition:getComputedStyle(node.querySelector(":scope > .workbench-controls")).position,
+    recipeOverflowY:getComputedStyle(node.querySelector("#workbench-crafting")).overflowY
   }));
-  expect(childLayout.position).toBe("static");
-  expect(childLayout.zIndex).toBe("auto");
-  expect(childLayout.display).toBe("flex");
+  expect(panelLayout.display).toBe("flex");
+  expect(panelLayout.overflowY).toBe("hidden");
+  expect(panelLayout.navigationPosition).toBe("relative");
+  expect(panelLayout.recipeOverflowY).toBe("auto");
 
-  await panel.evaluate(node=>{node.scrollTop=180;});
-  await expect.poll(()=>panel.evaluate(node=>node.scrollTop)).toBeGreaterThan(0);
+  const scrollMetrics=await recipeList.evaluate(node=>({height:node.clientHeight,scrollHeight:node.scrollHeight}));
+  expect(scrollMetrics.scrollHeight).toBeGreaterThan(scrollMetrics.height);
+  await recipeList.evaluate(node=>{node.scrollTop=node.scrollHeight;});
+  await expect.poll(()=>recipeList.evaluate(node=>node.scrollTop)).toBeGreaterThan(0);
+
+  await expect(navigation).toBeInViewport();
+  await expect(toolbar).toBeInViewport();
   await expect(toggle).toBeInViewport();
   await expect(controls).toBeInViewport();
+
   const layout=await panel.evaluate(node=>{
-    const sticky=node.querySelector(":scope > .workbench-controls");
-    const nav=sticky.querySelector("[data-workbench-navigation]").getBoundingClientRect();
-    const toolbar=sticky.querySelector("#workbench-crafting-controls").getBoundingClientRect();
-    return {
-      stickyPosition:getComputedStyle(sticky).position,
-      stickyTop:getComputedStyle(sticky).top,
-      stickyRectTop:sticky.getBoundingClientRect().top,
-      navigationBottom:nav.bottom,
-      toolbarTop:toolbar.top,
-      toolbarBottom:toolbar.bottom
-    };
+    const nav=node.querySelector("[data-workbench-navigation]").getBoundingClientRect();
+    const filters=node.querySelector("#workbench-crafting-controls").getBoundingClientRect();
+    const recipe=node.querySelector("#workbench-crafting").getBoundingClientRect();
+    return {navigationBottom:nav.bottom,filtersTop:filters.top,filtersBottom:filters.bottom,recipeTop:recipe.top};
   });
-  expect(layout.stickyPosition).toBe("sticky");
-  expect(layout.stickyTop).toBe("48px");
-  expect(layout.stickyRectTop).toBeGreaterThanOrEqual(0);
-  expect(layout.toolbarTop).toBeGreaterThanOrEqual(layout.navigationBottom-1);
+  expect(layout.filtersTop).toBeGreaterThanOrEqual(layout.navigationBottom-1);
+  expect(layout.recipeTop).toBeGreaterThanOrEqual(layout.filtersBottom-1);
+
+  await controls.locator('[data-craft-quantity="25"]').click();
+  await expect(controls.locator('[data-craft-quantity="25"]')).toHaveAttribute("aria-pressed","true");
+  await expect(navigation).toBeInViewport();
 
   await page.setViewportSize({width:768,height:900});
-  await expect(stickyControls).toBeVisible();
-  const desktopChildLayout=await controls.evaluate(el=>({
-    position:getComputedStyle(el).position,
-    zIndex:getComputedStyle(el).zIndex
-  }));
-  expect(desktopChildLayout.position).toBe("static");
-  expect(desktopChildLayout.zIndex).toBe("auto");
+  await expect(toolbar).toBeVisible();
+  expect(await recipeList.evaluate(node=>getComputedStyle(node).overflowY)).toBe("auto");
 });
 
 
@@ -772,7 +774,7 @@ test("Jungle Pick recipe images load from their biome tool sprite folder", async
 });
 
 
-test("Crafting category and quantity controls stay pinned below Workbench navigation while recipes scroll",async({page})=>{
+test("Workbench navigation and Craft filters share one control region without legacy overlap",async({page})=>{
   await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
     version:1,savedAt:Date.now(),currentBiomeId:"deep_caverns",
     unlockedBiomeIds:["plains","tundra","cave","deep_caverns","desert","jungle"],
@@ -788,58 +790,52 @@ test("Crafting category and quantity controls stay pinned below Workbench naviga
   await selectWorkbenchPage(page,"crafting_table");
 
   const panel=page.locator("#craft-panel");
-  const pageNavigation=page.locator("#craft-panel > .workbench-controls");
+  const sharedControls=page.locator("#craft-panel > .workbench-controls");
   const navigation=page.locator("#craft-panel [data-workbench-navigation]");
-  const stickyControls=page.locator("#workbench-crafting-controls");
-  const categoryTabs=stickyControls.locator(".workbench-tabs");
+  const toolbar=page.locator("#workbench-crafting-controls");
+  const categoryTabs=toolbar.locator(".workbench-tabs");
   const quantityMenuToggle=page.locator("#craft-quantity-menu-toggle");
   const quantityControls=page.locator("#craft-quantity-controls");
+  const recipeList=page.locator("#workbench-crafting");
 
-  await expect(pageNavigation).toBeVisible();
+  await expect(sharedControls).toBeVisible();
   await expect(navigation).toBeVisible();
-  await expect(pageNavigation).toHaveCSS("position","sticky");
   await expect(page.locator("[data-workbench-navigation]:visible")).toHaveCount(1);
   await expect(page.locator(".workbench-stations,#workbench-station-list")).toHaveCount(0);
   await expect(categoryTabs.locator("[data-craft-category]")).toHaveCount(3);
-  await expect(quantityMenuToggle).toBeVisible();
   await quantityMenuToggle.click();
   await expect(quantityControls).toBeVisible();
 
-  const hasScrollableContent=await panel.evaluate(node=>node.scrollHeight>node.clientHeight);
-  expect(hasScrollableContent).toBe(true);
-  await panel.evaluate(node=>{node.scrollTop=node.scrollHeight;});
-  await expect.poll(()=>panel.evaluate(node=>node.scrollTop)).toBeGreaterThan(0);
+  await recipeList.evaluate(node=>{node.scrollTop=node.scrollHeight;});
+  await expect.poll(()=>recipeList.evaluate(node=>node.scrollTop)).toBeGreaterThan(0);
+  await expect(navigation).toBeInViewport();
   await expect(categoryTabs).toBeInViewport();
   await expect(quantityMenuToggle).toBeInViewport();
   await expect(quantityControls).toBeInViewport();
 
   const layout=await panel.evaluate(node=>{
-    const shared=node.querySelector(":scope > .workbench-controls");
-    const navigation=shared.querySelector("[data-workbench-navigation]").getBoundingClientRect();
-    const toolbar=shared.querySelector(".workbench-crafting-controls").getBoundingClientRect();
-    const sharedRect=shared.getBoundingClientRect();
-    const panelRect=node.getBoundingClientRect();
+    const wrapper=node.querySelector(":scope > .workbench-controls");
+    const nav=wrapper.querySelector("[data-workbench-navigation]").getBoundingClientRect();
+    const toolbar=wrapper.querySelector("#workbench-crafting-controls").getBoundingClientRect();
+    const content=node.querySelector("#workbench-crafting");
     return {
-      stickyPosition:getComputedStyle(shared).position,
-      stickyTop:getComputedStyle(shared).top,
-      sharedTop:sharedRect.top,
-      navigationBottom:navigation.bottom,
+      wrapperPosition:getComputedStyle(wrapper).position,
+      panelOverflowY:getComputedStyle(node).overflowY,
+      contentOverflowY:getComputedStyle(content).overflowY,
+      navigationBottom:nav.bottom,
       toolbarTop:toolbar.top,
       toolbarBottom:toolbar.bottom,
-      panelTop:panelRect.top,
-      panelBottom:panelRect.bottom
+      contentTop:content.getBoundingClientRect().top
     };
   });
-  expect(layout.stickyPosition).toBe("sticky");
-  expect(layout.stickyTop).toBe("48px");
-  expect(layout.sharedTop).toBeGreaterThanOrEqual(0);
+  expect(layout.wrapperPosition).toBe("relative");
+  expect(layout.panelOverflowY).toBe("hidden");
+  expect(layout.contentOverflowY).toBe("auto");
   expect(layout.toolbarTop).toBeGreaterThanOrEqual(layout.navigationBottom-1);
-  expect(layout.toolbarBottom).toBeLessThan(layout.panelBottom);
+  expect(layout.contentTop).toBeGreaterThanOrEqual(layout.toolbarBottom-1);
 
   await quantityControls.locator('[data-craft-quantity="25"]').click();
   await expect(quantityControls.locator('[data-craft-quantity="25"]')).toHaveAttribute("aria-pressed","true");
-  await expect(categoryTabs).toBeInViewport();
-
   await categoryTabs.locator('[data-craft-category="tool"]').click();
   await expect(categoryTabs.locator('[data-craft-category="tool"]')).toBeInViewport();
   await expect(quantityMenuToggle).toBeHidden();

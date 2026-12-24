@@ -628,3 +628,39 @@ body[data-biome] .navigation-panel[data-nav-panel="craft"] .recipe-card.is-unava
   padding-top:0;
   border-top:0;
 }
+
+
+/* Crafting Table uses a stationary control region and a dedicated recipe scroller.
+   This avoids relying on nested sticky offsets inside the fixed navigation panel. */
+#craft-panel:not([hidden]){
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+#craft-panel[hidden]{
+  display:none!important;
+}
+#craft-panel > .inventory-heading{
+  position:relative;
+  top:auto;
+  flex:0 0 auto;
+}
+#craft-panel > .inventory-controls.workbench-controls{
+  position:relative;
+  top:auto;
+  z-index:17;
+  flex:0 0 auto;
+}
+#craft-panel > #crafting-table-locked{
+  flex:0 0 auto;
+}
+#workbench-crafting{
+  display:block;
+  min-height:0;
+  flex:1 1 auto;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+#workbench-crafting[hidden]{
+  display:none!important;
+}
