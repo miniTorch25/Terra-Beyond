@@ -608,7 +608,7 @@ test("Craft quantity buttons are hidden behind the Workbench menu and keep the s
 });
 
 
-test("Craft quantity controls remain in normal flow and do not overlay Workbench navigation", async ({page})=>{
+test("Craft quantity controls stay pinned below the shared Workbench navigation", async ({page})=>{
   await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
     version:1,savedAt:Date.now(),currentBiomeId:"plains",unlockedBiomeIds:["plains"],
     blockId:"grass",blockHp:15,inventoryCounts:{wood_scrap:100,oak_planks:20,item_grass:100},
@@ -621,31 +621,41 @@ test("Craft quantity controls remain in normal flow and do not overlay Workbench
   await page.locator("#craft-open").click();
   await selectWorkbenchPage(page,"crafting_table");
 
+  const panel=page.locator("#craft-panel");
+  const navigation=page.locator("#craft-panel > .workbench-controls");
+  const stickyControls=page.locator("#workbench-crafting-controls");
   const toggle=page.locator("#craft-quantity-menu-toggle");
   const controls=page.locator("#craft-quantity-controls");
   await toggle.click();
   await expect(controls).toBeVisible();
 
-  const mobileLayout=await controls.evaluate(el=>({
+  const childLayout=await controls.evaluate(el=>({
     position:getComputedStyle(el).position,
     zIndex:getComputedStyle(el).zIndex,
     display:getComputedStyle(el).display
   }));
-  expect(mobileLayout.position).toBe("static");
-  expect(mobileLayout.zIndex).toBe("auto");
-  expect(mobileLayout.display).toBe("flex");
+  expect(childLayout.position).toBe("static");
+  expect(childLayout.zIndex).toBe("auto");
+  expect(childLayout.display).toBe("flex");
 
-  const beforeTop=await controls.evaluate(el=>el.getBoundingClientRect().top);
-  await page.locator("#craft-panel").evaluate(panel=>{panel.scrollTop=180;});
-  await expect.poll(()=>controls.evaluate(el=>el.getBoundingClientRect().top)).toBeLessThan(beforeTop-40);
+  await panel.evaluate(node=>{node.scrollTop=180;});
+  await expect.poll(()=>panel.evaluate(node=>node.scrollTop)).toBeGreaterThan(0);
+  await expect(toggle).toBeInViewport();
+  await expect(controls).toBeInViewport();
+  const layout=await panel.evaluate(node=>({
+    navigationBottom:node.querySelector(":scope > .workbench-controls").getBoundingClientRect().bottom,
+    stickyTop:node.querySelector("#workbench-crafting-controls").getBoundingClientRect().top
+  }));
+  expect(layout.stickyTop).toBeGreaterThanOrEqual(layout.navigationBottom-1);
 
   await page.setViewportSize({width:768,height:900});
-  const desktopLayout=await controls.evaluate(el=>({
+  await expect(stickyControls).toBeVisible();
+  const desktopChildLayout=await controls.evaluate(el=>({
     position:getComputedStyle(el).position,
     zIndex:getComputedStyle(el).zIndex
   }));
-  expect(desktopLayout.position).toBe("static");
-  expect(desktopLayout.zIndex).toBe("auto");
+  expect(desktopChildLayout.position).toBe("static");
+  expect(desktopChildLayout.zIndex).toBe("auto");
 });
 
 
@@ -767,7 +777,7 @@ test("Crafting category and quantity controls stay pinned below Workbench naviga
   const panel=page.locator("#craft-panel");
   const pageNavigation=page.locator("#craft-panel > .workbench-controls");
   const navigation=page.locator("#craft-panel [data-workbench-navigation]");
-  const stickyControls=page.locator("#workbench-crafting .workbench-crafting-controls");
+  const stickyControls=page.locator("#workbench-crafting-controls");
   const categoryTabs=stickyControls.locator(".workbench-tabs");
   const quantityMenuToggle=page.locator("#craft-quantity-menu-toggle");
   const quantityControls=page.locator("#craft-quantity-controls");

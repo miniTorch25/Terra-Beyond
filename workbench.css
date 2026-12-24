@@ -617,3 +617,15 @@ body[data-biome] .navigation-panel[data-nav-panel="craft"] .recipe-card.is-unava
 .workbench-crafting-controls .craft-quantity-toolbar{
   margin:0;
 }
+
+
+/* Keep the Crafting title and filter bar at panel level so sticky positioning
+   is constrained by the full Workbench panel, not the shorter recipe section. */
+#workbench-crafting-heading{
+  padding-top:14px;
+  border-top:1px solid var(--panel-border,#405744);
+}
+#workbench-crafting{
+  padding-top:0;
+  border-top:0;
+}
