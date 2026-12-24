@@ -677,12 +677,11 @@ document.addEventListener("keydown", event => {
 });
 }
 function refreshSkillTreeEffects(previousSkillTreeState = skillTreeState) {
-  const previousBonuses = getSkillTreeBonuses(previousSkillTreeState, prestigeLevel);
   const currentBonuses = getSkillBonuses();
   artifactAbilityState = refreshArtifactAbilityCooldowns(
     artifactAbilityState,
-    Math.max(0.5, 1 - previousBonuses.artifactCooldownReduction),
-    Math.max(0.5, 1 - currentBonuses.artifactCooldownReduction),
+    getArtifactCooldownMultiplier(previousSkillTreeState),
+    getArtifactCooldownMultiplier(skillTreeState),
     Date.now(),
     currentBonuses.artifactUseLimit,
   );

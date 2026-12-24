@@ -63,8 +63,11 @@ test("Warm and Hot grant Heat and raise the Hot cap to 90%; removing Warm restor
   assert.equal(state.hotPenaltyPercent, 60);
   assert.ok(getActiveBuffs(state, workingFurnace, "desert").some(buff => buff.id === "heat"));
   assert.equal(getHotPenaltyPercent(state, workingFurnace), 60);
+  const capped = advanceBuffState(state, { biomeId: "desert", furnaceState: workingFurnace, elapsedMs: 60_000 }).state;
+  assert.equal(capped.hotPenaltyPercent, 90);
   assert.equal(getHotPenaltyPercent(state, workingFurnace, "tundra"), 45);
   assert.equal(getHotPenaltyPercent(state, null), 45);
+  assert.equal(getActiveBuffs(state, null, "desert").some(buff => buff.id === "heat"), false);
   const outside = advanceBuffState(state, { biomeId: "tundra", furnaceState: workingFurnace, elapsedMs: 0 });
   assert.equal(outside.state.hotPenaltyPercent, 45);
   assert.equal(getActiveBuffs(outside.state, workingFurnace, "tundra").some(buff => buff.id === "heat"), false);
