@@ -292,3 +292,66 @@ test("automatic Cloud Save respects its interval, while Save Now saves immediate
   await expect(saveNow).toBeEnabled();
   await expect(saveNow).toHaveText("Save Game Now");
 });
+
+
+test("a stale device cannot overwrite a newer Cloud Save revision", async ({ page }) => {
+  await page.goto("/");
+  await openGoogleAccount(page);
+  const uid = "terra-beyond-e2e-user";
+  await expect.poll(async () => Boolean(await readAccountSave(page, uid))).toBe(true);
+  await page.locator("#mine-button").click();
+  const localHp = Number(await page.locator("#hp-current").textContent());
+  const remoteHp = Math.max(1, localHp - 2);
+  await page.evaluate(({ accountId, blockHp }) => {
+    const key = "__tb_e2e_firestore_user_save:" + accountId;
+    const remote = JSON.parse(localStorage.getItem(key));
+    remote.revision = (remote.revision || 0) + 1;
+    remote.gameProgress.blockHp = blockHp;
+    localStorage.setItem(key, JSON.stringify(remote));
+  }, { accountId: uid, blockHp: remoteHp });
+
+  await page.locator("#save-game-now").click();
+  await expect(page.locator("#cloud-conflict")).toBeVisible();
+  await expect(page.locator("#cloud-account-status")).toContainText("changed on another device");
+  await expect(page.locator("#hp-current")).toHaveText(String(localHp));
+  expect((await readAccountSave(page, uid)).gameProgress.blockHp).toBe(remoteHp);
+
+  await page.locator("#cloud-use-remote").click();
+  await expect(page.locator("#cloud-conflict")).toBeHidden();
+  await expect(page.locator("#hp-current")).toHaveText(String(remoteHp));
+  expect((await readAccountSave(page, uid)).gameProgress.blockHp).toBe(remoteHp);
+});
+
+test("guest progress is backed up locally and restored after a reload", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__TB_E2E_INITIAL_USER__ = null;
+    localStorage.setItem("terra-beyond-game-save", JSON.stringify({
+      version: 1,
+      savedAt: Date.now(),
+      currentBiomeId: "plains",
+      unlockedBiomeIds: ["plains"],
+      blockId: "grass",
+      blockHp: 5,
+      inventoryCounts: {},
+      detachedItems: [],
+      nextWorldItemId: 1,
+      catalystBalance: 100,
+      prestigeLevel: 0,
+      skillTreePoints: 0,
+      destroyedBlockCounts: {},
+      discoveredBlockIds: [],
+      unlockedStations: [],
+      craftedRecipes: [],
+      equipment: {},
+    }));
+  });
+  await page.goto("/");
+  await expect(page.locator("#cloud-account-user")).toHaveText("Not signed in");
+  await page.locator("#mine-button").click();
+  const expectedHp = await page.locator("#hp-current").textContent();
+  await expect.poll(() => page.evaluate(() => Boolean(localStorage.getItem("terra-beyond-cloud-backup:guest")))).toBe(true);
+  await page.evaluate(() => localStorage.removeItem("terra-beyond-game-save"));
+  await page.reload();
+  await expect(page.locator("#cloud-account-user")).toHaveText("Not signed in");
+  await expect(page.locator("#hp-current")).toHaveText(expectedHp);
+});
