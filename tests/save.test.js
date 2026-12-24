@@ -592,6 +592,25 @@ test("older save data without destroyed block counts starts encyclopedia discove
 });
 
 
+test("Multi-Prestige Discovery multiplier survives save and load", () => {
+  const storage = createStorage();
+  const progress = createProgress({ prestigeLevel: 12, multiPrestigePenaltyBiomeId: "lava_fields", multiPrestigeDiscoveryMultiplier: 5 });
+  assert.equal(saveGameProgress(storage, progress), true);
+  const raw = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  assert.equal(raw.multiPrestigeDiscoveryMultiplier, 5);
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS);
+  assert.equal(restored.multiPrestigeDiscoveryMultiplier, 5);
+});
+
+test("legacy Multi-Prestige saves recover the recorded x5 batch multiplier", () => {
+  const storage = createStorage();
+  saveGameProgress(storage, createProgress({ prestigeLevel: 12, multiPrestigePenaltyBiomeId: "lava_fields" }));
+  const raw = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  delete raw.multiPrestigeDiscoveryMultiplier;
+  storage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(raw));
+  assert.equal(loadGameProgress(storage, INVENTORY_ITEMS).multiPrestigeDiscoveryMultiplier, 5);
+});
+
 test("Encyclopedia discoveries are saved separately from lifetime destroyed block counts", () => {
   const storage = createStorage();
   const progress = createProgress({
