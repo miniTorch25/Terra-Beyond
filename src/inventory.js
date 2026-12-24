@@ -1,4 +1,5 @@
 import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=plains-river-content-20261219";
+import { ITEM_TAGS, getItemTags } from "./item-tags.js?v=item-tags-system-20261224";
 
 export const INVENTORY_CATEGORIES = Object.freeze([
   Object.freeze({ id: "item", label: "Item" }),
@@ -8,11 +9,50 @@ export const INVENTORY_CATEGORIES = Object.freeze([
   Object.freeze({ id: "artifact", label: "Artifact" }),
   Object.freeze({ id: "skill_tree", label: "Skill Tree" }),
 ]);
-const item = (id, name, biome) => Object.freeze({ id, name, biomeId: biome, image: `./sprites/item/${biome}/${id}.png`, count: 0, unique: false });
-const tool = (id, name, biome, abilities = []) => Object.freeze({ id, name, biomeId: biome, category: "tool", image: `./sprites/tool/${biome}/${id}.png`, count: 0, unique: true, abilities: Object.freeze(abilities) });
-const sword = (id, name, biome) => Object.freeze({ id, name, biomeId: biome, category: "sword", image: `./sprites/tool/${biome}/${id}.png`, count: 0, unique: true });
-const sections = (natural = [], crafted = []) => Object.freeze({ Natural: Object.freeze(natural), Crafted: Object.freeze(crafted) });
-const craftedOnly = (crafted = []) => Object.freeze({ Crafted: Object.freeze(crafted.map((entry) => Object.freeze({ ...entry, unique: true }))) });
+const NATURAL_ITEM_IDS = new Set([
+  "item_grass","pumpkin","wood_scrap","sugar_cane","clay_ball","cobble_rock","emerald","yarn_ball",
+  "sweet_berry","snowball","spruce_wood","ice_shard","sapphire",
+  "stone_item","coal","raw_copper","raw_iron","raw_lead",
+  "deepslate_item","lapis_cube","raw_gold","raw_tungsten","diamond",
+  "item_sand","item_cactus","sand_pebble","ancient_inscription","topaz",
+  "jungle_wood","poison_spike","peat","raw_nickel","jade","raw_titanium","manganese",
+  "sea_sand","sea_rock","prismarine_crystal","raw_cobalt","raw_chromium","sodium","aquamarine",
+  "tuff_rock","rose_quartz","brimstone","cinnabar_crystal","obsidian_shards",
+  "water","cold_water","liquid_poison","seawater","slag",
+]);
+const CRAFTED_TABLE_ITEM_IDS = new Set([
+  "oak_planks","paper","copper_bar","iron_bar","lead_bar","gold_bar","tungsten_bar",
+  "nickel_ingot","nickel_rod","titanium_bar","cupronickel_ingot","invar_plate","pearl","sulfer_dust",
+]);
+const FUEL_ITEM_IDS = new Set(["item_grass","wood_scrap","spruce_wood","coal","peat","petrol_can"]);
+const SMELTING_ITEM_IDS = new Set([
+  ...FUEL_ITEM_IDS,
+  "raw_copper","raw_iron","raw_lead","raw_gold","raw_tungsten","item_sand",
+  "raw_nickel","raw_titanium","raw_cobalt","raw_chromium","clay_ball",
+  "nickel_rod","nickel_ingot","chromium_plate","cobalt_ingot","aquamarine",
+  "sodium","seawater","tungsten_bar","chromarine_ingot","pearl",
+]);
+const functionalTagsFor = id => [
+  ...(SMELTING_ITEM_IDS.has(id) ? [ITEM_TAGS.SMELTING] : []),
+  ...(FUEL_ITEM_IDS.has(id) ? [ITEM_TAGS.FUEL] : []),
+];
+const withTags = (entry, baseTags) => Object.freeze({
+  ...entry,
+  tags:Object.freeze([...new Set([...baseTags,...functionalTagsFor(entry.id)])]),
+});
+const item = (id, name, biome) => ({ id, name, biomeId: biome, image: `./sprites/item/${biome}/${id}.png`, count: 0, unique: false });
+const tool = (id, name, biome, abilities = []) => withTags({ id, name, biomeId: biome, category: "tool", image: `./sprites/tool/${biome}/${id}.png`, count: 0, unique: true, abilities: Object.freeze(abilities) },[ITEM_TAGS.TOOL]);
+const sword = (id, name, biome) => withTags({ id, name, biomeId: biome, category: "sword", image: `./sprites/tool/${biome}/${id}.png`, count: 0, unique: true },[ITEM_TAGS.SWORD]);
+const sections = (natural = [], crafted = []) => Object.freeze({
+  Natural:Object.freeze(natural.map(entry=>withTags(entry,[ITEM_TAGS.ITEM,...(NATURAL_ITEM_IDS.has(entry.id)?[ITEM_TAGS.NATURAL]:[])]))),
+  Crafted:Object.freeze(crafted.map(entry=>withTags(entry,[ITEM_TAGS.ITEM,...(CRAFTED_TABLE_ITEM_IDS.has(entry.id)?[ITEM_TAGS.CRAFTED]:[])]))),
+});
+const craftedOnly = (crafted = []) => Object.freeze({
+  Crafted:Object.freeze(crafted.map(entry=>{
+    const tag=entry.category==="tool"?ITEM_TAGS.TOOL:entry.category==="sword"?ITEM_TAGS.SWORD:ITEM_TAGS.ARTIFACT;
+    return withTags({...entry,unique:true},entry.tags||[tag]);
+  })),
+});
 export const PLAINS_INVENTORY = Object.freeze({
   item: sections(
     [
@@ -35,17 +75,17 @@ export const PLAINS_INVENTORY = Object.freeze({
   sword: craftedOnly([sword("stone_dagger","Stone Dagger","plains")]),
   artifact: craftedOnly([
     Object.freeze({
-      id:"wood_bucket",name:"Wood Bucket",biomeId:"plains",origin:"Plains",category:"artifact",
+      id:"wood_bucket",tags:[ITEM_TAGS.ARTIFACT],name:"Wood Bucket",biomeId:"plains",origin:"Plains",category:"artifact",
       image:"./sprites/artifact/wood_bucket.png",count:0,unique:true,disabled:false,
       abilities:Object.freeze(["Collects one 10% portion per use for 1–5 items. Five uses are available; then it needs 10 seconds to catch its breath."]),
     }),
     Object.freeze({
-      id:"rock_hopper",name:"Rock Hopper",biomeId:"plains",origin:"Plains",category:"artifact",
+      id:"rock_hopper",tags:[ITEM_TAGS.ARTIFACT],name:"Rock Hopper",biomeId:"plains",origin:"Plains",category:"artifact",
       image:"./sprites/artifact/rock_hopper.png",count:0,unique:true,disabled:false,
       abilities:Object.freeze(["Automatically picks up world drops with 10 seconds or less remaining and instantly collects transformed drops. The floor has lost custody."]),
     }),
     Object.freeze({
-      id:"picking_gloves",name:"Picking Gloves",biomeId:"plains",origin:"Plains",category:"artifact",
+      id:"picking_gloves",tags:[ITEM_TAGS.ARTIFACT],name:"Picking Gloves",biomeId:"plains",origin:"Plains",category:"artifact",
       image:"./sprites/artifact/picking_gloves.png",count:0,unique:true,disabled:false,
       abilities:Object.freeze(["Drag onto a block to break it instantly. Five uses per charge cycle, followed by a 30-second recharge. Gloves, not miracles."]),
     }),
@@ -163,7 +203,7 @@ export const VOLCANO_INVENTORY = Object.freeze({
     sword("obsidian_sword","Obsidian Sword","lava_fields"),
   ]),
   artifact: craftedOnly([Object.freeze({
-    id:"dynamite",name:"Dynamite",biomeId:"lava_fields",origin:"Volcano",category:"artifact",
+    id:"dynamite",tags:[ITEM_TAGS.ARTIFACT],name:"Dynamite",biomeId:"lava_fields",origin:"Volcano",category:"artifact",
     image:"./sprites/artifact/dynamite.png",count:0,unique:true,disabled:false,abilities:Object.freeze(["Drag onto the block area to destroy 10 blocks instantly, even without an active Liquid Source. The surrounding blocks have been notified.","10 uses per cycle; 5-second cooldown between uses, then recharges for 70 seconds after the tenth use. It is dynamite, not a machine gun."]),
   })]),
 });
@@ -180,17 +220,17 @@ export const DEEP_CAVERNS_INVENTORY = Object.freeze({
     Object.freeze({ ...sword("diamond_sword","Diamond Sword","deep_caverns"), image:"./sprites/tool/deep_caverns/diamond_sword.png" }),
   ]),
   artifact: craftedOnly([Object.freeze({
-    id:"omnidraw_syringe",name:"Omnidraw Syringe",biomeId:"deep_caverns",origin:"Deep Caverns",category:"artifact",
+    id:"omnidraw_syringe",tags:[ITEM_TAGS.ARTIFACT],name:"Omnidraw Syringe",biomeId:"deep_caverns",origin:"Deep Caverns",category:"artifact",
     image:"./sprites/artifact/omnidraw_syringe.png",count:0,unique:true,disabled:false,abilities:Object.freeze(["Collects 30% of an active liquid source per use, equal to three Wood Bucket uses. Each 10% portion yields 1–5 items. Lab coat not included."]),
   })]),
 });
 export const LIQUID_INVENTORY = Object.freeze([
-  Object.freeze({id:"water",name:"Water",biomeId:"plains",category:"liquid",image:"./sprites/liquid/water.png",count:0,biome:"Plains",tag:"Liquid",unique:false}),
-  Object.freeze({id:"cold_water",name:"Cold Water",biomeId:"tundra",category:"liquid",image:"./sprites/liquid/cold_water.png",count:0,biome:"Tundra",tag:"Liquid",unique:false}),
-  Object.freeze({id:"petrol_can",name:"Petrol Can",biomeId:"jungle",category:"liquid",image:"./sprites/liquid/petrol_can.png",count:0,biome:"Jungle",tag:"Liquid",unique:false}),
-  Object.freeze({id:"liquid_poison",name:"Liquid Poison",biomeId:"jungle",category:"liquid",image:"./sprites/liquid/liquid_poison.png",count:0,biome:"Jungle",tag:"Liquid",unique:false}),
-  Object.freeze({id:"seawater",name:"Seawater",biomeId:"ocean",category:"liquid",image:"./sprites/liquid/seawater.png",count:0,biome:"Sunken Sea",tag:"Liquid",unique:false}),
-  Object.freeze({id:"slag",name:"Slag",biomeId:"lava_fields",category:"liquid",image:"./sprites/liquid/slag.png",count:0,biome:"Volcano",tag:"Liquid",unique:false}),
+  withTags({id:"water",name:"Water",biomeId:"plains",category:"liquid",image:"./sprites/liquid/water.png",count:0,biome:"Plains",unique:false},[ITEM_TAGS.LIQUID,ITEM_TAGS.NATURAL]),
+  withTags({id:"cold_water",name:"Cold Water",biomeId:"tundra",category:"liquid",image:"./sprites/liquid/cold_water.png",count:0,biome:"Tundra",unique:false},[ITEM_TAGS.LIQUID,ITEM_TAGS.NATURAL]),
+  withTags({id:"petrol_can",name:"Petrol Can",biomeId:"jungle",category:"liquid",image:"./sprites/liquid/petrol_can.png",count:0,biome:"Jungle",unique:false},[ITEM_TAGS.LIQUID]),
+  withTags({id:"liquid_poison",name:"Liquid Poison",biomeId:"jungle",category:"liquid",image:"./sprites/liquid/liquid_poison.png",count:0,biome:"Jungle",unique:false},[ITEM_TAGS.LIQUID,ITEM_TAGS.NATURAL]),
+  withTags({id:"seawater",name:"Seawater",biomeId:"ocean",category:"liquid",image:"./sprites/liquid/seawater.png",count:0,biome:"Sunken Sea",unique:false},[ITEM_TAGS.LIQUID,ITEM_TAGS.NATURAL]),
+  withTags({id:"slag",name:"Slag",biomeId:"lava_fields",category:"liquid",image:"./sprites/liquid/slag.png",count:0,biome:"Volcano",unique:false},[ITEM_TAGS.LIQUID,ITEM_TAGS.NATURAL]),
 ]);
 export const INVENTORY_ITEMS = Object.freeze([
   ...PLAINS_INVENTORY.item.Natural,...PLAINS_INVENTORY.item.Crafted,...PLAINS_INVENTORY.tool.Crafted,...PLAINS_INVENTORY.sword.Crafted,...PLAINS_INVENTORY.artifact.Crafted,
@@ -356,7 +396,7 @@ const ORIGIN_BLOCKS = Object.freeze({
   brimstone:["lava_fields","brimstone_block"],cinnabar_crystal:["lava_fields","cinnabar_ore"],
   obsidian_shards:["lava_fields","obsidian_block"],
 });
-export function getItemDetails(id, fallbackTag="Natural") {
+export function getItemDetails(id, _fallbackTag) {
  const entry=INVENTORY_ITEMS.find(candidate=>candidate.id===id); if(!entry)return null;
  const source=ORIGIN_BLOCKS[id];
  const sourceBlock=source
@@ -365,7 +405,7 @@ export function getItemDetails(id, fallbackTag="Natural") {
   : null;
  const origin=source?{name:source[1].replaceAll("_"," ").replace(/\b\w/g,letter=>letter.toUpperCase()),image:sourceBlock?.image??`./sprites/block/${source[0]}/${source[1]}.png`,spawnChance:sourceBlock?.spawnRate??null}
   :typeof entry.origin==="string"?{name:entry.origin,image:null,spawnChance:null}:null;
- return {...entry,description:Object.hasOwn(ITEM_DESCRIPTIONS,id)?ITEM_DESCRIPTIONS[id]:entry.disabled?"":"A curious item waiting to be discovered.",tag:entry.tag||fallbackTag,origin};
+ return {...entry,tags:getItemTags(entry),description:Object.hasOwn(ITEM_DESCRIPTIONS,id)?ITEM_DESCRIPTIONS[id]:entry.disabled?"":"A curious item waiting to be discovered.",origin};
 }
 const COUNT_SUFFIXES=["","k","M","B","T","Qa","Qi","Sx","Sp","Oc","No","Dc"];
 export function formatItemCount(value) {
