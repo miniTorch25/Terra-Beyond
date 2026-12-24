@@ -482,6 +482,7 @@ export async function completeCloudSaveReset(cleanSave, expectedUserId = null) {
       syncReady = true;
       lastSuccessfulSaveAt = Date.now();
       backupCloudSaveLocally(cleanSave);
+      clearGuestCloudBackup();
       status("Cloud Save reset. A new empty game has been saved to this Google Account.", "saved");
     } else {
       sessionOwnerUid = null;
