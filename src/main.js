@@ -3471,6 +3471,9 @@ async function deleteAllGameProgress() {
     setGameResetStatus("Cloud Save was deleted. Writing a new empty game save…");
     await completeCloudSaveReset(cleanSave, resetSession.userId);
     setGameResetStatus("All gameplay progress has been reset. Reloading the new game…", "success");
+    // The next boot must ignore any legacy device-save mirror left by the
+    // previous session. The UID-scoped recovery copy already contains cleanSave.
+    try { sessionStorage.setItem("terra-beyond-reset-game-session", "true"); } catch {}
     window.location.reload();
   } catch (error) {
     gameProgressResetInProgress = false;
