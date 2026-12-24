@@ -561,8 +561,7 @@ export function initializeCloudSave({
   restoreHandler = onRestore || (() => {});
   legacyMigratedHandler = onLegacyMigrated || (() => {});
   getCurrentSaveHandler = getCurrentSave || (() => null);
-  guestSessionHasProgress = !initialSession?.user
-    && initialSession?.source === "legacy"
+  guestSessionHasProgress = initialSession?.source === "legacy"
     && Boolean(initialSession?.gameSave);
   let firstAuthEvent = true;
 
