@@ -16,7 +16,9 @@ let lastSuccessfulSaveAt = null;
 let saveIntervalMinutes = 1;
 let autoSaveInProgress = false;
 let saveRetryDelayMs = 5000;
+let cloudRevision = 0;
 let writeQueue = Promise.resolve();
+const LOCAL_BACKUP_PREFIX = "terra-beyond-cloud-backup:";
 let cloudResetInProgress = false;
 let cloudResetUserId = null;
 let statusHandler = () => {};
@@ -69,11 +71,59 @@ function waitForInitialUser() {
 }
 async function writeSave(user, save) {
   validateSave(save);
-  await sdk.setDoc(saveRef(user.uid), {
-    schemaVersion: 1,
-    gameProgress: save,
-    updatedAt: sdk.serverTimestamp(),
+  const expectedRevision = cloudRevision;
+  return sdk.runTransaction(db, async transaction => {
+    const reference = saveRef(user.uid);
+    const snapshot = await transaction.get(reference);
+    const remoteData = snapshot.exists() ? snapshot.data() : null;
+    const remoteRevision = Number.isSafeInteger(remoteData?.revision) && remoteData.revision >= 0
+      ? remoteData.revision : 0;
+    if (remoteRevision !== expectedRevision) {
+      const error = new Error("This Cloud Save was changed on another device. Choose whether to keep your current session or load the newer Cloud Save.");
+      error.code = "cloud-save-revision-conflict";
+      error.remoteRevision = remoteRevision;
+      error.remoteData = remoteData;
+      throw error;
+    }
+    const nextRevision = remoteRevision + 1;
+    transaction.set(reference, {
+      schemaVersion: 1,
+      revision: nextRevision,
+      gameProgress: save,
+      updatedAt: sdk.serverTimestamp(),
+    });
+    return nextRevision;
   });
+}
+function backupKey(uid = currentUser?.uid || null) {
+  return LOCAL_BACKUP_PREFIX + (uid || "guest");
+}
+function readLocalBackup(uid = currentUser?.uid || null) {
+  try {
+    const raw = localStorage.getItem(backupKey(uid));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    const save = parsed?.schemaVersion === 1 ? parsed.gameProgress : null;
+    if (!save || save.version !== 1) return null;
+    validateSave(save);
+    return save;
+  } catch {
+    return null;
+  }
+}
+export function backupCloudSaveLocally(save) {
+  if (!save || save.version !== 1) return false;
+  try {
+    validateSave(save);
+    localStorage.setItem(backupKey(), JSON.stringify({
+      schemaVersion: 1,
+      savedAt: Number.isFinite(save.savedAt) ? save.savedAt : Date.now(),
+      gameProgress: save,
+    }));
+    return true;
+  } catch {
+    return false;
+  }
 }
 function clearQueuedSaveTimer() {
   if (saveTimer !== null) window.clearTimeout(saveTimer);
@@ -127,12 +177,15 @@ export async function prepareCloudSession(legacySave = null) {
     await ensureFirebase();
     const user = await waitForInitialUser();
     currentUser = user;
+    const backupSave = readLocalBackup(user?.uid || null);
+    const localCandidate = !legacySave || (backupSave?.savedAt || 0) > (legacySave?.savedAt || 0)
+      ? backupSave : legacySave;
     if (!user) {
       return {
         user: null,
-        gameSave: legacySave,
-        legacySave,
-        source: legacySave ? "legacy" : "new",
+        gameSave: localCandidate,
+        legacySave: localCandidate,
+        source: localCandidate ? "legacy" : "new",
         legacyMigrated: false,
         updatedAt: null,
         error: null,
@@ -142,26 +195,32 @@ export async function prepareCloudSession(legacySave = null) {
     if (!snapshot.exists()) {
       return {
         user,
-        gameSave: legacySave,
+        gameSave: localCandidate,
         legacySave: null,
-        source: "new",
+        source: localCandidate ? "legacy" : "new",
         legacyMigrated: false,
         updatedAt: null,
         error: null,
       };
     }
     const data = snapshot.data();
+    cloudRevision = Number.isSafeInteger(data.revision) && data.revision >= 0 ? data.revision : 0;
     if (data.schemaVersion !== 1 || !data.gameProgress) {
       throw new Error("The Cloud Save format is not supported by this version of Terra Beyond.");
     }
     validateSave(data.gameProgress);
+    const updatedAt = data.updatedAt?.toDate?.() || null;
+    const cloudSavedAt = updatedAt?.getTime?.() || data.gameProgress.savedAt || 0;
+    const hasNewerLocalProgress = Boolean(localCandidate && (localCandidate.savedAt || 0) > cloudSavedAt);
+    cloudRevision = Number.isSafeInteger(data.revision) && data.revision >= 0 ? data.revision : 0;
     return {
       user,
       gameSave: data.gameProgress,
-      legacySave,
+      legacySave: hasNewerLocalProgress ? localCandidate : null,
       source: "cloud",
+      revision: cloudRevision,
       legacyMigrated: false,
-      updatedAt: data.updatedAt?.toDate?.() || null,
+      updatedAt,
       error: null,
     };
   } catch (error) {
@@ -192,7 +251,22 @@ async function writeCloudSave(save, targetUser) {
     return writeSave(targetUser, save);
   });
   writeQueue = write.catch(() => {});
-  await write;
+  try {
+    const nextRevision = await write;
+    if ((currentUser?.uid || null) === targetUser.uid) cloudRevision = nextRevision;
+  } catch (error) {
+    if (error?.code === "cloud-save-revision-conflict" && (currentUser?.uid || null) === targetUser.uid) {
+      cloudRevision = error.remoteRevision;
+      syncReady = false;
+      const remoteSave = error.remoteData?.gameProgress;
+      if (remoteSave) {
+        validateSave(remoteSave);
+        conflictHandler(remoteSave, error.remoteData?.updatedAt?.toDate?.() || null, null, false);
+      }
+      status(error.message, "conflict");
+    }
+    throw error;
+  }
   if ((currentUser?.uid || null) === targetUser.uid) {
     syncReady = true;
     sessionOwnerUid = targetUser.uid;
@@ -258,6 +332,7 @@ export async function retryCloudConnection() {
       return true;
     }
     const data = snapshot.data();
+    cloudRevision = Number.isSafeInteger(data.revision) && data.revision >= 0 ? data.revision : 0;
     if (data.schemaVersion !== 1 || !data.gameProgress) {
       throw new Error("The Cloud Save format is not supported by this version of Terra Beyond.");
     }
@@ -314,6 +389,7 @@ export async function beginCloudSaveReset() {
           throw new Error("The active Google Account changed before Cloud Save could be deleted.");
         }
         await sdk.deleteDoc(saveRef(userId));
+        cloudRevision = 0;
         const verification = await sdk.getDoc(saveRef(userId));
         if (verification.exists()) throw new Error("Cloud Save still exists after the delete request. Your local game progress was preserved.");
       });
@@ -433,6 +509,7 @@ export function initializeCloudSave({
       }
       if (firstAuthEvent) {
         firstAuthEvent = false;
+        cloudRevision = Number.isSafeInteger(initialSession?.revision) ? initialSession.revision : 0;
         if ((user?.uid || null) === (initialSession?.user?.uid || null)) {
           if (!user) {
             status(initialSession?.legacySave
@@ -493,6 +570,7 @@ export function initializeCloudSave({
 
 async function handleUserChange(user, changeVersion) {
   syncReady = false;
+  cloudRevision = 0;
   stopQueuedSave();
   lastSuccessfulSaveAt = null;
   if (!user) {
