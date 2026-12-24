@@ -214,7 +214,7 @@ test("Toggling the Workbench navigation button closed prevents reopening after r
 });
 
 
-test("Craft quantity controls are available only for Item recipes", async ({page})=>{
+test("Crafting quantity multiplier controls are hidden while recipes remain available", async ({page})=>{
  await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
   version:1,savedAt:Date.now(),currentBiomeId:"deep_caverns",
   unlockedBiomeIds:["plains","tundra","cave","deep_caverns","desert","jungle"],
@@ -228,31 +228,22 @@ test("Craft quantity controls are available only for Item recipes", async ({page
  await page.locator("#craft-open").click();
  await selectWorkbenchPage(page,"crafting_table");
 
+ const quantityToolbar=page.locator(".craft-quantity-toolbar");
  const quantityControls=page.locator("#craft-quantity-controls");
  const quantityMenuToggle=page.locator("#craft-quantity-menu-toggle");
- await expect(quantityMenuToggle).toBeVisible();
+ await expect(quantityToolbar).toBeHidden();
  await expect(quantityControls).toBeHidden();
- await quantityMenuToggle.click();
- await expect(quantityControls).toBeVisible();
- await quantityControls.locator('[data-craft-quantity="25"]').click();
- await expect(quantityControls.locator('[data-craft-quantity="25"]')).toHaveAttribute("aria-pressed","true");
-
- await page.locator('[data-craft-category="tool"]').click();
- await expect(quantityControls).toBeHidden();
+ await expect(quantityMenuToggle).toBeHidden();
+ await expect(page.locator('[data-craft-category="item"]')).toBeVisible();
  await expect(page.locator("#workbench-recipes .recipe-card").first()).toHaveAttribute("data-craft-amount","1");
 
+ await page.locator('[data-craft-category="tool"]').click();
+ await expect(page.locator("#workbench-recipes .recipe-card").first()).toHaveAttribute("data-craft-amount","1");
  await page.locator('[data-craft-category="artifact"]').click();
- await expect(quantityControls).toBeHidden();
- await expect(page.locator('.recipe-card[data-recipe="omnidraw_syringe"]')).toHaveAttribute("data-craft-amount","1");
-
+ await expect(page.locator("#workbench-recipes .recipe-card").first()).toHaveAttribute("data-craft-amount","1");
  await page.locator('[data-craft-category="item"]').click();
- await expect(quantityControls).toBeHidden();
- await expect(quantityMenuToggle).toHaveAttribute("aria-expanded","false");
- await quantityMenuToggle.click();
- await expect(quantityControls).toBeVisible();
- await expect(quantityControls.locator('[data-craft-quantity="25"]')).toHaveAttribute("aria-pressed","true");
+ await expect(page.locator("#workbench-recipes .recipe-card").first()).toHaveAttribute("data-craft-amount","1");
 });
-
 
 test("Picking Gloves recipe appears in Artifact and crafts from the exact Plains materials", async ({page})=>{
  await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
@@ -467,7 +458,7 @@ test("Enchanting Table page is restored after reload",async({page})=>{
 });
 
 
-test("Crafting recipes show up to three materials below the result image and keep readiness borders", async ({page})=>{
+test("Crafting cards use horizontal layout, status colors, and recipe details", async ({page})=>{
   await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
     version:1,savedAt:Date.now(),currentBiomeId:"plains",unlockedBiomeIds:["plains"],
     blockId:"grass",blockHp:15,inventoryCounts:{item_grass:128,oak_planks:4,cobble_rock:4,emerald:8},
@@ -485,57 +476,59 @@ test("Crafting recipes show up to three materials below the result image and kee
   await expect(recipe).toBeVisible();
   await expect(recipe.locator(".recipe-result-image")).toBeVisible();
   await expect(recipe.locator(".recipe-info-button")).toHaveText("?");
-  await expect(recipe.locator(".recipe-card-title")).toHaveCount(0);
-  await expect(recipe.locator(".recipe-status")).toHaveCount(0);
-  const materialPreview=recipe.locator(".recipe-material-preview");
-  await expect(materialPreview).toBeVisible();
-  await expect(materialPreview.locator(".recipe-ingredient")).toHaveCount(3);
-  await expect(materialPreview.locator(".recipe-more-materials")).toHaveText("+1");
-  await expect(materialPreview.locator(".recipe-ingredient img")).toHaveCount(3);
-
-  const columnCount=async()=>page.locator("#workbench-recipes").evaluate(node=>getComputedStyle(node).gridTemplateColumns.trim().split(/\s+/).length);
-  expect(await columnCount()).toBe(3);
-  await page.setViewportSize({width:430,height:812});
-  expect(await columnCount()).toBe(4);
-  await page.setViewportSize({width:375,height:812});
+  await expect(recipe.locator(".recipe-card-title")).toHaveText("Picking Gloves");
+  await expect(recipe.locator(".recipe-material-label")).toHaveText("Materials");
+  await expect(recipe.locator(".recipe-material-preview .recipe-ingredient")).toHaveCount(0);
   await expect(recipe).toHaveClass(/is-ready/);
+
+  const columnCount=async()=>page.locator("#workbench-recipes").evaluate(node=>getComputedStyle(node).gridTemplateColumns.trim().split(/\\s+/).length);
+  expect(await columnCount()).toBe(2);
+  await page.setViewportSize({width:700,height:812});
+  expect(await columnCount()).toBe(3);
+  await page.setViewportSize({width:375,height:812});
+
   const readyBorder=await recipe.evaluate(card=>getComputedStyle(card).borderTopColor);
-  expect(readyBorder).toBe("rgb(50, 182, 106)");
+  expect(readyBorder).toBe("rgb(54, 169, 107)");
+
+  const insufficient=page.locator("#workbench-recipes .recipe-card.is-insufficient").first();
+  await expect(insufficient).toBeVisible();
+  await expect(insufficient.locator(".recipe-card-action")).toBeDisabled();
+  await expect(insufficient.locator(".recipe-info-button")).toBeEnabled();
+  const insufficientBorder=await insufficient.evaluate(card=>getComputedStyle(card).borderTopColor);
+  expect(insufficientBorder).toBe("rgb(216, 90, 90)");
 
   const unavailable=page.locator("#workbench-recipes .recipe-card.is-unavailable").first();
   await expect(unavailable).toBeVisible();
   await expect(unavailable.locator(".recipe-card-action")).toBeDisabled();
   await expect(unavailable.locator(".recipe-info-button")).toBeEnabled();
   const unavailableBorder=await unavailable.evaluate(card=>getComputedStyle(card).borderTopColor);
-  expect(unavailableBorder).toBe("rgb(223, 80, 80)");
-
-  await page.setViewportSize({width:359,height:812});
-  expect(await columnCount()).toBe(2);
-  await page.setViewportSize({width:375,height:812});
+  expect(unavailableBorder).toBe("rgb(115, 126, 137)");
 
   const infoButton=recipe.locator(".recipe-info-button");
   const geometry=await recipe.evaluate(card=>{
     const cardRect=card.getBoundingClientRect();
     const buttonRect=card.querySelector(".recipe-info-button").getBoundingClientRect();
     const imageRect=card.querySelector(".recipe-result-image").getBoundingClientRect();
-    const materialsRect=card.querySelector(".recipe-material-preview").getBoundingClientRect();
+    const imageButtonRect=card.querySelector(".recipe-card-action").getBoundingClientRect();
     return {
       buttonWidth:buttonRect.width,
       rightGap:cardRect.right-buttonRect.right,
       cardHeight:cardRect.height,
-      imageCenterOffset:Math.abs((imageRect.left+imageRect.width/2)-(cardRect.left+cardRect.width/2)),
-      imageMaterialsGap:materialsRect.top-imageRect.bottom
+      iconFrameWidth:imageButtonRect.width,
+      iconFrameHeight:imageButtonRect.height,
+      imageCenterOffset:Math.abs((imageRect.left+imageRect.width/2)-(imageButtonRect.left+imageButtonRect.width/2))
     };
   });
-  expect(geometry.buttonWidth).toBe(24);
-  expect(geometry.rightGap).toBeCloseTo(5,0);
-  expect(geometry.cardHeight).toBe(76);
+  expect(geometry.buttonWidth).toBe(30);
+  expect(geometry.rightGap).toBeCloseTo(8,0);
+  expect(geometry.cardHeight).toBe(82);
+  expect(geometry.iconFrameWidth).toBe(60);
+  expect(geometry.iconFrameHeight).toBe(60);
   expect(geometry.imageCenterOffset).toBeLessThanOrEqual(0.5);
-  expect(geometry.imageMaterialsGap).toBeGreaterThanOrEqual(0);
 
   await page.setViewportSize({width:768,height:900});
   const desktopButtonWidth=await infoButton.evaluate(button=>button.getBoundingClientRect().width);
-  expect(desktopButtonWidth).toBe(24);
+  expect(desktopButtonWidth).toBe(30);
   await page.setViewportSize({width:375,height:812});
 
   await infoButton.click();
@@ -549,9 +542,11 @@ test("Crafting recipes show up to three materials below the result image and kee
   await expect(page.locator("#helper-text")).toContainText("Crafted Picking Gloves ×1");
   await expect(page.locator("#recipe-detail-status")).toHaveText("Already crafted");
   await expect(page.locator("#recipe-detail-craft")).toBeDisabled();
+  await expect(recipe).toHaveClass(/is-unavailable/);
+  expect(await recipe.evaluate(card=>getComputedStyle(card).borderTopColor)).toBe("rgb(115, 126, 137)");
 });
 
-test("Craft quantity buttons are hidden behind the Workbench menu and keep the selected amount", async ({page})=>{
+test("Crafting quantity controls stay hidden after page changes and reopen",async({page})=>{
   await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
     version:1,savedAt:Date.now(),currentBiomeId:"plains",unlockedBiomeIds:["plains","tundra","cave","deep_caverns","desert","jungle","ocean","lava_fields"],
     blockId:"grass",blockHp:15,inventoryCounts:{wood_scrap:100,oak_planks:20,item_grass:100},
@@ -562,53 +557,23 @@ test("Craft quantity buttons are hidden behind the Workbench menu and keep the s
   await page.goto("/");
   await page.locator("#craft-open").click();
   await selectWorkbenchPage(page,"crafting_table");
+  const quantityToolbar=page.locator(".craft-quantity-toolbar");
+  await expect(quantityToolbar).toBeHidden();
 
-  const toggle=page.locator("#craft-quantity-menu-toggle");
-  const controls=page.locator("#craft-quantity-controls");
-  await expect(toggle).toBeVisible();
-  await expect(toggle).toHaveAttribute("aria-expanded","false");
-  await expect(controls).toBeHidden();
-
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-expanded","true");
-  await expect(controls).toBeVisible();
-  await controls.locator('[data-craft-quantity="25"]').click();
-  await expect(controls.locator('[data-craft-quantity="25"]')).toHaveAttribute("aria-pressed","true");
-
-  await page.locator('[data-craft-category="tool"]').click();
-  await expect(toggle).toBeHidden();
-  await expect(controls).toBeHidden();
-  await page.locator('[data-craft-category="item"]').click();
-  await expect(toggle).toBeVisible();
-  await expect(toggle).toHaveAttribute("aria-expanded","false");
-  await expect(controls).toBeHidden();
-  await toggle.click();
-  await expect(controls).toBeVisible();
-  await expect(controls.locator('[data-craft-quantity="25"]')).toHaveAttribute("aria-pressed","true");
-
-  // Leaving the Crafting Table page also closes the quantity strip.
   await page.locator("#craft-panel [data-workbench-next]").click();
   await expect(page.locator("#furnace-panel")).toBeVisible();
   await page.locator("#furnace-panel [data-workbench-previous]").click();
   await expect(page.locator("#craft-panel")).toBeVisible();
-  await expect(toggle).toHaveAttribute("aria-expanded","false");
-  await expect(controls).toBeHidden();
+  await expect(quantityToolbar).toBeHidden();
 
-  // Closing through the panel's X button also resets visibility, but keeps the selected multiplier.
-  await toggle.click();
-  await expect(controls).toBeVisible();
   await page.locator("#craft-panel [data-panel-close]").click();
   await expect(page.locator("#craft-panel")).toBeHidden();
   await page.locator("#craft-open").click();
   await expect(page.locator("#craft-panel")).toBeVisible();
-  await expect(toggle).toHaveAttribute("aria-expanded","false");
-  await expect(controls).toBeHidden();
-  await toggle.click();
-  await expect(controls.locator('[data-craft-quantity="25"]')).toHaveAttribute("aria-pressed","true");
+  await expect(quantityToolbar).toBeHidden();
 });
 
-
-test("Craft quantity controls remain visible while the recipe list scrolls", async ({page})=>{
+test("Crafting category controls remain visible while the recipe list scrolls", async ({page})=>{
   await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
     version:1,savedAt:Date.now(),currentBiomeId:"deep_caverns",
     unlockedBiomeIds:["plains","tundra","cave","deep_caverns","desert","jungle"],
@@ -627,16 +592,12 @@ test("Craft quantity controls remain visible while the recipe list scrolls", asy
   const panel=page.locator("#craft-panel");
   const navigation=page.locator("#craft-panel [data-workbench-navigation]");
   const toolbar=page.locator("#workbench-crafting-controls");
+  const categoryTabs=toolbar.locator(".workbench-tabs");
   const recipeList=page.locator("#workbench-crafting");
-  const toggle=page.locator("#craft-quantity-menu-toggle");
-  const controls=page.locator("#craft-quantity-controls");
-
-  await toggle.click();
-  await expect(controls).toBeVisible();
+  const quantityToolbar=page.locator(".craft-quantity-toolbar");
+  await expect(quantityToolbar).toBeHidden();
   await expect(navigation).toBeVisible();
-  await expect(page.locator("#workbench-crafting-heading,#equipped-tool-label")).toHaveCount(0);
-  expect(await toggle.evaluate(node=>getComputedStyle(node).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
-  expect(await controls.locator("[data-craft-quantity]").first().evaluate(node=>getComputedStyle(node).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+  await expect(categoryTabs).toBeVisible();
 
   const panelLayout=await panel.evaluate(node=>({
     display:getComputedStyle(node).display,
@@ -656,8 +617,8 @@ test("Craft quantity controls remain visible while the recipe list scrolls", asy
 
   await expect(navigation).toBeInViewport();
   await expect(toolbar).toBeInViewport();
-  await expect(toggle).toBeInViewport();
-  await expect(controls).toBeInViewport();
+  await expect(categoryTabs).toBeInViewport();
+  await expect(quantityToolbar).toBeHidden();
 
   const layout=await panel.evaluate(node=>{
     const nav=node.querySelector("[data-workbench-navigation]").getBoundingClientRect();
@@ -668,15 +629,14 @@ test("Craft quantity controls remain visible while the recipe list scrolls", asy
   expect(layout.filtersTop).toBeGreaterThanOrEqual(layout.navigationBottom-1);
   expect(layout.recipeTop).toBeGreaterThanOrEqual(layout.filtersBottom-1);
 
-  await controls.locator('[data-craft-quantity="25"]').click();
-  await expect(controls.locator('[data-craft-quantity="25"]')).toHaveAttribute("aria-pressed","true");
-  await expect(navigation).toBeInViewport();
+  await page.locator('[data-craft-category="tool"]').click();
+  await expect(categoryTabs.locator('[data-craft-category="tool"]')).toBeInViewport();
+  await expect(quantityToolbar).toBeHidden();
 
   await page.setViewportSize({width:768,height:900});
   await expect(toolbar).toBeVisible();
   expect(await recipeList.evaluate(node=>getComputedStyle(node).overflowY)).toBe("auto");
 });
-
 
 test("Crafting recipe materials and Requirements remain available in the details dialog", async ({page})=>{
   await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
@@ -729,7 +689,7 @@ test("Crafting Table recipe status refreshes immediately when mining adds materi
 
   const copperBar = page.locator('.recipe-card[data-recipe="copper_bar"]');
   await expect(copperBar).toBeVisible();
-  await expect(copperBar).toHaveClass(/is-unavailable/);
+  await expect(copperBar).toHaveClass(/is-insufficient/);
   await expect(copperBar.locator(".recipe-card-action")).toBeDisabled();
 
   // One hit breaks this prepared Copper Ore block and adds the missing Raw Copper.
@@ -778,7 +738,7 @@ test("Jungle Pick recipe images load from their biome tool sprite folder", async
 });
 
 
-test("Workbench navigation and Craft filters share one control region without legacy overlap",async({page})=>{
+test("Workbench navigation and Craft category filters share one control region without multiplier UI",async({page})=>{
   await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
     version:1,savedAt:Date.now(),currentBiomeId:"deep_caverns",
     unlockedBiomeIds:["plains","tundra","cave","deep_caverns","desert","jungle"],
@@ -799,8 +759,7 @@ test("Workbench navigation and Craft filters share one control region without le
   const navigation=page.locator("#craft-panel [data-workbench-navigation]");
   const toolbar=page.locator("#workbench-crafting-controls");
   const categoryTabs=toolbar.locator(".workbench-tabs");
-  const quantityMenuToggle=page.locator("#craft-quantity-menu-toggle");
-  const quantityControls=page.locator("#craft-quantity-controls");
+  const quantityToolbar=page.locator(".craft-quantity-toolbar");
   const recipeList=page.locator("#workbench-crafting");
 
   await expect(sharedControls).toBeVisible();
@@ -808,28 +767,26 @@ test("Workbench navigation and Craft filters share one control region without le
   await expect(page.locator("[data-workbench-navigation]:visible")).toHaveCount(1);
   await expect(page.locator(".workbench-stations,#workbench-station-list")).toHaveCount(0);
   await expect(categoryTabs.locator("[data-craft-category]")).toHaveCount(3);
-  await quantityMenuToggle.click();
-  await expect(quantityControls).toBeVisible();
+  await expect(quantityToolbar).toBeHidden();
 
   await recipeList.evaluate(node=>{node.scrollTop=node.scrollHeight;});
   await expect.poll(()=>recipeList.evaluate(node=>node.scrollTop)).toBeGreaterThan(0);
   await expect(navigation).toBeInViewport();
   await expect(categoryTabs).toBeInViewport();
-  await expect(quantityMenuToggle).toBeInViewport();
-  await expect(quantityControls).toBeInViewport();
+  await expect(quantityToolbar).toBeHidden();
 
   const layout=await panel.evaluate(node=>{
     const wrapper=node.querySelector(":scope > .workbench-controls");
     const nav=wrapper.querySelector("[data-workbench-navigation]").getBoundingClientRect();
-    const toolbar=wrapper.querySelector("#workbench-crafting-controls").getBoundingClientRect();
+    const filters=wrapper.querySelector("#workbench-crafting-controls").getBoundingClientRect();
     const content=node.querySelector("#workbench-crafting");
     return {
       wrapperPosition:getComputedStyle(wrapper).position,
       panelOverflowY:getComputedStyle(node).overflowY,
       contentOverflowY:getComputedStyle(content).overflowY,
       navigationBottom:nav.bottom,
-      toolbarTop:toolbar.top,
-      toolbarBottom:toolbar.bottom,
+      toolbarTop:filters.top,
+      toolbarBottom:filters.bottom,
       contentTop:content.getBoundingClientRect().top
     };
   });
@@ -839,11 +796,9 @@ test("Workbench navigation and Craft filters share one control region without le
   expect(layout.toolbarTop).toBeGreaterThanOrEqual(layout.navigationBottom-1);
   expect(layout.contentTop).toBeGreaterThanOrEqual(layout.toolbarBottom-1);
 
-  await quantityControls.locator('[data-craft-quantity="25"]').click();
-  await expect(quantityControls.locator('[data-craft-quantity="25"]')).toHaveAttribute("aria-pressed","true");
-  await categoryTabs.locator('[data-craft-category="tool"]').click();
+  await page.locator('[data-craft-category="tool"]').click();
   await expect(categoryTabs.locator('[data-craft-category="tool"]')).toBeInViewport();
-  await expect(quantityMenuToggle).toBeHidden();
+  await expect(quantityToolbar).toBeHidden();
   await expect(page.locator("[data-workbench-navigation]:visible")).toHaveCount(1);
 
   await selectWorkbenchPage(page,"furnace");
