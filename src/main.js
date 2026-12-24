@@ -775,7 +775,7 @@ function persistGameProgress({ flush = false } = {}) {
   // assertions. Production recovery data is written separately to a UID-scoped
   // backup key by backupCloudSaveLocally().
   backupCloudSaveLocally(save);
-  if (window.__TB_E2E_CLOUD__ === true) {
+  if (window.__TB_E2E_CLOUD__ === true && window.__TB_E2E_CLEAR_GAME_SAVE_MIRROR__ !== true) {
     try { localStorage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(save)); } catch {}
   }
   if (flush) flushCloudSave(save).catch(error => {
