@@ -141,6 +141,13 @@ export function getEffectivePanelLayouts(panelLayouts, activePanelNames) {
     : new Set(activePanelNames || []);
   const partner = INVENTORY_SPLIT_PARTNERS.find((name) => active.has(name));
 
+  // Keep the Crafting Table usable when it is opened by itself. Its fixed
+  // navigation and crafting controls need more room than a short half-screen
+  // panel can provide; Inventory + Crafting Table still uses the normal split.
+  if (active.size === 1 && active.has("craft") && !panelLayouts.craft.halfCustomized) {
+    effective.craft.half = false;
+  }
+
   if (!active.has("inventory") || !partner || active.size !== 2) return effective;
 
   const inventoryPreference = panelLayouts.inventory;
