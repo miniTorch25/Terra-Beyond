@@ -771,9 +771,9 @@ function awardBiomeUnlockPoints() {
 function persistGameProgress({ flush = false } = {}) {
   const save = getCurrentGameSave();
   if (!save) return false;
-  // E2E compatibility only: keep legacy test assertions readable while the
-  // browser suite exercises the mocked Firestore path. Normal gameplay never
-  // sets this flag and never writes progress to LocalStorage.
+  // E2E compatibility only: mirror the legacy save key for older browser
+  // assertions. Production recovery data is written separately to a UID-scoped
+  // backup key by backupCloudSaveLocally().
   backupCloudSaveLocally(save);
   if (window.__TB_E2E_CLOUD__ === true) {
     try { localStorage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(save)); } catch {}
