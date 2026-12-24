@@ -58,6 +58,9 @@ export function doc(db, collection, userId) {
   return { path: collection + "/" + userId, userId };
 }
 export async function getDoc(reference) {
+  if (window.__TB_E2E_FIRESTORE_GET_DOC_ERROR__) {
+    throw new Error("Mock Cloud Save read failed.");
+  }
   const delays = window.__TB_E2E_FIRESTORE_GET_DOC_DELAY__ || {};
   const delay = Number(delays[reference.userId] || 0);
   if (delay > 0) await new Promise(resolve => setTimeout(resolve, delay));
