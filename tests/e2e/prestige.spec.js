@@ -417,7 +417,7 @@ test("Multi-Prestige ×5 grants every Prestige reward and ×5 Discovery Points f
     .filter({ hasText: "Encyclopedia" });
   await expect(encyclopediaSource).toContainText("5 SP");
   const prestigeSource = page.locator("#skill-points-source-list .skill-points-source-row")
-    .filter({ hasText: "Prestige" });
+    .filter({ hasText: /^Prestige/ });
   await expect(prestigeSource).toContainText("240 SP");
   await page.locator("#skill-points-close").click();
 });
