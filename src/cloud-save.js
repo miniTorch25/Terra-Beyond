@@ -120,6 +120,11 @@ function readLastLocalBackup() {
     return null;
   }
 }
+export function getLocalCloudBackup(fallbackSave = null) {
+  const backup = currentUser ? readLocalBackup(currentUser.uid) : readLastLocalBackup();
+  return !fallbackSave || (backup?.savedAt || 0) > (fallbackSave?.savedAt || 0)
+    ? backup : fallbackSave;
+}
 export function clearGuestCloudBackup() {
   try {
     localStorage.removeItem(backupKey(null));
