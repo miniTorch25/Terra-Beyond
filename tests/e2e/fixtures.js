@@ -67,6 +67,9 @@ export async function getDoc(reference) {
   return { exists: () => Boolean(value), data: () => value };
 }
 export async function setDoc(reference, value) {
+  if (window.__TB_E2E_FIRESTORE_SET_DOC_ERROR__) {
+    throw new Error("Mock Cloud Save write failed.");
+  }
   window.__TB_E2E_CLOUD_SET_DOC_COUNT__ = (window.__TB_E2E_CLOUD_SET_DOC_COUNT__ || 0) + 1;
   const serialized = JSON.stringify(value);
   localStorage.setItem(USER_SAVE_PREFIX + reference.userId, serialized);
