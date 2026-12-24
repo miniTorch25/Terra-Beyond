@@ -330,6 +330,7 @@ test("Multi-Prestige at Prestige 5 is limited by Volcano and pays one combined r
   expect(saved.skillTreePoints).toBe(10);
   expect(saved.skillPointSources.prestige).toBe(10);
   expect(saved.multiPrestigePenaltyBiomeId).toBe("lava_fields");
+  expect(saved.multiPrestigeDiscoveryMultiplier).toBe(5);
   expect(saved.discoveredBlockIds).toEqual([]);
   expect(saved.unlockedBiomeIds).toEqual(["plains"]);
   await page.reload();
@@ -372,11 +373,8 @@ test("Multi-Prestige ×5 grants every Prestige reward and ×5 Discovery Points f
   save.blockId = "tuff_block";
   save.skillTree = {
     version: 3,
-    levels: { b_block_discovery: 4, b_extra_prestige_sp: 1 },
-    paidCosts: {
-      b_block_discovery: [150, 250, 400, 600],
-      b_extra_prestige_sp: [1000],
-    },
+    levels: { b_extra_prestige_sp: 1 },
+    paidCosts: { b_extra_prestige_sp: [1000] },
   };
   save.skillTreePoints = 0;
   save.skillPointSources = { prestige: 140, encyclopedia: 0, biomeUnlock: 0, recovered: 2260 };
@@ -400,6 +398,7 @@ test("Multi-Prestige ×5 grants every Prestige reward and ×5 Discovery Points f
   expect(saved.skillTreePoints).toBe(100);
   expect(saved.skillPointSources.prestige).toBe(240);
   expect(saved.discoveredBlockIds).toEqual([]);
+  expect(saved.multiPrestigeDiscoveryMultiplier).toBe(5);
   await expect(page.locator("#block-name")).toHaveText("Grass");
 
   // Multi-Prestige leaves a 25% mining penalty until Volcano is unlocked:
