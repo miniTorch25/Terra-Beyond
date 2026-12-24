@@ -278,11 +278,20 @@ export async function prepareCloudSession(legacySave = null) {
     validateSave(data.gameProgress);
     const updatedAt = data.updatedAt?.toDate?.() || null;
     const cloudSavedAt = updatedAt?.getTime?.() || data.gameProgress.savedAt || 0;
+    const durableProgressMatches = sameDurableGuestProgress(localCandidate, data.gameProgress);
     const hasNewerLocalProgress = Boolean(
       localCandidate
       && (localCandidate.savedAt || 0) > cloudSavedAt
-      && !sameDurableGuestProgress(localCandidate, data.gameProgress)
+      && !durableProgressMatches
     );
+    if (typeof window !== "undefined" && window.__TB_E2E_CLOUD__ === true) {
+      console.info("CLOUD_SAVE_LOCAL_COMPARE", JSON.stringify({
+        localSavedAt: localCandidate?.savedAt || 0,
+        cloudSavedAt,
+        durableProgressMatches,
+        hasNewerLocalProgress,
+      }));
+    }
     cloudRevision = Number.isSafeInteger(data.revision) && data.revision >= 0 ? data.revision : 0;
     return {
       user,
@@ -632,6 +641,14 @@ export function initializeCloudSave({
         firstAuthEvent = false;
         cloudRevision = Number.isSafeInteger(initialSession?.revision) ? initialSession.revision : 0;
         if ((user?.uid || null) === (initialSession?.user?.uid || null)) {
+          if (typeof window !== "undefined" && window.__TB_E2E_CLOUD__ === true) {
+            console.info("CLOUD_SAVE_INITIAL_SESSION", JSON.stringify({
+              source: initialSession?.source,
+              hasLegacySave: Boolean(initialSession?.legacySave),
+              hasError: Boolean(initialSession?.error),
+              userMatches: (user?.uid || null) === (initialSession?.user?.uid || null),
+            }));
+          }
           if (!user) {
             status(initialSession?.legacySave
               ? "A previous device save was found. Sign in to transfer it to Cloud Save."
