@@ -95,8 +95,11 @@ test("Omnidraw Syringe recipe is shown in Deep Caverns and can be crafted once",
  await page.locator('[data-craft-category="artifact"]').click();
  const recipe=page.locator('.recipe-card[data-recipe="omnidraw_syringe"]');
  await expect(recipe).toBeVisible();
- await expect(recipe).toContainText("Omnidraw Syringe");
- await recipe.locator('.recipe-card-action').click();
+ await expect(recipe).toHaveAttribute("data-recipe","omnidraw_syringe");
+ await recipe.locator(".recipe-info-button").click();
+ await expect(page.locator("#recipe-detail-name")).toHaveText("Omnidraw Syringe");
+ await page.locator("#recipe-detail-close").click();
+ await recipe.locator(".recipe-card-action").click();
  await expect(page.locator('.recipe-card[data-recipe="omnidraw_syringe"]')).toHaveCount(0);
  await expect(page.locator("#helper-text")).toContainText("Crafted Omnidraw Syringe");
 });
@@ -456,7 +459,7 @@ test("Enchanting Table page is restored after reload",async({page})=>{
 });
 
 
-test("Crafting recipes use a compact two-column layout with a full details dialog", async ({page})=>{
+test("Crafting recipes use three image-only columns with readiness borders and a full details dialog", async ({page})=>{
   await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
     version:1,savedAt:Date.now(),currentBiomeId:"plains",unlockedBiomeIds:["plains"],
     blockId:"grass",blockHp:15,inventoryCounts:{item_grass:128,oak_planks:4,cobble_rock:4,emerald:8},
@@ -472,52 +475,42 @@ test("Crafting recipes use a compact two-column layout with a full details dialo
 
   const recipe=page.locator('.recipe-card[data-recipe="picking_gloves"]');
   await expect(recipe).toBeVisible();
-  await expect(recipe.locator(".recipe-material-preview .recipe-ingredient")).toHaveCount(3);
-  await expect(recipe.locator(".recipe-more-materials")).toHaveText("+1");
-  await expect(recipe.locator(".recipe-flavor")).toHaveCount(0);
-  const columnCount=await page.locator("#workbench-recipes").evaluate(node=>getComputedStyle(node).gridTemplateColumns.trim().split(/\s+/).length);
-  expect(columnCount).toBe(2);
+  await expect(recipe.locator(".recipe-result-image")).toBeVisible();
+  await expect(recipe.locator(".recipe-info-button")).toHaveText("?");
+  await expect(recipe.locator(".recipe-card-title")).toHaveCount(0);
+  await expect(recipe.locator(".recipe-status")).toHaveCount(0);
+  await expect(recipe.locator(".recipe-material-preview")).toHaveCount(0);
+  await expect(recipe.locator(".recipe-more-materials")).toHaveCount(0);
 
-  const extraMaterialsButton=recipe.locator(".recipe-more-materials");
-  await expect(extraMaterialsButton).toHaveAttribute("type","button");
-  const plusAppearsBeforeReq=await recipe.evaluate(article=>{
-    const preview=article.querySelector(".recipe-material-preview");
-    const plus=preview.querySelector(".recipe-more-materials");
-    const req=preview.querySelector(".recipe-requirements-preview");
-    return [...preview.children].indexOf(plus)<[...preview.children].indexOf(req);
-  });
-  expect(plusAppearsBeforeReq).toBe(true);
-  await extraMaterialsButton.click();
-  await expect(page.locator("#recipe-detail-overlay")).toBeVisible();
-  await expect(page.locator("#recipe-detail-materials .recipe-detail-cost-row")).toHaveCount(4);
-  await page.locator("#recipe-detail-close").click();
-  await expect(page.locator("#recipe-detail-overlay")).toBeHidden();
+  const columnCount=async()=>page.locator("#workbench-recipes").evaluate(node=>getComputedStyle(node).gridTemplateColumns.trim().split(/\\s+/).length);
+  expect(await columnCount()).toBe(3);
+  await expect(recipe).toHaveClass(/is-ready/);
+  const readyBorder=await recipe.evaluate(card=>getComputedStyle(card).borderTopColor);
+  expect(readyBorder).toBe("rgb(50, 182, 106)");
+
+  const unavailable=page.locator("#workbench-recipes .recipe-card.is-unavailable").first();
+  await expect(unavailable).toBeVisible();
+  const unavailableBorder=await unavailable.evaluate(card=>getComputedStyle(card).borderTopColor);
+  expect(unavailableBorder).toBe("rgb(223, 80, 80)");
+
+  await page.setViewportSize({width:359,height:812});
+  expect(await columnCount()).toBe(2);
+  await page.setViewportSize({width:375,height:812});
 
   const infoButton=recipe.locator(".recipe-info-button");
-  const expectRightAlignment=async(expectedInset,expectedWidth)=>{
-    const geometry=await recipe.evaluate(card=>{
-      const cardRect=card.getBoundingClientRect();
-      const buttonRect=card.querySelector(".recipe-info-button").getBoundingClientRect();
-      return {
-        cardWidth:cardRect.width,
-        buttonWidth:buttonRect.width,
-        leftGap:buttonRect.left-cardRect.left,
-        rightGap:cardRect.right-buttonRect.right
-      };
-    });
-    expect(geometry.buttonWidth).toBe(expectedWidth);
-    expect(geometry.rightGap).toBeCloseTo(expectedInset,0);
-    expect(geometry.leftGap).toBeGreaterThan(geometry.cardWidth/2);
-  };
+  const geometry=await recipe.evaluate(card=>{
+    const cardRect=card.getBoundingClientRect();
+    const buttonRect=card.querySelector(".recipe-info-button").getBoundingClientRect();
+    return {buttonWidth:buttonRect.width,rightGap:cardRect.right-buttonRect.right};
+  });
+  expect(geometry.buttonWidth).toBe(24);
+  expect(geometry.rightGap).toBeCloseTo(5,0);
 
-  // The positioned right inset is measured from the card's inner border edge.
-  // Bounding boxes use the outer edge, so include the card's 1px border.
-  await expectRightAlignment(4,27);
-
-  // Desktop must use the same right alignment at its larger dimensions.
   await page.setViewportSize({width:768,height:900});
-  await expectRightAlignment(5,29);
+  const desktopButtonWidth=await infoButton.evaluate(button=>button.getBoundingClientRect().width);
+  expect(desktopButtonWidth).toBe(24);
   await page.setViewportSize({width:375,height:812});
+
   await infoButton.click();
   await expect(page.locator("#recipe-detail-overlay")).toBeVisible();
   await expect(page.locator("#recipe-detail-name")).toHaveText("Picking Gloves");
@@ -629,7 +622,7 @@ test("Craft quantity controls remain in normal flow and do not overlay Workbench
 });
 
 
-test("Crafting cards show recipe Requirements after materials and the extra-materials action", async ({page})=>{
+test("Crafting recipe materials and Requirements remain available in the details dialog", async ({page})=>{
   await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
     version:1,savedAt:Date.now(),currentBiomeId:"plains",unlockedBiomeIds:["plains"],
     blockId:"grass",blockHp:15,inventoryCounts:{item_grass:100,oak_planks:100,cobble_rock:100},
@@ -645,17 +638,13 @@ test("Crafting cards show recipe Requirements after materials and the extra-mate
 
   const recipe=page.locator('.recipe-card[data-recipe="wood_pick"]');
   await expect(recipe).toBeVisible();
-  const materials=recipe.locator(".recipe-material-items");
-  const requirements=recipe.locator(".recipe-requirements-preview");
-  await expect(materials.locator(".recipe-ingredient")).toHaveCount(2);
-  await expect(requirements).toContainText("Req");
-  await expect(requirements.locator("img[alt='Sharp Stone']")).toBeVisible();
-  const ordered=await materials.evaluate(node=>{
-    const siblings=[...node.parentElement.children];
-    return siblings.indexOf(node)<siblings.indexOf(node.parentElement.querySelector(".recipe-requirements-preview"));
-  });
-  expect(ordered).toBe(true);
-  await expect(requirements).toBeVisible();
+  await recipe.locator(".recipe-info-button").click();
+  await expect(page.locator("#recipe-detail-overlay")).toBeVisible();
+  const materials=page.locator("#recipe-detail-materials");
+  const requirements=page.locator("#recipe-detail-requirements");
+  await expect(materials.locator(".recipe-detail-cost-row")).toHaveCount(2);
+  await expect(requirements).toContainText("Sharp Stone");
+  await expect(requirements.locator(".recipe-detail-cost-copy strong")).toContainText("Sharp Stone");
 });
 
 test("Crafting Table recipe status refreshes immediately when mining adds materials", async ({page}) => {
@@ -682,13 +671,19 @@ test("Crafting Table recipe status refreshes immediately when mining adds materi
 
   const copperBar = page.locator('.recipe-card[data-recipe="copper_bar"]');
   await expect(copperBar).toBeVisible();
-  await expect(copperBar.locator(".recipe-status")).toHaveText("Missing materials");
+  await expect(copperBar).toHaveClass(/is-unavailable/);
+  await copperBar.locator(".recipe-info-button").click();
+  await expect(page.locator("#recipe-detail-status")).toHaveText("Missing materials");
+  await page.locator("#recipe-detail-close").click();
 
   // One hit breaks this prepared Copper Ore block and adds the missing Raw Copper.
   await page.locator("#mine-button").click();
 
-  await expect(copperBar.locator(".recipe-status")).toHaveText("Ready to craft");
+  await expect(copperBar).toHaveClass(/is-ready/);
   await expect(copperBar.locator(".recipe-card-action")).toBeEnabled();
+  await copperBar.locator(".recipe-info-button").click();
+  await expect(page.locator("#recipe-detail-status")).toHaveText("Ready to craft");
+  await page.locator("#recipe-detail-close").click();
   await expect(page.locator("#craft-panel")).toBeVisible();
 });
 
