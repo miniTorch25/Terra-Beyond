@@ -302,18 +302,19 @@ test("Crafted tag is limited to Crafting Table item recipe outputs",()=>{
  assert.deepEqual([...CRAFTED_TABLE_ITEM_IDS].sort(),RECIPES.item.map(recipe=>recipe.itemId).sort());
  for(const item of INVENTORY_ITEMS.filter(item=>hasAnyItemTag(item,["Tool","Sword","Artifact"])))
   assert.equal(hasItemTag(item,ITEM_TAGS.CRAFTED),false,item.id);
- for(const id of ["brick","glass_shard"])assert.equal(hasItemtest("Smelted tag is assigned to every Furnace and Alloy output",()=>{
-  const outputs=FURNACE_ALL_RECIPES.map(recipe=>recipe.itemId);
-  assert.deepEqual([...new Set(outputs)].sort(),[...SMELTED_ITEM_IDS].sort());
-  for(const id of outputs){
-   const item=getItemDetails(id);
-   assert.ok(item&&hasItemTag(item,ITEM_TAGS.SMELTED),id+" must carry Smelted");
-   assert.ok(hasItemTag(item,ITEM_TAGS.ITEM)||hasItemTag(item,ITEM_TAGS.LIQUID),id+" retains its primary type");
-  }
-  for(const id of ["raw_copper","raw_iron","raw_gold","petrol_can","nickel_rod"])
-   assert.equal(hasItemTag(getItemDetails(id),ITEM_TAGS.SMELTED),id==="petrol_can");
- });
-Tag(getItemDetails(id),ITEM_TAGS.CRAFTED),false,id);
+ for(const id of ["brick","glass_shard"])assert.equal(hasItemTag(getItemDetails(id),ITEM_TAGS.CRAFTED),false,id);
+});
+test("Smelted tag is assigned to every Furnace and Alloy output",()=>{
+ const outputs=FURNACE_ALL_RECIPES.map(recipe=>recipe.itemId);
+ assert.deepEqual([...new Set(outputs)].sort(),[...SMELTED_ITEM_IDS].sort());
+ for(const id of outputs){
+  const item=getItemDetails(id);
+  assert.ok(item&&hasItemTag(item,ITEM_TAGS.SMELTED),id+" must carry Smelted");
+  assert.ok(hasItemTag(item,ITEM_TAGS.ITEM)||hasItemTag(item,ITEM_TAGS.LIQUID),id+" retains its primary type");
+ }
+ for(const id of ["raw_copper","raw_iron","raw_gold","nickel_rod"])
+  assert.equal(hasItemTag(getItemDetails(id),ITEM_TAGS.SMELTED),false,id);
+ assert.equal(hasItemTag(getItemDetails("petrol_can"),ITEM_TAGS.SMELTED),true);
 });
 test("Smelting and Fuel tags can coexist with Item or Liquid and are assigned to processing inputs",()=>{
  for(const id of ["item_grass","wood_scrap","spruce_wood","coal","peat"])
