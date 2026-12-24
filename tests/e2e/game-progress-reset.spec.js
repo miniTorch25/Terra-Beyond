@@ -111,6 +111,15 @@ test("full reset requires three confirmations, deletes only the active account, 
       legacySavedAt: legacy?.savedAt,
       backupMatchesCloud: normalize(backup?.gameProgress) === normalize(cloud?.gameProgress),
       legacyMatchesCloud: normalize(legacy) === normalize(cloud?.gameProgress),
+      changedKeys: cloud?.gameProgress && legacy
+        ? [...new Set([...Object.keys(cloud.gameProgress), ...Object.keys(legacy)])]
+            .filter(key => JSON.stringify(cloud.gameProgress[key]) !== JSON.stringify(legacy[key]))
+        : [],
+      changedValues: cloud?.gameProgress && legacy
+        ? [...new Set([...Object.keys(cloud.gameProgress), ...Object.keys(legacy)])]
+            .filter(key => JSON.stringify(cloud.gameProgress[key]) !== JSON.stringify(legacy[key]))
+            .map(key => ({ key, cloud: JSON.stringify(cloud.gameProgress[key])?.slice(0, 220), legacy: JSON.stringify(legacy[key])?.slice(0, 220) }))
+        : [],
     };
   }, ACTIVE_UID);
   console.log("RESET_SAVE_DEBUG", JSON.stringify(resetSaveDebug));
