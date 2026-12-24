@@ -467,7 +467,7 @@ test("Enchanting Table page is restored after reload",async({page})=>{
 });
 
 
-test("Crafting recipes use three image-only columns with readiness borders and a full details dialog", async ({page})=>{
+test("Crafting recipes show up to three materials below the result image and keep readiness borders", async ({page})=>{
   await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
     version:1,savedAt:Date.now(),currentBiomeId:"plains",unlockedBiomeIds:["plains"],
     blockId:"grass",blockHp:15,inventoryCounts:{item_grass:128,oak_planks:4,cobble_rock:4,emerald:8},
@@ -487,8 +487,11 @@ test("Crafting recipes use three image-only columns with readiness borders and a
   await expect(recipe.locator(".recipe-info-button")).toHaveText("?");
   await expect(recipe.locator(".recipe-card-title")).toHaveCount(0);
   await expect(recipe.locator(".recipe-status")).toHaveCount(0);
-  await expect(recipe.locator(".recipe-material-preview")).toHaveCount(0);
-  await expect(recipe.locator(".recipe-more-materials")).toHaveCount(0);
+  const materialPreview=recipe.locator(".recipe-material-preview");
+  await expect(materialPreview).toBeVisible();
+  await expect(materialPreview.locator(".recipe-ingredient")).toHaveCount(3);
+  await expect(materialPreview.locator(".recipe-more-materials")).toHaveText("+1");
+  await expect(materialPreview.locator(".recipe-ingredient img")).toHaveCount(3);
 
   const columnCount=async()=>page.locator("#workbench-recipes").evaluate(node=>getComputedStyle(node).gridTemplateColumns.trim().split(/\s+/).length);
   expect(await columnCount()).toBe(3);
