@@ -458,10 +458,10 @@ test("Enchanting Table page is restored after reload",async({page})=>{
 });
 
 
-test("Crafting cards use horizontal layout, status colors, and recipe details", async ({page})=>{
+test("Crafting cards display materials, requirements, adaptive names, and linked details", async ({page})=>{
   await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
-    version:1,savedAt:Date.now(),currentBiomeId:"plains",unlockedBiomeIds:["plains"],
-    blockId:"grass",blockHp:15,inventoryCounts:{item_grass:128,oak_planks:4,cobble_rock:4,emerald:8},
+    version:1,savedAt:Date.now(),currentBiomeId:"plains",unlockedBiomeIds:["plains","jungle"],
+    blockId:"grass",blockHp:15,inventoryCounts:{item_grass:128,oak_planks:4,cobble_rock:4,emerald:8,sharp_stone:1},
     detachedItems:[],nextWorldItemId:1,catalystBalance:100,
     unlockedStations:["crafting_table"],craftedRecipes:[],equipment:{},
     furnaceState:{inputs:[],fuels:[],progressSeconds:0,fuelRemainingSeconds:0}
@@ -477,8 +477,14 @@ test("Crafting cards use horizontal layout, status colors, and recipe details", 
   await expect(recipe.locator(".recipe-result-image")).toBeVisible();
   await expect(recipe.locator(".recipe-info-button")).toHaveText("?");
   await expect(recipe.locator(".recipe-card-title")).toHaveText("Picking Gloves");
-  await expect(recipe.locator(".recipe-material-label")).toHaveText("Materials");
-  await expect(recipe.locator(".recipe-material-preview .recipe-ingredient")).toHaveCount(0);
+  await expect(recipe.locator(".recipe-cost-label").first()).toHaveText("Materials");
+  await expect(recipe.locator(".recipe-material-preview .recipe-ingredient")).toHaveCount(3);
+  await expect(recipe.locator(".recipe-material-preview .recipe-ingredient img")).toHaveCount(3);
+  await expect(recipe.locator(".recipe-material-preview .recipe-ingredient small")).toHaveCount(3);
+  await expect(recipe.locator(".recipe-more-materials")).toHaveText("+1");
+  await expect(recipe.locator(".recipe-more-materials")).toHaveAttribute("data-recipe-info","picking_gloves");
+  await expect(recipe.locator(".recipe-requirement-row")).toContainText("Req:");
+  await expect(recipe.locator(".recipe-requirement-preview")).toContainText("N/A");
   await expect(recipe).toHaveClass(/is-ready/);
 
   const columnCount=async()=>page.locator("#workbench-recipes").evaluate(node=>getComputedStyle(node).gridTemplateColumns.trim().split(" ").length);
@@ -505,8 +511,18 @@ test("Crafting cards use horizontal layout, status colors, and recipe details", 
   const unavailableBorder=await unavailable.evaluate(card=>getComputedStyle(card).borderTopColor);
   expect(unavailableBorder).toBe("rgb(115, 126, 137)");
 
+  const woodPick=page.locator('.recipe-card[data-recipe="wood_pick"]');
+  await expect(woodPick.locator(".recipe-requirement-preview .recipe-ingredient")).toHaveCount(1);
+  await expect(woodPick.locator(".recipe-requirement-preview .recipe-ingredient img")).toHaveAttribute("alt","Sharp Stone");
+  await expect(woodPick.locator(".recipe-requirement-preview .recipe-ingredient small")).toHaveText("×1");
+  const shortNameSize=await woodPick.locator(".recipe-card-title").evaluate(node=>Number.parseFloat(getComputedStyle(node).fontSize));
+
+  const longName=page.locator('.recipe-card[data-recipe="nickel_alloy_pick"]');
+  await expect(longName).toBeVisible();
+  const longNameSize=await longName.locator(".recipe-card-title").evaluate(node=>Number.parseFloat(getComputedStyle(node).fontSize));
+  expect(longNameSize).toBeLessThan(shortNameSize);
+
   await page.locator('[data-craft-category="artifact"]').click();
-  const infoButton=recipe.locator(".recipe-info-button");
   const geometry=await recipe.evaluate(card=>{
     const cardRect=card.getBoundingClientRect();
     const buttonRect=card.querySelector(".recipe-info-button").getBoundingClientRect();
@@ -518,32 +534,42 @@ test("Crafting cards use horizontal layout, status colors, and recipe details", 
       cardHeight:cardRect.height,
       iconFrameWidth:imageButtonRect.width,
       iconFrameHeight:imageButtonRect.height,
+      imageWidth:imageRect.width,
+      imageHeight:imageRect.height,
       imageCenterOffset:Math.abs((imageRect.left+imageRect.width/2)-(imageButtonRect.left+imageButtonRect.width/2))
     };
   });
-  expect(geometry.buttonWidth).toBe(30);
-  expect(geometry.rightGap).toBeCloseTo(9,0);
-  expect(geometry.cardHeight).toBe(82);
-  expect(geometry.iconFrameWidth).toBe(60);
-  expect(geometry.iconFrameHeight).toBe(60);
+  expect(geometry.buttonWidth).toBe(28);
+  expect(geometry.rightGap).toBeCloseTo(8,0);
+  expect(geometry.cardHeight).toBe(100);
+  expect(geometry.iconFrameWidth).toBe(48);
+  expect(geometry.iconFrameHeight).toBe(48);
+  expect(geometry.imageWidth).toBe(42);
+  expect(geometry.imageHeight).toBe(42);
   expect(geometry.imageCenterOffset).toBeLessThanOrEqual(0.5);
 
   await page.setViewportSize({width:768,height:900});
-  const desktopButtonWidth=await infoButton.evaluate(button=>button.getBoundingClientRect().width);
-  expect(desktopButtonWidth).toBe(30);
+  const desktopButtonWidth=await recipe.locator(".recipe-info-button").evaluate(button=>button.getBoundingClientRect().width);
+  expect(desktopButtonWidth).toBe(28);
   await page.setViewportSize({width:375,height:812});
 
-  await infoButton.click();
+  await recipe.locator(".recipe-more-materials").click();
   await expect(page.locator("#recipe-detail-overlay")).toBeVisible();
   await expect(page.locator("#recipe-detail-name")).toHaveText("Picking Gloves");
   await expect(page.locator("#recipe-detail-description")).toContainText("Instantly breaks a targeted block");
   await expect(page.locator("#recipe-detail-materials .recipe-detail-cost-row")).toHaveCount(4);
   await expect(page.locator("#recipe-detail-requirements")).toContainText("None");
+  await page.locator("#recipe-detail-close").click();
+  await expect(page.locator("#recipe-detail-overlay")).toBeHidden();
 
-  await page.locator("#recipe-detail-craft").click();
+  await recipe.locator(".recipe-info-button").click();
+  await expect(page.locator("#recipe-detail-overlay")).toBeVisible();
+  await expect(page.locator("#recipe-detail-name")).toHaveText("Picking Gloves");
+  await page.locator("#recipe-detail-close").click();
+
+  await recipe.locator(".recipe-card-action").click();
   await expect(page.locator("#helper-text")).toContainText("Crafted Picking Gloves ×1");
-  await expect(page.locator("#recipe-detail-status")).toHaveText("Already crafted");
-  await expect(page.locator("#recipe-detail-craft")).toBeDisabled();
+  await expect(page.locator("#recipe-detail-overlay")).toBeHidden();
   await expect(recipe).toHaveCount(0);
 });
 

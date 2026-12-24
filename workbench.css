@@ -828,3 +828,186 @@ body[data-biome] .navigation-panel[data-nav-panel="craft"] .recipe-card.is-unava
   align-self:center;
   transform:translateX(2px);
 }
+
+
+/* Crafting Table item cards: compact result icon plus visible materials and requirements. */
+#workbench-recipes .recipe-card{
+  box-sizing:border-box;
+  display:grid!important;
+  grid-template-columns:48px minmax(0,1fr);
+  grid-template-rows:48px 16px 16px;
+  align-items:center;
+  column-gap:8px;
+  row-gap:3px;
+  width:100%;
+  height:100px;
+  min-height:100px;
+  padding:6px 7px;
+  overflow:hidden;
+}
+#workbench-recipes .recipe-card-action{
+  box-sizing:border-box;
+  grid-column:1;
+  grid-row:1;
+  display:grid!important;
+  position:relative;
+  inset:auto;
+  width:48px;
+  height:48px;
+  min-height:48px;
+  flex:none;
+  place-items:center;
+  margin:0;
+  padding:2px;
+  border:1px solid #566273;
+  border-radius:8px;
+  background:#151b23;
+}
+#workbench-recipes .recipe-result-image{
+  display:block;
+  width:42px;
+  height:42px;
+  max-width:100%;
+  max-height:100%;
+  margin:0;
+  object-fit:contain;
+  image-rendering:pixelated;
+  transform:none!important;
+}
+#workbench-recipes .recipe-card-content{
+  grid-column:2;
+  grid-row:1;
+  display:flex;
+  min-width:0;
+  min-height:0;
+  align-items:center;
+  justify-content:flex-start;
+  padding:0 27px 0 0;
+}
+#workbench-recipes .recipe-card-title{
+  display:block;
+  min-width:0;
+  max-width:100%;
+  overflow:hidden;
+  color:#edf1f5;
+  font-weight:800;
+  line-height:1.15;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+#workbench-recipes .recipe-material-row,
+#workbench-recipes .recipe-requirement-row{
+  grid-column:1/-1;
+  display:flex;
+  min-width:0;
+  height:16px;
+  align-items:center;
+  gap:5px;
+  overflow:hidden;
+}
+#workbench-recipes .recipe-material-row{grid-row:2}
+#workbench-recipes .recipe-requirement-row{grid-row:3}
+#workbench-recipes .recipe-cost-label{
+  flex:0 0 auto;
+  color:#aeb7c2;
+  font-size:8px;
+  font-weight:700;
+  line-height:1;
+}
+#workbench-recipes .recipe-material-preview,
+#workbench-recipes .recipe-requirement-preview{
+  display:flex;
+  min-width:0;
+  max-width:100%;
+  flex:1 1 auto;
+  flex-wrap:nowrap;
+  align-items:center;
+  gap:4px;
+  overflow:hidden;
+}
+#workbench-recipes .recipe-material-preview .recipe-ingredient,
+#workbench-recipes .recipe-requirement-preview .recipe-ingredient{
+  display:inline-flex;
+  min-width:0;
+  min-height:15px;
+  flex:0 0 auto;
+  align-items:center;
+  gap:1px;
+}
+#workbench-recipes .recipe-material-preview .recipe-ingredient img,
+#workbench-recipes .recipe-requirement-preview .recipe-ingredient img{
+  display:block;
+  width:13px;
+  height:13px;
+  flex:0 0 13px;
+  object-fit:contain;
+  image-rendering:pixelated;
+}
+#workbench-recipes .recipe-material-preview .recipe-ingredient small,
+#workbench-recipes .recipe-requirement-preview .recipe-ingredient small{
+  color:#dce3eb;
+  font-size:7px;
+  font-weight:800;
+  line-height:1;
+  white-space:nowrap;
+}
+#workbench-recipes .recipe-none{
+  color:#aeb7c2;
+  font-size:8px;
+  line-height:1;
+}
+#workbench-recipes .recipe-more-materials{
+  display:inline-flex;
+  min-width:20px;
+  height:15px;
+  flex:0 0 auto;
+  align-items:center;
+  justify-content:center;
+  padding:0 3px;
+  border:1px solid #7b8999;
+  border-radius:5px;
+  background:#303946;
+  color:#edf1f5;
+  font-size:8px;
+  font-weight:900;
+  line-height:1;
+  cursor:pointer;
+}
+#workbench-recipes .recipe-more-materials:hover{
+  border-color:#dce7f2;
+  background:#424d5b;
+}
+#workbench-recipes .recipe-info-button{
+  top:7px;
+  right:7px;
+  left:auto;
+  width:28px;
+  height:28px;
+  border-radius:7px;
+  border-color:#566273;
+  background:#171e27;
+  color:#dce3eb;
+  font-size:13px;
+}
+#workbench-recipes .recipe-card-action:focus-visible,
+#workbench-recipes .recipe-info-button:focus-visible,
+#workbench-recipes .recipe-more-materials:focus-visible{
+  outline:2px solid #dce7f2;
+  outline-offset:2px;
+}
+@media(max-width:359px){
+  #workbench-recipes .recipe-card{
+    grid-template-columns:44px minmax(0,1fr);
+    grid-template-rows:44px 16px 16px;
+    column-gap:6px;
+    height:94px;
+    min-height:94px;
+    padding:5px;
+  }
+  #workbench-recipes .recipe-card-action{width:44px;height:44px;min-height:44px}
+  #workbench-recipes .recipe-result-image{width:38px;height:38px}
+  #workbench-recipes .recipe-material-preview,
+  #workbench-recipes .recipe-requirement-preview{gap:3px}
+  #workbench-recipes .recipe-material-preview .recipe-ingredient img,
+  #workbench-recipes .recipe-requirement-preview .recipe-ingredient img{width:12px;height:12px;flex-basis:12px}
+}
