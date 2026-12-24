@@ -402,7 +402,9 @@ test("Multi-Prestige ×5 grants every Prestige reward and ×5 Discovery Points f
   expect(saved.discoveredBlockIds).toEqual([]);
   await expect(page.locator("#block-name")).toHaveText("Grass");
 
-  for (let hit = 0; hit < 5; hit += 1) await page.locator("#mine-button").click();
+  // Multi-Prestige leaves a 25% mining penalty until Volcano is unlocked:
+  // seven 0.75-damage hits are needed to break the 5 HP Grass block.
+  for (let hit = 0; hit < 7; hit += 1) await page.locator("#mine-button").click();
 
   await page.locator("#inventory-open").click();
   await navigateToCategory(page, "skill_tree");
