@@ -331,6 +331,13 @@ test("Multi-Prestige at Prestige 5 is limited by Volcano and pays one combined r
   expect(saved.skillPointSources.prestige).toBe(10);
   expect(saved.multiPrestigePenaltyBiomeId).toBe("lava_fields");
   expect(saved.multiPrestigeDiscoveryMultiplier).toBe(2);
+  await expect(page.locator('#buff-bar [data-buff-id="curse-of-regressions"]')).toBeVisible();
+  await page.locator("#buff-bar").click();
+  const curseDetails = page.locator('[data-buff-detail="curse-of-regressions"]');
+  await expect(curseDetails).toContainText("Curse of Regressions I");
+  await expect(curseDetails).toContainText("Encyclopedia SP ×2");
+  await expect(curseDetails).toContainText("Unlock Volcano to remove this Buff");
+  await page.locator("#buff-details-close").click();
   expect(saved.discoveredBlockIds).toEqual([]);
   expect(saved.unlockedBiomeIds).toEqual(["plains"]);
   await page.reload();
@@ -399,6 +406,11 @@ test("Multi-Prestige ×5 grants every Prestige reward and ×5 Discovery Points f
   expect(saved.skillPointSources.prestige).toBe(240);
   expect(saved.discoveredBlockIds).toEqual([]);
   expect(saved.multiPrestigeDiscoveryMultiplier).toBe(5);
+  await expect(page.locator('#buff-bar [data-buff-id="curse-of-regressions"]')).toBeVisible();
+  await page.locator("#buff-bar").click();
+  await expect(page.locator('[data-buff-detail="curse-of-regressions"]')).toContainText("Curse of Regressions IV");
+  await expect(page.locator('[data-buff-detail="curse-of-regressions"]')).toContainText("Encyclopedia SP ×5");
+  await page.locator("#buff-details-close").click();
   await expect(page.locator("#block-name")).toHaveText("Grass");
 
   // Multi-Prestige leaves a 25% mining penalty until Volcano is unlocked:

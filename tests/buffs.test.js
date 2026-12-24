@@ -10,6 +10,7 @@ import {
   getHotPenaltyPercent,
   getMiningCooldownMs,
   isFurnaceWorking,
+  getCurseOfRegressionsBuff,
 } from "../src/buffs.js";
 
 const workingFurnace = {
@@ -122,4 +123,24 @@ test("Freezing and Suffocation cooldown penalties add together", () => {
     suffocationAirPercent: 50,
   });
   assert.equal(getMiningCooldownMs(state, null), 1000);
+});
+
+
+test("Curse of Regressions maps Multi-Prestige x2 through x5 to levels I through IV", () => {
+  const volcano = { id: "lava_fields", name: "Volcano" };
+  assert.equal(getCurseOfRegressionsBuff(1, volcano, new Set()), null);
+  assert.equal(getCurseOfRegressionsBuff(2, volcano, new Set()).level, "I");
+  assert.equal(getCurseOfRegressionsBuff(3, volcano, new Set()).level, "II");
+  assert.equal(getCurseOfRegressionsBuff(4, volcano, new Set()).level, "III");
+  assert.equal(getCurseOfRegressionsBuff(5, volcano, new Set()).level, "IV");
+  assert.equal(getCurseOfRegressionsBuff(5, volcano, new Set(["lava_fields"])), null);
+});
+
+test("Curse of Regressions appears in the active Buff list with its batch SP multiplier", () => {
+  const curse = getCurseOfRegressionsBuff(2, { id: "lava_fields", name: "Volcano" }, new Set());
+  const active = getActiveBuffs(createBuffState(), null, "plains", curse);
+  assert.equal(active[0].id, "curse-of-regressions");
+  assert.equal(active[0].level, "I");
+  assert.equal(active[0].spMultiplier, 2);
+  assert.match(active[0].description, /Block Damage -25%/);
 });

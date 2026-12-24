@@ -797,3 +797,43 @@ test("pinned equipped Artifacts survive save/load without remaining usable inven
  assert.equal(restored.equipmentState.artifactPinnedSlots[2],true);
  assert.equal(restored.inventoryState.counts.wood_bucket,0);
 });
+
+
+test("Curse of Regressions x2–x5 persists while its target biome remains locked", () => {
+  const storage = createStorage();
+  const inactive = createProgress({
+    prestigeLevel: 6,
+    multiPrestigePenaltyBiomeId: "lava_fields",
+    multiPrestigeDiscoveryMultiplier: 1,
+  });
+  saveGameProgress(storage, inactive);
+  let saved = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  assert.equal(saved.multiPrestigePenaltyBiomeId, null);
+  assert.equal(saved.multiPrestigeDiscoveryMultiplier, 1);
+
+  for (const multiplier of [2, 3, 4, 5]) {
+    const active = createProgress({
+      prestigeLevel: 7 + multiplier,
+      multiPrestigePenaltyBiomeId: "lava_fields",
+      multiPrestigeDiscoveryMultiplier: multiplier,
+    });
+    saveGameProgress(storage, active);
+    saved = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+    assert.equal(saved.multiPrestigePenaltyBiomeId, "lava_fields");
+    assert.equal(saved.multiPrestigeDiscoveryMultiplier, multiplier);
+    const restored = loadGameProgress(storage, INVENTORY_ITEMS, 1000);
+    assert.equal(restored.multiPrestigePenaltyBiomeId, "lava_fields");
+    assert.equal(restored.multiPrestigeDiscoveryMultiplier, multiplier);
+  }
+
+  const unlocked = createProgress({
+    prestigeLevel: 12,
+    unlockedBiomeIds: new Set(["plains", "tundra", "cave", "deep_caverns", "desert", "jungle", "ocean", "lava_fields"]),
+    multiPrestigePenaltyBiomeId: "lava_fields",
+    multiPrestigeDiscoveryMultiplier: 5,
+  });
+  saveGameProgress(storage, unlocked);
+  saved = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  assert.equal(saved.multiPrestigePenaltyBiomeId, null);
+  assert.equal(saved.multiPrestigeDiscoveryMultiplier, 1);
+});

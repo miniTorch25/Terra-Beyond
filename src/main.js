@@ -5,7 +5,7 @@ import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPic
 import { sortArtifactInventoryItems } from "./artifact-inventory.js";
 import { BIOMES, SUBBIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts as getBaseBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, canUnlockSubbiome, getSubbiomeUnlockCosts as getBaseSubbiomeUnlockCosts } from "./biomes.js?v=playful-biome-descriptions-20261223";
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
-import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, getMultiPrestigeMaxCount, getPrestigePenaltyBiomeId, getMultiPrestigeDiscoveryMultiplier, MULTI_PRESTIGE_UNLOCK_LEVEL, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=multi-prestige-discovery-20261224";
+import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, getMultiPrestigeMaxCount, getPrestigePenaltyBiomeId, getMultiPrestigeDiscoveryMultiplier, MULTI_PRESTIGE_UNLOCK_LEVEL, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=curse-of-regressions-20261224";
 import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, applyMultiPrestigeBlockDamagePenalty, formatDamage, getNonZeroDamageStats } from "./damage.js?v=multi-prestige-20261223";
 import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, resetWorkbenchForPrestige, craftRecipe } from "./workbench.js?v=item-tags-system-20261224";
 import { renderRecipeCard } from "./workbench-ui.js?v=crafting-card-single-cost-row-20261224";
@@ -18,13 +18,13 @@ import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisp
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
 import { loadSettings, saveSettings } from "./settings.js?v=auto-equip-slot-preferences-20261223";
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=unified-furnace-20261204";
-import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=multi-prestige-discovery-save-20261224";
+import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=curse-of-regressions-save-20261224";
 import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, getSkillNodeResetPreview, refundSkillNodePoints, upgradeSkill } from "./skill-tree.js?v=auto-artifact-crafting-20261223";
 import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown, getSkillPointRecoveryPreview, restoreMissingPrestigeSkillPoints } from "./skill-points.js?v=multi-prestige-sp-recovery-20261224";
 import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=cloud-progress-reset-20261221";
 import { hasItemTag, hasAnyItemTag, getInventoryCategoryTag } from "./item-tags.js?v=item-tags-system-20261224";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=item-tags-system-20261224";
-import { advanceBuffState, coolHotPenaltyWithColdWater, createBuffState, getActiveBuffs, getArtifactBuffCooldownMultiplier, getHotPenaltyPercent, getMiningCooldownMs } from "./buffs.js?v=player-buffs-20261224";
+import { advanceBuffState, coolHotPenaltyWithColdWater, createBuffState, getActiveBuffs, getArtifactBuffCooldownMultiplier, getCurseOfRegressionsBuff, getHotPenaltyPercent, getMiningCooldownMs } from "./buffs.js?v=curse-of-regressions-20261224";
 
 const ALL_KNOWN_BLOCKS = Object.freeze([
   ...Object.values(BLOCKS_BY_BIOME),
@@ -488,8 +488,16 @@ function getCurrentPrestigeEligibility() {
   return getPrestigeEligibility(BIOMES, unlockedBiomeIds, prestigeLevel, { encyclopedia });
 }
 function getActiveMultiPrestigePenaltyBiome() {
-  if (!multiPrestigePenaltyBiomeId || unlockedBiomeIds.has(multiPrestigePenaltyBiomeId)) return null;
+  if (multiPrestigeDiscoveryMultiplier < 2 || !multiPrestigePenaltyBiomeId
+    || unlockedBiomeIds.has(multiPrestigePenaltyBiomeId)) return null;
   return getBiomeById(multiPrestigePenaltyBiomeId);
+}
+function getActiveCurseOfRegressions() {
+  return getCurseOfRegressionsBuff(
+    multiPrestigeDiscoveryMultiplier,
+    getActiveMultiPrestigePenaltyBiome(),
+    unlockedBiomeIds,
+  );
 }
 function awardSkillPoints(source, amount) {
   if (!Number.isSafeInteger(amount) || amount <= 0) return 0;
@@ -551,7 +559,9 @@ function closeBuffDetails() {
 }
 function renderBuffUI() {
   if (!elements.buffBar || !elements.buffDetailsList) return;
-  const activeBuffs = getActiveBuffs(buffState, furnaceState, currentBiomeId);
+  const activeBuffs = getActiveBuffs(
+    buffState, furnaceState, currentBiomeId, getActiveCurseOfRegressions(),
+  );
   elements.buffBar.hidden = activeBuffs.length === 0;
   elements.buffBar.replaceChildren();
   elements.buffBar.setAttribute("aria-label", activeBuffs.length
@@ -585,7 +595,7 @@ function renderBuffUI() {
     icon.textContent = buff.icon;
     icon.setAttribute("aria-hidden", "true");
     const title = document.createElement("h3");
-    title.textContent = buff.name;
+    title.textContent = buff.name + (buff.level ? " " + buff.level : "");
     heading.append(icon, title);
     const description = document.createElement("p");
     description.className = "buff-detail-description";
@@ -594,7 +604,9 @@ function renderBuffUI() {
 
     const duration = document.createElement("p");
     duration.className = "buff-detail-meta";
-    if (buff.id === "freezing") {
+    if (buff.id === "curse-of-regressions") {
+      duration.textContent = "Level: " + buff.level + " · SP multiplier: ×" + buff.spMultiplier;
+    } else if (buff.id === "freezing") {
       duration.textContent = "Duration: " + formatBuffSeconds(buffState.freezingRemainingMs);
     } else if (buff.id === "hot" && ["desert", "lava_fields"].includes(currentBiomeId)) {
       duration.textContent = "Duration: " + formatBuffSeconds(buffState.hotRemainingMs) + " (refreshes while in this biome)";
@@ -611,7 +623,12 @@ function renderBuffUI() {
     }
     item.append(duration);
 
-    if (buff.id === "freezing") {
+    if (buff.id === "curse-of-regressions") {
+      const condition = document.createElement("p");
+      condition.className = "buff-detail-meta";
+      condition.textContent = "Condition: " + buff.condition;
+      item.append(condition);
+    } else if (buff.id === "freezing") {
       const condition = document.createElement("p");
       condition.className = "buff-detail-meta";
       condition.textContent = "Condition: Refreshed while in Tundra; Warm prevents it.";
@@ -2381,7 +2398,7 @@ function renderMap() {
           '<div class="prestige-stat"><span>Infinity Catalyst</span><strong>' + formatItemCount(catalystBalance) + '</strong></div>' +
         '</div>' +
         '<p class="prestige-eligibility' + (eligibility.allowed ? ' is-eligible' : '') + '">' + eligibilityText + '</p>' +
-        (penaltyBiome ? '<p class="prestige-penalty-notice">Multi-Prestige penalty: Block damage is reduced by 25% until ' + penaltyBiome.name + ' is unlocked.</p>' : '') +
+        (penaltyBiome ? '<p class="prestige-penalty-notice">Curse of Regressions: Block Damage -25% and Encyclopedia SP ×' + multiPrestigeDiscoveryMultiplier + ' until ' + penaltyBiome.name + ' is unlocked.</p>' : '') +
         '<h3>Encyclopedia Requirements</h3>' +
         '<div class="prestige-encyclopedia-list">' + encyclopediaRows + '</div>' +
         '<button class="prestige-action-button" type="button" data-prestige-open' + (eligibility.allowed ? '' : ' disabled') + '>Prestige</button>' +
@@ -2610,7 +2627,10 @@ async function confirmBiomeUnlock() {
   inventoryState = { ...inventoryState, counts: nextCounts };
   unlockedBiomeIds.add(biome.id);
   const clearedMultiPrestigePenalty = multiPrestigePenaltyBiomeId === biome.id;
-  if (clearedMultiPrestigePenalty) multiPrestigePenaltyBiomeId = null;
+  if (clearedMultiPrestigePenalty) {
+    multiPrestigePenaltyBiomeId = null;
+    multiPrestigeDiscoveryMultiplier = 1;
+  }
   awardBiomeUnlockPoints();
   currentBiomeId = biome.id;
   currentSubbiomeId = null;
@@ -2880,11 +2900,13 @@ function performPrestige() {
 
   // Calculate one reward per completed cycle before applying the Prestige batch.
   const prestigeRewardPerCycle = 5 + getSkillBonuses().extraPrestigeSP;
-  multiPrestigeDiscoveryMultiplier = getMultiPrestigeDiscoveryMultiplier(prestigeCount);
   prestigeLevel += prestigeCount;
   const totalPrestigeReward = prestigeRewardPerCycle * prestigeCount;
   awardSkillPoints("prestige", totalPrestigeReward);
-  if (prestigeCount > 1) multiPrestigePenaltyBiomeId = getPrestigePenaltyBiomeId(BIOMES, prestigeLevel);
+  multiPrestigePenaltyBiomeId = prestigeCount > 1
+    ? getPrestigePenaltyBiomeId(BIOMES, prestigeLevel) : null;
+  multiPrestigeDiscoveryMultiplier = multiPrestigePenaltyBiomeId
+    ? getMultiPrestigeDiscoveryMultiplier(prestigeCount) : 1;
 
   discoveredBlockIds.clear();
   lastFurnaceTickAt = Date.now();
@@ -2961,7 +2983,8 @@ function recordDestroyedBlock(block) {
     discoveredBlockIds.add(block.id);
     enqueueEncyclopediaDiscoveryToast(block);
     if (prestigeLevel >= 1) {
-      const pointsAwarded = awardSkillPoints("encyclopedia", multiPrestigeDiscoveryMultiplier * getSkillBonuses().blockDiscoveryMultiplier);
+      const curseMultiplier = getActiveCurseOfRegressions()?.spMultiplier || 1;
+      const pointsAwarded = awardSkillPoints("encyclopedia", curseMultiplier * getSkillBonuses().blockDiscoveryMultiplier);
       if (pointsAwarded > 0) showToast("warning", "Upgrade Points +" + pointsAwarded + ".");
     }
   }
@@ -3367,6 +3390,7 @@ async function deleteAllGameProgress() {
     inventoryState = createInventoryState(inventoryItems);
     catalystBalance = STARTING_IC;
     prestigeLevel = 0;
+    multiPrestigePenaltyBiomeId = null;
     multiPrestigeDiscoveryMultiplier = 1;
     skillTreePoints = 0;
     skillTreeState = createSkillTreeState();
@@ -3790,7 +3814,7 @@ function mineCurrentBlock() {
   const equippedDamageIds = [...(equipmentState.tool || []), ...(equipmentState.sword || [])].filter(Boolean);
   const baseDamage = getBlockDamage(equippedDamageIds, state.block, getSkillBonuses());
   const hit = applyCriticalDamage(baseDamage, getSkillBonuses());
-  let damage = applyMultiPrestigeBlockDamagePenalty(hit.damage, Boolean(getActiveMultiPrestigePenaltyBiome()));
+  let damage = applyMultiPrestigeBlockDamagePenalty(hit.damage, Boolean(getActiveCurseOfRegressions()));
   const hotPenaltyPercent = getHotPenaltyPercent(buffState, furnaceState, currentBiomeId);
   damage *= Math.max(0.1, 1 - hotPenaltyPercent / 100);
   const result = mineBlock(state, damage, Math.random, currentBiomeId, equippedToolId, {
@@ -4577,7 +4601,7 @@ if (window.__TB_E2E_CLOUD__ === true) {
     setState(nextState) { buffState = createBuffState(nextState); renderBuffUI(); },
     setBiome(biomeId) { currentBiomeId = biomeId; currentSubbiomeId = null; lastBuffTickAt = Date.now(); updateBuffs(lastBuffTickAt); render(); },
     setFurnace(nextState) { furnaceState = nextState; lastBuffTickAt = Date.now(); updateBuffs(lastBuffTickAt); },
-    getState() { return { ...buffState, active: getActiveBuffs(buffState, furnaceState, currentBiomeId).map(buff => buff.id) }; },
+    getState() { return { ...buffState, active: getActiveBuffs(buffState, furnaceState, currentBiomeId, getActiveCurseOfRegressions()).map(buff => buff.id) }; },
     tick(elapsedMs) { const now = lastBuffTickAt + elapsedMs; updateBuffs(now); },
   };
 }

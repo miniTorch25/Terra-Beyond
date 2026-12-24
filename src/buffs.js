@@ -5,6 +5,7 @@ export const BUFF_DURATION_MS = Object.freeze({
 });
 
 export const BUFF_ICONS = Object.freeze({
+  curseOfRegressions: "☠️",
   warm: "🔥",
   heat: "🌡️",
   freezing: "❄️",
@@ -43,6 +44,28 @@ export const BUFF_DETAILS = Object.freeze({
   }),
 });
 
+const CURSE_OF_REGRESSIONS_LEVELS = Object.freeze(["I", "II", "III", "IV"]);
+
+export function getCurseOfRegressionsBuff(multiPrestigeCount, penaltyBiome, unlockedBiomeIds = new Set()) {
+  if (!Number.isSafeInteger(multiPrestigeCount) || multiPrestigeCount < 2
+    || !penaltyBiome || typeof penaltyBiome.id !== "string"
+    || (unlockedBiomeIds instanceof Set && unlockedBiomeIds.has(penaltyBiome.id))) {
+    return null;
+  }
+  const levelIndex = Math.min(CURSE_OF_REGRESSIONS_LEVELS.length - 1, multiPrestigeCount - 2);
+  return Object.freeze({
+    id: "curse-of-regressions",
+    name: "Curse of Regressions",
+    level: CURSE_OF_REGRESSIONS_LEVELS[levelIndex],
+    icon: BUFF_ICONS.curseOfRegressions,
+    spMultiplier: multiPrestigeCount,
+    targetBiomeId: penaltyBiome.id,
+    targetBiomeName: penaltyBiome.name || penaltyBiome.id,
+    description: "Block Damage -25%. Encyclopedia SP ×" + multiPrestigeCount + ".",
+    condition: "Unlock " + (penaltyBiome.name || penaltyBiome.id) + " to remove this Buff.",
+  });
+}
+
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -77,7 +100,7 @@ export function isFurnaceWorking(furnaceState) {
     && furnaceState.fuelRemainingSeconds > 0;
 }
 
-export function getActiveBuffs(buffState, furnaceState, biomeId) {
+export function getActiveBuffs(buffState, furnaceState, biomeId, curseOfRegressions = null) {
   const state = createBuffState(buffState);
   const warm = isFurnaceWorking(furnaceState);
   const hot = state.hotPenaltyPercent > 0;
@@ -88,6 +111,7 @@ export function getActiveBuffs(buffState, furnaceState, biomeId) {
   if (hot) active.push(BUFF_DETAILS.hot);
   if (state.suffocationAirPercent !== null) active.push(BUFF_DETAILS.suffocation);
   if (state.peacefulRemainingMs > 0) active.push(BUFF_DETAILS.peaceful);
+  if (curseOfRegressions) active.unshift(curseOfRegressions);
   return active;
 }
 

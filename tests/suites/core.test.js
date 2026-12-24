@@ -2,6 +2,7 @@
 // The imported files remain the source of truth for the individual test cases.
 import "../artifact-abilities.test.js";
 import "../buffs.test.js";
+import "../save.test.js";
 import "../artifact-hotbar.test.js";
 import "../artifact-inventory.test.js";
 import "../damage.test.js";

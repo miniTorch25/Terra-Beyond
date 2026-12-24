@@ -14,7 +14,7 @@ Before every implementation, bug fix, or content update, read [`docs/PROJECT_CON
 
 ## Player Buffs
 
-The Buff system is active from the beginning of a new game and is independent of Skill Tree unlocks. The top-left indicator shows up to three Buff icons with a `+N` count for additional effects; pressing anywhere on the frame opens the complete details list. The six current effects are Warm, Heat, Freezing, Hot, Suffocation, and Peaceful. Peaceful reduces Artifact cooldown duration by 25% for ten seconds and stacks with Skill Tree cooldown reductions. The other effects respond to Furnace operation, Tundra, Desert, Volcano, Sunken Sea, Hot/Cold Water, and current Air. Buff state is temporary session state and does not alter the saved game schema.
+The Buff system is active from the beginning of a new game and is independent of Skill Tree unlocks. The top-left indicator shows up to three Buff icons with a `+N` count for additional effects; pressing anywhere on the frame opens the complete details list. Current effects include Warm, Heat, Freezing, Hot, Suffocation, Peaceful, and Curse of Regressions. Peaceful reduces Artifact cooldown duration by 25% for ten seconds and stacks with Skill Tree cooldown reductions. Curse of Regressions is granted by Multi-Prestige batches of 2 or more, applies Block Damage -25% and Encyclopedia SP × the batch count, and is removed when the latest eligible biome is unlocked. Its levels are I–IV (2→I, 3→II, 4→III, 5→IV).
 
 ## Item Tags
 
