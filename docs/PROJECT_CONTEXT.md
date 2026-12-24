@@ -181,7 +181,9 @@ The Furnace replaced the former separate Alloy Smelter station.
 ## Cloud Save and local preferences
 
 - Gameplay progress is stored in Cloud Firestore for the signed-in Google Account. The cloud save includes biome/block state, unlocks, inventory, world drops (30-second lifetime) and remaining lifetime, IC, Workbench station/recipe state, equipment, six Item Hotbar item-ID assignments (including slots whose inventory count is zero), Furnace state, Prestige, Skill Tree levels/points, and Artifact charges/cooldowns.
-- While signed out or offline, the current game session is kept in memory only and is lost on reload. Gameplay settings and panel layout preferences are stored locally on the device.
+- A recovery snapshot is written synchronously to LocalStorage after progress changes, scoped to the signed-in UID or the `guest` session. Startup compares its `savedAt` with the account Cloud Save and presents a reconciliation choice when the local snapshot is newer. This protects progress across reloads and sign-in redirects; the recovery copy remains device-local and is not a substitute for Cloud Save.
+- Cloud writes use a monotonically increasing `revision` and Firestore transactions. If another tab/device has written a newer revision, the stale writer is blocked and the player is asked to keep the current session or load the newer Cloud Save.
+- `firestore.rules` restricts document reads/writes to `users/{uid}` where `request.auth.uid == uid`; `firebase.json` and `.firebaserc` configure the `terra-beyond` project. These rules must still be deployed to Firebase before they protect the live database; committing the rules file alone does not activate it.
 - Legacy LocalStorage game saves migrate to the signed-in account's Cloud Save. If a local save and account save conflict, preserve the explicit reconciliation choice.
 - `Save Game Now` is the only manual game-progress save action. The former Backup and Delete / Download Backup / Restore Backup interface is intentionally removed.
 - Save schema or migration changes must include tests for restoring old saves, preserving inventory, Furnace queue/fuel state, and account-session boundaries.
