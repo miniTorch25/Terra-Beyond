@@ -1663,8 +1663,7 @@ function renderFurnace() {
   elements.furnaceTabs.forEach(tab=>{const selected=tab.dataset.furnaceCategory===activeFurnaceCategory;tab.classList.toggle("is-active",selected);tab.setAttribute("aria-selected",String(selected));});
   if(activeFurnaceCategory==="fuel"){
     elements.furnaceRecipes.innerHTML=INVENTORY_ITEMS.filter(item=>hasItemTag(item,"Fuel")).map(item=>{
-      const id=item.id;
-      const item=inventoryItems.find(value=>value.id===id),count=getInventoryCount(inventoryState,id);
+      const id=item.id,count=getInventoryCount(inventoryState,id);
       return '<button type="button" class="furnace-recipe-card furnace-fuel-recipe '+(count>0?'is-ready':'is-missing')+'" data-furnace-fuel="'+id+'"'+(count<1?' disabled':'')+'><img src="'+(item?.image||'')+'" alt=""><span class="furnace-recipe-details"><strong>'+(item?.name||id)+'</strong><span>Burn time · '+getFurnaceFuelDuration(id)+'s</span><small>Owned: '+formatItemCount(count)+' · Select to load up to 20</small></span></button>';
     }).join("");
   }else{
