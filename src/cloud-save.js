@@ -544,7 +544,7 @@ export function initializeCloudSave({
           if (!user) {
             status(initialSession?.legacySave
               ? "A previous device save was found. Sign in to transfer it to Cloud Save."
-              : "Not connected. Progress is temporary until you sign in.", "info");
+              : "Not connected. Progress is backed up on this device; sign in to sync it.", "info");
             return;
           }
           if (initialSession?.error) {
@@ -610,7 +610,7 @@ async function handleUserChange(user, changeVersion) {
   lastSuccessfulSaveAt = null;
   if (!user) {
     if (isCurrentAuthChange(user, changeVersion)) {
-      status("Signed out. Progress is temporary until you sign in again.", "info");
+      status("Signed out. A local recovery copy remains on this device; sign in to sync it.", "info");
     }
     return;
   }
