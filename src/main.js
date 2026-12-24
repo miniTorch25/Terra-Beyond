@@ -8,7 +8,7 @@ import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./
 import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, getMultiPrestigeMaxCount, getPrestigePenaltyBiomeId, MULTI_PRESTIGE_UNLOCK_LEVEL, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=multi-prestige-20261223";
 import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, applyMultiPrestigeBlockDamagePenalty, formatDamage, getNonZeroDamageStats } from "./damage.js?v=multi-prestige-20261223";
 import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, resetWorkbenchForPrestige, craftRecipe } from "./workbench.js?v=jungle-pick-recipe-image-paths-20261223";
-import { renderRecipeCard } from "./workbench-ui.js?v=crafting-card-materials-req-20261224";
+import { renderRecipeCard } from "./workbench-ui.js?v=crafting-card-single-cost-row-20261224";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, setAutoEquipment } from "./equipment.js?v=auto-equip-ranked-slots-20261223";
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState } from "./artifact-abilities.js?v=skill-upgrade-system-restored-20261220";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js?v=artifact-pin-ui-20261223";

@@ -1011,3 +1011,51 @@ body[data-biome] .navigation-panel[data-nav-panel="craft"] .recipe-card.is-unava
   #workbench-recipes .recipe-material-preview .recipe-ingredient img,
   #workbench-recipes .recipe-requirement-preview .recipe-ingredient img{width:12px;height:12px;flex-basis:12px}
 }
+
+
+/* Keep materials and recipe requirements together on one compact line. */
+#workbench-recipes .recipe-card{
+  grid-template-rows:56px 16px;
+}
+#workbench-recipes .recipe-costs-row{
+  grid-column:1/-1;
+  grid-row:2;
+  display:flex;
+  min-width:0;
+  height:16px;
+  align-items:center;
+  gap:4px;
+  overflow:hidden;
+}
+#workbench-recipes .recipe-costs-row .recipe-material-preview{
+  min-width:0;
+  flex:1 1 auto;
+  gap:3px;
+}
+#workbench-recipes .recipe-costs-row .recipe-cost-label{
+  flex:0 0 auto;
+  margin-left:1px;
+  white-space:nowrap;
+}
+#workbench-recipes .recipe-costs-row .recipe-requirement-preview{
+  min-width:0;
+  max-width:36%;
+  flex:0 1 auto;
+  gap:2px;
+}
+#workbench-recipes .recipe-costs-row .recipe-ingredient{
+  flex:0 0 auto;
+}
+#workbench-recipes .recipe-costs-row .recipe-requirement-preview .recipe-ingredient{
+  flex:0 0 auto;
+}
+@media(max-width:359px){
+  #workbench-recipes .recipe-card{
+    grid-template-rows:56px 16px;
+    height:88px;
+    min-height:88px;
+  }
+  #workbench-recipes .recipe-costs-row{gap:3px}
+  #workbench-recipes .recipe-costs-row .recipe-requirement-preview{max-width:32%}
+  #workbench-recipes .recipe-costs-row .recipe-ingredient img{width:11px;height:11px;flex-basis:11px}
+}

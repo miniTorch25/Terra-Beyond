@@ -42,11 +42,11 @@ test("Crafting recipe cards show material icons, requirement icons, and adaptive
   assert.ok(readyHtml.includes('class="recipe-card-action"'));
   assert.ok(readyHtml.includes('data-recipe-craft="test_recipe"'));
   assert.ok(readyHtml.includes('class="recipe-card-content"'));
-  assert.ok(readyHtml.includes('class="recipe-material-row"'));
-  assert.ok(readyHtml.includes('class="recipe-cost-label">Materials</span>'));
+  assert.ok(readyHtml.includes('class="recipe-costs-row"'));
+  assert.ok(!readyHtml.includes('>Materials</span>'));
   assert.equal((readyHtml.match(/class="recipe-ingredient"/g)||[]).length,4);
-  assert.ok(readyHtml.includes('class="recipe-requirement-row"'));
   assert.ok(readyHtml.includes('class="recipe-cost-label">Req:</span>'));
+  assert.ok(readyHtml.indexOf('class="recipe-material-preview"')<readyHtml.indexOf('class="recipe-cost-label">Req:'));
   assert.ok(readyHtml.includes('src="./sprites/sharp_stone.png"'));
   assert.ok(readyHtml.includes('class="recipe-more-materials"'));
   assert.ok(readyHtml.includes('data-recipe-info="test_recipe"'));

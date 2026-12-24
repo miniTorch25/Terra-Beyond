@@ -27,11 +27,8 @@ export function renderRecipeCard(recipe, {
     '<div class="recipe-card-content">' +
       '<strong class="recipe-card-title" style="font-size:' + titleFontSize + 'px">' + recipe.name + '</strong>' +
     '</div>' +
-    '<div class="recipe-material-row">' +
-      '<span class="recipe-cost-label">Materials</span>' +
+    '<div class="recipe-costs-row">' +
       '<div class="recipe-material-preview">' + materialList + moreMaterials + '</div>' +
-    '</div>' +
-    '<div class="recipe-requirement-row">' +
       '<span class="recipe-cost-label">Req:</span>' +
       '<div class="recipe-requirement-preview">' + requirementList + '</div>' +
     '</div>' +

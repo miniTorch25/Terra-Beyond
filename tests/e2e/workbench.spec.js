@@ -477,14 +477,24 @@ test("Crafting cards display materials, requirements, adaptive names, and linked
   await expect(recipe.locator(".recipe-result-image")).toBeVisible();
   await expect(recipe.locator(".recipe-info-button")).toHaveText("?");
   await expect(recipe.locator(".recipe-card-title")).toHaveText("Picking Gloves");
-  await expect(recipe.locator(".recipe-cost-label").first()).toHaveText("Materials");
-  await expect(recipe.locator(".recipe-material-preview .recipe-ingredient")).toHaveCount(3);
+  const costsRow=recipe.locator(".recipe-costs-row");
+  await expect(costsRow).toBeVisible();
+  await expect(costsRow.locator(".recipe-cost-label")).toHaveText("Req:");
+  await expect(recipe.getByText("Materials",{exact:true})).toHaveCount(0);
+  await expect(costsRow.locator(".recipe-material-preview .recipe-ingredient")).toHaveCount(3);
   await expect(recipe.locator(".recipe-material-preview .recipe-ingredient img")).toHaveCount(3);
   await expect(recipe.locator(".recipe-material-preview .recipe-ingredient small")).toHaveCount(3);
   await expect(recipe.locator(".recipe-more-materials")).toHaveText("+1");
   await expect(recipe.locator(".recipe-more-materials")).toHaveAttribute("data-recipe-info","picking_gloves");
-  await expect(recipe.locator(".recipe-requirement-row")).toContainText("Req:");
-  await expect(recipe.locator(".recipe-requirement-preview")).toContainText("N/A");
+  await expect(costsRow.locator(".recipe-requirement-preview")).toContainText("N/A");
+  const costRowGeometry=await costsRow.evaluate(row=>{
+    const material=row.querySelector(".recipe-material-preview").getBoundingClientRect();
+    const requirementLabel=row.querySelector(".recipe-cost-label").getBoundingClientRect();
+    const requirement=row.querySelector(".recipe-requirement-preview").getBoundingClientRect();
+    return {materialTop:material.top,labelTop:requirementLabel.top,requirementTop:requirement.top};
+  });
+  expect(Math.abs(costRowGeometry.materialTop-costRowGeometry.labelTop)).toBeLessThanOrEqual(2);
+  expect(Math.abs(costRowGeometry.labelTop-costRowGeometry.requirementTop)).toBeLessThanOrEqual(2);
   await expect(recipe).toHaveClass(/is-ready/);
 
   const columnCount=async()=>page.locator("#workbench-recipes").evaluate(node=>getComputedStyle(node).gridTemplateColumns.trim().split(" ").length);
