@@ -1,5 +1,5 @@
 import { createInitialState, mineBlock, detonateDynamite, canDropDynamiteAtTarget, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, BLOCK_DESCRIPTIONS, getBlockDrops, reactWaterWithSlag } from "./game.js?v=playful-block-descriptions-20261223";
-import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, SUNKEN_SEA_INVENTORY, VOLCANO_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=playful-item-descriptions-20261223-3";
+import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, SUNKEN_SEA_INVENTORY, VOLCANO_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=item-tags-system-20261224";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget, loadInventoryUiState, saveInventoryUiState } from "./inventory-state.js?v=world-item-lifetime-30s-20261219";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPickupIds } from "./world-item-physics.js?v=wood-bucket-rock-hopper-20261130";
 import { sortArtifactInventoryItems } from "./artifact-inventory.js";
@@ -9,11 +9,11 @@ import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress
 import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, applyMultiPrestigeBlockDamagePenalty, formatDamage, getNonZeroDamageStats } from "./damage.js?v=multi-prestige-20261223";
 import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, resetWorkbenchForPrestige, craftRecipe } from "./workbench.js?v=jungle-pick-recipe-image-paths-20261223";
 import { renderRecipeCard } from "./workbench-ui.js?v=crafting-card-single-cost-row-20261224";
-import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, setAutoEquipment } from "./equipment.js?v=auto-equip-ranked-slots-20261223";
+import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, setAutoEquipment } from "./equipment.js?v=item-tags-system-20261224";
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState } from "./artifact-abilities.js?v=skill-upgrade-system-restored-20261220";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js?v=artifact-pin-ui-20261223";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=pinned-artifact-disabled-20261223";
-import { createItemHotbarState, isItemHotbarItem, setItemHotbarSlot, removeItemHotbarSlot, getNextAutoItemHotbarSlotIndex, renderItemHotbar } from "./item-hotbar.js?v=item-hotbar-unequip-20261218";
+import { createItemHotbarState, isItemHotbarItem, setItemHotbarSlot, removeItemHotbarSlot, getNextAutoItemHotbarSlotIndex, renderItemHotbar } from "./item-hotbar.js?v=item-tags-system-20261224";
 import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, isPointWithinLiquidSourceArea, applyLiquidYieldMultiplier } from "./liquid-system.js?v=liquid-yield-sync-20261202";
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
 import { loadSettings, saveSettings } from "./settings.js?v=auto-equip-slot-preferences-20261223";
@@ -22,7 +22,8 @@ import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./sav
 import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, getSkillNodeResetPreview, refundSkillNodePoints, upgradeSkill } from "./skill-tree.js?v=auto-artifact-crafting-20261223";
 import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown } from "./skill-points.js?v=skill-reset-restore-20261223";
 import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=cloud-progress-reset-20261221";
-import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=skill-upgrade-system-restored-20261220";
+import { hasItemTag, hasAnyItemTag, getInventoryCategoryTag } from "./item-tags.js?v=item-tags-system-20261224";
+import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=item-tags-system-20261224";
 
 const ALL_KNOWN_BLOCKS = Object.freeze([
   ...Object.values(BLOCKS_BY_BIOME),
@@ -259,14 +260,16 @@ function persistInventoryUiState() {
   });
 }
 function getInventoryActions(category = activeCategory) {
-  return ["item", "liquid"].includes(category) ? ["drop", "info", ...(gameSettings.hideDuplicateMode ? [] : ["duplicate"])] : ["tool", "sword", "artifact"].includes(category) ? ["info", "equip", "drag"] : [];
+  const taggedCategory=typeof category==="string"?{tags:[getInventoryCategoryTag(category)]}:category;
+  if(hasAnyItemTag(taggedCategory,["Item","Liquid"]))return ["drop","info",...(gameSettings.hideDuplicateMode?[]:["duplicate"])];
+  if(hasAnyItemTag(taggedCategory,["Tool","Sword","Artifact"]))return ["info","equip","drag"];
+  return [];
 }
 function getInventoryActionTitle(action) {
   return ({ drop: "Drop", info: "Info", duplicate: "Duplicate", equip: "Equip", drag: "Drag" })[action] || "Info";
 }
 function canUseInventoryAction(item, action = selectedInventoryAction) {
-  const category = item?.category || "item";
-  if (!item || !getInventoryActions(category).includes(action)) return false;
+  if (!item || !getInventoryActions(item).includes(action)) return false;
   return action === "info" || action === "duplicate" || getInventoryCount(inventoryState, item.id) > 0;
 }
 function getLiquidDisplayName(itemId) {
@@ -1020,10 +1023,8 @@ function returnWorldItem(instanceId, node) {
 
 function ejectInventoryItem(itemId, slot) {
   const item = inventoryItems.find(entry => entry.id === itemId);
-  const itemCategory = item?.category || "item";
   if (
-    !["item", "liquid"].includes(activeCategory) ||
-    activeCategory !== itemCategory ||
+    !hasItemTag(item,getInventoryCategoryTag(activeCategory)) ||
     selectedInventoryAction !== "drop" ||
     !item
   ) {
@@ -1431,7 +1432,7 @@ function renderInventory() {
     return;
   }
 
-  const visibleLiquids = LIQUID_INVENTORY.filter(item => !gameSettings.hideLockedBiomeItems || unlockedBiomeIds.has(item.biomeId));
+  const visibleLiquids = LIQUID_INVENTORY.filter(item => hasItemTag(item,"Liquid") && (!gameSettings.hideLockedBiomeItems || unlockedBiomeIds.has(item.biomeId)));
   if (activeCategory === "liquid") {
     const rows = chunkItems(visibleLiquids, 9).map(row =>
       '<div class="item-row">' + row.map(item =>
@@ -1447,7 +1448,7 @@ function renderInventory() {
 
   if (activeCategory === "artifact") {
     const visibleArtifacts = sortArtifactInventoryItems(
-      INVENTORY_ITEMS.filter(item => item.category === "artifact" &&
+      INVENTORY_ITEMS.filter(item => hasItemTag(item,"Artifact") &&
         (!gameSettings.hideLockedBiomeItems || unlockedBiomeIds.has(item.biomeId) || gameSettings.alwaysShowArtifacts)),
       RECIPES.artifact,
       BIOMES.map(biome => biome.id),
@@ -1582,7 +1583,7 @@ function handleArtifactHotbarUse(slotIndex, itemId) {
 }
 function findBestOwnedAutoEquipmentIds(type, limit = 3) {
   const candidates = inventoryItems.map((item, index) => ({ item, index }))
-    .filter(({ item }) => item.category === type
+    .filter(({ item }) => hasItemTag(item,type==="tool"?"Tool":"Sword")
       && getInventoryCount(inventoryState, item.id) > 0);
   candidates.sort((a, b) => {
     const aStats = getPlayerDamageStats(a.item.id);
@@ -1661,7 +1662,8 @@ function renderFurnace() {
   elements.furnaceFuelLabel.textContent="Remaining Fuel: "+fuelRemaining+"s"+(burningItem?" · "+burningItem.name:"");
   elements.furnaceTabs.forEach(tab=>{const selected=tab.dataset.furnaceCategory===activeFurnaceCategory;tab.classList.toggle("is-active",selected);tab.setAttribute("aria-selected",String(selected));});
   if(activeFurnaceCategory==="fuel"){
-    elements.furnaceRecipes.innerHTML=Object.keys(FURNACE_FUEL_DURATIONS).map(id=>{
+    elements.furnaceRecipes.innerHTML=INVENTORY_ITEMS.filter(item=>hasItemTag(item,"Fuel")).map(item=>{
+      const id=item.id;
       const item=inventoryItems.find(value=>value.id===id),count=getInventoryCount(inventoryState,id);
       return '<button type="button" class="furnace-recipe-card furnace-fuel-recipe '+(count>0?'is-ready':'is-missing')+'" data-furnace-fuel="'+id+'"'+(count<1?' disabled':'')+'><img src="'+(item?.image||'')+'" alt=""><span class="furnace-recipe-details"><strong>'+(item?.name||id)+'</strong><span>Burn time · '+getFurnaceFuelDuration(id)+'s</span><small>Owned: '+formatItemCount(count)+' · Select to load up to 20</small></span></button>';
     }).join("");
@@ -1972,7 +1974,7 @@ function runAutoCraftingArtifacts() {
 }
 function handleAutoEquipItem(id) {
   const item = inventoryItems.find(entry => entry.id === id);
-  if (!item || activeCategory === "item" || item.category !== activeCategory || selectedInventoryAction !== "equip" || !getInventoryActions(activeCategory).includes("equip")) {
+  if (!item || !hasItemTag(item,getInventoryCategoryTag(activeCategory)) || !hasAnyItemTag(item,["Tool","Sword","Artifact"]) || selectedInventoryAction !== "equip" || !getInventoryActions(item).includes("equip")) {
     showToast("danger", "Equip mode is only available in the Tool, Sword, and Artifact categories.");
     return;
   }
@@ -2415,17 +2417,17 @@ function openItemDetails(id, fallbackTag) {
   elements.detailAbilities.textContent = (item.abilities || []).join(" · ");
   elements.detailAbilities.closest(".detail-abilities").hidden = !(item.abilities || []).length;
   elements.detailDamage.querySelector(".detail-label").textContent = "Damage Stats";
-  const damageStats = ["tool", "sword"].includes(item.category) ? getNonZeroDamageStats(item.id) : [];
+  const damageStats = hasAnyItemTag(item,["Tool","Sword"]) ? getNonZeroDamageStats(item.id) : [];
   elements.detailDamage.hidden = damageStats.length === 0;
   elements.detailDamageList.innerHTML = damageStats.map(({ label, value }) => "<li><span>" + label + "</span><strong>" + formatDamage(value) + "</strong></li>").join("");
-  elements.detailTag.closest(".detail-row").querySelector(".detail-label").textContent = "Special Tag";
+  elements.detailTag.closest(".detail-row").querySelector(".detail-label").textContent = "Tag";
   elements.detailCount.closest(".detail-row").querySelector(".detail-label").textContent = "Quantity";
   elements.detailOrigin.querySelector(".detail-label").textContent = "Origin";
-  elements.detailTag.textContent = item.tag;
+  elements.detailTag.textContent = (item.tags||[]).join(", ") || "N/A";
   elements.detailCount.textContent = String(getInventoryCount(inventoryState, item.id));
-  elements.detailCount.closest(".detail-row").hidden = ["tool", "sword", "artifact"].includes(item.category);
+  elements.detailCount.closest(".detail-row").hidden = hasAnyItemTag(item,["Tool","Sword","Artifact"]);
   elements.detailDuplicate.dataset.itemId = item.id;
-  elements.detailDuplicate.hidden = ["tool", "sword", "artifact"].includes(item.category);
+  elements.detailDuplicate.hidden = !hasAnyItemTag(item,["Item","Liquid"]);
   updateDetailEquipButton(item.id);
   if (item.origin) {
     elements.detailOrigin.hidden = false;
@@ -2490,7 +2492,7 @@ function openBlockEncyclopediaDetails(block) {
 
 function openDuplicateConfirmation(itemId) {
   const item = inventoryItems.find((entry) => entry.id === itemId);
-  if (!item || ["tool", "sword", "artifact"].includes(item.category)) return;
+  if (!item || !hasAnyItemTag(item,["Item","Liquid"])) return;
   pendingDuplicateItemId = itemId;
   elements.duplicateImage.src = item.image;
   elements.duplicateImage.alt = item.name;
@@ -2539,7 +2541,7 @@ function confirmDuplicate() {
 
 function performClickDuplicate(itemId) {
   const item = inventoryItems.find(entry => entry.id === itemId);
-  if (!item || !["item", "liquid"].includes(item.category || "item")) return;
+  if (!item || !hasAnyItemTag(item,["Item","Liquid"])) return;
   const result = duplicateItem(catalystBalance, inventoryState, itemId);
   if (!result.success) {
     const message = result.reason === "missing-prototype"
@@ -2648,7 +2650,7 @@ function performPrestige() {
   const preservedArtifactPins = (equipmentState.artifact || []).map((id,index) => Boolean(id && pinnedSlots[index]));
   const keptArtifactIds = new Set(preservedArtifactEquipment.filter(Boolean));
   const preservedArtifactAbilities = keepArtifacts || keptArtifactIds.size ? artifactAbilityState : null;
-  const preservedArtifacts = INVENTORY_ITEMS.filter(item => item.category === "artifact").map(item => ({
+  const preservedArtifacts = INVENTORY_ITEMS.filter(item => hasItemTag(item,"Artifact")).map(item => ({
     id:item.id,
     count:keepArtifacts ? Math.max(getInventoryCount(inventoryState,item.id),(equipmentState.artifact||[]).includes(item.id)?1:0)
       : 0,
@@ -3883,17 +3885,17 @@ elements.inventoryContent.addEventListener("click", (event) => {
   const item = inventoryItems.find(entry => entry.id === itemButton.dataset.itemId);
   if (!item) return;
   if (suppressEquipClickItemId === item.id) { suppressEquipClickItemId = null; return; }
-  const itemCategory = item.category || "item";
-  if (itemCategory !== activeCategory || !getInventoryActions(itemCategory).includes(selectedInventoryAction)) {
+  const itemCategory = activeCategory;
+  if (!hasItemTag(item,getInventoryCategoryTag(activeCategory)) || !getInventoryActions(item).includes(selectedInventoryAction)) {
     showToast("danger", "This click mode is not available for the selected Inventory category.");
     return;
   }
   if (selectedInventoryAction === "info") {
-    openItemDetails(item.id, itemButton.dataset.itemTag);
+    openItemDetails(item.id);
     return;
   }
   if (selectedInventoryAction === "duplicate") {
-    if (!["item", "liquid"].includes(itemCategory)) {
+    if (!hasAnyItemTag(item,["Item","Liquid"])) {
       showToast("danger", "Duplicate mode is only available in the Item and Liquid categories.");
       return;
     }
@@ -3913,7 +3915,7 @@ elements.inventoryContent.addEventListener("click", (event) => {
     return;
   }
   if (selectedInventoryAction === "drag") {
-    if (itemCategory === "item") {
+    if (hasItemTag(item,"Item")) {
       showToast("danger", "Drag mode is only available for Tool, Sword, and Artifact items.");
       return;
     }
@@ -4128,7 +4130,7 @@ elements.inventoryContent.addEventListener("pointerdown", event => {
   const button = event.target.closest(".inventory-item-button");
   if (!button || button.disabled) return;
   const item = inventoryItems.find(entry => entry.id === button.dataset.itemId);
-  if (!isEquippableItem(item) || item.category !== activeCategory || !canUseInventoryAction(item, "drag")) return;
+  if (!isEquippableItem(item) || !hasItemTag(item,getInventoryCategoryTag(activeCategory)) || !canUseInventoryAction(item, "drag")) return;
   event.preventDefault();
   if (button.setPointerCapture) button.setPointerCapture(event.pointerId);
   const ghost = document.createElement("div");
