@@ -21,6 +21,7 @@ import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, create
 import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=curse-of-regressions-save-20261224";
 import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, getSkillNodeResetPreview, refundSkillNodePoints, upgradeSkill } from "./skill-tree.js?v=auto-artifact-crafting-20261223";
 import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown, getSkillPointRecoveryPreview, restoreMissingPrestigeSkillPoints } from "./skill-points.js?v=multi-prestige-sp-recovery-20261224";
+import { withTimeout } from "./async-timeout.js?v=cloud-action-timeout-20261224";
 import { prepareCloudSession, backupCloudSaveLocally, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=cloud-progress-reset-20261221";
 import { hasItemTag, hasAnyItemTag, getInventoryCategoryTag } from "./item-tags.js?v=item-tags-system-20261224";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=item-tags-system-20261224";
@@ -787,7 +788,7 @@ async function persistGameProgressImmediately() {
   if (!persistGameProgress()) return false;
   const save = getCurrentGameSave();
   try {
-    const synced = await flushCloudSave(save);
+    const synced = await withTimeout(flushCloudSave(save), CLOUD_ACTION_TIMEOUT_MS, "Cloud Save is taking too long. Your local recovery copy is preserved; try again when online.");
     if (!synced) {
       queueCloudSave(save, gameSettings.cloudSaveIntervalMinutes);
       setCloudStatus("A local recovery backup was saved. Cloud Save will sync when your Google Account is connected.", "info");
@@ -3077,6 +3078,7 @@ function setMorePage(page = "menu") {
   elements.morePanel.scrollTop = 0;
 }
 
+const CLOUD_ACTION_TIMEOUT_MS = 15_000;
 const cloudAccountStatus = document.querySelector("#cloud-account-status");
 const cloudAccountUser = document.querySelector("#cloud-account-user");
 const cloudSignInButton = document.querySelector("#cloud-sign-in");
@@ -3197,7 +3199,7 @@ cloudSignOutButton.addEventListener("click", async () => {
   try {
     const currentSave = getCurrentGameSave();
     if (!currentSave) throw new Error("The current game progress could not be prepared for Cloud Save.");
-    const saved = await flushCloudSave(currentSave);
+    const saved = await withTimeout(flushCloudSave(currentSave), CLOUD_ACTION_TIMEOUT_MS, "Cloud Save is taking too long. You are still signed in; try signing out again when online.");
     if (!saved) throw new Error("Cloud Save is not ready. You are still signed in; reconnect and try again.");
     await signOutFromGoogle();
     try { sessionStorage.setItem("terra-beyond-reset-game-session", "true"); } catch {}
@@ -3214,7 +3216,7 @@ document.querySelector("#cloud-keep-local").addEventListener("click", async () =
   const button = document.querySelector("#cloud-keep-local");
   button.disabled = true;
   try {
-    await uploadCloudSave(getCurrentGameSave());
+    await withTimeout(uploadCloudSave(getCurrentGameSave()), CLOUD_ACTION_TIMEOUT_MS, "Cloud Save is taking too long. Check your connection; you are still signed in.");
     localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
     pendingCloudSave = null;
     pendingLegacySave = null;
@@ -3244,7 +3246,7 @@ document.querySelector("#cloud-import-legacy").addEventListener("click", async (
   if (!pendingLegacySave) return;
   button.disabled = true;
   try {
-    await uploadCloudSave(pendingLegacySave);
+    await withTimeout(uploadCloudSave(pendingLegacySave), CLOUD_ACTION_TIMEOUT_MS, "Import is taking too long. Check your connection and try again.");
     applyCloudSaveToGame(pendingLegacySave);
     localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
     useCloudSave(pendingLegacySave);
@@ -3295,7 +3297,7 @@ async function saveGameNow() {
       cloudSaveActionStatus.dataset.state = "empty";
       return;
     }
-    await uploadCloudSave(save);
+    await withTimeout(uploadCloudSave(save), CLOUD_ACTION_TIMEOUT_MS, "Cloud Save is taking too long. Check your connection and try again.");
     cloudSaveActionStatus.textContent = "Game progress saved to your Google Account at " + new Date().toLocaleTimeString() + ".";
     cloudSaveActionStatus.dataset.state = "saved";
   } catch (error) {
