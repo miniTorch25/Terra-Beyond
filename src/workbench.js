@@ -1,4 +1,4 @@
-import { INVENTORY_ITEMS } from "./inventory.js?v=item-tags-system-20261224";
+import { INVENTORY_ITEMS } from "./inventory.js?v=cloud-save-recovery-20261224";
 import { hasItemTag } from "./item-tags.js?v=item-tags-system-20261224";
 
 const freezeRecipe = (recipe) => Object.freeze({ ...recipe, materials: Object.freeze({ ...recipe.materials }), requirements: Object.freeze({ ...recipe.requirements }) });
