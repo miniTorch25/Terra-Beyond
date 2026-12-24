@@ -6,7 +6,7 @@ import {
   createFurnaceState, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue,
   insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace, getFurnaceRecipeStatus,
   serializeFurnaceState, restoreFurnaceState, migrateLegacyFurnaceState, getFurnaceEffectiveDuration, getFurnaceFuelDuration,
-  isFurnaceFuelItem, isFurnaceInputItem,
+  isFurnaceFuelItem, isFurnaceInputItem, isFurnaceOutputItem,
 } from "../src/furnace.js";
 import { ALLOY_SMELTER_RECIPES } from "../src/legacy-alloy-smelter.js";
 import { createInventoryState, addInventoryItem } from "../src/inventory-state.js";

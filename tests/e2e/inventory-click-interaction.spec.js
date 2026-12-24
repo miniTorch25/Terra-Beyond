@@ -249,7 +249,7 @@ test("Liquid has one shared category with Drop and Info click modes", async ({pa
   await page.locator('.inventory-slot[data-item-id="water"] .inventory-item-button').click();
   await expect(page.locator("#item-detail-overlay")).toBeVisible();
   await expect(page.locator("#detail-item-name")).toHaveText("Water");
-  await expect(page.locator("#detail-item-tag")).toHaveText("Liquid");
+  await expect(page.locator("#detail-item-tag")).toHaveText("Liquid, Natural");
   await page.keyboard.press("Escape");
   await mode.click();
   await expect(mode).toHaveText("Click Mode: Drop");

@@ -260,9 +260,13 @@ function persistInventoryUiState() {
   });
 }
 function getInventoryActions(category = activeCategory) {
-  const taggedCategory=typeof category==="string"?{tags:[getInventoryCategoryTag(category)]}:category;
-  if(hasAnyItemTag(taggedCategory,["Item","Liquid"]))return ["drop","info",...(gameSettings.hideDuplicateMode?[]:["duplicate"])];
-  if(hasAnyItemTag(taggedCategory,["Tool","Sword","Artifact"]))return ["info","equip","drag"];
+  if(typeof category==="string"){
+    const tag=getInventoryCategoryTag(category);
+    if(!tag)return [];
+    category={tags:[tag]};
+  }
+  if(hasAnyItemTag(category,["Item","Liquid"]))return ["drop","info",...(gameSettings.hideDuplicateMode?[]:["duplicate"])];
+  if(hasAnyItemTag(category,["Tool","Sword","Artifact"]))return ["info","equip","drag"];
   return [];
 }
 function getInventoryActionTitle(action) {

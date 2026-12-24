@@ -25,20 +25,21 @@ Every Inventory item has a `tags` array. Tags are the shared source of truth for
 | `Tool` | Equipment that belongs in Tool slots. |
 | `Sword` | Weapons that belong in Sword slots. |
 | `Artifact` | Equipment that belongs in Artifact slots. |
-| `Smelting` | Items consumed as Furnace processing materials or recipe-specific inputs/fuel when producing another item. |
+| `Smelting` | Input materials/components consumed by Furnace or Alloy processing, including fuel inputs. |
+| `Smelted` | Items produced as outputs by Furnace or Alloy processing. This is distinct from `Smelting`. |
 | `Fuel` | Items that can be loaded into the Furnace's actual Fuel slots and burned. |
 
-Tags are additive, not mutually exclusive. Examples include `Item + Natural + Smelting + Fuel` for Grass or Coal, `Item + Crafted + Smelting` for an alloy component, `Liquid + Natural` for Water, and `Liquid + Smelting + Fuel` for Petrol Can. Petrol Can is not Natural because it is produced by processing rather than collected from a natural source.
+Tags are additive, not mutually exclusive. Examples include `Item + Natural + Smelting + Fuel` for Grass or Coal, `Item + Crafted + Smelting` for an alloy component, `Liquid + Natural` for Water, and `Liquid + Smelting + Fuel + Smelted` for Petrol Can. Petrol Can is not Natural because it is produced by processing rather than collected from a natural source.
 
 ### Rules for adding or changing an item
 
 1. Set exactly one primary type tag: `Item`, `Liquid`, `Tool`, `Sword`, or `Artifact`.
 2. Add `Natural` only when the item is obtained directly from a block drop, natural Liquid Source, or another explicitly natural world source.
 3. Add `Crafted` only when the item is an output in the Crafting Table item recipe catalog (`RECIPES.item`). Tool and Artifact recipes use their equipment tags instead.
-4. Add `Smelting` when the item is a material or recipe-specific input consumed by a Furnace/Alloy process. Add `Fuel` as well only when it can be burned from the Furnace Fuel slots.
+4. Add `Smelting` when the item is a material or recipe-specific input consumed by a Furnace/Alloy process. Add `Fuel` as well only when it can be burned from the Furnace Fuel slots. Add `Smelted` when the item is an output in `FURNACE_ALL_RECIPES`; a recipe output may also carry another applicable tag.
 5. Keep the item's existing stable ID and sprite paths. Tags are static item metadata and do not change the Cloud Save schema.
 
-The canonical definitions and helper functions are in `src/item-tags.js`. Item assignments and the Natural, Crafting Table output, Smelting, and Fuel registries are in `src/inventory.js`. Use `hasItemTag` / `hasAnyItemTag` rather than checking item category strings or a single tag field. Equipment slots, Item Hotbar eligibility, Inventory actions, Crafting Table output validation, Furnace smelting eligibility, and Furnace Fuel loading/rendering are Tag-driven. The legacy `category` property remains only as compatibility metadata; do not use it as the gameplay source of truth.
+The canonical definitions and helper functions are in `src/item-tags.js`. Item assignments and the Natural, Crafting Table output, Smelting input, Smelted output, and Fuel registries are in `src/inventory.js`. Use `hasItemTag` / `hasAnyItemTag` rather than checking item category strings or a single tag field. Equipment slots, Item Hotbar eligibility, Inventory actions, Crafting Table output validation, Furnace input eligibility, Furnace output validation, and Furnace Fuel loading/rendering are Tag-driven. The legacy `category` property remains only as compatibility metadata; do not use it as the gameplay source of truth.
 
 ## Game progress and Google Cloud Save
 

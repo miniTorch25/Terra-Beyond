@@ -50,14 +50,15 @@ Every Inventory item definition uses a `tags` array from `src/item-tags.js`; the
 | `Tool` | Equipment assigned to Tool slots. |
 | `Sword` | Equipment assigned to Sword slots. |
 | `Artifact` | Equipment assigned to Artifact slots. |
-| `Smelting` | Components and recipe-specific input items consumed by Furnace/Alloy processing. |
+| `Smelting` | Components and recipe-specific input items consumed by Furnace/Alloy processing, including fuel inputs. |
+| `Smelted` | Outputs produced by Furnace/Alloy recipes. Keep distinct from `Smelting`, which means inputs. |
 | `Fuel` | Items valid for the Furnace's three actual Fuel slots. |
 
 - Use `hasItemTag(item, tag)` or `hasAnyItemTag(item, tags)` from `src/item-tags.js`; do not write new gameplay checks against `item.category`, `item.tag`, or a parallel allow-list.
-- Assign the primary type tag plus any applicable functional tags. Example: Coal is `Item + Natural + Smelting + Fuel`; Water is `Liquid + Natural`; Petrol Can is `Liquid + Smelting + Fuel`.
-- Item metadata and tag assignments live in `src/inventory.js`. Keep `NATURAL_ITEM_IDS`, `CRAFTED_TABLE_ITEM_IDS`, `SMELTING_ITEM_IDS`, and `FUEL_ITEM_IDS` aligned with block drops, `RECIPES.item`, and `FURNACE_ALL_RECIPES`.
+- Assign the primary type tag plus any applicable functional tags. Example: Coal is `Item + Natural + Smelting + Fuel`; Water is `Liquid + Natural`; Petrol Can is `Liquid + Smelting + Fuel + Smelted` because it is an Alloy output and can itself be burned.
+- Item metadata and tag assignments live in `src/inventory.js`. Keep `NATURAL_ITEM_IDS`, `CRAFTED_TABLE_ITEM_IDS`, `SMELTING_ITEM_IDS`, `SMELTED_ITEM_IDS`, and `FUEL_ITEM_IDS` aligned with block drops, `RECIPES.item`, and `FURNACE_ALL_RECIPES`.
 - Crafting Table item outputs must carry `Crafted`; Tool and Artifact recipes must carry their matching equipment tag. `src/workbench.js` validates the output tag before showing or executing a recipe.
-- Equipment slot selection uses Tool/Sword/Artifact tags. Item Hotbar and Item/Liquid inventory actions use Item/Liquid tags. Furnace processing inputs and real Fuel eligibility use Smelting/Fuel tags; duration tables supply timing values only.
+- Equipment slot selection uses Tool/Sword/Artifact tags. Item Hotbar and Item/Liquid inventory actions use Item/Liquid tags. Furnace inputs must carry `Smelting`, recipe outputs must carry `Smelted`, and real Fuel eligibility uses `Fuel`; duration tables supply timing values only.
 - The old `category` property is retained as compatibility/display metadata. New gameplay behavior must use tags. Tags are static catalog metadata and do not alter the save schema or stable item IDs.
 
 ## Stable biome IDs and theme coverage

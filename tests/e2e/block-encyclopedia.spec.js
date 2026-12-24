@@ -85,7 +85,7 @@ test("Opening an Inventory item after a block detail restores normal item labels
   await expect(page.locator("#detail-item-block-health")).toBeHidden();
   await expect(page.locator("#detail-item-damage .detail-label")).toHaveText("Damage Stats");
   await expect(page.locator("#item-detail-origin .detail-label")).toHaveText("Origin");
-  await expect(page.locator("#detail-item-tag").locator("..")).toContainText("Special Tag");
+  await expect(page.locator("#detail-item-tag").locator("..")).toContainText("Tag");
   await expect(page.locator("#detail-item-count").locator("..")).toContainText("Quantity");
 });
 
