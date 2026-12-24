@@ -450,7 +450,7 @@ export async function completeCloudSaveReset(cleanSave, expectedUserId = null) {
           || (auth?.currentUser?.uid || null) !== expectedUserId) {
           throw new Error("The active Google Account changed before the new empty save could be written.");
         }
-        await writeSave(user, cleanSave);
+        return await writeSave(user, cleanSave);
       });
       writeQueue = write.catch(() => {});
       cloudRevision = await write;
