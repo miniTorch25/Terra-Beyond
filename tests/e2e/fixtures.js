@@ -88,6 +88,16 @@ export async function setDoc(reference, value) {
     }, 0);
   }
 }
+export async function runTransaction(db, callback) {
+  const writes = [];
+  const transaction = {
+    get: getDoc,
+    set(reference, value) { writes.push({ reference, value }); },
+  };
+  const result = await callback(transaction);
+  for (const write of writes) await setDoc(write.reference, write.value);
+  return result;
+}
 export async function deleteDoc(reference) {
   if (window.__TB_E2E_FIRESTORE_DELETE_ERROR__) {
     throw new Error("Mock Cloud Save deletion failed.");
