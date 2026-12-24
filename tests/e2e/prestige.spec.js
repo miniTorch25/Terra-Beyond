@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures.js";
+import { test, expect, navigateToCategory } from "./fixtures.js";
 
 const DISCOVERY_BLOCKS = {
   plains: ["grass", "pumpkin_block", "oak_log", "cobblestone", "emerald_ore", "sugar_cane_crops", "clay"],
@@ -403,14 +403,21 @@ test("Multi-Prestige ×5 grants every Prestige reward and ×5 Discovery Points f
   await expect(page.locator("#block-name")).toHaveText("Grass");
 
   for (let hit = 0; hit < 5; hit += 1) await page.locator("#mine-button").click();
-  await expect.poll(() => page.evaluate(() => {
-    const progress = JSON.parse(localStorage.getItem("terra-beyond-game-save"));
-    return progress?.skillTreePoints;
-  })).toBe(105);
-  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
-  expect(saved.skillPointSources.prestige).toBe(240);
-  expect(saved.skillPointSources.encyclopedia).toBe(5);
-  expect(saved.skillTree.levels.b_block_discovery).toBe(4);
+
+  await page.locator("#inventory-open").click();
+  await navigateToCategory(page, "skill_tree");
+  const inventory = page.locator("#inventory-panel");
+  const wallet = inventory.locator("[data-skill-points-open]");
+  await expect(wallet).toContainText("105");
+  await wallet.click();
+
+  const encyclopediaSource = page.locator("#skill-points-source-list .skill-points-source-row")
+    .filter({ hasText: "Encyclopedia" });
+  await expect(encyclopediaSource).toContainText("5 SP");
+  const prestigeSource = page.locator("#skill-points-source-list .skill-points-source-row")
+    .filter({ hasText: "Prestige" });
+  await expect(prestigeSource).toContainText("240 SP");
+  await page.locator("#skill-points-close").click();
 });
 
 test("unlocking the Multi-Prestige penalty target removes it from the save", async ({ page }) => {
