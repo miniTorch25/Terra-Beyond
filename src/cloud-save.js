@@ -59,6 +59,15 @@ function validateSave(save) {
   const bytes = new TextEncoder().encode(JSON.stringify(save)).length;
   if (bytes > 900 * 1024) throw new Error("This save is too large to upload safely to Cloud Save.");
 }
+function sameSaveExceptTimestamp(left, right) {
+  if (!left || !right) return false;
+  const normalize = save => {
+    const copy = { ...save };
+    delete copy.savedAt;
+    return JSON.stringify(copy);
+  };
+  try { return normalize(left) === normalize(right); } catch { return false; }
+}
 function waitForInitialUser() {
   if (!initialAuthPromise) {
     initialAuthPromise = new Promise((resolve, reject) => {
@@ -242,7 +251,11 @@ export async function prepareCloudSession(legacySave = null) {
     validateSave(data.gameProgress);
     const updatedAt = data.updatedAt?.toDate?.() || null;
     const cloudSavedAt = updatedAt?.getTime?.() || data.gameProgress.savedAt || 0;
-    const hasNewerLocalProgress = Boolean(localCandidate && (localCandidate.savedAt || 0) > cloudSavedAt);
+    const hasNewerLocalProgress = Boolean(
+      localCandidate
+      && (localCandidate.savedAt || 0) > cloudSavedAt
+      && !sameSaveExceptTimestamp(localCandidate, data.gameProgress)
+    );
     cloudRevision = Number.isSafeInteger(data.revision) && data.revision >= 0 ? data.revision : 0;
     return {
       user,
