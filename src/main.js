@@ -21,7 +21,7 @@ import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, create
 import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=curse-of-regressions-save-20261224";
 import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, getSkillNodeResetPreview, refundSkillNodePoints, upgradeSkill } from "./skill-tree.js?v=auto-artifact-crafting-20261223";
 import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown, getSkillPointRecoveryPreview, restoreMissingPrestigeSkillPoints } from "./skill-points.js?v=multi-prestige-sp-recovery-20261224";
-import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=cloud-progress-reset-20261221";
+import { prepareCloudSession, backupCloudSaveLocally, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=cloud-progress-reset-20261221";
 import { hasItemTag, hasAnyItemTag, getInventoryCategoryTag } from "./item-tags.js?v=item-tags-system-20261224";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=item-tags-system-20261224";
 import { advanceBuffState, coolHotPenaltyWithColdWater, createBuffState, getActiveBuffs, getArtifactBuffCooldownMultiplier, getCurseOfRegressionsBuff, getHotPenaltyPercent, getMiningCooldownMs } from "./buffs.js?v=curse-of-regressions-20261224";
@@ -773,6 +773,7 @@ function persistGameProgress({ flush = false } = {}) {
   // E2E compatibility only: keep legacy test assertions readable while the
   // browser suite exercises the mocked Firestore path. Normal gameplay never
   // sets this flag and never writes progress to LocalStorage.
+  backupCloudSaveLocally(save);
   if (window.__TB_E2E_CLOUD__ === true) {
     try { localStorage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(save)); } catch {}
   }
@@ -787,7 +788,10 @@ async function persistGameProgressImmediately() {
   const save = getCurrentGameSave();
   try {
     const synced = await flushCloudSave(save);
-    if (!synced) queueCloudSave(save, gameSettings.cloudSaveIntervalMinutes);
+    if (!synced) {
+      queueCloudSave(save, gameSettings.cloudSaveIntervalMinutes);
+      setCloudStatus("A local recovery backup was saved. Cloud Save will sync when your Google Account is connected.", "info");
+    }
     return synced;
   } catch (error) {
     queueCloudSave(save, gameSettings.cloudSaveIntervalMinutes);
@@ -2862,7 +2866,7 @@ function closePrestigeConfirmation() {
   selectedPrestigeCount = 1;
 }
 
-function performPrestige() {
+async function performPrestige() {
   const eligibility = getCurrentPrestigeEligibility();
   if (!eligibility.allowed) {
     closePrestigeConfirmation();
@@ -2943,7 +2947,7 @@ function performPrestige() {
   render();
   renderWorkbench();
   renderGear();
-  persistGameProgress();
+  await persistGameProgressImmediately();
   activeMapMode = "biome";
   activeMapAct = 1;
   elements.helper.textContent = "Prestige " + prestigeCount + "× complete. +" + totalPrestigeReward + " Skill Points.";
