@@ -3294,7 +3294,7 @@ async function saveGameNow() {
       return;
     }
     if (!isCloudSyncReady()) {
-      cloudSaveActionStatus.textContent = "Sign in with Google before saving. While signed out, progress is temporary and is not stored in an account.";
+      cloudSaveActionStatus.textContent = "Sign in with Google to sync progress. A local recovery copy remains on this device while signed out.";
       cloudSaveActionStatus.dataset.state = "empty";
       return;
     }
