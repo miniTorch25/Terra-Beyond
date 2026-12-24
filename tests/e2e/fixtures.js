@@ -80,6 +80,8 @@ export async function setDoc(reference, value) {
     // Defer the legacy assertion mirror until the production migration
     // callback has removed the device save.
     setTimeout(() => {
+      const latest = localStorage.getItem(USER_SAVE_PREFIX + reference.userId);
+      if (latest !== serialized) return;
       if (window.__TB_E2E_CLEAR_GAME_SAVE_MIRROR__ !== true) {
         localStorage.setItem("terra-beyond-game-save", JSON.stringify(value.gameProgress));
       }
