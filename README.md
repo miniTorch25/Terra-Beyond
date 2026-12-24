@@ -60,6 +60,8 @@ A device-local recovery snapshot is also written after progress changes, scoped 
 
 The former **Backup and Delete** page and its **Download Backup** and **Restore Backup** actions are no longer part of the interface. **Save Game Now** is the only manual game-progress action on the Google Account page.
 
+Firestore access rules are maintained in `firestore.rules` and configured by `firebase.json` for the `terra-beyond` project. They must be deployed to Firebase (for example, with `firebase deploy --only firestore:rules`) before they protect the live database; the GitHub Pages workflow does not deploy Firebase rules.
+
 ## Item Hotbar
 
 The in-game Hotbar has three rows below the mining area: six Tool/Weapon slots, six Artifact slots, and six Item Hotbar slots. Item Hotbar accepts ordinary Items and Liquids only; Tools, Swords, and Artifacts remain in their dedicated rows.
