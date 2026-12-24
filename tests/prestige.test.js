@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { getMultiPrestigeDiscoveryMultiplier } from "../src/prestige.js";
 import { BIOMES } from "../src/biomes.js";
 import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, getMultiPrestigeMaxCount, getPrestigePenaltyBiomeId, MAX_PRESTIGE_LEVEL } from "../src/prestige.js";
 
@@ -162,4 +163,12 @@ test("Multi-Prestige penalty target follows the latest eligible released biome",
   assert.equal(getPrestigePenaltyBiomeId(BIOMES, 5), "ocean");
   assert.equal(getPrestigePenaltyBiomeId(BIOMES, 7), "lava_fields");
   assert.equal(getPrestigePenaltyBiomeId(BIOMES, 12), "lava_fields");
+});
+
+
+test("Multi-Prestige batch size independently sets the Discovery reward multiplier", () => {
+  assert.equal(getMultiPrestigeDiscoveryMultiplier(1), 1);
+  assert.equal(getMultiPrestigeDiscoveryMultiplier(2), 2);
+  assert.equal(getMultiPrestigeDiscoveryMultiplier(5), 5);
+  assert.equal(getMultiPrestigeDiscoveryMultiplier(0), 1);
 });
