@@ -1,3 +1,5 @@
+import { INVENTORY_ITEMS } from "./inventory.js?v=item-tags-system-20261224";
+import { hasItemTag } from "./item-tags.js?v=item-tags-system-20261224";
 import { addInventoryItem, getInventoryCount } from "./inventory-state.js";
 import { ALLOY_SMELTER_RECIPES, restoreAlloySmelterState } from "./legacy-alloy-smelter.js";
 
@@ -10,7 +12,7 @@ export const FURNACE_FUEL_DURATIONS = Object.freeze({
 });
 
 export function getFurnaceFuelDuration(itemId, extraSeconds = 0) {
-  const baseDuration = FURNACE_FUEL_DURATIONS[itemId] || 0;
+  const baseDuration = isFurnaceFuelItem(itemId) ? FURNACE_FUEL_DURATIONS[itemId] || 0 : 0;
   if (baseDuration === 0) return 0;
   const bonus = Number.isFinite(extraSeconds) ? Math.max(0, extraSeconds) : 0;
   return baseDuration + bonus;
@@ -150,7 +152,7 @@ export function cancelAllFurnaceQueue(state,inventoryState){
 }
 
 export function insertFurnaceFuel(state,inventoryState,itemId,amount=Math.min(20,getInventoryCount(inventoryState,itemId))){
-  if(!Object.hasOwn(FURNACE_FUEL_DURATIONS,itemId))return {success:false,reason:"invalid-item",furnaceState:state,inventoryState};
+  if(!isFurnaceFuelItem(itemId))return {success:false,reason:"invalid-item",furnaceState:state,inventoryState};
   const owned=getInventoryCount(inventoryState,itemId);
   if(!Number.isSafeInteger(amount)||amount<1||amount>owned)return {success:false,reason:owned<1?"not-owned":"invalid-amount",furnaceState:state,inventoryState};
   const sameIndex=state.fuels.findIndex(slot=>slot?.itemId===itemId);
@@ -250,7 +252,7 @@ export function migrateLegacyFurnaceState(savedFurnace,savedAlloySmelter,extraFu
     }
   }else{
     for(const slot of furnace.inputs||[]){
-      if(!slot||!FURNACE_RECIPES[slot.itemId])continue;
+      if(!slot||!isFurnaceInputItem(slot.itemId))continue;
       const itemId=FURNACE_RECIPES[slot.itemId];
       addEntry(recipeById.get(itemId),slot.count,entries.length===0?Math.max(0,Math.floor(furnace.progressSeconds||0)):0);
     }
@@ -274,12 +276,12 @@ export function migrateLegacyFurnaceState(savedFurnace,savedAlloySmelter,extraFu
   let fuels,burningFuelItemId=null,fuelRemainingSeconds=0;
   if(currentFurnaceState){
     fuels=cloneSlots(currentFurnaceState.fuels,FURNACE_FUEL_SLOTS.length)
-      .filter(slot=>slot&&Object.hasOwn(FURNACE_FUEL_DURATIONS,slot.itemId));
+      .filter(slot=>slot&&isFurnaceFuelItem(slot.itemId));
     burningFuelItemId=currentFurnaceState.burningFuelItemId;
     fuelRemainingSeconds=currentFurnaceState.fuelRemainingSeconds;
   }else{
     fuels=cloneSlots(furnace.fuels,FURNACE_FUEL_SLOTS.length)
-      .filter(slot=>slot&&Object.hasOwn(FURNACE_FUEL_DURATIONS,slot.itemId));
+      .filter(slot=>slot&&isFurnaceFuelItem(slot.itemId));
     const firstFuel=fuels[0];
     if(firstFuel&&Number.isFinite(furnace.fuelRemainingSeconds)&&furnace.fuelRemainingSeconds>0
       &&furnace.fuelRemainingSeconds<=getFurnaceFuelDuration(firstFuel.itemId,extraFuelSeconds)){
@@ -311,9 +313,9 @@ export function restoreFurnaceState(saved,extraFuelSeconds=0,smeltTimeReduction=
   const active=activeSlotIndex>=0?queue[activeSlotIndex]:null;
   const progressSeconds=active&&Number.isFinite(saved.progressSeconds)
     ?Math.max(0,Math.min(getFurnaceEffectiveDuration(active.recipe,{common:smeltTimeReduction,alloy:smeltTimeReduction})-0.01,saved.progressSeconds)):0;
-  const fuels=cloneSlots(saved.fuels,FURNACE_FUEL_SLOTS.length).filter(slot=>slot&&Object.hasOwn(FURNACE_FUEL_DURATIONS,slot.itemId));
+  const fuels=cloneSlots(saved.fuels,FURNACE_FUEL_SLOTS.length).filter(slot=>slot&&isFurnaceFuelItem(slot.itemId));
   const normalizedFuels=[...fuels,...emptySlots(FURNACE_FUEL_SLOTS.length-fuels.length)];
-  const burningFuelItemId=Object.hasOwn(FURNACE_FUEL_DURATIONS,saved.burningFuelItemId)?saved.burningFuelItemId:null;
+  const burningFuelItemId=isFurnaceFuelItem(saved.burningFuelItemId)?saved.burningFuelItemId:null;
   const maxFuel=burningFuelItemId?getFurnaceFuelDuration(burningFuelItemId,extraFuelSeconds):0;
   const fuelRemainingSeconds=burningFuelItemId&&Number.isFinite(saved.fuelRemainingSeconds)
     ?Math.max(0,Math.min(maxFuel,saved.fuelRemainingSeconds)):0;
@@ -329,6 +331,12 @@ export function serializeFurnaceState(state){
     fuelRemainingSeconds:state?.fuelRemainingSeconds??0};
 }
 
-// Compatibility predicates retained for older code paths and external callers.
-export function isFurnaceInputItem(itemId){return Object.hasOwn(FURNACE_RECIPES,itemId);}
-export function isFurnaceFuelItem(itemId){return Object.hasOwn(FURNACE_FUEL_DURATIONS,itemId);}
+// Tag-driven predicates. Duration and recipe maps provide processing values.
+export function isFurnaceInputItem(itemId){
+  const item=INVENTORY_ITEMS.find(entry=>entry.id===itemId);
+  return hasItemTag(item,"Smelting")&&Object.hasOwn(FURNACE_RECIPES,itemId);
+}
+export function isFurnaceFuelItem(itemId){
+  const item=INVENTORY_ITEMS.find(entry=>entry.id===itemId);
+  return hasItemTag(item,"Fuel")&&Object.hasOwn(FURNACE_FUEL_DURATIONS,itemId);
+}

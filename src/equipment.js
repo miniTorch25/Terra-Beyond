@@ -1,9 +1,13 @@
+import { hasItemTag } from "./item-tags.js?v=item-tags-system-20261224";
+
 export const EQUIPMENT_SLOT_COUNTS = Object.freeze({ tool: 3, sword: 3, artifact: 6 });
 export function createEquipmentState() {
   return { ...Object.fromEntries(Object.entries(EQUIPMENT_SLOT_COUNTS).map(([type, count]) => [type, Array(count).fill(null)])), artifactPinnedSlots: Array(EQUIPMENT_SLOT_COUNTS.artifact).fill(false) };
 }
 export function getEquipmentSlot(item) {
-  return item?.disabled === true ? null : ["tool", "sword", "artifact"].includes(item?.category) ? item.category : null;
+  if(item?.disabled===true)return null;
+  for(const tag of ["Tool","Sword","Artifact"])if(hasItemTag(item,tag))return tag.toLowerCase();
+  return null;
 }
 export function isEquippableItem(item) { return getEquipmentSlot(item) !== null; }
 export function isEquipmentSlotUnlocked(type, index, bonuses = {}) {

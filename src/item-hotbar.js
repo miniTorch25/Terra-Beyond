@@ -1,3 +1,5 @@
+import { hasAnyItemTag } from "./item-tags.js?v=item-tags-system-20261224";
+
 export const ITEM_HOTBAR_SLOT_COUNT = 6;
 
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({
@@ -9,8 +11,7 @@ export function createItemHotbarState() {
 }
 
 export function isItemHotbarItem(item) {
-  const category = item?.category || "item";
-  return Boolean(item && item.disabled !== true && (category === "item" || category === "liquid"));
+  return Boolean(item && item.disabled !== true && hasAnyItemTag(item,["Item","Liquid"]));
 }
 
 export function normalizeItemHotbarState(savedSlots, inventoryItems = []) {
