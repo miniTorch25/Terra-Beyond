@@ -69,6 +69,31 @@ function sameSaveExceptTimestamp(left, right) {
   };
   try { return normalize(left) === normalize(right); } catch { return false; }
 }
+function sameDurableGuestProgress(left, right) {
+  if (!left || !right) return false;
+  const keys = [
+    "currentBiomeId", "currentSubbiomeId", "unlockedBiomeIds", "unlockedSubbiomeIds",
+    "blockId", "blockHp", "waterPuddle", "waterPuddleType", "waterSourcePercent",
+    "inventoryCounts", "detachedItems", "nextWorldItemId", "catalystBalance",
+    "prestigeLevel", "multiPrestigePenaltyBiomeId", "multiPrestigeDiscoveryMultiplier",
+    "skillTreePoints", "skillTree", "skillPointSources", "destroyedBlockCounts",
+    "discoveredBlockIds", "unlockedStations", "craftedRecipes", "furnaceState",
+    "equipment", "itemHotbar",
+  ];
+  const abilities = save => Object.fromEntries(
+    Object.entries(save.artifactAbilityState || {}).map(([id, value]) => [id, {
+      usesRemaining: value?.usesRemaining ?? null,
+      coolingDown: Number.isFinite(value?.cooldownEndsAt),
+    }]),
+  );
+  try {
+    const select = save => Object.fromEntries(keys.map(key => [key, save[key] ?? null]));
+    return JSON.stringify({ ...select(left), artifactAbilityState: abilities(left) })
+      === JSON.stringify({ ...select(right), artifactAbilityState: abilities(right) });
+  } catch {
+    return false;
+  }
+}
 function waitForInitialUser() {
   if (!initialAuthPromise) {
     initialAuthPromise = new Promise((resolve, reject) => {
@@ -355,7 +380,7 @@ export function setCloudSaveIntervalMinutes(minutes) {
 export function queueCloudSave(save, intervalMinutes = saveIntervalMinutes) {
   if (cloudResetInProgress || !save) return;
   if (!currentUser) {
-    if (!guestSessionHasProgress && (!guestBaselineSave || !sameSaveExceptTimestamp(save, guestBaselineSave))) {
+    if (!guestSessionHasProgress && (!guestBaselineSave || !sameDurableGuestProgress(save, guestBaselineSave))) {
       guestSessionHasProgress = true;
     }
     return;
