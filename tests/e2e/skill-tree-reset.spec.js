@@ -223,9 +223,9 @@ test("Restore & Recalculate counts an owned Prestige SP bonus before resetting t
   await expect(reset).toBeEnabled();
   await reset.click();
   const dialog = page.locator("#skill-tree-reset-overlay");
-  await expect(dialog.locator("#skill-tree-reset-invested")).toHaveText("1,000 SP");
+  await expect(dialog.locator("#skill-tree-reset-invested")).toHaveText("1k SP");
   await expect(dialog.locator("#skill-tree-reset-recovery")).toHaveText("95 SP");
-  await expect(dialog.locator("#skill-tree-reset-result")).toHaveText("1,095 SP");
+  await expect(dialog.locator("#skill-tree-reset-result")).toHaveText("1.1k SP");
   await dialog.locator("#skill-tree-reset-confirm").click();
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
