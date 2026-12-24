@@ -49,6 +49,9 @@ test("locked biome details mark missing materials and disable Confirm", async ({
 test("attempting an unavailable craft shows yellow resource advice", async ({ page }) => {
   await page.goto("/");
   await page.locator("#craft-open").click();
+  // This test injects a synthetic recipe button, so expose the recipe scroller
+  // without leaving the locked-station card competing for the same flex space.
+  await page.locator("#crafting-table-locked").evaluate((card) => { card.hidden = true; });
   await page.locator("#workbench-crafting").evaluate((panel) => { panel.hidden = false; });
   await page.locator("#workbench-recipes").evaluate((container) => {
     const button = document.createElement("button");
