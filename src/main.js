@@ -3154,6 +3154,7 @@ initializeCloudSave({
   onRestore: save => {
     applyCloudSaveToGame(save);
     useCloudSave(save);
+    backupCloudSaveLocally(save);
     persistPendingSkillTreeMigration();
     if (window.__TB_E2E_CLOUD__ !== true) localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
     pendingCloudSave = null;
@@ -3227,6 +3228,7 @@ document.querySelector("#cloud-use-remote").addEventListener("click", () => {
   try {
     applyCloudSaveToGame(pendingCloudSave);
     useCloudSave(pendingCloudSave);
+    backupCloudSaveLocally(pendingCloudSave);
     persistPendingSkillTreeMigration();
     localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
     pendingCloudSave = null;
