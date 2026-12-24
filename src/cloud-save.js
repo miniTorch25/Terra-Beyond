@@ -161,7 +161,7 @@ async function runQueuedCloudSave() {
   autoSaveInProgress = true;
   try {
     await writeCloudSave(save, user);
-    saveRetryDelayMs = 5000;
+    saveRetryDelayMs = 0;
   } catch (error) {
     // Keep the failed snapshot unless a newer save has already been queued.
     queueFailedSaveForRetry(save, true);
@@ -342,6 +342,7 @@ export async function retryCloudConnection() {
     const snapshot = await sdk.getDoc(saveRef(user.uid));
     if (!isCurrentAuthChange(user, changeVersion)) return false;
     if (!snapshot.exists()) {
+      cloudRevision = 0;
       if (sessionOwnerUid && sessionOwnerUid !== user.uid) {
         legacyMigratedHandler(true);
         status("This Google Account has no Cloud Save. Starting a separate game session…", "loading");
@@ -452,14 +453,16 @@ export async function completeCloudSaveReset(cleanSave, expectedUserId = null) {
         await writeSave(user, cleanSave);
       });
       writeQueue = write.catch(() => {});
-      await write;
+      cloudRevision = await write;
       sessionOwnerUid = expectedUserId;
       syncReady = true;
       lastSuccessfulSaveAt = Date.now();
+      backupCloudSaveLocally(cleanSave);
       status("Cloud Save reset. A new empty game has been saved to this Google Account.", "saved");
     } else {
       sessionOwnerUid = null;
       syncReady = false;
+      backupCloudSaveLocally(cleanSave);
       status("The local game session was reset. Sign in to save progress to Cloud Save.", "info");
     }
     cloudResetInProgress = false;
