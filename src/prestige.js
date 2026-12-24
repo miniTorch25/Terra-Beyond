@@ -2,6 +2,12 @@ export const MAX_PRESTIGE_LEVEL = 15;
 export const MULTI_PRESTIGE_UNLOCK_LEVEL = 5;
 export const MAX_MULTI_PRESTIGE_COUNT = 5;
 
+/** Discovery reward multiplier granted by the most recent Multi-Prestige batch. */
+export function getMultiPrestigeDiscoveryMultiplier(prestigeCount) {
+  if (!Number.isSafeInteger(prestigeCount) || prestigeCount < 1) return 1;
+  return Math.min(MAX_MULTI_PRESTIGE_COUNT, prestigeCount);
+}
+
 export function getMultiPrestigeMaxCount(biomes, unlockedBiomeIds, prestigeLevel = 0) {
   if (!Array.isArray(biomes) || !(unlockedBiomeIds instanceof Set)
     || !Number.isSafeInteger(prestigeLevel) || prestigeLevel < 0) {
