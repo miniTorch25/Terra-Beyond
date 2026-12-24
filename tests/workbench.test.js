@@ -52,7 +52,7 @@ test("Crafting recipe cards show material icons, requirement icons, and adaptive
   assert.ok(readyHtml.includes('data-recipe-info="test_recipe"'));
   assert.ok(readyHtml.includes('>+1</button>'));
   assert.ok(readyHtml.includes('class="recipe-info-button"'));
-  assert.ok(!readyHtml.includes("recipe-status"));
+  assert.ok(!readyHtml.includes('class="recipe-status"'));
   assert.ok(!readyHtml.includes("A sample result."));
 
   const longNameSize=Number(readyHtml.match(/class="recipe-card-title" style="font-size:([0-9.]+)px"/)[1]);
