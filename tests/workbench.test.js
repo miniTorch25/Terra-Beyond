@@ -64,6 +64,18 @@ test("Crafting recipe cards use a horizontal item layout and status-specific col
   assert.ok(craftedHtml.includes('title="Craft Test Item ×1. Already crafted"'));
 });
 
+test("Furnace costs 45 Cobble Rock and 1 Coal, without consuming Stone",()=>{
+ assert.deepEqual(FURNACE_COST,{cobble_rock:45,coal:1});
+ const r=unlockFurnace(createWorkbenchState(),invWith({stone_item:10,coal:1,cobble_rock:45}));
+ assert.equal(r.success,true);assert.equal(r.workbenchState.unlockedStations.has("furnace"),true);
+ assert.equal(r.inventoryState.counts.stone_item,10);assert.equal(r.inventoryState.counts.coal,0);assert.equal(r.inventoryState.counts.cobble_rock,0);
+});
+test("Furnace cannot unlock without all required Cave resources",()=>{
+ const r=unlockFurnace(createWorkbenchState(),invWith({stone_item:10,coal:1,cobble_rock:44}));
+ assert.equal(r.success,false);assert.equal(r.reason,"missing-materials");
+ assert.equal(r.inventoryState.counts.stone_item,10);assert.equal(r.inventoryState.counts.coal,1);assert.equal(r.inventoryState.counts.cobble_rock,44);
+});
+
 test("Ice Pick recipe consumes 12 Ice Shard, 6 Spruce Wood and 12 Grass with no prerequisite",()=>{
  const recipe=RECIPES.tool.find(r=>r.id==="ice_pick");
  assert.deepEqual(recipe.materials,{ice_shard:12,spruce_wood:6,item_grass:12});

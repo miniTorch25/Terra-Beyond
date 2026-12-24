@@ -481,7 +481,7 @@ test("Crafting cards use horizontal layout, status colors, and recipe details", 
   await expect(recipe.locator(".recipe-material-preview .recipe-ingredient")).toHaveCount(0);
   await expect(recipe).toHaveClass(/is-ready/);
 
-  const columnCount=async()=>page.locator("#workbench-recipes").evaluate(node=>getComputedStyle(node).gridTemplateColumns.trim().split(/\\s+/).length);
+  const columnCount=async()=>page.locator("#workbench-recipes").evaluate(node=>getComputedStyle(node).gridTemplateColumns.trim().split(" ").length);
   expect(await columnCount()).toBe(2);
   await page.setViewportSize({width:700,height:812});
   expect(await columnCount()).toBe(3);
@@ -497,6 +497,7 @@ test("Crafting cards use horizontal layout, status colors, and recipe details", 
   const insufficientBorder=await insufficient.evaluate(card=>getComputedStyle(card).borderTopColor);
   expect(insufficientBorder).toBe("rgb(216, 90, 90)");
 
+  await page.locator('[data-craft-category="tool"]').click();
   const unavailable=page.locator("#workbench-recipes .recipe-card.is-unavailable").first();
   await expect(unavailable).toBeVisible();
   await expect(unavailable.locator(".recipe-card-action")).toBeDisabled();
@@ -504,6 +505,7 @@ test("Crafting cards use horizontal layout, status colors, and recipe details", 
   const unavailableBorder=await unavailable.evaluate(card=>getComputedStyle(card).borderTopColor);
   expect(unavailableBorder).toBe("rgb(115, 126, 137)");
 
+  await page.locator('[data-craft-category="artifact"]').click();
   const infoButton=recipe.locator(".recipe-info-button");
   const geometry=await recipe.evaluate(card=>{
     const cardRect=card.getBoundingClientRect();
@@ -542,8 +544,7 @@ test("Crafting cards use horizontal layout, status colors, and recipe details", 
   await expect(page.locator("#helper-text")).toContainText("Crafted Picking Gloves ×1");
   await expect(page.locator("#recipe-detail-status")).toHaveText("Already crafted");
   await expect(page.locator("#recipe-detail-craft")).toBeDisabled();
-  await expect(recipe).toHaveClass(/is-unavailable/);
-  expect(await recipe.evaluate(card=>getComputedStyle(card).borderTopColor)).toBe("rgb(115, 126, 137)");
+  await expect(recipe).toHaveCount(0);
 });
 
 test("Crafting quantity controls stay hidden after page changes and reopen",async({page})=>{
