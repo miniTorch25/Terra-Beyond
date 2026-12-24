@@ -34,6 +34,24 @@ test("Inventory, Furnace, and Enchanting default to the lower half when opened a
   );
 });
 
+test("Crafting Table opens full-height alone but keeps the split when paired with Inventory", () => {
+  const layouts = createDefaultPanelLayouts();
+  const solo = getEffectivePanelLayouts(layouts, new Set(["craft"]));
+  assert.equal(solo.craft.half, false);
+
+  const paired = getEffectivePanelLayouts(layouts, new Set(["inventory", "craft"]));
+  assert.equal(paired.inventory.half, true);
+  assert.equal(paired.craft.half, true);
+});
+
+test("a manually selected half-screen Crafting Table layout is respected when opened alone", () => {
+  const layouts = createDefaultPanelLayouts();
+  layouts.craft.half = true;
+  layouts.craft.halfCustomized = true;
+  const effective = getEffectivePanelLayouts(layouts, new Set(["craft"]));
+  assert.equal(effective.craft.half, true);
+});
+
 test("Inventory defaults to the top and each supported companion defaults to the bottom", () => {
   const layouts = createDefaultPanelLayouts();
   for (const partner of ["craft", "furnace", "enchanting", "gear", "more"]) {
