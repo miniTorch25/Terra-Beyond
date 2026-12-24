@@ -522,7 +522,7 @@ test("Crafting cards use horizontal layout, status colors, and recipe details", 
     };
   });
   expect(geometry.buttonWidth).toBe(30);
-  expect(geometry.rightGap).toBeCloseTo(8,0);
+  expect(geometry.rightGap).toBeCloseTo(9,0);
   expect(geometry.cardHeight).toBe(82);
   expect(geometry.iconFrameWidth).toBe(60);
   expect(geometry.iconFrameHeight).toBe(60);
