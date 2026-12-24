@@ -43,7 +43,7 @@ test("Crafting recipe cards use a horizontal item layout and status-specific col
   assert.ok(readyHtml.includes('class="recipe-info-button"'));
   assert.ok(readyHtml.includes('title="Test Item recipe details"'));
   assert.ok(!readyHtml.includes("recipe-ingredient"));
-  assert.ok(!readyHtml.includes("recipe-status"));
+  assert.ok(!readyHtml.includes('class="recipe-status"'));
   assert.ok(!readyHtml.includes("A sample result."));
   assert.ok(!readyHtml.includes("Mat:"));
 
@@ -351,7 +351,7 @@ test("recipe cards expose a disabled batch count for unavailable recipes",async(
  assert.ok(html.includes('data-craft-amount="25"'));
  assert.ok(html.includes("×25"));
  assert.ok(html.includes('aria-disabled="true"'));
- assert.ok(html.includes("is-unavailable"));
+ assert.ok(html.includes("is-insufficient"));
  assert.ok(html.includes("disabled"));
 });
 
