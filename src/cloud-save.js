@@ -287,7 +287,9 @@ export async function uploadCloudSave(save, user = currentUser) {
     await writeCloudSave(save, user);
   } catch (error) {
     if (currentUser && syncReady && error?.code !== "cloud-save-revision-conflict") {
-      pendingCloudSave = save;
+      if (!pendingCloudSave) pendingCloudSave = save;
+      lastSuccessfulSaveAt = Date.now() - getAutoSaveIntervalMs();
+      saveRetryDelayMs = Math.max(saveRetryDelayMs, 5000);
       scheduleQueuedSave();
     }
     throw error;
