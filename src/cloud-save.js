@@ -272,6 +272,7 @@ async function writeCloudSave(save, targetUser) {
     throw error;
   }
   if ((currentUser?.uid || null) === targetUser.uid) {
+    backupCloudSaveLocally(save);
     syncReady = true;
     sessionOwnerUid = targetUser.uid;
     lastSuccessfulSaveAt = Date.now();
@@ -588,6 +589,7 @@ async function handleUserChange(user, changeVersion) {
     const snapshot = await sdk.getDoc(saveRef(user.uid));
     if (!isCurrentAuthChange(user, changeVersion)) return;
     if (!snapshot.exists()) {
+      cloudRevision = 0;
       if (sessionOwnerUid && sessionOwnerUid !== user.uid) {
         legacyMigratedHandler(true);
         status("This Google Account has no Cloud Save. Starting a separate game session…", "loading");
@@ -603,6 +605,7 @@ async function handleUserChange(user, changeVersion) {
       return;
     }
     const data = snapshot.data();
+    cloudRevision = Number.isSafeInteger(data.revision) && data.revision >= 0 ? data.revision : 0;
     if (data.schemaVersion !== 1 || !data.gameProgress) {
       throw new Error("The Cloud Save format is not supported by this version of Terra Beyond.");
     }
