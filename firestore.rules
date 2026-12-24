@@ -14,10 +14,18 @@ service cloud.firestore {
           "gameProgress",
           "updatedAt"
         ])
+        && request.resource.data.keys().hasAll([
+          "schemaVersion",
+          "revision",
+          "gameProgress",
+          "updatedAt"
+        ])
         && request.resource.data.schemaVersion == 1
         && request.resource.data.revision is int
         && request.resource.data.revision >= 1
-        && request.resource.data.gameProgress is map;
+        && request.resource.data.gameProgress is map
+        && request.resource.data.gameProgress.version == 1
+        && request.resource.data.updatedAt is timestamp;
       allow delete: if request.auth != null && request.auth.uid == userId;
     }
 
