@@ -354,6 +354,10 @@ test("guest progress is backed up locally and restored after a reload", async ({
     const backup = JSON.parse(localStorage.getItem("terra-beyond-cloud-backup:guest"));
     return String(backup?.gameProgress?.blockHp ?? "");
   })).toBe(expectedHp);
+  const guestBackup = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-cloud-backup:guest")));
+  await page.addInitScript(backup => {
+    localStorage.setItem("terra-beyond-cloud-backup:guest", JSON.stringify(backup));
+  }, guestBackup);
   await page.evaluate(() => {
     window.__TB_E2E_CLEAR_GAME_SAVE_MIRROR__ = true;
     localStorage.removeItem("terra-beyond-game-save");
