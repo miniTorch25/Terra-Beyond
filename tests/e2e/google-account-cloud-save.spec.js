@@ -325,6 +325,8 @@ test("a stale device cannot overwrite a newer Cloud Save revision", async ({ pag
 test("guest progress is backed up locally and restored after a reload", async ({ page }) => {
   await page.addInitScript(() => {
     window.__TB_E2E_INITIAL_USER__ = null;
+    if (sessionStorage.getItem("terra-beyond-guest-backup-seeded") === "true") return;
+    sessionStorage.setItem("terra-beyond-guest-backup-seeded", "true");
     localStorage.setItem("terra-beyond-game-save", JSON.stringify({
       version: 1,
       savedAt: Date.now(),
