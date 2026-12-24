@@ -541,11 +541,11 @@ test("Crafting cards display materials, requirements, adaptive names, and linked
   });
   expect(geometry.buttonWidth).toBe(28);
   expect(geometry.rightGap).toBeCloseTo(8,0);
-  expect(geometry.cardHeight).toBe(100);
-  expect(geometry.iconFrameWidth).toBe(48);
-  expect(geometry.iconFrameHeight).toBe(48);
-  expect(geometry.imageWidth).toBe(42);
-  expect(geometry.imageHeight).toBe(42);
+  expect(geometry.cardHeight).toBe(88);
+  expect(geometry.iconFrameWidth).toBe(44);
+  expect(geometry.iconFrameHeight).toBe(44);
+  expect(geometry.imageWidth).toBe(38);
+  expect(geometry.imageHeight).toBe(38);
   expect(geometry.imageCenterOffset).toBeLessThanOrEqual(0.5);
 
   await page.setViewportSize({width:768,height:900});
