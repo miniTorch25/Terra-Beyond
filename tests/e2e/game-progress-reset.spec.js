@@ -95,6 +95,25 @@ test("full reset requires three confirmations, deletes only the active account, 
   const reload = page.waitForEvent("load");
   await permanent.click();
   await reload;
+  const resetSaveDebug = await page.evaluate(uid => {
+    const cloud = JSON.parse(localStorage.getItem("__tb_e2e_firestore_user_save:" + uid));
+    const backup = JSON.parse(localStorage.getItem("terra-beyond-cloud-backup:" + uid));
+    const legacy = JSON.parse(localStorage.getItem("terra-beyond-game-save") || "null");
+    const normalize = save => {
+      if (!save) return null;
+      const copy = { ...save };
+      delete copy.savedAt;
+      return JSON.stringify(copy);
+    };
+    return {
+      cloudSavedAt: cloud?.gameProgress?.savedAt,
+      backupSavedAt: backup?.gameProgress?.savedAt,
+      legacySavedAt: legacy?.savedAt,
+      backupMatchesCloud: normalize(backup?.gameProgress) === normalize(cloud?.gameProgress),
+      legacyMatchesCloud: normalize(legacy) === normalize(cloud?.gameProgress),
+    };
+  }, ACTIVE_UID);
+  console.log("RESET_SAVE_DEBUG", JSON.stringify(resetSaveDebug));
   await expect(page.locator("#current-biome-label")).toHaveText("PLAINS BIOME");
   await expect(page.locator("#cloud-account-status")).toContainText("loaded");
 
