@@ -283,7 +283,15 @@ async function writeCloudSave(save, targetUser) {
 export async function uploadCloudSave(save, user = currentUser) {
   if (cloudResetInProgress) throw new Error("Cloud Save is paused while game progress is being reset.");
   stopQueuedSave();
-  await writeCloudSave(save, user);
+  try {
+    await writeCloudSave(save, user);
+  } catch (error) {
+    if (currentUser && syncReady && error?.code !== "cloud-save-revision-conflict") {
+      pendingCloudSave = save;
+      scheduleQueuedSave();
+    }
+    throw error;
+  }
 }
 
 export function setCloudSaveIntervalMinutes(minutes) {
@@ -305,8 +313,16 @@ export function queueCloudSave(save, intervalMinutes = saveIntervalMinutes) {
 export async function flushCloudSave(save) {
   if (cloudResetInProgress || !currentUser || !syncReady || !save) return false;
   stopQueuedSave();
-  await writeCloudSave(save, currentUser);
-  return true;
+  try {
+    await writeCloudSave(save, currentUser);
+    return true;
+  } catch (error) {
+    if (currentUser && syncReady && error?.code !== "cloud-save-revision-conflict") {
+      pendingCloudSave = save;
+      scheduleQueuedSave();
+    }
+    throw error;
+  }
 }
 export async function retryCloudConnection() {
   if (cloudResetInProgress) return false;
