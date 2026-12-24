@@ -17,6 +17,7 @@ let saveIntervalMinutes = 1;
 let autoSaveInProgress = false;
 let saveRetryDelayMs = 0;
 let cloudRevision = 0;
+let guestSessionHasProgress = false;
 let writeQueue = Promise.resolve();
 const LOCAL_BACKUP_PREFIX = "terra-beyond-cloud-backup:";
 const LOCAL_BACKUP_LAST_OWNER_KEY = LOCAL_BACKUP_PREFIX + "last-owner";
@@ -126,6 +127,7 @@ export function getLocalCloudBackup(fallbackSave = null) {
     ? backup : fallbackSave;
 }
 export function clearGuestCloudBackup() {
+  guestSessionHasProgress = false;
   try {
     localStorage.removeItem(backupKey(null));
     localStorage.setItem(LOCAL_BACKUP_LAST_OWNER_KEY, currentUser?.uid || "guest");
@@ -303,6 +305,7 @@ async function writeCloudSave(save, targetUser) {
   if ((currentUser?.uid || null) === targetUser.uid) {
     backupCloudSaveLocally(save);
     clearGuestCloudBackup();
+    guestSessionHasProgress = false;
     syncReady = true;
     sessionOwnerUid = targetUser.uid;
     lastSuccessfulSaveAt = Date.now();
@@ -335,7 +338,12 @@ export function setCloudSaveIntervalMinutes(minutes) {
 }
 
 export function queueCloudSave(save, intervalMinutes = saveIntervalMinutes) {
-  if (cloudResetInProgress || !currentUser || !syncReady || !save) return;
+  if (cloudResetInProgress || !save) return;
+  if (!currentUser) {
+    guestSessionHasProgress = true;
+    return;
+  }
+  if (!syncReady) return;
   setCloudSaveIntervalMinutes(intervalMinutes);
   pendingCloudSave = save;
   scheduleQueuedSave();
@@ -511,6 +519,7 @@ export function useCloudSave(save) {
   if (cloudResetInProgress) return false;
   validateSave(save);
   stopQueuedSave();
+  guestSessionHasProgress = false;
   syncReady = true;
   sessionOwnerUid = currentUser?.uid || null;
   lastSuccessfulSaveAt = Date.now();
@@ -531,6 +540,7 @@ export async function signInWithGoogle() {
 }
 export async function signOutFromGoogle() {
   await ensureFirebase();
+  guestSessionHasProgress = false;
   syncReady = false;
   stopQueuedSave();
   await sdk.signOut(auth);
@@ -551,6 +561,9 @@ export function initializeCloudSave({
   restoreHandler = onRestore || (() => {});
   legacyMigratedHandler = onLegacyMigrated || (() => {});
   getCurrentSaveHandler = getCurrentSave || (() => null);
+  guestSessionHasProgress = !initialSession?.user
+    && initialSession?.source === "legacy"
+    && Boolean(initialSession?.gameSave);
   let firstAuthEvent = true;
 
   ensureFirebase().then(() => {
@@ -674,7 +687,7 @@ async function handleUserChange(user, changeVersion) {
     if (!isCurrentAuthChange(user, changeVersion)) return;
     // A guest session has no owning account. Do not silently replace its
     // progress with an existing Cloud Save when the player signs in.
-    if (!sessionOwnerUid && getCurrentSaveHandler()) {
+    if (!sessionOwnerUid && guestSessionHasProgress && getCurrentSaveHandler()) {
       conflictHandler(data.gameProgress, data.updatedAt?.toDate?.() || null, null, false);
       status("A Cloud Save and your current guest progress both exist. Choose which progress to keep.", "conflict");
       return;
