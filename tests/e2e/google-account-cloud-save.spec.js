@@ -355,3 +355,17 @@ test("guest progress is backed up locally and restored after a reload", async ({
   await expect(page.locator("#cloud-account-user")).toHaveText("Not signed in");
   await expect(page.locator("#hp-current")).toHaveText(expectedHp);
 });
+
+test("a failed autosave is retried automatically without another player action", async ({ page }) => {
+  await page.goto("/");
+  await openGoogleAccount(page);
+  const uid = "terra-beyond-e2e-user";
+  await expect.poll(async () => Boolean(await readAccountSave(page, uid))).toBe(true);
+  await page.evaluate(() => { window.__TB_E2E_FIRESTORE_SET_DOC_ERROR__ = true; });
+  await page.locator("#mine-button").click();
+  const expectedHp = Number(await page.locator("#hp-current").textContent());
+  await expect(page.locator("#cloud-account-status")).toContainText("Mock Cloud Save write failed.");
+  await page.evaluate(() => { window.__TB_E2E_FIRESTORE_SET_DOC_ERROR__ = false; });
+  await expect.poll(async () => (await readAccountSave(page, uid))?.gameProgress?.blockHp, { timeout: 10_000 })
+    .toBe(expectedHp);
+});
