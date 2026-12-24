@@ -31,18 +31,24 @@ test("Recipes require unlocked table and prevent duplicate unique crafts",()=>{a
 test("Crafting recipe cards show only the result image and recipe info button",async()=>{
   const {renderRecipeCard}=await import("../src/workbench-ui.js");
   const recipe={id:"test_recipe",name:"Test Item",image:"./sprites/test-result.png",flavorText:"A sample result.",materials:{wood_scrap:2},requirements:{sharp_stone:1}};
-  const readyHtml=renderRecipeCard(recipe,{can:true,status:"Ready to craft",craftAmount:1});
+  const materialPreview='<span class="recipe-ingredient" title="Wood Scrap ×2"><img src="./sprites/wood_scrap.png" alt="Wood Scrap"><small>×2</small></span>'+
+    '<span class="recipe-ingredient" title="Grass ×3"><img src="./sprites/grass.png" alt="Grass"><small>×3</small></span>'+
+    '<span class="recipe-ingredient" title="Cobble Rock ×4"><img src="./sprites/cobble_rock.png" alt="Cobble Rock"><small>×4</small></span>';
+  const readyHtml=renderRecipeCard(recipe,{can:true,status:"Ready to craft",materials:materialPreview,extraMaterialsCount:1,craftAmount:1});
   assert.equal((readyHtml.match(/class="recipe-result-image"/g)||[]).length,1);
   assert.ok(readyHtml.includes('src="./sprites/test-result.png"'));
   assert.ok(readyHtml.includes('class="recipe-card is-ready"'));
   assert.ok(readyHtml.includes('class="recipe-card-action"'));
   assert.ok(readyHtml.includes('data-recipe-craft="test_recipe"'));
+  assert.equal((readyHtml.match(/class="recipe-ingredient"/g)||[]).length,3);
+  assert.equal((readyHtml.match(/class="recipe-more-materials"/g)||[]).length,1);
+  assert.ok(readyHtml.includes('class="recipe-more-materials" aria-label="1 more materials">+1</span>'));
+  assert.ok(readyHtml.indexOf('class="recipe-material-preview"')>readyHtml.indexOf('class="recipe-result-image"'));
   assert.equal((readyHtml.match(/data-recipe-info="test_recipe"/g)||[]).length,1);
   assert.ok(readyHtml.includes('class="recipe-info-button"'));
   assert.ok(readyHtml.includes('title="Test Item recipe details"'));
   assert.ok(!readyHtml.includes("recipe-card-title"));
   assert.ok(!readyHtml.includes('class="recipe-status"'));
-  assert.ok(!readyHtml.includes("recipe-material-preview"));
   assert.ok(!readyHtml.includes("recipe-requirements-preview"));
   assert.ok(!readyHtml.includes("A sample result."));
   assert.ok(!readyHtml.includes("Mat:"));
