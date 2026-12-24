@@ -22,7 +22,7 @@ import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./sav
 import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, getSkillNodeResetPreview, refundSkillNodePoints, upgradeSkill } from "./skill-tree.js?v=auto-artifact-crafting-20261223";
 import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown, getSkillPointRecoveryPreview, restoreMissingPrestigeSkillPoints } from "./skill-points.js?v=cloud-save-recovery-20261224";
 import { withTimeout } from "./async-timeout.js?v=cloud-action-timeout-20261224";
-import { prepareCloudSession, backupCloudSaveLocally, clearGuestCloudBackup, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=cloud-save-recovery-20261224";
+import { prepareCloudSession, getLocalCloudBackup, backupCloudSaveLocally, clearGuestCloudBackup, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=cloud-save-recovery-20261224";
 import { hasItemTag, hasAnyItemTag, getInventoryCategoryTag } from "./item-tags.js?v=item-tags-system-20261224";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=cloud-save-recovery-20261224";
 import { advanceBuffState, coolHotPenaltyWithColdWater, createBuffState, getActiveBuffs, getArtifactBuffCooldownMultiplier, getCurseOfRegressionsBuff, getHotPenaltyPercent, getMiningCooldownMs } from "./buffs.js?v=curse-of-regressions-20261224";
@@ -83,15 +83,18 @@ const legacyLocalSave = (() => {
 setGameLoadingStage("Checking your saved progress...", "Checking your Google Account and available saved data.");
 const cloudBootSession = await Promise.race([
   prepareCloudSession(legacyLocalSave),
-  new Promise(resolve => window.setTimeout(() => resolve({
-    user: null,
-    gameSave: legacyLocalSave,
-    legacySave: legacyLocalSave,
-    source: legacyLocalSave ? "legacy" : "new",
-    legacyMigrated: false,
-    updatedAt: null,
-    error: "Cloud connection is taking longer than expected. The game can still open; sign in again to retry Cloud Save.",
-  }), 5000)),
+  new Promise(resolve => window.setTimeout(() => {
+    const fallbackSave = getLocalCloudBackup(legacyLocalSave);
+    resolve({
+      user: null,
+      gameSave: fallbackSave,
+      legacySave: fallbackSave,
+      source: fallbackSave ? "legacy" : "new",
+      legacyMigrated: false,
+      updatedAt: null,
+      error: "Cloud connection is taking longer than expected. The game can still open; sign in again to retry Cloud Save.",
+    });
+  }, 5000)),
 ]);
 setGameLoadingStage(
   "Restoring your world...",
