@@ -408,19 +408,18 @@ test("the last account backup restores the game when Firestore cannot be reached
   await expect.poll(async () => Boolean(await readAccountSave(page, uid))).toBe(true);
   const localHp = await page.evaluate(accountId => {
     const cloud = JSON.parse(localStorage.getItem("__tb_e2e_firestore_user_save:" + accountId));
-    const localSave = {
-      ...cloud.gameProgress,
-      blockHp: Math.max(1, cloud.gameProgress.blockHp - 1),
-      savedAt: Date.now() + 10_000,
-    };
+    return Math.max(1, cloud.gameProgress.blockHp - 1);
+  }, uid);
+  await page.addInitScript(({ accountId, blockHp }) => {
+    const cloud = JSON.parse(localStorage.getItem("__tb_e2e_firestore_user_save:" + accountId));
+    const localSave = { ...cloud.gameProgress, blockHp, savedAt: Date.now() + 60_000 };
     localStorage.setItem("terra-beyond-cloud-backup:" + accountId, JSON.stringify({
       schemaVersion: 1,
       savedAt: localSave.savedAt,
       gameProgress: localSave,
     }));
     window.__TB_E2E_FIRESTORE_GET_DOC_ERROR__ = true;
-    return localSave.blockHp;
-  }, uid);
+  }, { accountId: uid, blockHp: localHp });
 
   await page.reload();
   await expect(page.locator("#cloud-account-user")).toHaveText("Test Player");
