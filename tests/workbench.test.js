@@ -28,29 +28,30 @@ test("Rock Pick and Emerald Pick preserve their prerequisite items",()=>{let r=c
 test("Emerald Pick consumes exactly its materials",()=>{const r=craftRecipe(unlocked(),invWith({oak_planks:1,emerald:6,item_grass:5,rock_pick:1}),"emerald_pick");for(const id of ["oak_planks","emerald","item_grass"])assert.equal(r.inventoryState.counts[id],0);});
 test("Recipes require unlocked table and prevent duplicate unique crafts",()=>{assert.equal(craftRecipe(createWorkbenchState(),invWith({cobble_rock:2}),"sharp_stone").reason,"station-locked");assert.equal(craftRecipe(unlocked(),invWith({cobble_rock:2,sharp_stone:1}),"sharp_stone").reason,"already-owned");});
 
-test("Crafting recipe cards show compact materials, clickable extra materials, and Req after materials",async()=>{
+test("Crafting recipe cards show only the result image and recipe info button",async()=>{
   const {renderRecipeCard}=await import("../src/workbench-ui.js");
   const recipe={id:"test_recipe",name:"Test Item",image:"./sprites/test-result.png",flavorText:"A sample result.",materials:{wood_scrap:2},requirements:{sharp_stone:1}};
-  const html=renderRecipeCard(recipe,{
-    can:true,status:"Ready to craft",
-    materials:'<span class="recipe-ingredient">Material</span>',
-    requirements:'<span class="recipe-ingredient">Requirement</span>',
-    extraMaterialsCount:2,craftAmount:1
-  });
-  assert.equal((html.match(/class="recipe-result-image"/g)||[]).length,1);
-  assert.ok(html.includes('src="./sprites/test-result.png"'));
-  assert.ok(html.includes('class="recipe-card-action"'));
-  assert.equal((html.match(/data-recipe-info="test_recipe"/g)||[]).length,2);
-  assert.ok(html.includes('data-recipe-craft="test_recipe"'));
-  assert.ok(html.includes('<button type="button" class="recipe-more-materials"'));
-  assert.ok(html.includes('aria-label="View all recipe materials for Test Item"'));
-  assert.ok(html.includes('class="recipe-requirements-preview"><strong>Req</strong>'));
-  assert.ok(html.indexOf('class="recipe-more-materials"') < html.indexOf('class="recipe-requirements-preview"'));
-  assert.ok(html.includes("+2"));
-  assert.ok(!html.includes("A sample result."));
-  assert.ok(!html.includes("Mat:"));
-});
+  const readyHtml=renderRecipeCard(recipe,{can:true,status:"Ready to craft",craftAmount:1});
+  assert.equal((readyHtml.match(/class="recipe-result-image"/g)||[]).length,1);
+  assert.ok(readyHtml.includes('src="./sprites/test-result.png"'));
+  assert.ok(readyHtml.includes('class="recipe-card is-ready"'));
+  assert.ok(readyHtml.includes('class="recipe-card-action"'));
+  assert.ok(readyHtml.includes('data-recipe-craft="test_recipe"'));
+  assert.equal((readyHtml.match(/data-recipe-info="test_recipe"/g)||[]).length,1);
+  assert.ok(readyHtml.includes('class="recipe-info-button"'));
+  assert.ok(readyHtml.includes('title="Test Item recipe details"'));
+  assert.ok(!readyHtml.includes("recipe-card-title"));
+  assert.ok(!readyHtml.includes("recipe-status"));
+  assert.ok(!readyHtml.includes("recipe-material-preview"));
+  assert.ok(!readyHtml.includes("recipe-requirements-preview"));
+  assert.ok(!readyHtml.includes("A sample result."));
+  assert.ok(!readyHtml.includes("Mat:"));
 
+  const unavailableHtml=renderRecipeCard(recipe,{can:false,status:"Missing materials",craftAmount:1});
+  assert.ok(unavailableHtml.includes('class="recipe-card is-unavailable"'));
+  assert.ok(unavailableHtml.includes('disabled aria-disabled="true"'));
+  assert.ok(unavailableHtml.includes('title="Test Item recipe details"'));
+});
 test("Furnace costs 45 Cobble Rock and 1 Coal, without consuming Stone",()=>{
  assert.deepEqual(FURNACE_COST,{cobble_rock:45,coal:1});
  const r=unlockFurnace(createWorkbenchState(),invWith({stone_item:10,coal:1,cobble_rock:45}));
