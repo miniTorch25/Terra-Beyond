@@ -634,6 +634,9 @@ test("Craft quantity controls remain visible while the recipe list scrolls", asy
   await toggle.click();
   await expect(controls).toBeVisible();
   await expect(navigation).toBeVisible();
+  await expect(page.locator("#workbench-crafting-heading,#equipped-tool-label")).toHaveCount(0);
+  expect(await toggle.evaluate(node=>getComputedStyle(node).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+  expect(await controls.locator("[data-craft-quantity]").first().evaluate(node=>getComputedStyle(node).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
 
   const panelLayout=await panel.evaluate(node=>({
     display:getComputedStyle(node).display,

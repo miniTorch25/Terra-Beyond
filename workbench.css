@@ -112,7 +112,7 @@
 }
 
 /* Workbench navigation shares Inventory's grey controls and quick-jump dialog. */
-.workbench-controls{margin-bottom:10px}
+.workbench-controls{margin-bottom:6px}
 .workbench-lock-card{display:grid;gap:9px;text-align:center}
 .workbench-lock-card p{margin:0}
 .workbench-lock-cost{color:#c0c2c7;font-size:11px;line-height:1.5}
@@ -165,12 +165,13 @@
 .recipe-info-button{position:absolute;top:4px;left:4px;z-index:2;display:grid;width:20px;height:20px;place-items:center;padding:0;border:1px solid #93ac7e;border-radius:50%;background:#31472f;color:#f3f8ec;font-size:12px;font-weight:950;line-height:1;cursor:pointer}
 .recipe-info-button:focus-visible,.recipe-card-action:focus-visible{outline:2px solid #d6e9b9;outline-offset:2px}
 .recipe-card:has(.recipe-card-action:not(:disabled)):active{border-color:#a3c47c;background:#263b2b}
-.craft-quantity-toolbar{display:flex;align-items:center;gap:7px;margin:0 0 10px}
-.craft-quantity-menu-toggle{display:grid;width:34px;height:32px;flex:0 0 34px;place-items:center;border:1px solid #78965f;border-radius:7px;background:#263a2b;color:#e4efdc;font-size:17px;font-weight:900;cursor:pointer}
+.craft-quantity-toolbar{display:flex;align-items:center;gap:4px;margin:0 0 10px}
+.craft-quantity-menu-toggle{display:grid;width:32px;height:30px;flex:0 0 32px;place-items:center;padding:0;border:1px solid transparent;border-radius:7px;background:transparent;color:#e4efdc;font-size:17px;font-weight:900;cursor:pointer}
 .craft-quantity-menu-toggle[hidden],.craft-quantity-controls[hidden]{display:none}
-.craft-quantity-controls{display:flex;min-width:0;flex-wrap:wrap;gap:5px}
-.craft-quantity-controls button{min-width:39px;min-height:30px;padding:0 7px;border:1px solid #526b53;border-radius:6px;background:#1a2a20;color:#c4d3bd;font-size:10px;font-weight:850}
-.craft-quantity-controls button.is-active,.craft-quantity-controls button[aria-pressed="true"]{border-color:#a3c47c;background:#354e35;color:#f0f7e8}
+.craft-quantity-controls{display:flex;min-width:0;flex-wrap:wrap;gap:3px;padding:0}
+.craft-quantity-controls button{min-width:36px;min-height:30px;padding:0 5px;border:1px solid transparent;border-radius:6px;background:transparent;color:#c4d3bd;font-size:10px;font-weight:850}
+.craft-quantity-controls button.is-active,.craft-quantity-controls button[aria-pressed="true"]{border-color:transparent;background:transparent;color:#a3c47c}
+.craft-quantity-menu-toggle:focus-visible,.craft-quantity-controls button:focus-visible{outline:2px solid #a3c47c;outline-offset:2px}
 .recipe-detail-card{display:flex;flex-direction:column;gap:10px}
 .recipe-detail-topline{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 .recipe-detail-heading{min-width:0;margin:0}
@@ -600,22 +601,17 @@ body[data-biome] .navigation-panel[data-nav-panel="craft"] .recipe-card.is-unava
   display:flex;
   flex-direction:column;
   align-items:stretch;
-  gap:6px;
-}
-.workbench-crafting-toolbar .workbench-section-heading{
-  margin:0;
-  padding-top:5px;
-  border-top:1px solid var(--panel-border,#405744);
+  gap:0;
 }
 .workbench-crafting-controls{
   position:static;
   display:flex;
   flex-direction:column;
   align-items:stretch;
-  gap:7px;
+  gap:4px;
   margin:0;
-  padding:0 0 7px;
-  border-bottom:1px solid var(--panel-border,#405744);
+  padding:0;
+  border-bottom:0;
   background:transparent;
   box-shadow:none;
   backdrop-filter:none;
@@ -624,6 +620,7 @@ body[data-biome] .navigation-panel[data-nav-panel="craft"] .recipe-card.is-unava
 .workbench-crafting-controls .craft-quantity-toolbar{
   margin:0;
 }
+.workbench-crafting-controls .workbench-tab{min-height:34px;}
 #workbench-crafting{
   padding-top:0;
   border-top:0;
