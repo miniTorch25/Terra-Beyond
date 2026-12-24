@@ -3861,6 +3861,7 @@ function mineCurrentBlock() {
       : "-" + formatDamage(damage) + " HP · " + formatDamage(result.state.hp) + " HP remaining";
   }
   render();
+  persistGameProgress();
 }
 
 const miningStage = elements.button.closest(".block-stage");
