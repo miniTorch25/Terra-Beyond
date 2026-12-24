@@ -606,6 +606,9 @@ test("legacy Multi-Prestige saves recover the recorded x5 batch multiplier", () 
   const storage = createStorage();
   saveGameProgress(storage, createProgress({ prestigeLevel: 12, multiPrestigePenaltyBiomeId: "lava_fields" }));
   const raw = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  // Simulate the old save shape before multiplier normalization: it retained
+  // the penalty target marker but did not serialize the selected batch size.
+  raw.multiPrestigePenaltyBiomeId = "lava_fields";
   delete raw.multiPrestigeDiscoveryMultiplier;
   storage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(raw));
   assert.equal(loadGameProgress(storage, INVENTORY_ITEMS).multiPrestigeDiscoveryMultiplier, 5);
