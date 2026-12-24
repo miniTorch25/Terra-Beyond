@@ -49,7 +49,11 @@ test("Crafting recipe cards show only the result image and recipe info button",a
 
   const unavailableHtml=renderRecipeCard(recipe,{can:false,status:"Missing materials",craftAmount:1});
   assert.ok(unavailableHtml.includes('class="recipe-card is-unavailable"'));
+  assert.ok(!/<article[^>]*aria-disabled=/.test(unavailableHtml));
+  assert.ok(unavailableHtml.includes('class="recipe-card-action"'));
   assert.ok(unavailableHtml.includes('disabled aria-disabled="true"'));
+  assert.ok(unavailableHtml.includes('class="recipe-info-button"'));
+  assert.ok(!/class="recipe-info-button"[^>]*disabled/.test(unavailableHtml));
   assert.ok(unavailableHtml.includes('title="Test Item recipe details"'));
 });
 test("Furnace costs 45 Cobble Rock and 1 Coal, without consuming Stone",()=>{
