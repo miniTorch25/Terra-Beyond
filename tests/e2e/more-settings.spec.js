@@ -200,7 +200,13 @@ test("Hide Locked Biome Recipe previews locked recipes but does not allow crafti
   await page.locator('[data-craft-category="tool"]').click();
   await expect(lockedRecipe).toBeVisible();
   await expect(lockedRecipe.locator(".recipe-card-action")).toBeDisabled();
-  await expect(lockedRecipe).toContainText("Biome locked");
+  await expect(lockedRecipe.locator(".recipe-info-button")).toBeVisible();
+  await lockedRecipe.locator(".recipe-info-button").click();
+  await expect(page.locator("#recipe-detail-overlay")).toBeVisible();
+  await expect(page.locator("#recipe-detail-name")).toHaveText("Ice Pick");
+  await expect(page.locator("#recipe-detail-status")).toHaveText("Biome locked");
+  await expect(page.locator("#recipe-detail-craft")).toBeDisabled();
+  await page.locator("#recipe-detail-close").click();
 
   await page.reload();
   await page.locator("#more-open").click();
