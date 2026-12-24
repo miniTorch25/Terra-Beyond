@@ -7,6 +7,7 @@ export const ITEM_TAGS = Object.freeze({
   SWORD:"Sword",
   ARTIFACT:"Artifact",
   SMELTING:"Smelting",
+  SMELTED:"Smelted",
   FUEL:"Fuel",
 });
 

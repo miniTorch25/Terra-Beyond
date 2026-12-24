@@ -32,8 +32,15 @@ const SMELTING_ITEM_IDS = new Set([
   "nickel_rod","nickel_ingot","chromium_plate","cobalt_ingot","aquamarine",
   "sodium","seawater","tungsten_bar","chromarine_ingot","pearl",
 ]);
+export const SMELTED_ITEM_IDS = new Set([
+  "copper_bar","iron_bar","lead_bar","gold_bar","tungsten_bar","glass_shard",
+  "nickel_ingot","titanium_bar","cobalt_ingot","chromium_plate","brick",
+  "petrol_can","cupronickel_ingot","invar_plate","inconel_plate",
+  "chromarine_ingot","salt","abyssalite_plate",
+]);
 const functionalTagsFor = id => [
   ...(SMELTING_ITEM_IDS.has(id) ? [ITEM_TAGS.SMELTING] : []),
+  ...(SMELTED_ITEM_IDS.has(id) ? [ITEM_TAGS.SMELTED] : []),
   ...(FUEL_ITEM_IDS.has(id) ? [ITEM_TAGS.FUEL] : []),
 ];
 const withTags = (entry, baseTags) => Object.freeze({

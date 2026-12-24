@@ -55,7 +55,7 @@ const normalizeRecipe = recipe => {
   if(!recipe||typeof recipe.id!=="string"||!Number.isSafeInteger(recipe.durationSeconds)||recipe.durationSeconds<1
     ||!recipe.materials||!recipe.fuel)return null;
   const known=recipeById.get(recipe.id);
-  return known||null;
+  return known&&isFurnaceOutputItem(known.itemId)?known:null;
 };
 const cloneQueueEntry = entry => {
   const recipe=normalizeRecipe(entry?.recipe);
@@ -111,6 +111,7 @@ export function getFurnaceRecipeCosts(recipe){
 export function enqueueFurnaceRecipe(state,inventoryState,recipeId,unlockedBiomeIds=null){
   const recipe=recipeById.get(recipeId);
   if(!recipe)return {success:false,reason:"unknown-recipe",furnaceState:state,inventoryState};
+  if(!isFurnaceOutputItem(recipe.itemId))return {success:false,reason:"invalid-output-tag",furnaceState:state,inventoryState};
   if(recipe.biomeId&&unlockedBiomeIds&&!(unlockedBiomeIds instanceof Set?unlockedBiomeIds:new Set(unlockedBiomeIds)).has(recipe.biomeId))
     return {success:false,reason:"biome-locked",furnaceState:state,inventoryState};
   const costs=combineCosts(recipe.materials,recipe.fuel);
@@ -332,6 +333,10 @@ export function serializeFurnaceState(state){
 }
 
 // Tag-driven predicates. Duration and recipe maps provide processing values.
+export function isFurnaceOutputItem(itemId){
+  const item=INVENTORY_ITEMS.find(entry=>entry.id===itemId);
+  return hasItemTag(item,"Smelted");
+}
 export function isFurnaceInputItem(itemId){
   const item=INVENTORY_ITEMS.find(entry=>entry.id===itemId);
   return hasItemTag(item,"Smelting")&&Object.hasOwn(FURNACE_RECIPES,itemId);
