@@ -1,6 +1,7 @@
 // Consolidated entry point for core game-system unit tests.
 // The imported files remain the source of truth for the individual test cases.
 import "../artifact-abilities.test.js";
+import "../async-timeout.test.js";
 import "../buffs.test.js";
 import "../save.test.js";
 import "../artifact-hotbar.test.js";
