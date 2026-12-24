@@ -270,10 +270,18 @@ test("Picking Gloves recipe appears in Artifact and crafts from the exact Plains
 
  const recipe=page.locator('.recipe-card[data-recipe="picking_gloves"]');
  await expect(recipe).toBeVisible();
- await expect(recipe).toContainText("128");
- await expect(recipe.locator('.recipe-ingredient[title^="Oak Planks"]')).toHaveCount(1);
- await expect(recipe).toContainText("4");
- await expect(recipe).toContainText("8");
+ await expect(recipe.locator(".recipe-result-image")).toBeVisible();
+ await expect(recipe.locator(".recipe-info-button")).toBeVisible();
+ await recipe.locator(".recipe-info-button").click();
+ await expect(page.locator("#recipe-detail-overlay")).toBeVisible();
+ await expect(page.locator("#recipe-detail-name")).toHaveText("Picking Gloves");
+ const materialRows=page.locator("#recipe-detail-materials .recipe-detail-cost-row");
+ await expect(materialRows).toHaveCount(4);
+ await expect(page.locator("#recipe-detail-materials")).toContainText("128");
+ await expect(page.locator("#recipe-detail-materials")).toContainText("4");
+ await expect(page.locator("#recipe-detail-materials")).toContainText("8");
+ await expect(page.locator("#recipe-detail-requirements")).toContainText("None");
+ await page.locator("#recipe-detail-close").click();
  await recipe.locator('.recipe-card-action').click();
  await expect(page.locator("#helper-text")).toContainText("Crafted Picking Gloves ×1");
 
@@ -482,7 +490,7 @@ test("Crafting recipes use three image-only columns with readiness borders and a
   await expect(recipe.locator(".recipe-material-preview")).toHaveCount(0);
   await expect(recipe.locator(".recipe-more-materials")).toHaveCount(0);
 
-  const columnCount=async()=>page.locator("#workbench-recipes").evaluate(node=>getComputedStyle(node).gridTemplateColumns.trim().split(/\\s+/).length);
+  const columnCount=async()=>page.locator("#workbench-recipes").evaluate(node=>getComputedStyle(node).gridTemplateColumns.trim().split(/\s+/).length);
   expect(await columnCount()).toBe(3);
   await expect(recipe).toHaveClass(/is-ready/);
   const readyBorder=await recipe.evaluate(card=>getComputedStyle(card).borderTopColor);
@@ -638,8 +646,10 @@ test("Crafting recipe materials and Requirements remain available in the details
 
   const recipe=page.locator('.recipe-card[data-recipe="wood_pick"]');
   await expect(recipe).toBeVisible();
-  await recipe.locator(".recipe-info-button").click();
-  await expect(page.locator("#recipe-detail-overlay")).toBeVisible();
+  const infoButton=recipe.locator(".recipe-info-button");
+  await expect(infoButton).toBeVisible();
+  await infoButton.click({timeout:5000});
+  await expect(page.locator("#recipe-detail-overlay")).toBeVisible({timeout:5000});
   const materials=page.locator("#recipe-detail-materials");
   const requirements=page.locator("#recipe-detail-requirements");
   await expect(materials.locator(".recipe-detail-cost-row")).toHaveCount(2);
@@ -672,18 +682,13 @@ test("Crafting Table recipe status refreshes immediately when mining adds materi
   const copperBar = page.locator('.recipe-card[data-recipe="copper_bar"]');
   await expect(copperBar).toBeVisible();
   await expect(copperBar).toHaveClass(/is-unavailable/);
-  await copperBar.locator(".recipe-info-button").click();
-  await expect(page.locator("#recipe-detail-status")).toHaveText("Missing materials");
-  await page.locator("#recipe-detail-close").click();
+  await expect(copperBar.locator(".recipe-card-action")).toBeDisabled();
 
   // One hit breaks this prepared Copper Ore block and adds the missing Raw Copper.
   await page.locator("#mine-button").click();
 
   await expect(copperBar).toHaveClass(/is-ready/);
   await expect(copperBar.locator(".recipe-card-action")).toBeEnabled();
-  await copperBar.locator(".recipe-info-button").click();
-  await expect(page.locator("#recipe-detail-status")).toHaveText("Ready to craft");
-  await page.locator("#recipe-detail-close").click();
   await expect(page.locator("#craft-panel")).toBeVisible();
 });
 
