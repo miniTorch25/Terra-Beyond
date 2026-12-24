@@ -218,7 +218,7 @@ export async function prepareCloudSession(legacySave = null) {
     cloudRevision = Number.isSafeInteger(data.revision) && data.revision >= 0 ? data.revision : 0;
     return {
       user,
-      gameSave: hasNewerLocalProgress ? localCandidate : data.gameProgress,
+      gameSave: data.gameProgress,
       cloudSave: data.gameProgress,
       legacySave: hasNewerLocalProgress ? localCandidate : null,
       source: "cloud",
