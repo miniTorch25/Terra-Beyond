@@ -371,3 +371,104 @@ body[data-biome] .navigation-panel[data-nav-panel="craft"] .recipe-card.is-ready
 body[data-biome] .navigation-panel[data-nav-panel="craft"] .recipe-card.is-unavailable{
   border-color:#df5050 !important;
 }
+
+
+/* Ingredient preview row sits below the result image without disabling the info button. */
+.recipe-card{
+  display:flex;
+  min-height:100px;
+  aspect-ratio:1 / 1;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:space-between;
+  padding:0;
+}
+.recipe-card-action{
+  position:relative;
+  inset:auto;
+  z-index:1;
+  display:grid;
+  width:100%;
+  height:auto;
+  min-height:70px;
+  flex:1 1 auto;
+  place-items:center;
+  padding:13px 28px 2px 4px;
+  background:transparent;
+}
+.recipe-result-image{
+  width:43px;
+  height:43px;
+  max-width:100%;
+  max-height:100%;
+  flex:0 0 auto;
+}
+.recipe-material-preview{
+  position:relative;
+  z-index:2;
+  display:flex;
+  width:100%;
+  min-width:0;
+  min-height:23px;
+  flex:0 0 auto;
+  flex-wrap:nowrap;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  overflow:hidden;
+  padding:2px 3px 5px;
+}
+.recipe-material-items{
+  display:flex;
+  min-width:0;
+  flex-wrap:nowrap;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+}
+.recipe-material-preview .recipe-ingredient{
+  display:inline-flex;
+  min-width:0;
+  min-height:16px;
+  flex:0 1 auto;
+  align-items:center;
+  gap:1px;
+}
+.recipe-material-preview .recipe-ingredient img{
+  width:14px;
+  height:14px;
+  flex:0 0 14px;
+}
+.recipe-material-preview .recipe-ingredient small{
+  overflow:hidden;
+  font-size:7px;
+  line-height:1;
+  text-overflow:clip;
+  white-space:nowrap;
+}
+.recipe-more-materials{
+  display:inline-flex;
+  min-width:18px;
+  height:18px;
+  flex:0 0 auto;
+  align-items:center;
+  justify-content:center;
+  padding:0 3px;
+  border:1px solid #78965f;
+  border-radius:5px;
+  background:#263a2b;
+  color:#e0efcf;
+  font-size:9px;
+  font-weight:950;
+  line-height:1;
+}
+@media(max-width:359px){
+  .recipe-card{min-height:88px}
+  .recipe-card-action{min-height:65px;padding-top:12px}
+  .recipe-result-image{width:40px;height:40px}
+  .recipe-material-preview{min-height:22px;gap:2px;padding:1px 2px 4px}
+  .recipe-material-items{gap:2px}
+  .recipe-material-preview .recipe-ingredient img{width:13px;height:13px;flex-basis:13px}
+  .recipe-material-preview .recipe-ingredient small{font-size:7px}
+  .recipe-more-materials{min-width:17px;height:17px;font-size:8px}
+}
