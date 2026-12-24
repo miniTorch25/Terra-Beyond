@@ -1,7 +1,7 @@
-import { INVENTORY_ITEMS } from "./inventory.js?v=item-tags-system-20261224";
+import { INVENTORY_ITEMS } from "./inventory.js?v=cloud-save-recovery-20261224";
 import { hasItemTag } from "./item-tags.js?v=item-tags-system-20261224";
 import { addInventoryItem, getInventoryCount } from "./inventory-state.js?v=world-item-lifetime-30s-20261219";
-import { ALLOY_SMELTER_RECIPES, restoreAlloySmelterState } from "./legacy-alloy-smelter.js";
+import { ALLOY_SMELTER_RECIPES, restoreAlloySmelterState } from "./legacy-alloy-smelter.js?v=cloud-save-recovery-20261224";
 
 export const FURNACE_QUEUE_SLOTS = Object.freeze(["A","B","C","D","E","F","G","H","I","J"]);
 export const FURNACE_FUEL_SLOTS = Object.freeze(["Fuel 1","Fuel 2","Fuel 3"]);
