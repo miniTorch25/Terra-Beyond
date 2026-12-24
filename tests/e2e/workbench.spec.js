@@ -8,7 +8,7 @@ test("Workbench opens with Inventory-style navigation and keeps locked stations 
   await page.goto("/");
   await page.locator("#craft-open").click();
   await expect(page.locator("#craft-title")).toHaveText("Workbench");
-  await expect(page.locator("[data-workbench-navigation]:visible")).toBeVisible();
+  await expect(page.locator("[data-workbench-navigation]:visible")).toHaveCount(1);
   await expect(page.locator("[data-workbench-page-label]:visible")).toHaveText("Crafting Table [1/3]");
   await expect(page.locator("#workbench-station-list")).toHaveCount(0);
   await expect(page.locator("#crafting-table-locked")).toBeVisible();
@@ -746,4 +746,77 @@ test("Jungle Pick recipe images load from their biome tool sprite folder", async
     await expect(image).toHaveAttribute("src", imagePath);
     await expect.poll(() => image.evaluate(element => element.naturalWidth)).toBeGreaterThan(0);
   }
+});
+
+
+test("Crafting category and quantity controls stay pinned below Workbench navigation while recipes scroll",async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
+    version:1,savedAt:Date.now(),currentBiomeId:"deep_caverns",
+    unlockedBiomeIds:["plains","tundra","cave","deep_caverns","desert","jungle"],
+    blockId:"deepslate_block",blockHp:135,
+    inventoryCounts:{raw_copper:100,coal:100,cobble_rock:20,iron_bar:25,lead_bar:25,deepslate_item:25,lapis_cube:50,tungsten_bar:50,diamond:8},
+    detachedItems:[],nextWorldItemId:1,catalystBalance:100,
+    unlockedStations:["crafting_table","furnace"],craftedRecipes:[],equipment:{},
+    furnaceState:{inputs:[],fuels:[],progressSeconds:0,fuelRemainingSeconds:0}
+  })));
+  await page.setViewportSize({width:375,height:420});
+  await page.goto("/");
+  await page.locator("#craft-open").click();
+  await selectWorkbenchPage(page,"crafting_table");
+
+  const panel=page.locator("#craft-panel");
+  const pageNavigation=page.locator("#craft-panel > .workbench-controls");
+  const navigation=page.locator("#craft-panel [data-workbench-navigation]");
+  const stickyControls=page.locator("#workbench-crafting .workbench-crafting-controls");
+  const categoryTabs=stickyControls.locator(".workbench-tabs");
+  const quantityMenuToggle=page.locator("#craft-quantity-menu-toggle");
+  const quantityControls=page.locator("#craft-quantity-controls");
+
+  await expect(pageNavigation).toBeVisible();
+  await expect(navigation).toBeVisible();
+  await expect(page.locator("[data-workbench-navigation]:visible")).toHaveCount(1);
+  await expect(page.locator(".workbench-stations,#workbench-station-list")).toHaveCount(0);
+  await expect(categoryTabs.locator("[data-craft-category]")).toHaveCount(3);
+  await expect(quantityMenuToggle).toBeVisible();
+  await quantityMenuToggle.click();
+  await expect(quantityControls).toBeVisible();
+
+  const hasScrollableContent=await panel.evaluate(node=>node.scrollHeight>node.clientHeight);
+  expect(hasScrollableContent).toBe(true);
+  await panel.evaluate(node=>{node.scrollTop=node.scrollHeight;});
+  await expect.poll(()=>panel.evaluate(node=>node.scrollTop)).toBeGreaterThan(0);
+  await expect(categoryTabs).toBeInViewport();
+  await expect(quantityMenuToggle).toBeInViewport();
+  await expect(quantityControls).toBeInViewport();
+
+  const layout=await panel.evaluate(node=>{
+    const navigation=node.querySelector(":scope > .workbench-controls").getBoundingClientRect();
+    const sticky=node.querySelector(".workbench-crafting-controls").getBoundingClientRect();
+    const panelRect=node.getBoundingClientRect();
+    return {
+      navigationBottom:navigation.bottom,
+      stickyTop:sticky.top,
+      stickyBottom:sticky.bottom,
+      panelTop:panelRect.top,
+      panelBottom:panelRect.bottom
+    };
+  });
+  expect(layout.stickyTop).toBeGreaterThanOrEqual(layout.navigationBottom-1);
+  expect(layout.stickyTop).toBeGreaterThan(layout.panelTop);
+  expect(layout.stickyBottom).toBeLessThan(layout.panelBottom);
+
+  await quantityControls.locator('[data-craft-quantity="25"]').click();
+  await expect(quantityControls.locator('[data-craft-quantity="25"]')).toHaveAttribute("aria-pressed","true");
+  await expect(categoryTabs).toBeInViewport();
+
+  await categoryTabs.locator('[data-craft-category="tool"]').click();
+  await expect(categoryTabs.locator('[data-craft-category="tool"]')).toBeInViewport();
+  await expect(quantityMenuToggle).toBeHidden();
+  await expect(page.locator("[data-workbench-navigation]:visible")).toHaveCount(1);
+
+  await selectWorkbenchPage(page,"furnace");
+  await expect(page.locator("#furnace-panel")).toBeVisible();
+  await expect(page.locator("#craft-panel")).toBeHidden();
+  await expect(page.locator("[data-workbench-navigation]:visible")).toHaveCount(1);
+  await expect(page.locator(".workbench-stations,#workbench-station-list")).toHaveCount(0);
 });
