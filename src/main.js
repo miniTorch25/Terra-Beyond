@@ -3200,6 +3200,7 @@ async function deleteAllGameProgress() {
     inventoryState = createInventoryState(inventoryItems);
     catalystBalance = STARTING_IC;
     prestigeLevel = 0;
+    multiPrestigeDiscoveryMultiplier = 1;
     skillTreePoints = 0;
     skillTreeState = createSkillTreeState();
     skillPointSources = createSkillPointSources(null, 0, skillTreeState);
