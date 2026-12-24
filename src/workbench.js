@@ -1,3 +1,6 @@
+import { INVENTORY_ITEMS } from "./inventory.js?v=item-tags-system-20261224";
+import { hasItemTag } from "./item-tags.js?v=item-tags-system-20261224";
+
 const freezeRecipe = (recipe) => Object.freeze({ ...recipe, materials: Object.freeze({ ...recipe.materials }), requirements: Object.freeze({ ...recipe.requirements }) });
 const items = [
 {id:"oak_planks",biomeId:"plains",itemId:"oak_planks",name:"Oak Planks",category:"item",image:"./sprites/item/plains/oak_planks.png",materials:{wood_scrap:5},requirements:{},unique:false,flavorText:"Five Wood Scrap walk into a Crafting Table. Five Oak Planks walk out. Nobody knows where the sixth one went."},
@@ -50,8 +53,15 @@ const artifacts = [
 {id:"omnidraw_syringe",biomeId:"deep_caverns",itemId:"omnidraw_syringe",name:"Omnidraw Syringe",category:"artifact",image:"./sprites/artifact/omnidraw_syringe.png",materials:{iron_bar:25,lead_bar:25,deepslate_item:25,lapis_cube:50,tungsten_bar:50,diamond:8},requirements:{},unique:true,flavorText:"A precision liquid extractor. It looks medical, but the patient is usually a puddle."},
 {id:"dynamite",biomeId:"lava_fields",itemId:"dynamite",name:"Dynamite",category:"artifact",image:"./sprites/artifact/dynamite.png",materials:{iron_bar:10,tuff_rock:50,cinnabar_crystal:40,sulfer_dust:16},requirements:{},unique:true,flavorText:"Ten blocks are about to have a very short meeting with the floor. Please stand clear."}
 ].map(freezeRecipe);
+
 export const RECIPES=Object.freeze({item:Object.freeze(items),tool:Object.freeze(tools),artifact:Object.freeze(artifacts)});
-export function getVisibleRecipes(category,unlockedBiomeIds,workbenchState,showCraftedRecipe=false,hideLockedBiomeRecipe=true){const unlocked=unlockedBiomeIds instanceof Set?unlockedBiomeIds:new Set(unlockedBiomeIds||[]);const recipes=(RECIPES[category]||[]).filter(recipe=>(!hideLockedBiomeRecipe||unlocked.has(recipe.biomeId||"plains"))&&(showCraftedRecipe||!((category==="tool"||category==="artifact")&&workbenchState.craftedRecipes?.has(recipe.id))));return showCraftedRecipe?recipes.sort((a,b)=>Number(workbenchState.craftedRecipes?.has(a.id))-Number(workbenchState.craftedRecipes?.has(b.id))):recipes;}
+const OUTPUT_TAG_BY_RECIPE_CATEGORY=Object.freeze({item:"Crafted",tool:"Tool",artifact:"Artifact"});
+export function isWorkbenchRecipeTagAllowed(recipe){
+  const requiredTag=OUTPUT_TAG_BY_RECIPE_CATEGORY[recipe?.category];
+  const output=INVENTORY_ITEMS.find(item=>item.id===recipe?.itemId);
+  return Boolean(requiredTag&&output&&hasItemTag(output,requiredTag));
+}
+export function getVisibleRecipes(category,unlockedBiomeIds,workbenchState,showCraftedRecipe=false,hideLockedBiomeRecipe=true){const unlocked=unlockedBiomeIds instanceof Set?unlockedBiomeIds:new Set(unlockedBiomeIds||[]);const recipes=(RECIPES[category]||[]).filter(recipe=>isWorkbenchRecipeTagAllowed(recipe)&&(!hideLockedBiomeRecipe||unlocked.has(recipe.biomeId||"plains"))&&(showCraftedRecipe||!((category==="tool"||category==="artifact")&&workbenchState.craftedRecipes?.has(recipe.id))));return showCraftedRecipe?recipes.sort((a,b)=>Number(workbenchState.craftedRecipes?.has(a.id))-Number(workbenchState.craftedRecipes?.has(b.id))):recipes;}
 export function getUncraftedToolRecipes(workbenchState,unlockedBiomeIds=new Set(["plains","tundra","cave","deep_caverns","desert","jungle","ocean","lava_fields"]),showCraftedRecipe=false,hideLockedBiomeRecipe=true){return getVisibleRecipes("tool",unlockedBiomeIds,workbenchState,showCraftedRecipe,hideLockedBiomeRecipe);}
 export const CRAFTING_TABLE_COST=Object.freeze({wood_scrap:10,cobble_rock:2});
 export const FURNACE_COST=Object.freeze({cobble_rock:45,coal:1});
@@ -73,7 +83,7 @@ export function unlockFurnace(wb,inv){
 export function getMaxCraftableCount(wb, inv, id, unlockedBiomeIds = null, materialDiscount = 0) {
   if (!wb?.unlockedStations?.has("crafting_table")) return 0;
   const recipe = Object.values(RECIPES).flat().find(entry => entry.id === id);
-  if (!recipe) return 0;
+  if (!recipe || !isWorkbenchRecipeTagAllowed(recipe)) return 0;
   const unlocked = unlockedBiomeIds == null
     ? null
     : unlockedBiomeIds instanceof Set
@@ -102,6 +112,7 @@ export function craftRecipe(wb, inv, id, unlockedBiomeIds = null, quantity = 1, 
   if (!wb?.unlockedStations?.has("crafting_table")) return failure("station-locked");
   const recipe = Object.values(RECIPES).flat().find(entry => entry.id === id);
   if (!recipe) return failure("unknown-recipe");
+  if (!isWorkbenchRecipeTagAllowed(recipe)) return failure("invalid-recipe-output-tag");
   const unlocked = unlockedBiomeIds == null
     ? null
     : unlockedBiomeIds instanceof Set

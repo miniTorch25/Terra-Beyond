@@ -20,7 +20,7 @@ const NATURAL_ITEM_IDS = new Set([
   "tuff_rock","rose_quartz","brimstone","cinnabar_crystal","obsidian_shards",
   "water","cold_water","liquid_poison","seawater","slag",
 ]);
-const CRAFTED_TABLE_ITEM_IDS = new Set([
+export const CRAFTED_TABLE_ITEM_IDS = new Set([
   "oak_planks","paper","copper_bar","iron_bar","lead_bar","gold_bar","tungsten_bar",
   "nickel_ingot","nickel_rod","titanium_bar","cupronickel_ingot","invar_plate","pearl","sulfer_dust",
 ]);
