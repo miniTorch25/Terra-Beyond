@@ -188,6 +188,13 @@ The Furnace replaced the former separate Alloy Smelter station.
 - `Save Game Now` is the only manual game-progress save action. The former Backup and Delete / Download Backup / Restore Backup interface is intentionally removed.
 - Save schema or migration changes must include tests for restoring old saves, preserving inventory, Furnace queue/fuel state, and account-session boundaries.
 
+## Reviewed follow-up items and platform constraints
+
+- `STARTING_IC` is currently 100,000,000 and the Prestige Browser Tests assert that baseline. Do not treat it as a temporary test-only value or rebalance it without an explicit economy decision.
+- World drops expire after 30 seconds of elapsed time. `loadGameProgress` filters drops whose `expiresAt` has passed, including while the game is closed. This matches the current world-item lifetime rule; changing it would be a gameplay-design change, not a persistence bug fix.
+- Cupronickel Ingot and Invar Plate currently have both Crafting Table and Furnace production paths with different input costs. Preserve both paths until their intended balance is explicitly reviewed; do not silently remove or merge either recipe.
+- Gameplay state is client-authoritative. A player can modify their own browser save or Firestore document while authenticated. This is acceptable for the current non-competitive progression game, but ranked leaderboards, player trading, or transferable value require server-authoritative validation (for example, trusted Cloud Functions) before launch.
+- `src/main.js` remains a large orchestration module. Splitting Cloud UI, Prestige, and Drag/Drop into separate modules is deferred to isolated refactors with focused Browser Tests; avoid combining that structural work with gameplay or save-schema changes.
 ## UI and interaction decisions to preserve
 
 - Inventory navigation uses Previous and Next triangle controls around a centered category label. Navigation wraps: Previous from Item opens Skill Tree, and Next from Skill Tree opens Item. The Click Mode control and its chevron indicators appear only in categories that support Click Mode; each chevron represents one currently available mode, with the active mode highlighted green. Item/Liquid show two or three indicators depending on Hide Duplicate Mode. Keep the existing per-category Click Mode preferences and localStorage migration compatible.
