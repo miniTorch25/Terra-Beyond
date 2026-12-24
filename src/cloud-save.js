@@ -281,7 +281,7 @@ export async function prepareCloudSession(legacySave = null) {
     const hasNewerLocalProgress = Boolean(
       localCandidate
       && (localCandidate.savedAt || 0) > cloudSavedAt
-      && !sameSaveExceptTimestamp(localCandidate, data.gameProgress)
+      && !sameDurableGuestProgress(localCandidate, data.gameProgress)
     );
     cloudRevision = Number.isSafeInteger(data.revision) && data.revision >= 0 ? data.revision : 0;
     return {
