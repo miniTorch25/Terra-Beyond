@@ -675,7 +675,6 @@ document.addEventListener("keydown", event => {
     closeBuffDetails();
   }
 });
-}
 function refreshSkillTreeEffects(previousSkillTreeState = skillTreeState) {
   const currentBonuses = getSkillBonuses();
   artifactAbilityState = refreshArtifactAbilityCooldowns(
