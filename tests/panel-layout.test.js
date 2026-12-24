@@ -34,10 +34,11 @@ test("Inventory, Furnace, and Enchanting default to the lower half when opened a
   );
 });
 
-test("Crafting Table opens full-height alone but keeps the split when paired with Inventory", () => {
+test("Crafting Table retains its configured split preference when opened alone or paired", () => {
   const layouts = createDefaultPanelLayouts();
   const solo = getEffectivePanelLayouts(layouts, new Set(["craft"]));
-  assert.equal(solo.craft.half, false);
+  assert.equal(solo.craft.half, true);
+  assert.equal(solo.craft.position, "top");
 
   const paired = getEffectivePanelLayouts(layouts, new Set(["inventory", "craft"]));
   assert.equal(paired.inventory.half, true);

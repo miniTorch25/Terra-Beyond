@@ -664,3 +664,10 @@ body[data-biome] .navigation-panel[data-nav-panel="craft"] .recipe-card.is-unava
 #workbench-crafting[hidden]{
   display:none!important;
 }
+
+/* Keep the fixed Crafting controls and recipe scroller inside the available
+   Workbench half-screen; the base Workbench padding reserved space for a
+   bottom menu that already sits outside this fixed panel. */
+#craft-panel{
+  padding-bottom:18px;
+}

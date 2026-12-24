@@ -789,12 +789,27 @@ function applyPanelLayout(panelName, effectiveLayout = panelLayouts[panelName]) 
 function savePanelLayouts() { saveStoredPanelLayouts(localStorage, panelLayouts); }
 function applyAllPanelLayouts() {
   const effectiveLayouts = getEffectivePanelLayouts(panelLayouts, activePanels);
+  // A half-height Crafting Table cannot fit its fixed controls on short screens.
+  // Expand it only as a temporary responsive layout; saved player preferences
+  // and the normal Inventory + Workbench split remain unchanged.
+  const compactCraftingPanel = activePanels.size === 1
+    && activePanels.has("craft")
+    && !panelLayouts.craft.halfCustomized
+    && window.innerHeight < 680;
+  if (compactCraftingPanel) effectiveLayouts.craft.half = false;
   PANEL_NAMES.forEach(name => applyPanelLayout(name, effectiveLayouts[name]));
 }
+window.addEventListener("resize", applyAllPanelLayouts);
 function setPanelHalf(panelName) {
   const layout = panelLayouts[panelName];
   if (!layout) return;
-  layout.half = !layout.half;
+  const isAutoExpandedCraftingPanel = panelName === "craft"
+    && activePanels.size === 1
+    && activePanels.has("craft")
+    && layout.half
+    && !layout.halfCustomized
+    && window.innerHeight < 680;
+  layout.half = isAutoExpandedCraftingPanel ? true : !layout.half;
   layout.halfCustomized = true;
   savePanelLayouts();
   applyAllPanelLayouts();

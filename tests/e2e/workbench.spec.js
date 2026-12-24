@@ -621,6 +621,7 @@ test("Craft quantity controls remain visible while the recipe list scrolls", asy
   await page.setViewportSize({width:375,height:420});
   await page.goto("/");
   await page.locator("#craft-open").click();
+  await expect(page.locator("#craft-panel")).not.toHaveClass(/is-half/);
   await selectWorkbenchPage(page,"crafting_table");
 
   const panel=page.locator("#craft-panel");
@@ -787,6 +788,7 @@ test("Workbench navigation and Craft filters share one control region without le
   await page.setViewportSize({width:375,height:420});
   await page.goto("/");
   await page.locator("#craft-open").click();
+  await expect(page.locator("#craft-panel")).not.toHaveClass(/is-half/);
   await selectWorkbenchPage(page,"crafting_table");
 
   const panel=page.locator("#craft-panel");
