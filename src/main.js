@@ -7,7 +7,7 @@ import { BIOMES, SUBBIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts as
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
 import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, getMultiPrestigeMaxCount, getPrestigePenaltyBiomeId, MULTI_PRESTIGE_UNLOCK_LEVEL, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=multi-prestige-20261223";
 import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, applyMultiPrestigeBlockDamagePenalty, formatDamage, getNonZeroDamageStats } from "./damage.js?v=multi-prestige-20261223";
-import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, resetWorkbenchForPrestige, craftRecipe } from "./workbench.js?v=jungle-pick-recipe-image-paths-20261223";
+import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, resetWorkbenchForPrestige, craftRecipe } from "./workbench.js?v=item-tags-system-20261224";
 import { renderRecipeCard } from "./workbench-ui.js?v=crafting-card-single-cost-row-20261224";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, setAutoEquipment } from "./equipment.js?v=item-tags-system-20261224";
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState } from "./artifact-abilities.js?v=skill-upgrade-system-restored-20261220";
@@ -23,7 +23,7 @@ import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillT
 import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown } from "./skill-points.js?v=skill-reset-restore-20261223";
 import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=cloud-progress-reset-20261221";
 import { hasItemTag, hasAnyItemTag, getInventoryCategoryTag } from "./item-tags.js?v=item-tags-system-20261224";
-import { createFurnaceState, FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=item-tags-system-20261224";
+import { createFurnaceState, FURNACE_CYCLE_SECONDS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=item-tags-system-20261224";
 
 const ALL_KNOWN_BLOCKS = Object.freeze([
   ...Object.values(BLOCKS_BY_BIOME),
@@ -276,7 +276,7 @@ function getLiquidDisplayName(itemId) {
   return ({ water: "Water", cold_water: "Cold Water", seawater: "Seawater", slag: "Slag" })[itemId] || "Liquid";
 }
 
-function renderInventoryItemButton(item, itemTag) {
+function renderInventoryItemButton(item, _itemTag) {
   const action = selectedInventoryAction;
   const actionText = action === "drop" ? "Drop " + item.name
     : action === "info" ? "View " + item.name + " details"
@@ -285,7 +285,7 @@ function renderInventoryItemButton(item, itemTag) {
         : "Drag " + item.name + " to Gear";
   const disabled = !canUseInventoryAction(item, action);
   return '<button class="inventory-item-button" type="button" data-item-id="' + item.id +
-    '" data-item-tag="' + itemTag + '" aria-label="' + actionText + '" title="' + actionText + '"' +
+    '" data-item-tag="' + (item.tags||[]).join(", ") + '" aria-label="' + actionText + '" title="' + actionText + '"' +
     (disabled ? ' disabled' : '') + '><img src="' + item.image + '" alt="" loading="lazy"></button>';
 }
 let activePanels = new Set();

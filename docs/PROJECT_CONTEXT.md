@@ -19,6 +19,8 @@ The game is a browser-based JavaScript application using native ES modules and C
 |---|---|
 | `src/main.js` | Application orchestration, rendering, user interactions, mining actions, and panel navigation |
 | `src/game.js` | Block definitions, biome block pools, HP, spawning, mining state, and drops |
+| `src/inventory.js` | Inventory catalog, item metadata, Natural origins, and per-item tag assignments |
+| `src/item-tags.js` | Canonical item Tag names, normalization, and tag-query helpers |
 | `src/biomes.js` | Biome and sub-biome metadata, stable IDs, names, and unlock information |
 | `src/damage.js` | Base damage, tool bonuses, Pick progression, and special damage cases |
 | `src/furnace.js` | Unified Furnace production queue, recipe costs, fuel slots, cycle timing, and legacy migration |
@@ -34,6 +36,29 @@ The game is a browser-based JavaScript application using native ES modules and C
 | `tests/` | Node unit tests and Playwright browser tests |
 
 The large `src/main.js` file is the UI coordinator, not the source of truth for every system. Prefer the focused module for rules and calculations, then update the main UI only when needed.
+
+## Item Tags and item-system contracts
+
+Every Inventory item definition uses a `tags` array from `src/item-tags.js`; the array is the single source of truth for item identity and system eligibility. Tags are additive and may overlap.
+
+| Tag | Contract |
+|---|---|
+| `Item` | Ordinary non-liquid inventory items and materials. |
+| `Liquid` | Liquid items, including liquids not obtained naturally. |
+| `Natural` | Direct block drops and items collected from natural Liquid Sources/world sources. |
+| `Crafted` | Outputs of the Crafting Table item recipe catalog only. Never apply to Tool, Sword, Artifact, or Furnace-only outputs. |
+| `Tool` | Equipment assigned to Tool slots. |
+| `Sword` | Equipment assigned to Sword slots. |
+| `Artifact` | Equipment assigned to Artifact slots. |
+| `Smelting` | Components and recipe-specific input items consumed by Furnace/Alloy processing. |
+| `Fuel` | Items valid for the Furnace's three actual Fuel slots. |
+
+- Use `hasItemTag(item, tag)` or `hasAnyItemTag(item, tags)` from `src/item-tags.js`; do not write new gameplay checks against `item.category`, `item.tag`, or a parallel allow-list.
+- Assign the primary type tag plus any applicable functional tags. Example: Coal is `Item + Natural + Smelting + Fuel`; Water is `Liquid + Natural`; Petrol Can is `Liquid + Smelting + Fuel`.
+- Item metadata and tag assignments live in `src/inventory.js`. Keep `NATURAL_ITEM_IDS`, `CRAFTED_TABLE_ITEM_IDS`, `SMELTING_ITEM_IDS`, and `FUEL_ITEM_IDS` aligned with block drops, `RECIPES.item`, and `FURNACE_ALL_RECIPES`.
+- Crafting Table item outputs must carry `Crafted`; Tool and Artifact recipes must carry their matching equipment tag. `src/workbench.js` validates the output tag before showing or executing a recipe.
+- Equipment slot selection uses Tool/Sword/Artifact tags. Item Hotbar and Item/Liquid inventory actions use Item/Liquid tags. Furnace processing inputs and real Fuel eligibility use Smelting/Fuel tags; duration tables supply timing values only.
+- The old `category` property is retained as compatibility/display metadata. New gameplay behavior must use tags. Tags are static catalog metadata and do not alter the save schema or stable item IDs.
 
 ## Stable biome IDs and theme coverage
 

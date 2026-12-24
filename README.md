@@ -12,6 +12,34 @@ Skill Tree v3 records the actual SP paid for each purchased rank. Version 2 save
 
 Before every implementation, bug fix, or content update, read [`docs/PROJECT_CONTEXT.md`](docs/PROJECT_CONTEXT.md) together with this README. Then inspect the latest source files, related tests, and GitHub Actions status on `main`. Keep the context guide updated whenever a compatibility rule, design decision, or balance value changes.
 
+## Item Tags
+
+Every Inventory item has a `tags` array. Tags are the shared source of truth for item type and gameplay eligibility; a single item may have multiple tags at the same time.
+
+| Tag | Meaning and assignment rule |
+|---|---|
+| `Item` | Ordinary non-liquid inventory items, including resources, materials, and consumables. |
+| `Liquid` | Liquid inventory items. This is the primary type tag for Water, Seawater, Petrol Can, and other liquids. |
+| `Natural` | Items obtained directly from natural world sources, including block drops and Liquid Sources. |
+| `Crafted` | Items produced by a Crafting Table recipe only. Do not apply this tag to Tool, Sword, or Artifact equipment, or to items that are only produced by the Furnace. |
+| `Tool` | Equipment that belongs in Tool slots. |
+| `Sword` | Weapons that belong in Sword slots. |
+| `Artifact` | Equipment that belongs in Artifact slots. |
+| `Smelting` | Items consumed as Furnace processing materials or recipe-specific inputs/fuel when producing another item. |
+| `Fuel` | Items that can be loaded into the Furnace's actual Fuel slots and burned. |
+
+Tags are additive, not mutually exclusive. Examples include `Item + Natural + Smelting + Fuel` for Grass or Coal, `Item + Crafted + Smelting` for an alloy component, `Liquid + Natural` for Water, and `Liquid + Smelting + Fuel` for Petrol Can. Petrol Can is not Natural because it is produced by processing rather than collected from a natural source.
+
+### Rules for adding or changing an item
+
+1. Set exactly one primary type tag: `Item`, `Liquid`, `Tool`, `Sword`, or `Artifact`.
+2. Add `Natural` only when the item is obtained directly from a block drop, natural Liquid Source, or another explicitly natural world source.
+3. Add `Crafted` only when the item is an output in the Crafting Table item recipe catalog (`RECIPES.item`). Tool and Artifact recipes use their equipment tags instead.
+4. Add `Smelting` when the item is a material or recipe-specific input consumed by a Furnace/Alloy process. Add `Fuel` as well only when it can be burned from the Furnace Fuel slots.
+5. Keep the item's existing stable ID and sprite paths. Tags are static item metadata and do not change the Cloud Save schema.
+
+The canonical definitions and helper functions are in `src/item-tags.js`. Item assignments and the Natural, Crafting Table output, Smelting, and Fuel registries are in `src/inventory.js`. Use `hasItemTag` / `hasAnyItemTag` rather than checking item category strings or a single tag field. Equipment slots, Item Hotbar eligibility, Inventory actions, Crafting Table output validation, Furnace smelting eligibility, and Furnace Fuel loading/rendering are Tag-driven. The legacy `category` property remains only as compatibility metadata; do not use it as the gameplay source of truth.
+
 ## Game progress and Google Cloud Save
 
 Terra Beyond stores gameplay progress in Cloud Firestore under the signed-in Google Account. On startup, the game loads the save associated with the connected account and synchronizes progress automatically while online.
