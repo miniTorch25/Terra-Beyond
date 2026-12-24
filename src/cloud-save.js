@@ -18,6 +18,7 @@ let autoSaveInProgress = false;
 let saveRetryDelayMs = 0;
 let cloudRevision = 0;
 let guestSessionHasProgress = false;
+let guestBaselineSave = null;
 let writeQueue = Promise.resolve();
 const LOCAL_BACKUP_PREFIX = "terra-beyond-cloud-backup:";
 const LOCAL_BACKUP_LAST_OWNER_KEY = LOCAL_BACKUP_PREFIX + "last-owner";
@@ -137,6 +138,7 @@ export function getLocalCloudBackup(fallbackSave = null) {
 }
 export function clearGuestCloudBackup() {
   guestSessionHasProgress = false;
+  guestBaselineSave = null;
   try {
     localStorage.removeItem(backupKey(null));
     localStorage.setItem(LOCAL_BACKUP_LAST_OWNER_KEY, currentUser?.uid || "guest");
@@ -353,7 +355,9 @@ export function setCloudSaveIntervalMinutes(minutes) {
 export function queueCloudSave(save, intervalMinutes = saveIntervalMinutes) {
   if (cloudResetInProgress || !save) return;
   if (!currentUser) {
-    guestSessionHasProgress = true;
+    if (!guestSessionHasProgress && (!guestBaselineSave || !sameSaveExceptTimestamp(save, guestBaselineSave))) {
+      guestSessionHasProgress = true;
+    }
     return;
   }
   if (!syncReady) return;
@@ -512,6 +516,8 @@ export async function completeCloudSaveReset(cleanSave, expectedUserId = null) {
       status("Cloud Save reset. A new empty game has been saved to this Google Account.", "saved");
     } else {
       sessionOwnerUid = null;
+      guestSessionHasProgress = false;
+      guestBaselineSave = cleanSave;
       syncReady = false;
       backupCloudSaveLocally(cleanSave);
       status("The local game session was reset. Sign in to save progress to Cloud Save.", "info");
@@ -533,6 +539,7 @@ export function useCloudSave(save) {
   validateSave(save);
   stopQueuedSave();
   guestSessionHasProgress = false;
+  guestBaselineSave = null;
   syncReady = true;
   sessionOwnerUid = currentUser?.uid || null;
   lastSuccessfulSaveAt = Date.now();
@@ -554,6 +561,7 @@ export async function signInWithGoogle() {
 export async function signOutFromGoogle() {
   await ensureFirebase();
   guestSessionHasProgress = false;
+  guestBaselineSave = null;
   syncReady = false;
   stopQueuedSave();
   await sdk.signOut(auth);
@@ -576,6 +584,9 @@ export function initializeCloudSave({
   getCurrentSaveHandler = getCurrentSave || (() => null);
   guestSessionHasProgress = initialSession?.source === "legacy"
     && Boolean(initialSession?.gameSave);
+  guestBaselineSave = !initialSession?.user
+    ? (initialSession?.gameSave || getCurrentSaveHandler())
+    : null;
   let firstAuthEvent = true;
 
   ensureFirebase().then(() => {
