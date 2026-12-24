@@ -120,6 +120,12 @@ function readLastLocalBackup() {
     return null;
   }
 }
+export function clearGuestCloudBackup() {
+  try {
+    localStorage.removeItem(backupKey(null));
+    localStorage.setItem(LOCAL_BACKUP_LAST_OWNER_KEY, currentUser?.uid || "guest");
+  } catch {}
+}
 export function backupCloudSaveLocally(save) {
   if (!save || save.version !== 1) return false;
   try {
@@ -291,6 +297,7 @@ async function writeCloudSave(save, targetUser) {
   }
   if ((currentUser?.uid || null) === targetUser.uid) {
     backupCloudSaveLocally(save);
+    clearGuestCloudBackup();
     syncReady = true;
     sessionOwnerUid = targetUser.uid;
     lastSuccessfulSaveAt = Date.now();
@@ -359,6 +366,7 @@ export async function retryCloudConnection() {
     if (!snapshot.exists()) {
       cloudRevision = 0;
       if (sessionOwnerUid && sessionOwnerUid !== user.uid) {
+        clearGuestCloudBackup();
         legacyMigratedHandler(true);
         status("This Google Account has no Cloud Save. Starting a separate game session…", "loading");
         window.location.reload();
@@ -520,7 +528,7 @@ export async function signOutFromGoogle() {
   syncReady = false;
   stopQueuedSave();
   await sdk.signOut(auth);
-  try { localStorage.setItem(LOCAL_BACKUP_LAST_OWNER_KEY, "guest"); } catch {}
+  clearGuestCloudBackup();
 }
 export function initializeCloudSave({
   initialSession,
