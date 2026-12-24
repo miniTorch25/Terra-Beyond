@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { hasItemTag } from "../src/item-tags.js";
 import {
   createItemHotbarState,
   isItemHotbarItem,
@@ -95,4 +96,11 @@ test("saved slot normalization ignores unknown, disallowed and duplicate items",
     normalizeItemHotbarState(["ice_pick", "water", "missing", "water", "emerald", "dynamite"], items),
     [null, "water", null, null, "emerald", null],
   );
+});
+
+test("explicit Tags override legacy category fallback when assigning Item Hotbar slots",()=>{
+ const explicitItem={id:"explicit_item",tags:["Item"] ,image:"./item.png",name:"Explicit Item",category:"tool"};
+ const explicitArtifact={id:"explicit_artifact",tags:["Artifact"],image:"./artifact.png",name:"Explicit Artifact",category:"item"};
+ assert.equal(isItemHotbarItem(explicitItem),true);
+ assert.equal(isItemHotbarItem(explicitArtifact),false);
 });

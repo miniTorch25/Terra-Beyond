@@ -11,7 +11,11 @@ import {
   OCEAN_INVENTORY,
   LIQUID_INVENTORY,
   chunkItems, formatItemCount, getItemDetails, INVENTORY_ITEMS,
+  CRAFTED_TABLE_ITEM_IDS,
+
 } from "../src/inventory.js";
+import { ITEM_TAGS, hasItemTag, hasAnyItemTag } from "../src/item-tags.js";
+import { RECIPES } from "../src/workbench.js";
 
 test("inventory categories use the requested six-category order", () => {
   assert.deepEqual(INVENTORY_CATEGORIES.map(({ id }) => id), ["item", "liquid", "tool", "sword", "artifact", "skill_tree"]);
@@ -71,7 +75,7 @@ test("inventory count formatter uses integer compact suffixes", () => {
   assert.throws(() => formatItemCount(-1), RangeError);
 });
 test("Origin is shown for natural resources but omitted from crafted equipment", () => {
-  assert.equal(getItemDetails("item_grass").tag, "Natural");
+  assert.ok(hasItemTag(getItemDetails("item_grass"),ITEM_TAGS.NATURAL));
   assert.equal(getItemDetails("item_grass").origin.image, "./sprites/block/plains/grass.png");
   assert.equal(getItemDetails("item_grass").origin.spawnChance, 40);
   assert.equal(getItemDetails("pumpkin").origin.image, "./sprites/block/plains/pumpkin_block.png");
@@ -82,18 +86,20 @@ test("Origin is shown for natural resources but omitted from crafted equipment",
   assert.equal(getItemDetails("clay_ball").origin.spawnChance, 20);
   assert.equal(getItemDetails("yarn_ball").origin.name, "Cotton Plant / Sheep (Coming Soon)");
   assert.equal(getItemDetails("yarn_ball").origin.spawnChance, null);
-  assert.equal(getItemDetails("stone_dagger", "Crafted").tag, "Crafted");
+  assert.ok(hasItemTag(getItemDetails("stone_dagger"),ITEM_TAGS.SWORD));
+  assert.equal(hasItemTag(getItemDetails("stone_dagger"),ITEM_TAGS.CRAFTED),false);
   assert.equal(getItemDetails("stone_dagger", "Crafted").origin, null);
 });
 test("liquid detail metadata uses Liquid tag and omits block origin", () => {
   const water = getItemDetails("water");
-  assert.equal(water.tag, "Liquid");
+  assert.ok(hasItemTag(water,ITEM_TAGS.LIQUID));
+  assert.ok(hasItemTag(water,ITEM_TAGS.NATURAL));
   assert.equal(water.biome, "Plains");
   assert.equal(water.origin, null);
 });
 
 
-test("Sharp Stone appears as a unique crafted Plains tool",()=>{const x=PLAINS_INVENTORY.tool.Crafted.find(i=>i.id==="sharp_stone");assert.ok(x);assert.equal(x.name,"Sharp Stone");assert.equal(x.image,"./sprites/tool/plains/sharp_stone.png");assert.equal(x.unique,true);assert.equal(getItemDetails("sharp_stone","Crafted").tag,"Crafted")});
+test("Sharp Stone appears as a unique crafted Plains tool",()=>{const x=PLAINS_INVENTORY.tool.Crafted.find(i=>i.id==="sharp_stone");assert.ok(x);assert.equal(x.name,"Sharp Stone");assert.equal(x.image,"./sprites/tool/plains/sharp_stone.png");assert.equal(x.unique,true);assert.ok(hasItemTag(getItemDetails("sharp_stone"),ITEM_TAGS.TOOL))});
 
 test("crafted mining tools store their special abilities in Inventory metadata", () => {
   const expected = {
@@ -117,8 +123,8 @@ test("Cave weapons and picks use biome-specific folders",()=>{
  assert.ok(CAVE_INVENTORY.sword.Crafted.every(item=>item.image.startsWith("./sprites/tool/cave/")));
 });
 test("Cave raw resources show Natural origin and bars show Crafted tag",()=>{
- for(const id of ["stone_item","coal","raw_copper","raw_iron","raw_lead"]){const detail=getItemDetails(id);assert.equal(detail.tag,"Natural");assert.ok(detail.origin?.image.includes("/block/cave/"));}
- for(const id of ["copper_bar","iron_bar","lead_bar"])assert.equal(getItemDetails(id,"Crafted").tag,"Crafted");
+ for(const id of ["stone_item","coal","raw_copper","raw_iron","raw_lead"]){const detail=getItemDetails(id);assert.ok(hasItemTag(detail,ITEM_TAGS.NATURAL));assert.ok(detail.origin?.image.includes("/block/cave/"));}
+ for(const id of ["copper_bar","iron_bar","lead_bar"])assert.ok(hasItemTag(getItemDetails(id),ITEM_TAGS.CRAFTED));
 });
 
 
@@ -268,4 +274,41 @@ test("Artifacts are registered together with explicit biome origins and shared s
   assert.equal(getItemDetails("omnidraw_syringe", "Crafted").origin.name, "Deep Caverns");
   assert.deepEqual(INVENTORY_ITEMS.filter(item => item.category === "artifact").map(item => item.id),
     ["wood_bucket", "rock_hopper", "picking_gloves", "dynamite", "omnidraw_syringe"]);
+});
+
+test("every inventory item uses a multi-value tags array with exactly one primary type tag",()=>{
+ assert.ok(INVENTORY_ITEMS.every(item=>Array.isArray(item.tags)&&item.tags.length>0));
+ assert.ok(INVENTORY_ITEMS.every(item=>!Object.hasOwn(item,"tag")));
+ for(const item of INVENTORY_ITEMS){
+  const primary=hasAnyItemTag(item,["Item","Liquid","Tool","Sword","Artifact"]);
+  assert.equal(primary,true,item.id+" must have a primary type tag");
+ }
+});
+test("Natural and Liquid tags match natural block and liquid-source items",()=>{
+ for(const id of ["item_grass","pumpkin","wood_scrap","raw_copper","diamond","sea_sand","liquid_poison"])
+  assert.ok(hasItemTag(getItemDetails(id),ITEM_TAGS.NATURAL),id);
+ for(const id of ["water","cold_water","liquid_poison","seawater","slag"]){
+  const item=getItemDetails(id);
+  assert.ok(hasItemTag(item,ITEM_TAGS.LIQUID),id);
+  assert.ok(hasItemTag(item,ITEM_TAGS.NATURAL),id);
+ }
+ assert.equal(hasItemTag(getItemDetails("petrol_can"),ITEM_TAGS.NATURAL),false);
+});
+test("Crafted tag is limited to Crafting Table item recipe outputs",()=>{
+ const recipeOutputs=RECIPES.item.map(recipe=>INVENTORY_ITEMS.find(item=>item.id===recipe.itemId));
+ assert.ok(recipeOutputs.every(item=>item&&hasItemTag(item,ITEM_TAGS.CRAFTED)));
+ assert.deepEqual([...CRAFTED_TABLE_ITEM_IDS].sort(),RECIPES.item.map(recipe=>recipe.itemId).sort());
+ for(const item of INVENTORY_ITEMS.filter(item=>hasAnyItemTag(item,["Tool","Sword","Artifact"])))
+  assert.equal(hasItemTag(item,ITEM_TAGS.CRAFTED),false,item.id);
+ for(const id of ["brick","glass_shard"])assert.equal(hasItemTag(getItemDetails(id),ITEM_TAGS.CRAFTED),false,id);
+});
+test("Smelting and Fuel tags can coexist with Item or Liquid and are assigned to processing inputs",()=>{
+ for(const id of ["item_grass","wood_scrap","spruce_wood","coal","peat"])
+  assert.ok(hasItemTag(getItemDetails(id),ITEM_TAGS.FUEL),id);
+ for(const id of ["raw_copper","raw_iron","raw_lead","raw_gold","raw_tungsten","raw_nickel","raw_titanium","raw_cobalt","raw_chromium","clay_ball","nickel_rod","seawater","petrol_can"])
+  assert.ok(hasItemTag(getItemDetails(id),ITEM_TAGS.SMELTING),id);
+ assert.ok(hasItemTag(getItemDetails("petrol_can"),ITEM_TAGS.LIQUID));
+ assert.ok(hasItemTag(getItemDetails("petrol_can"),ITEM_TAGS.FUEL));
+ assert.ok(hasItemTag(getItemDetails("petrol_can"),ITEM_TAGS.SMELTING));
+ assert.deepEqual(getItemDetails("oak_planks").tags,["Item","Crafted"]);
 });

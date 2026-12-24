@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, setAutoEquipment } from "../src/equipment.js";
 import { createInventoryState, addInventoryItem } from "../src/inventory-state.js";
 import { INVENTORY_ITEMS } from "../src/inventory.js";
+import { hasItemTag } from "../src/item-tags.js";
 const owned = (...ids) => ids.reduce((state, id) => addInventoryItem(state, id, 1), createInventoryState(INVENTORY_ITEMS));
 test("equipment state creates 3 Tool, 3 Sword and 6 Artifact slots", () => {
   const state = createEquipmentState();
@@ -164,4 +165,11 @@ test("Auto Equip changes only the selected unlocked slots and preserves other as
   const none = setAutoEquipment(result.equipmentState, "tool", [], { tool: 1 }, []);
   assert.equal(none.changed, false);
   assert.equal(none.equipmentState, result.equipmentState);
+});
+
+test("equipment slot selection follows explicit Tags even when legacy category metadata disagrees",()=>{
+ assert.equal(getEquipmentSlot({id:"tagged_sword",category:"artifact",tags:["Sword"]}),"sword");
+ assert.equal(getEquipmentSlot({id:"tagged_artifact",category:"sword",tags:["Artifact"]}),"artifact");
+ assert.equal(getEquipmentSlot({id:"tagged_item",category:"tool",tags:["Item"]}),null);
+ assert.ok(hasItemTag(INVENTORY_ITEMS.find(item=>item.id==="dynamite"),"Artifact"));
 });

@@ -6,10 +6,12 @@ import {
   createFurnaceState, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue,
   insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace, getFurnaceRecipeStatus,
   serializeFurnaceState, restoreFurnaceState, migrateLegacyFurnaceState, getFurnaceEffectiveDuration, getFurnaceFuelDuration,
+  isFurnaceFuelItem, isFurnaceInputItem,
 } from "../src/furnace.js";
 import { ALLOY_SMELTER_RECIPES } from "../src/legacy-alloy-smelter.js";
 import { createInventoryState, addInventoryItem } from "../src/inventory-state.js";
 import { INVENTORY_ITEMS } from "../src/inventory.js";
+import { hasItemTag } from "../src/item-tags.js";
 
 const inventory = items => Object.entries(items).reduce(
   (state,[id,count])=>addInventoryItem(state,id,count),
@@ -359,4 +361,23 @@ test("legacy jobs exceeding ten combined queue slots are refunded instead of los
 test("legacy Alloy Smelter station is not represented in newly restored station state",()=>{
   const saved={queue:[],activeSlotIndex:null,progressSeconds:0,fuels:[]};
   assert.equal(restoreFurnaceState(saved).queue.length,10);
+});
+
+test("Furnace fuel and smelting eligibility are driven by Inventory Tags",()=>{
+ for(const id of Object.keys(FURNACE_FUEL_DURATIONS)){
+  const item=INVENTORY_ITEMS.find(entry=>entry.id===id);
+  assert.ok(item&&hasItemTag(item,"Fuel"),id);
+  assert.equal(isFurnaceFuelItem(id),true,id);
+ }
+ assert.equal(isFurnaceFuelItem("diamond"),false);
+ for(const id of ["raw_copper","raw_iron","raw_lead","raw_gold","raw_tungsten","item_sand","raw_nickel","raw_titanium","raw_cobalt","raw_chromium"])
+  assert.equal(isFurnaceInputItem(id),true,id);
+ assert.equal(isFurnaceInputItem("diamond"),false);
+ const recipeInputs=new Set(FURNACE_ALL_RECIPES.flatMap(recipe=>[
+  ...Object.keys(recipe.materials),...Object.keys(recipe.fuel)
+ ]));
+ for(const id of recipeInputs){
+  const item=INVENTORY_ITEMS.find(entry=>entry.id===id);
+  assert.ok(item&&hasItemTag(item,"Smelting"),id+" must be tagged for Furnace processing");
+ }
 });
