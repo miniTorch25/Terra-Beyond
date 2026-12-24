@@ -498,6 +498,8 @@ test("Crafting recipes use three image-only columns with readiness borders and a
 
   const unavailable=page.locator("#workbench-recipes .recipe-card.is-unavailable").first();
   await expect(unavailable).toBeVisible();
+  await expect(unavailable.locator(".recipe-card-action")).toBeDisabled();
+  await expect(unavailable.locator(".recipe-info-button")).toBeEnabled();
   const unavailableBorder=await unavailable.evaluate(card=>getComputedStyle(card).borderTopColor);
   expect(unavailableBorder).toBe("rgb(223, 80, 80)");
 
