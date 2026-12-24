@@ -350,7 +350,10 @@ test("guest progress is backed up locally and restored after a reload", async ({
   await page.locator("#mine-button").click();
   const expectedHp = await page.locator("#hp-current").textContent();
   await expect.poll(() => page.evaluate(() => Boolean(localStorage.getItem("terra-beyond-cloud-backup:guest")))).toBe(true);
-  await page.evaluate(() => localStorage.removeItem("terra-beyond-game-save"));
+  await page.evaluate(() => {
+    window.__TB_E2E_CLEAR_GAME_SAVE_MIRROR__ = true;
+    localStorage.removeItem("terra-beyond-game-save");
+  });
   await page.reload();
   await expect(page.locator("#cloud-account-user")).toHaveText("Not signed in");
   await expect(page.locator("#hp-current")).toHaveText(expectedHp);
