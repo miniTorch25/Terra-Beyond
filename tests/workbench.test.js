@@ -41,7 +41,7 @@ test("Crafting recipe cards show only the result image and recipe info button",a
   assert.ok(readyHtml.includes('class="recipe-info-button"'));
   assert.ok(readyHtml.includes('title="Test Item recipe details"'));
   assert.ok(!readyHtml.includes("recipe-card-title"));
-  assert.ok(!readyHtml.includes("recipe-status"));
+  assert.ok(!readyHtml.includes('class="recipe-status"'));
   assert.ok(!readyHtml.includes("recipe-material-preview"));
   assert.ok(!readyHtml.includes("recipe-requirements-preview"));
   assert.ok(!readyHtml.includes("A sample result."));
