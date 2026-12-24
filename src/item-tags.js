@@ -31,7 +31,7 @@ export function getItemTags(item) {
   const legacy=typeof item.category==="string"?LEGACY_CATEGORY_TAGS[item.category.toLowerCase()]:null;
   if(legacy)return [legacy];
   if(typeof item.tag==="string"&&VALID_TAGS.has(item.tag))return [item.tag];
-  return [];
+  return item.category==null?[ITEM_TAGS.ITEM]:[];
 }
 
 export function hasItemTag(item,tag) {

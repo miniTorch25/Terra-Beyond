@@ -1,5 +1,5 @@
 import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=plains-river-content-20261219";
-import { ITEM_TAGS, getItemTags } from "./item-tags.js?v=item-tags-system-20261224";
+import { ITEM_TAGS, getItemTags, hasItemTag } from "./item-tags.js?v=item-tags-system-20261224";
 
 export const INVENTORY_CATEGORIES = Object.freeze([
   Object.freeze({ id: "item", label: "Item" }),
@@ -398,7 +398,7 @@ const ORIGIN_BLOCKS = Object.freeze({
 });
 export function getItemDetails(id, _fallbackTag) {
  const entry=INVENTORY_ITEMS.find(candidate=>candidate.id===id); if(!entry)return null;
- const source=ORIGIN_BLOCKS[id];
+ const source=hasItemTag(entry,ITEM_TAGS.NATURAL)?ORIGIN_BLOCKS[id]:null;
  const sourceBlock=source
   ? (BLOCKS_BY_BIOME[source[0]]||[]).find(block=>block.id===source[1])
     || Object.values(BLOCKS_BY_SUBBIOME).flat().find(block=>block.id===source[1])
