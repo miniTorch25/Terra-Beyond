@@ -5,7 +5,7 @@ import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPic
 import { sortArtifactInventoryItems } from "./artifact-inventory.js";
 import { BIOMES, SUBBIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts as getBaseBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, canUnlockSubbiome, getSubbiomeUnlockCosts as getBaseSubbiomeUnlockCosts } from "./biomes.js?v=playful-biome-descriptions-20261223";
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
-import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, getMultiPrestigeMaxCount, getPrestigePenaltyBiomeId, MULTI_PRESTIGE_UNLOCK_LEVEL, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=multi-prestige-20261223";
+import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, getMultiPrestigeMaxCount, getPrestigePenaltyBiomeId, getMultiPrestigeDiscoveryMultiplier, MULTI_PRESTIGE_UNLOCK_LEVEL, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=multi-prestige-20261223";
 import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, applyMultiPrestigeBlockDamagePenalty, formatDamage, getNonZeroDamageStats } from "./damage.js?v=multi-prestige-20261223";
 import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, resetWorkbenchForPrestige, craftRecipe } from "./workbench.js?v=item-tags-system-20261224";
 import { renderRecipeCard } from "./workbench-ui.js?v=crafting-card-single-cost-row-20261224";
@@ -324,6 +324,7 @@ let inventoryState = createInventoryState(inventoryItems);
 let catalystBalance = STARTING_IC;
 let prestigeLevel = 0;
 let multiPrestigePenaltyBiomeId = null;
+let multiPrestigeDiscoveryMultiplier = 1;
 let selectedPrestigeCount = 1;
 let skillTreePoints = 0;
 let skillTreeState = createSkillTreeState();
@@ -404,6 +405,7 @@ function applyRestoredGameProgress(restoredGameProgress) {
   catalystBalance = restoredGameProgress.catalystBalance;
   prestigeLevel = restoredGameProgress.prestigeLevel;
   multiPrestigePenaltyBiomeId = restoredGameProgress.multiPrestigePenaltyBiomeId || null;
+  multiPrestigeDiscoveryMultiplier = restoredGameProgress.multiPrestigeDiscoveryMultiplier || 1;
   skillTreePoints = restoredGameProgress.skillTreePoints;
   skillTreeState = createSkillTreeState(restoredGameProgress.skillTreeState);
   skillPointSources = createSkillPointSources(restoredGameProgress.skillPointSources, skillTreePoints, skillTreeState, { prestigeLevel, discoveredBlockIds });
@@ -456,7 +458,7 @@ setCloudSaveIntervalMinutes(gameSettings.cloudSaveIntervalMinutes);
 let panelLayouts = loadPanelLayouts(localStorage);
 function getCurrentGameSave() {
   const saved = saveGameProgress(gameSaveMemoryStorage, {
-    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, multiPrestigePenaltyBiomeId, skillTreePoints, skillTreeState, skillPointSources, destroyedBlockCounts, discoveredBlockIds, workbenchState, furnaceState, equipmentState, itemHotbarState, artifactAbilityState,
+    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, multiPrestigePenaltyBiomeId, multiPrestigeDiscoveryMultiplier, skillTreePoints, skillTreeState, skillPointSources, destroyedBlockCounts, discoveredBlockIds, workbenchState, furnaceState, equipmentState, itemHotbarState, artifactAbilityState,
   });
   if (!saved) return null;
   try { return JSON.parse(gameSaveMemoryStorage.getItem(GAME_SAVE_STORAGE_KEY) || "null"); }
@@ -2711,6 +2713,7 @@ function performPrestige() {
 
   // Calculate one reward per completed cycle before applying the Prestige batch.
   const prestigeRewardPerCycle = 5 + getSkillBonuses().extraPrestigeSP;
+  multiPrestigeDiscoveryMultiplier = getMultiPrestigeDiscoveryMultiplier(prestigeCount);
   prestigeLevel += prestigeCount;
   const totalPrestigeReward = prestigeRewardPerCycle * prestigeCount;
   awardSkillPoints("prestige", totalPrestigeReward);
@@ -2791,7 +2794,7 @@ function recordDestroyedBlock(block) {
     discoveredBlockIds.add(block.id);
     enqueueEncyclopediaDiscoveryToast(block);
     if (prestigeLevel >= 1) {
-      const pointsAwarded = awardSkillPoints("encyclopedia", getSkillBonuses().blockDiscoveryMultiplier);
+      const pointsAwarded = awardSkillPoints("encyclopedia", multiPrestigeDiscoveryMultiplier * getSkillBonuses().blockDiscoveryMultiplier);
       if (pointsAwarded > 0) showToast("warning", "Upgrade Points +" + pointsAwarded + ".");
     }
   }
