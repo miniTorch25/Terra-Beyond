@@ -820,3 +820,11 @@ body[data-biome] .navigation-panel[data-nav-panel="craft"] .recipe-card.is-unava
   .recipe-card-content{gap:8px;padding-right:25px}
   .recipe-info-button{top:7px;right:7px;width:27px;height:27px}
 }
+
+
+/* Keep the pixel-art sprite visually centered inside the bordered icon frame. */
+.recipe-card-action .recipe-result-image{
+  justify-self:center;
+  align-self:center;
+  transform:translateX(2px);
+}
