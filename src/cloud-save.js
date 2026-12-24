@@ -19,6 +19,7 @@ let saveRetryDelayMs = 0;
 let cloudRevision = 0;
 let writeQueue = Promise.resolve();
 const LOCAL_BACKUP_PREFIX = "terra-beyond-cloud-backup:";
+const LOCAL_BACKUP_LAST_OWNER_KEY = LOCAL_BACKUP_PREFIX + "last-owner";
 let cloudResetInProgress = false;
 let cloudResetUserId = null;
 let statusHandler = () => {};
@@ -111,15 +112,25 @@ function readLocalBackup(uid = currentUser?.uid || null) {
     return null;
   }
 }
+function readLastLocalBackup() {
+  try {
+    const owner = localStorage.getItem(LOCAL_BACKUP_LAST_OWNER_KEY);
+    return readLocalBackup(owner && owner !== "guest" ? owner : null);
+  } catch {
+    return null;
+  }
+}
 export function backupCloudSaveLocally(save) {
   if (!save || save.version !== 1) return false;
   try {
     validateSave(save);
-    localStorage.setItem(backupKey(), JSON.stringify({
+    const owner = currentUser?.uid || "guest";
+    localStorage.setItem(backupKey(currentUser?.uid || null), JSON.stringify({
       schemaVersion: 1,
       savedAt: Number.isFinite(save.savedAt) ? save.savedAt : Date.now(),
       gameProgress: save,
     }));
+    localStorage.setItem(LOCAL_BACKUP_LAST_OWNER_KEY, owner);
     return true;
   } catch {
     return false;
@@ -232,11 +243,14 @@ export async function prepareCloudSession(legacySave = null) {
       error: null,
     };
   } catch (error) {
+    const fallbackBackup = currentUser ? readLocalBackup(currentUser.uid) : readLastLocalBackup();
+    const fallbackSave = !legacySave || (fallbackBackup?.savedAt || 0) > (legacySave?.savedAt || 0)
+      ? fallbackBackup : legacySave;
     return {
       user: currentUser || auth?.currentUser || null,
-      gameSave: legacySave,
-      legacySave,
-      source: legacySave ? "legacy" : "new",
+      gameSave: fallbackSave,
+      legacySave: fallbackSave,
+      source: fallbackSave ? "legacy" : "new",
       legacyMigrated: false,
       updatedAt: null,
       error: error instanceof Error ? error.message : "Firebase could not be reached.",
@@ -506,6 +520,7 @@ export async function signOutFromGoogle() {
   syncReady = false;
   stopQueuedSave();
   await sdk.signOut(auth);
+  try { localStorage.setItem(LOCAL_BACKUP_LAST_OWNER_KEY, "guest"); } catch {}
 }
 export function initializeCloudSave({
   initialSession,
