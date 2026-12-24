@@ -177,7 +177,10 @@ export async function prepareCloudSession(legacySave = null) {
     await ensureFirebase();
     const user = await waitForInitialUser();
     currentUser = user;
-    const backupSave = readLocalBackup(user?.uid || null);
+    const accountBackup = readLocalBackup(user?.uid || null);
+    const guestBackup = user ? readLocalBackup(null) : null;
+    const backupSave = (guestBackup?.savedAt || 0) > (accountBackup?.savedAt || 0)
+      ? guestBackup : accountBackup;
     const localCandidate = !legacySave || (backupSave?.savedAt || 0) > (legacySave?.savedAt || 0)
       ? backupSave : legacySave;
     if (!user) {
@@ -215,7 +218,8 @@ export async function prepareCloudSession(legacySave = null) {
     cloudRevision = Number.isSafeInteger(data.revision) && data.revision >= 0 ? data.revision : 0;
     return {
       user,
-      gameSave: data.gameProgress,
+      gameSave: hasNewerLocalProgress ? localCandidate : data.gameProgress,
+      cloudSave: data.gameProgress,
       legacySave: hasNewerLocalProgress ? localCandidate : null,
       source: "cloud",
       revision: cloudRevision,
@@ -528,7 +532,7 @@ export function initializeCloudSave({
               // Cloud or legacy progress from the conflict dialog.
               syncReady = false;
               sessionOwnerUid = user.uid;
-              conflictHandler(initialSession.gameSave, initialSession.updatedAt, initialSession.legacySave, true);
+              conflictHandler(initialSession.cloudSave || initialSession.gameSave, initialSession.updatedAt, initialSession.legacySave, true);
               status("A previous device save and a Cloud Save both exist. Choose which progress to keep.", "conflict");
               return;
             }
