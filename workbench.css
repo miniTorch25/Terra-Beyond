@@ -583,3 +583,12 @@ body[data-biome] .navigation-panel[data-nav-panel="craft"] .recipe-card.is-unava
 @media(max-width:359px){
   .workbench-recipes{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 }
+
+
+/* Reset the legacy two-column grid inherited by the result-image action. */
+.recipe-card-action{
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  justify-content:center;
+}
