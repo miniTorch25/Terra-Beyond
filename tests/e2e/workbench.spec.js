@@ -491,10 +491,14 @@ test("Crafting cards display materials, requirements, adaptive names, and linked
     const material=row.querySelector(".recipe-material-preview").getBoundingClientRect();
     const requirementLabel=row.querySelector(".recipe-cost-label").getBoundingClientRect();
     const requirement=row.querySelector(".recipe-requirement-preview").getBoundingClientRect();
-    return {materialTop:material.top,labelTop:requirementLabel.top,requirementTop:requirement.top};
+    return {
+      materialCenter:material.top+material.height/2,
+      labelCenter:requirementLabel.top+requirementLabel.height/2,
+      requirementCenter:requirement.top+requirement.height/2
+    };
   });
-  expect(Math.abs(costRowGeometry.materialTop-costRowGeometry.labelTop)).toBeLessThanOrEqual(2);
-  expect(Math.abs(costRowGeometry.labelTop-costRowGeometry.requirementTop)).toBeLessThanOrEqual(2);
+  expect(Math.abs(costRowGeometry.materialCenter-costRowGeometry.labelCenter)).toBeLessThanOrEqual(1);
+  expect(Math.abs(costRowGeometry.labelCenter-costRowGeometry.requirementCenter)).toBeLessThanOrEqual(1);
   await expect(recipe).toHaveClass(/is-ready/);
 
   const columnCount=async()=>page.locator("#workbench-recipes").evaluate(node=>getComputedStyle(node).gridTemplateColumns.trim().split(" ").length);
