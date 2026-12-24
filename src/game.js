@@ -1,4 +1,4 @@
-import { getWaterPuddleType, getLiquidSourcePercent } from "./liquid-system.js?v=plains-river-content-20261219";
+import { getWaterPuddleType, getLiquidSourcePercent } from "./liquid-system.js?v=liquid-yield-sync-20261202";
 
 export const PLAYER_DAMAGE = 1;
 
