@@ -1,4 +1,4 @@
-import { isEquipmentSlotUnlocked } from "./equipment.js";
+import { isEquipmentSlotUnlocked } from "./equipment.js?v=item-tags-system-20261224";
 
 import { getPickingGlovesStatus, getWoodBucketStatus, getDynamiteStatus } from "./artifact-abilities.js?v=skill-upgrade-system-restored-20261220";
 
