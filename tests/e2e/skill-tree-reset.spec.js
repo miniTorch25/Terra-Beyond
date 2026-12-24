@@ -129,3 +129,55 @@ test("Skill detail reset refunds only the selected upgrade and preserves other r
     recovered: 26,
   });
 });
+
+
+test("Restore & Recalculate SP recovers missing points from a past Multi-Prestige", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("terra-beyond-game-save", JSON.stringify({
+      version: 1,
+      workbenchUnlockPolicyVersion: 2,
+      savedAt: Date.now(),
+      currentBiomeId: "plains",
+      unlockedBiomeIds: ["plains"],
+      prestigeLevel: 5,
+      blockId: "grass",
+      blockHp: 5,
+      inventoryCounts: {},
+      detachedItems: [],
+      nextWorldItemId: 1,
+      catalystBalance: 1234,
+      skillTree: { version: 3, levels: {}, paidCosts: {} },
+      skillTreePoints: 5,
+      skillPointSources: { prestige: 5, encyclopedia: 0, biomeUnlock: 0, recovered: 0 },
+      destroyedBlockCounts: {},
+      discoveredBlockIds: [],
+      unlockedStations: [],
+      craftedRecipes: [],
+      furnaceState: null,
+      equipment: {},
+      itemHotbar: [null, null, null, null, null, null],
+    }));
+  });
+  await page.goto("/");
+  await page.locator("#inventory-open").click();
+  const inventory = page.locator("#inventory-panel");
+  await navigateToCategory(page, "skill_tree");
+
+  const reset = inventory.locator("[data-skill-tree-reset]");
+  await expect(reset).toBeEnabled();
+  await reset.click();
+  const dialog = page.locator("#skill-tree-reset-overlay");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("#skill-tree-reset-ranks")).toHaveText("0");
+  await expect(dialog.locator("#skill-tree-reset-invested")).toHaveText("0 SP");
+  await expect(dialog.locator("#skill-tree-reset-refund")).toHaveText("0 SP");
+  await expect(dialog.locator("#skill-tree-reset-recovery")).toHaveText("20 SP");
+  await expect(dialog.locator("#skill-tree-reset-result")).toHaveText("25 SP");
+
+  await dialog.locator("#skill-tree-reset-confirm").click();
+  await expect(dialog).toBeHidden();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
+  expect(saved.skillTreePoints).toBe(25);
+  expect(saved.skillPointSources.prestige).toBe(25);
+  expect(saved.skillTree.levels).toEqual({});
+});

@@ -1,4 +1,4 @@
-import { getSkillTreePointsSpent } from "./skill-tree.js?v=skill-reset-restore-20261223";
+import { getSkillTreePointsSpent, getSkillTreeBonuses } from "./skill-tree.js?v=skill-reset-restore-20261223";
 
 export const SKILL_POINT_SOURCE_LABELS = Object.freeze({
   prestige: "Prestige",
@@ -91,6 +91,98 @@ export function addSkillPointsToSource(sources, source, amount) {
   };
   result[source] = next ?? Number.MAX_SAFE_INTEGER;
   return result;
+}
+
+
+/** Expected lifetime Prestige rewards, including the current/future Prestige bonus. */
+export function getExpectedPrestigeSkillPoints(prestigeLevel, skillTreeState) {
+  const prestige = validCount(prestigeLevel) ? Math.min(15, prestigeLevel) : 0;
+  const bonus = getSkillTreeBonuses(skillTreeState, prestige).extraPrestigeSP;
+  const pointsPerPrestige = 5 + (validCount(bonus) ? bonus : 0);
+  const expected = prestige * pointsPerPrestige;
+  return Number.isSafeInteger(expected) ? expected : Number.MAX_SAFE_INTEGER;
+}
+
+/**
+ * Compare proven Prestige awards with the expected lifetime reward.
+ * Recovered SP is treated as unclassified coverage so legacy points are never
+ * granted twice. A ledger is trusted only when its complete total matches
+ * Available + Invested SP.
+ */
+export function getSkillPointRecoveryPreview(sources, currentSkillPoints, skillTreeState, progression = {}) {
+  const available = validCount(currentSkillPoints) ? currentSkillPoints : 0;
+  const invested = getSkillTreePointsSpent(skillTreeState);
+  const lifetimeTotal = getSafeTotal([available, invested]);
+  const normalizedSources = createSkillPointSources(sources, available, skillTreeState, progression);
+  const savedLedgerIsReliable = isRecord(sources)
+    && !Object.hasOwn(sources, "legacy")
+    && STANDARD_SOURCE_KEYS.every(key => validCount(sources[key]))
+    && Object.values(sources).every(validCount)
+    && lifetimeTotal !== null
+    && getSafeTotal(Object.values(sources)) === lifetimeTotal;
+  const expectedPrestigePoints = getExpectedPrestigeSkillPoints(progression.prestigeLevel, skillTreeState);
+  const recordedPrestigePoints = validCount(normalizedSources.prestige) ? normalizedSources.prestige : 0;
+  const recoveredPoints = validCount(normalizedSources.recovered) ? normalizedSources.recovered : 0;
+  const coveredPrestigePoints = Math.min(
+    expectedPrestigePoints,
+    getSafeTotal([recordedPrestigePoints, recoveredPoints]) ?? Number.MAX_SAFE_INTEGER,
+  );
+  const missingPrestigePoints = savedLedgerIsReliable
+    ? Math.max(0, expectedPrestigePoints - coveredPrestigePoints)
+    : 0;
+  const overflow = lifetimeTotal === null
+    || missingPrestigePoints > Number.MAX_SAFE_INTEGER - available
+    || missingPrestigePoints > Number.MAX_SAFE_INTEGER - lifetimeTotal;
+  return {
+    canRestore: savedLedgerIsReliable && missingPrestigePoints > 0 && !overflow,
+    reason: overflow ? "points-overflow" : null,
+    ledgerReliable: savedLedgerIsReliable,
+    expectedPrestigePoints,
+    recordedPrestigePoints,
+    recoveredPoints,
+    missingPrestigePoints,
+    availableSkillPoints: available,
+    investedSkillPoints: invested,
+    resultingSkillPoints: overflow ? available : available + missingPrestigePoints,
+    resultingSkillPointsAfterReset: overflow || lifetimeTotal === null
+      ? available
+      : lifetimeTotal + missingPrestigePoints,
+    normalizedSources,
+  };
+}
+
+/** Add only the provable Prestige shortfall; repeated calls are idempotent. */
+export function restoreMissingPrestigeSkillPoints(sources, currentSkillPoints, skillTreeState, progression = {}) {
+  const preview = getSkillPointRecoveryPreview(sources, currentSkillPoints, skillTreeState, progression);
+  const available = validCount(currentSkillPoints) ? currentSkillPoints : 0;
+  if (preview.reason) {
+    return {
+      success: false,
+      reason: preview.reason,
+      skillTreePoints: available,
+      skillPointSources: preview.normalizedSources,
+      restoredPoints: 0,
+      preview,
+    };
+  }
+  if (!preview.canRestore) {
+    return {
+      success: false,
+      reason: null,
+      skillTreePoints: available,
+      skillPointSources: preview.normalizedSources,
+      restoredPoints: 0,
+      preview,
+    };
+  }
+  return {
+    success: true,
+    reason: null,
+    skillTreePoints: preview.resultingSkillPoints,
+    skillPointSources: addSkillPointsToSource(preview.normalizedSources, "prestige", preview.missingPrestigePoints),
+    restoredPoints: preview.missingPrestigePoints,
+    preview,
+  };
 }
 
 /** Build the source rows and exact total-minus-spent balance for the UI. */

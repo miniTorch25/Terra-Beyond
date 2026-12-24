@@ -20,7 +20,7 @@ import { loadSettings, saveSettings } from "./settings.js?v=auto-equip-slot-pref
 import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=unified-furnace-20261204";
 import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=pinned-artifact-save-20261223";
 import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, getSkillNodeResetPreview, refundSkillNodePoints, upgradeSkill } from "./skill-tree.js?v=auto-artifact-crafting-20261223";
-import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown } from "./skill-points.js?v=skill-reset-restore-20261223";
+import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown, getSkillPointRecoveryPreview, restoreMissingPrestigeSkillPoints } from "./skill-points.js?v=multi-prestige-sp-recovery-20261224";
 import { prepareCloudSession, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=cloud-progress-reset-20261221";
 import { hasItemTag, hasAnyItemTag, getInventoryCategoryTag } from "./item-tags.js?v=item-tags-system-20261224";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=item-tags-system-20261224";
@@ -1216,7 +1216,9 @@ function renderSkillTree() {
   const totalMax=SKILL_TREE_BRANCHES.reduce((sum,category)=>sum+category.nodes.reduce((n,node)=>n+node.maxLevel,0),0);
   const category=SKILL_TREE_BRANCHES.find(entry=>entry.id===activeSkillBranchId);
   const resetPreview=getSkillResetPreview(skillTreeState,skillTreePoints);
-  const wallet='<div class="skill-tree-wallet-actions"><button class="skill-point-wallet" type="button" data-skill-points-open aria-haspopup="dialog" aria-controls="skill-points-overlay"><span>AVAILABLE SP</span><strong>'+formatItemCount(skillTreePoints)+'</strong></button><button class="skill-tree-reset-button" type="button" data-skill-tree-reset aria-haspopup="dialog" aria-controls="skill-tree-reset-overlay"'+(resetPreview.canReset?'':' disabled')+'>↻ Reset &amp; Recalculate SP</button></div>';
+  const recoveryPreview=getSkillPointRecoveryPreview(skillPointSources,skillTreePoints,skillTreeState,{prestigeLevel,discoveredBlockIds});
+  const canRecalculate=resetPreview.canReset||recoveryPreview.canRestore;
+  const wallet='<div class="skill-tree-wallet-actions"><button class="skill-point-wallet" type="button" data-skill-points-open aria-haspopup="dialog" aria-controls="skill-points-overlay"><span>AVAILABLE SP</span><strong>'+formatItemCount(skillTreePoints)+'</strong></button><button class="skill-tree-reset-button" type="button" data-skill-tree-reset aria-haspopup="dialog" aria-controls="skill-tree-reset-overlay"'+(canRecalculate?'':' disabled')+'>↻ Restore &amp; Recalculate SP</button></div>';
   if(!category){
     elements.inventoryContent.innerHTML='<section class="skill-tree-view upgrade-center"><div class="skill-tree-topline"><div><p class="eyebrow">PLAYER PROGRESSION</p><h3>Upgrade Center</h3><p class="skill-tree-intro">Choose an upgrade category. Each option shows its current rank, effect and SP cost.</p></div>'+wallet+'</div><div class="upgrade-summary"><strong>'+totalRanks+' / '+totalMax+'</strong><span>Upgrade ranks purchased</span><small>Prestige '+prestigeLevel+' / '+MAX_PRESTIGE_LEVEL+'</small></div><div class="upgrade-category-grid">'+SKILL_TREE_BRANCHES.map(entry=>'<button class="upgrade-category-tab" type="button" data-skill-branch="'+entry.id+'" style="--branch-color:'+entry.color+'"><span class="skill-branch-symbol">'+entry.symbol+'</span><span><strong>'+entry.id+' · '+entry.name+'</strong><small>'+entry.subtitle+'</small></span><b>'+entry.nodes.filter(node=>getSkillNodeLevel(skillTreeState,node.id)>0).length+'/'+entry.nodes.length+'</b></button>').join("")+'</div><p class="skill-tree-footnote">Reset all ranks at any time to refund invested SP. Source totals are preserved and recalculated.</p></section>';
     return;
@@ -1291,6 +1293,15 @@ function upgradeActiveSkill() {
   const previousSkillTreeState = skillTreeState;
   skillTreeState = result.skillTreeState;
   skillTreePoints = result.skillTreePoints;
+  let restoredPrestigePoints = 0;
+  if (upgradingNodeId === "b_extra_prestige_sp") {
+    const recovery = restoreMissingPrestigeSkillPoints(skillPointSources, skillTreePoints, skillTreeState, { prestigeLevel, discoveredBlockIds });
+    if (!recovery.reason) {
+      skillTreePoints = recovery.skillTreePoints;
+      skillPointSources = recovery.skillPointSources;
+      restoredPrestigePoints = recovery.restoredPoints;
+    }
+  }
   if (upgradingNodeId === "c_auto_craft_artifact") {
     gameSettings = saveSettings(localStorage, {...gameSettings,autoCraftingArtifact:true});
   }
@@ -1298,7 +1309,7 @@ function upgradeActiveSkill() {
   persistGameProgress();
   renderSkillTree();
   renderSkillDetails();
-  showToast("notice", "Skill upgraded to level " + result.level + ".");
+  showToast("notice", "Skill upgraded to level " + result.level + "." + (restoredPrestigePoints > 0 ? " Restored +" + formatItemCount(restoredPrestigePoints) + " Prestige SP." : ""));
 }
 function openActiveSkillResetConfirmation() {
   if (!activeSkillDetailNodeId) return;
@@ -1352,14 +1363,18 @@ function confirmActiveSkillReset() {
 
 function openSkillTreeResetConfirmation() {
   const preview = getSkillResetPreview(skillTreeState, skillTreePoints);
-  if (!preview.canReset) {
-    showToast("warning", preview.reason === "points-overflow" ? "SP total exceeds the safe calculation limit." : "There are no Skill Tree upgrades to reset.");
+  const recoveryPreview = getSkillPointRecoveryPreview(skillPointSources, skillTreePoints, skillTreeState, { prestigeLevel, discoveredBlockIds });
+  if (!preview.canReset && !recoveryPreview.canRestore) {
+    showToast("warning", preview.reason === "points-overflow" || recoveryPreview.reason === "points-overflow"
+      ? "SP total exceeds the safe calculation limit."
+      : "There are no Skill Tree upgrades to reset and no missing Prestige SP to restore.");
     return;
   }
   document.querySelector("#skill-tree-reset-ranks").textContent = formatItemCount(preview.totalRanks);
   document.querySelector("#skill-tree-reset-invested").textContent = formatItemCount(preview.investedPoints) + " SP";
   document.querySelector("#skill-tree-reset-refund").textContent = formatItemCount(preview.refundedPoints) + " SP";
-  document.querySelector("#skill-tree-reset-result").textContent = formatItemCount(preview.resultingSkillPoints) + " SP";
+  document.querySelector("#skill-tree-reset-recovery").textContent = formatItemCount(recoveryPreview.missingPrestigePoints) + " SP";
+  document.querySelector("#skill-tree-reset-result").textContent = formatItemCount(recoveryPreview.resultingSkillPointsAfterReset) + " SP";
   const overlay = document.querySelector("#skill-tree-reset-overlay");
   overlay.hidden = false;
   overlay.setAttribute("aria-hidden", "false");
@@ -1372,24 +1387,48 @@ function closeSkillTreeResetConfirmation() {
 }
 function performSkillTreeReset() {
   const preview = getSkillResetPreview(skillTreeState, skillTreePoints);
+  const recoveryPreview = getSkillPointRecoveryPreview(skillPointSources, skillTreePoints, skillTreeState, { prestigeLevel, discoveredBlockIds });
   const result = refundAllSkillPoints(skillTreeState, skillTreePoints);
-  if (!preview.canReset || !result.success) {
+  const shouldResetTree = preview.canReset && result.success;
+  if ((!shouldResetTree && !recoveryPreview.canRestore) || recoveryPreview.reason === "points-overflow") {
     closeSkillTreeResetConfirmation();
-    showToast("warning", result.reason === "points-overflow" ? "SP total exceeds the safe calculation limit." : "There are no Skill Tree upgrades to reset.");
+    showToast("warning", result.reason === "points-overflow" || recoveryPreview.reason === "points-overflow"
+      ? "SP total exceeds the safe calculation limit."
+      : "There are no Skill Tree upgrades to reset and no missing Prestige SP to restore.");
     return;
   }
+
   const previousSkillTreeState = skillTreeState;
-  skillTreeState = result.skillTreeState;
-  skillTreePoints = result.skillTreePoints;
-  // skillPointSources intentionally remains untouched: its entries already
-  // represent lifetime earned points, not the currently available balance.
+  const nextSkillTreeState = shouldResetTree ? result.skillTreeState : skillTreeState;
+  const nextSkillPoints = shouldResetTree ? result.skillTreePoints : skillTreePoints;
+  const recovery = restoreMissingPrestigeSkillPoints(
+    skillPointSources,
+    nextSkillPoints,
+    nextSkillTreeState,
+    { prestigeLevel, discoveredBlockIds },
+  );
+  if (recovery.reason) {
+    closeSkillTreeResetConfirmation();
+    showToast("warning", "SP total exceeds the safe calculation limit.");
+    return;
+  }
+
+  skillTreeState = nextSkillTreeState;
+  skillTreePoints = recovery.skillTreePoints;
+  skillPointSources = recovery.skillPointSources;
   closeSkillTreeResetConfirmation();
-  refreshSkillTreeEffects(previousSkillTreeState);
+  if (shouldResetTree) refreshSkillTreeEffects(previousSkillTreeState);
   renderSkillTree();
   renderSkillPointsDetails();
   if (!elements.skillInfoOverlay.hidden) renderSkillDetails();
   persistGameProgress({ flush: true });
-  showToast("notice", "Skill Tree reset. Refunded " + formatItemCount(result.refundedPoints) + " SP; all earned Skill Points are available again.");
+  const refundedPoints = shouldResetTree ? result.refundedPoints : 0;
+  const actionParts = [];
+  if (shouldResetTree) actionParts.push("refunded " + formatItemCount(refundedPoints) + " invested SP");
+  if (recovery.restoredPoints > 0) actionParts.push("restored " + formatItemCount(recovery.restoredPoints) + " missing Prestige SP");
+  showToast("notice", actionParts.length
+    ? "SP recalculated: " + actionParts.join(" and ") + "."
+    : "SP recalculated. No missing Prestige points were found.");
 }
 
 function renderInventory() {
@@ -2659,9 +2698,10 @@ function performPrestige() {
       : 0,
   })).filter(entry => entry.count > 0);
 
-  // One batch reward and one normal Prestige reset, regardless of batch size.
+  // Calculate one reward per completed cycle before applying the Prestige batch.
+  const prestigeRewardPerCycle = 5 + getSkillBonuses().extraPrestigeSP;
   prestigeLevel += prestigeCount;
-  const totalPrestigeReward = (5 + getSkillBonuses().extraPrestigeSP) * prestigeCount;
+  const totalPrestigeReward = prestigeRewardPerCycle * prestigeCount;
   awardSkillPoints("prestige", totalPrestigeReward);
   if (prestigeCount > 1) multiPrestigePenaltyBiomeId = getPrestigePenaltyBiomeId(BIOMES, prestigeLevel);
 

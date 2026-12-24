@@ -364,6 +364,55 @@ test("Multi-Prestige at Prestige 7 offers five cycles when Nether is next and re
   expect(saved.multiPrestigePenaltyBiomeId).toBe("lava_fields");
 });
 
+
+test("Multi-Prestige ×5 grants every Prestige reward and ×5 Discovery Points for new blocks", async ({ page }) => {
+  const unlocked = ["plains", "tundra", "cave", "deep_caverns", "desert", "jungle", "ocean", "lava_fields"];
+  const save = seedProgress(unlocked, 7);
+  save.currentBiomeId = "lava_fields";
+  save.blockId = "tuff_block";
+  save.skillTree = {
+    version: 3,
+    levels: { b_block_discovery: 4, b_extra_prestige_sp: 1 },
+    paidCosts: {
+      b_block_discovery: [150, 250, 400, 600],
+      b_extra_prestige_sp: [1000],
+    },
+  };
+  save.skillTreePoints = 0;
+  save.skillPointSources = { prestige: 140, encyclopedia: 0, biomeUnlock: 0, recovered: 2260 };
+  await page.addInitScript(initial => {
+    Math.random = () => 0;
+    localStorage.setItem("terra-beyond-game-save", JSON.stringify(initial));
+  }, save);
+  await page.goto("/");
+  await page.locator("#map-open").click();
+  await page.locator('[data-map-mode="prestige"]').click();
+  await page.locator("[data-prestige-open]").click();
+
+  const count = page.locator("#prestige-count-select");
+  await expect(count.locator("option")).toHaveCount(5);
+  await count.selectOption("5");
+  await expect(page.locator("#prestige-confirm-reward")).toContainText("+100 Skill Tree Points");
+  await page.locator("#prestige-confirm-button").click();
+
+  let saved = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
+  expect(saved.prestigeLevel).toBe(12);
+  expect(saved.skillTreePoints).toBe(100);
+  expect(saved.skillPointSources.prestige).toBe(240);
+  expect(saved.discoveredBlockIds).toEqual([]);
+  await expect(page.locator("#block-name")).toHaveText("Grass");
+
+  for (let hit = 0; hit < 5; hit += 1) await page.locator("#mine-button").click();
+  await expect.poll(() => page.evaluate(() => {
+    const progress = JSON.parse(localStorage.getItem("terra-beyond-game-save"));
+    return progress?.skillTreePoints;
+  })).toBe(105);
+  saved = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
+  expect(saved.skillPointSources.prestige).toBe(240);
+  expect(saved.skillPointSources.encyclopedia).toBe(5);
+  expect(saved.skillTree.levels.b_block_discovery).toBe(4);
+});
+
 test("unlocking the Multi-Prestige penalty target removes it from the save", async ({ page }) => {
   const save = seedProgress(["plains", "tundra", "cave", "deep_caverns", "desert", "jungle", "ocean"], 7);
   save.multiPrestigePenaltyBiomeId = "lava_fields";
