@@ -3,7 +3,7 @@ export function renderRecipeCard(recipe, { can, status, craftAmount = 1 }) {
   const disabled = can ? "" : " disabled aria-disabled=\"true\"";
   const amountLabel = "×" + craftAmount;
   const accessibleCraftLabel = "Craft " + recipe.name + " " + amountLabel + ". " + status;
-  return '<article class="' + classes + '" data-recipe="' + recipe.id + '" data-craft-amount="' + craftAmount + '" data-recipe-status="' + status + '" aria-disabled="' + String(!can) + '">' +
+  return '<article class="' + classes + '" data-recipe="' + recipe.id + '" data-craft-amount="' + craftAmount + '" data-recipe-status="' + status + '">' +
     '<button type="button" class="recipe-card-action" data-recipe-craft="' + recipe.id + '" data-craft-amount="' + craftAmount + '"' + disabled + ' aria-label="' + accessibleCraftLabel + '" title="' + accessibleCraftLabel + '">' +
       '<img class="recipe-result-image" src="' + recipe.image + '" alt="">' +
     '</button>' +
