@@ -147,6 +147,11 @@ function scheduleQueuedSave() {
   const dueAt = Math.max(referenceTime + getAutoSaveIntervalMs(), Date.now() + saveRetryDelayMs);
   saveTimer = window.setTimeout(runQueuedCloudSave, Math.max(0, dueAt - Date.now()));
 }
+function queueFailedSaveForRetry(save, increaseDelay = false) {
+  if (!pendingCloudSave) pendingCloudSave = save;
+  lastSuccessfulSaveAt = Date.now() - getAutoSaveIntervalMs();
+  saveRetryDelayMs = Math.min(Math.max(increaseDelay ? saveRetryDelayMs * 2 : saveRetryDelayMs, 5000), 60_000);
+}
 async function runQueuedCloudSave() {
   saveTimer = null;
   const save = pendingCloudSave;
@@ -159,8 +164,7 @@ async function runQueuedCloudSave() {
     saveRetryDelayMs = 5000;
   } catch (error) {
     // Keep the failed snapshot unless a newer save has already been queued.
-    if (!pendingCloudSave) pendingCloudSave = save;
-    saveRetryDelayMs = Math.min(Math.max(saveRetryDelayMs * 2, 5000), 60_000);
+    queueFailedSaveForRetry(save, true);
     status(error instanceof Error ? error.message : "Cloud Save failed. Your progress is only in this session until it can sync; retrying automatically.", "error");
   } finally {
     autoSaveInProgress = false;
@@ -287,9 +291,7 @@ export async function uploadCloudSave(save, user = currentUser) {
     await writeCloudSave(save, user);
   } catch (error) {
     if (currentUser && syncReady && error?.code !== "cloud-save-revision-conflict") {
-      if (!pendingCloudSave) pendingCloudSave = save;
-      lastSuccessfulSaveAt = Date.now() - getAutoSaveIntervalMs();
-      saveRetryDelayMs = Math.max(saveRetryDelayMs, 5000);
+      queueFailedSaveForRetry(save);
       scheduleQueuedSave();
     }
     throw error;
@@ -320,7 +322,7 @@ export async function flushCloudSave(save) {
     return true;
   } catch (error) {
     if (currentUser && syncReady && error?.code !== "cloud-save-revision-conflict") {
-      pendingCloudSave = save;
+      queueFailedSaveForRetry(save);
       scheduleQueuedSave();
     }
     throw error;
