@@ -1027,6 +1027,17 @@ body[data-biome] .navigation-panel[data-nav-panel="craft"] .recipe-card.is-unava
   gap:4px;
   overflow:hidden;
 }
+#workbench-recipes .recipe-costs-row .recipe-material-preview,
+#workbench-recipes .recipe-costs-row .recipe-requirement-preview{
+  height:16px;
+  min-height:0;
+  align-items:center;
+}
+#workbench-recipes .recipe-costs-row .recipe-ingredient{
+  min-height:0!important;
+  height:16px;
+  align-items:center;
+}
 #workbench-recipes .recipe-costs-row .recipe-material-preview{
   min-width:0;
   flex:1 1 auto;
