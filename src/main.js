@@ -1858,7 +1858,7 @@ function renderWorkbench(){
         const materialEntries=Object.entries(recipe.materials);
         const materials=materialEntries.slice(0,3).map(([id,n])=>icon(id,Math.max(1,Math.ceil(n*(1-discount))))).join("")||'<span class="recipe-none">None</span>';
         const extraMaterialsCount=Math.max(0,materialEntries.length-3);
-        const requirements=Object.entries(recipe.requirements).map(([id,n])=>icon(id,n)).join("")||'<span class="recipe-none">None</span>';
+        const requirements=Object.entries(recipe.requirements).map(([id,n])=>icon(id,n)).join("")||'<span class="recipe-none">N/A</span>';
         const status=alreadyOwned?"Already crafted":biomeLocked?"Biome locked":!hasRequirements?"Missing requirements":!hasMaterials?"Missing materials":!can?"Not enough materials":"Ready to craft";
         return renderRecipeCard(recipe,{can,status,materials,requirements,extraMaterialsCount,craftAmount:requestedAmount});
       }).join("");
