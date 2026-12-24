@@ -1,4 +1,4 @@
-import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=playful-block-descriptions-20261223";
+import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=cloud-save-recovery-20261224";
 import { ITEM_TAGS, getItemTags, hasItemTag } from "./item-tags.js?v=item-tags-system-20261224";
 
 export const INVENTORY_CATEGORIES = Object.freeze([
