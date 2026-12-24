@@ -1,4 +1,4 @@
-import { getSkillTreePointsSpent, getSkillTreeBonuses } from "./skill-tree.js?v=skill-reset-restore-20261223";
+import { getSkillTreePointsSpent, getSkillTreeBonuses } from "./skill-tree.js?v=auto-artifact-crafting-20261223";
 
 export const SKILL_POINT_SOURCE_LABELS = Object.freeze({
   prestige: "Prestige",
