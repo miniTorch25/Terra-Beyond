@@ -78,7 +78,7 @@ export const PLAINS_INVENTORY = Object.freeze({
       item("brick","Bricks","plains"),
     ]
   ),
-  tool: craftedOnly([tool("sharp_stone","Sharp Stone","plains",["Oak Logs are stubborn: gain +2 Block Dmg when mining them. Even trees need a little motivation."]),tool("oak_pick","Wood Pick","plains",["Emerald Ore is awkwardly resistant: deal -1 Block Dmg when mining it. It knows it is valuable."]),tool("rock_pick","Rock Pick","plains"),tool("emerald_pick","Emerald Pick","plains",["Find +1 extra Emerald from Emerald Ore. The green rocks have agreed to share."])]),
+  tool: craftedOnly([tool("sharp_stone","Sharp Stone","plains",["Deals bonus damage equal to 10% of a Wood block's maximum HP per hit."]),tool("oak_pick","Wood Pick","plains",["Deals 2× Block Damage to blocks tagged Plant."]),tool("rock_pick","Rock Pick","plains"),tool("emerald_pick","Emerald Pick","plains",["Doubles Emerald drops."])]),
   sword: craftedOnly([sword("stone_dagger","Stone Dagger","plains")]),
   artifact: craftedOnly([
     Object.freeze({
@@ -100,7 +100,7 @@ export const PLAINS_INVENTORY = Object.freeze({
 });
 export const TUNDRA_INVENTORY = Object.freeze({
   item: sections([item("sweet_berry","Sweet Berry","tundra"),item("snowball","Snowball","tundra"),item("spruce_wood","Spruce Wood","tundra"),item("ice_shard","Ice Shard","tundra"),item("sapphire","Sapphire","tundra")]),
-  tool: craftedOnly([tool("ice_pick","Ice Pick","tundra",["Instantly breaks an Ice Block in one click, regardless of its HP. Ice has been asked to stop being difficult."]),tool("sapphire_pick","Sapphire Pick","tundra")]),
+  tool: craftedOnly([tool("ice_pick","Ice Pick","tundra",["Instantly breaks Ice Blocks."]),tool("sapphire_pick","Sapphire Pick","tundra",["Prevents Freezing and shifts 10 spawn-rate points from Sweet Berry to Sapphire Ore."])]),
   sword: craftedOnly([sword("sapphire_dagger","Sapphire Dagger","tundra")]), artifact: craftedOnly(),
 });
 export const CAVE_INVENTORY = Object.freeze({
@@ -108,13 +108,13 @@ export const CAVE_INVENTORY = Object.freeze({
     [item("stone_item","Stone","cave"),item("coal","Coal","cave"),item("raw_copper","Raw Copper","cave"),item("raw_iron","Raw Iron","cave"),item("raw_lead","Raw Lead","cave")],
     [item("copper_bar","Copper Bar","cave"),item("iron_bar","Iron Bar","cave"),item("lead_bar","Lead Bar","cave")]
   ),
-  tool: craftedOnly([tool("stone_pick","Stone Pick","cave"),tool("copper_pick","Copper Pick","cave"),tool("iron_pick","Iron Pick","cave")]),
+  tool: craftedOnly([tool("stone_pick","Stone Pick","cave",["20% chance for ×3 drops in Cave and Deep Caverns, including their sub-biomes."]),tool("copper_pick","Copper Pick","cave"),tool("iron_pick","Iron Pick","cave",["5% chance for Copper, Iron, or Lead Ore to drop its refined metal instead of raw ore."])]),
   sword: craftedOnly([sword("copper_dagger","Copper Dagger","cave"),sword("iron_sword","Iron Sword","cave"),sword("lead_sword","Lead Sword","cave")]),
   artifact: craftedOnly(),
 });
 export const DESERT_INVENTORY = Object.freeze({
   item: sections([item("item_sand","Sand","desert"),item("item_cactus","Cactus","desert"),item("sand_pebble","Sand Pebble","desert"),item("ancient_inscription","Ancient Inscription","desert"),item("topaz","Topaz","desert")],[item("glass_shard","Glass Shard","desert")]),
-  tool: craftedOnly([tool("cactus_pick","Cactus Pick","desert"),tool("sand_pick","Sand Pick","desert"),tool("topaz_pick","Topaz Pick","desert")]),
+  tool: craftedOnly([tool("cactus_pick","Cactus Pick","desert",["35% chance to deal 50% extra damage."]),tool("sand_pick","Sand Pick","desert"),tool("topaz_pick","Topaz Pick","desert")]),
   sword: craftedOnly([sword("cactus_sword","Cactus Sword","desert"),sword("sand_sword","Sand Sword","desert"),sword("topaz_sword","Topaz Sword","desert")]),
   artifact: craftedOnly(),
 });
@@ -138,7 +138,7 @@ export const JUNGLE_INVENTORY = Object.freeze({
     ]
   ),
   tool: craftedOnly([
-    tool("nickel_alloy_pick","Nickel Alloy Pick","jungle"),
+    tool("nickel_alloy_pick","Nickel Alloy Pick","jungle",["Instantly breaks Metal-tagged blocks from Plains through Jungle, including sub-biomes."]),
     tool("jade_pick","Jade Pick","jungle"),
     tool("titanium_pick","Titanium Pick","jungle"),
   ]),
@@ -171,10 +171,10 @@ export const SUNKEN_SEA_INVENTORY = Object.freeze({
     ]
   ),
   tool: craftedOnly([
-    tool("prismarine_pick","Prismarine Pick","ocean"),
+    tool("prismarine_pick","Prismarine Pick","ocean",["Prevents Suffocation."]),
     tool("sodium_pick","Sodium Pick","ocean"),
     tool("aquamarine_pick","Aquamarine Pick","ocean"),
-    tool("chromarine_pick","Chromarine Pick","ocean"),
+    tool("chromarine_pick","Chromarine Pick","ocean",["Converts Budding Prismarine Crystal to Pearl, Cobalt Ore to Cobalt Ingot, Chromium Ore to Chromium Plate, Sodium Ore to Chromarine Ingot, and Aquamarine Ore to Abyssalite Plate."]),
   ]),
   sword: craftedOnly([
     sword("prismarine_sword","Prismarine Sword","ocean"),
@@ -201,7 +201,7 @@ export const VOLCANO_INVENTORY = Object.freeze({
     tool("tuff_pick","Tuff Pick","lava_fields"),
     tool("rose_quartz_pick","Rose Quartz Pick","lava_fields"),
     tool("cinnabar_pick","Cinnabar Pick","lava_fields"),
-    tool("obsidian_pick","Obsidian Pick","lava_fields"),
+    tool("obsidian_pick","Obsidian Pick","lava_fields",["Instantly breaks Obsidian Blocks and shifts 40 spawn-rate points from Tuff to Obsidian."]),
   ]),
   sword: craftedOnly([
     sword("tuff_sword","Tuff Sword","lava_fields"),
@@ -219,7 +219,7 @@ export const DEEP_CAVERNS_INVENTORY = Object.freeze({
     [item("deepslate_item","Deepslate","deep_caverns"),item("lapis_cube","Lapis","deep_caverns"),item("raw_gold","Raw Gold","deep_caverns"),item("raw_tungsten","Raw Tungsten","deep_caverns"),item("diamond","Diamond","deep_caverns")],
     [item("gold_bar","Gold Bar","deep_caverns"),item("tungsten_bar","Tungsten Bar","deep_caverns")]
   ),
-  tool: craftedOnly([tool("gold_pick","Gold Pick","deep_caverns"),tool("tungsten_pick","Tungsten Pick","deep_caverns",["Drops +3 from blocks in Deep Caverns and earlier biomes; +1 from Gold, Tungsten, and Diamond Ore. The Pick is generous, not reckless."]),tool("diamond_pick","Diamond Pick","deep_caverns",["2× Block Dmg when mining Diamond Ore. Apparently, this Pick takes diamonds personally.","+2 Diamond when mining Diamond Ore. It has negotiated a very shiny bonus."])]),
+  tool: craftedOnly([tool("gold_pick","Gold Pick","deep_caverns"),tool("tungsten_pick","Tungsten Pick","deep_caverns",["1% chance to instantly break a block; successful activations have a 5-second cooldown."]),tool("diamond_pick","Diamond Pick","deep_caverns",["Multiplies every item drop by ×4."])]),
   sword: craftedOnly([
     Object.freeze({ ...sword("lapis_sword","Lapis Sword","deep_caverns"), image:"./sprites/tool/deep_caverns/lapis_sword.png" }),
     Object.freeze({ ...sword("gold_sword","Gold Sword","deep_caverns"), image:"./sprites/tool/deep_caverns/gold_sword.png" }),
