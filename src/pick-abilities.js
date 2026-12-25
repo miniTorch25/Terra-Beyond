@@ -13,7 +13,7 @@ export const PICK_ABILITY_DESCRIPTIONS = Object.freeze({
   cactus_pick: "35% chance to deal 50% extra damage.",
   nickel_alloy_pick: "Instantly breaks Metal-tagged blocks from Plains through Jungle, including sub-biomes.",
   prismarine_pick: "Prevents Suffocation.",
-  chromarine_pick: "Converts selected Ocean ores and crystals into advanced materials.",
+  chromarine_pick: "Converts Budding Prismarine Crystal to Pearl, Cobalt Ore to Cobalt Ingot, Chromium Ore to Chromium Plate, Sodium Ore to Chromarine Ingot, and Aquamarine Ore to Abyssalite Plate.",
   obsidian_pick: "Instantly breaks Obsidian Blocks and shifts 40 spawn-rate points from Tuff to Obsidian.",
 });
 
