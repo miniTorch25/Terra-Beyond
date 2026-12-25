@@ -116,3 +116,15 @@ test("Prismarine Pick prevents Suffocation effects without clearing existing air
   assert.equal(getMiningCooldownMs(protectedState.state, null, ["prismarine_pick"]), 0);
   assert.equal(getMiningCooldownMs(protectedState.state, null, []), 750);
 });
+
+test("Drop abilities from three equipped Pick slots stack without overwriting one another", () => {
+  const drops = [{ itemId: "raw_copper", amount: 2 }];
+  const combined = applyPickDropAbilities(
+    drops,
+    { id: "copper_ore" },
+    "cave",
+    ["stone_pick", "iron_pick", "diamond_pick"],
+    () => 0,
+  );
+  assert.deepEqual(combined, [{ itemId: "copper_bar", amount: 24 }]);
+});
