@@ -58,7 +58,7 @@ test("Ability Log displays the real special abilities stored on crafted mining t
   for (const [id, ability] of Object.entries(expected)) {
     const state = { ...createEquipmentState(), tool: [id, null, null] };
     assert.deepEqual(getEquippedAbilities(state, INVENTORY_ITEMS), [ability]);
-    assert.ok(renderAbilityLog(state, INVENTORY_ITEMS).includes(ability));
+    assert.ok(renderAbilityLog(state, INVENTORY_ITEMS).includes(ability.replaceAll("'", "&#39;")));
   }
 });
 
