@@ -2698,3 +2698,6 @@ body[data-biome] .map-biome-row .subbiome-info-toggle:focus-visible {
   .buff-icon,.buff-more{width:31px;height:31px}
   .buff-details-card{padding:13px;max-height:86vh}
 }
+
+/* The floating Buff button must not cover an open navigation panel. */
+body:has(.navigation-panel:not([hidden])) .buff-bar { display: none; }

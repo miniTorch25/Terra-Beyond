@@ -6,26 +6,32 @@ service cloud.firestore {
       // Each signed-in player may access only their own save document.
       allow get: if request.auth != null && request.auth.uid == userId;
       allow list: if false;
-      allow create, update: if request.auth != null
-        && request.auth.uid == userId
-        && request.resource.data.keys().hasOnly([
-          "schemaVersion",
-          "revision",
-          "gameProgress",
-          "updatedAt"
-        ])
-        && request.resource.data.keys().hasAll([
-          "schemaVersion",
-          "revision",
-          "gameProgress",
-          "updatedAt"
-        ])
-        && request.resource.data.schemaVersion == 1
-        && request.resource.data.revision is int
-        && request.resource.data.revision >= 1
-        && request.resource.data.gameProgress is map
-        && request.resource.data.gameProgress.version == 1
-        && request.resource.data.updatedAt is timestamp;
+      function validSave() {
+        return request.auth != null
+          && request.auth.uid == userId
+          && request.resource.data.keys().hasOnly([
+            "schemaVersion",
+            "revision",
+            "gameProgress",
+            "updatedAt"
+          ])
+          && request.resource.data.keys().hasAll([
+            "schemaVersion",
+            "revision",
+            "gameProgress",
+            "updatedAt"
+          ])
+          && request.resource.data.schemaVersion == 1
+          && request.resource.data.revision is int
+          && request.resource.data.revision >= 1
+          && request.resource.data.gameProgress is map
+          && request.resource.data.gameProgress.version == 1
+          && request.resource.data.updatedAt is timestamp;
+      }
+      allow create: if validSave() && request.resource.data.revision == 1;
+      // Each write must follow the revision it was based on.
+      allow update: if validSave()
+        && request.resource.data.revision == resource.data.get('revision', 0) + 1;
       allow delete: if request.auth != null && request.auth.uid == userId;
     }
 

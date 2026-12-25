@@ -7,7 +7,7 @@ import { BIOMES, SUBBIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts as
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
 import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, getMultiPrestigeMaxCount, getPrestigePenaltyBiomeId, getMultiPrestigeDiscoveryMultiplier, MULTI_PRESTIGE_UNLOCK_LEVEL, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=curse-of-regressions-20261224";
 import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, applyMultiPrestigeBlockDamagePenalty, formatDamage, getNonZeroDamageStats } from "./damage.js?v=multi-prestige-20261223";
-import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getUncraftedToolRecipes, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, resetWorkbenchForPrestige, craftRecipe } from "./workbench.js?v=cloud-save-recovery-20261224";
+import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, resetWorkbenchForPrestige, craftRecipe } from "./workbench.js?v=cloud-save-recovery-20261224";
 import { renderRecipeCard } from "./workbench-ui.js?v=crafting-card-single-cost-row-20261224";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, setAutoEquipment } from "./equipment.js?v=item-tags-system-20261224";
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState } from "./artifact-abilities.js?v=skill-upgrade-system-restored-20261220";
@@ -17,12 +17,12 @@ import { createItemHotbarState, isItemHotbarItem, setItemHotbarSlot, removeItemH
 import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, isPointWithinLiquidSourceArea, applyLiquidYieldMultiplier } from "./liquid-system.js?v=liquid-yield-sync-20261202";
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
 import { loadSettings, saveSettings } from "./settings.js?v=auto-equip-slot-preferences-20261223";
-import { PANEL_NAMES, PANEL_LAYOUT_STORAGE_KEY, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=unified-furnace-20261204";
+import { PANEL_NAMES, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=unified-furnace-20261204";
 import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=cloud-save-recovery-20261224";
 import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, getSkillNodeResetPreview, refundSkillNodePoints, upgradeSkill } from "./skill-tree.js?v=auto-artifact-crafting-20261223";
 import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown, getSkillPointRecoveryPreview, restoreMissingPrestigeSkillPoints } from "./skill-points.js?v=cloud-save-recovery-20261224";
 import { withTimeout } from "./async-timeout.js?v=cloud-action-timeout-20261224";
-import { prepareCloudSession, getLocalCloudBackup, backupCloudSaveLocally, clearGuestCloudBackup, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=cloud-save-final-20261224";
+import { prepareCloudSession, getLocalCloudBackup, backupCloudSaveLocally, clearGuestCloudBackup, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=backup-hold-20261224";
 import { hasItemTag, hasAnyItemTag, getInventoryCategoryTag } from "./item-tags.js?v=item-tags-system-20261224";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=cloud-save-recovery-20261224";
 import { advanceBuffState, coolHotPenaltyWithColdWater, createBuffState, getActiveBuffs, getArtifactBuffCooldownMultiplier, getCurseOfRegressionsBuff, getHotPenaltyPercent, getMiningCooldownMs } from "./buffs.js?v=curse-of-regressions-20261224";
@@ -693,6 +693,7 @@ elements.buffDetailsOverlay?.addEventListener("click", event => {
 });
 document.addEventListener("keydown", event => {
   if (event.key === "Escape" && elements.buffDetailsOverlay && !elements.buffDetailsOverlay.hidden) {
+    event.preventDefault();
     closeBuffDetails();
   }
 });
@@ -1326,7 +1327,7 @@ function render() {
   const { block, hp } = state;
   document.body.dataset.biome = currentBiomeId;
   const themeColor = document.querySelector('meta[name="theme-color"]');
-  if (themeColor) themeColor.content = currentBiomeId === "tundra" ? "#172b3a" : ["cave", "lava_fields"].includes(currentBiomeId) ? "#292929" : currentBiomeId === "deep_caverns" ? "#252c33" : currentBiomeId === "desert" ? "#d58a4f" : currentBiomeId === "ocean" ? "#104b56" : "#18251f";
+  if (themeColor) themeColor.content = currentBiomeId === "tundra" ? "#172b3a" : ["cave", "lava_fields"].includes(currentBiomeId) ? "#292929" : currentBiomeId === "deep_caverns" ? "#252c33" : currentBiomeId === "desert" ? "#d58a4f" : currentBiomeId === "ocean" ? "#104b56" : currentBiomeId === "jungle" ? "#163b30" : "#18251f";
   const damageTaken = block.maxHp - hp;
   const stage = Math.min(9, Math.floor((damageTaken / block.maxHp) * 10));
   elements.image.src = block.image;
@@ -2953,11 +2954,11 @@ async function performPrestige() {
   render();
   renderWorkbench();
   renderGear();
-  await persistGameProgressImmediately();
   activeMapMode = "biome";
   activeMapAct = 1;
   elements.helper.textContent = "Prestige " + prestigeCount + "× complete. +" + totalPrestigeReward + " Skill Points.";
   showToast("danger", "Prestige complete! +" + prestigeCount + " Prestige and +" + totalPrestigeReward + " Skill Points. Returned to Plains. All biome unlocks have been reset.");
+  await persistGameProgressImmediately();
 }
 
 function renderGameSettings() {
@@ -3195,7 +3196,10 @@ cloudSignOutOverlay.addEventListener("click", event => {
   if (event.target === cloudSignOutOverlay) closeCloudSignOutConfirmation(false);
 });
 document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && !cloudSignOutOverlay.hidden) closeCloudSignOutConfirmation(false);
+  if (event.key === "Escape" && !cloudSignOutOverlay.hidden) {
+    event.preventDefault();
+    closeCloudSignOutConfirmation(false);
+  }
 });
 cloudSignOutButton.addEventListener("click", async () => {
   const confirmed = await requestCloudSignOutConfirmation();
@@ -4579,6 +4583,7 @@ elements.biomeList.addEventListener("click", (event) => {
 });
 
 document.addEventListener("keydown", (event) => {
+  if (event.defaultPrevented) return; // a menu or popup already handled this key
   if (event.key === "Escape" && !document.querySelector("#game-reset-warning-overlay").hidden) cancelGameProgressReset();
   else if (event.key === "Escape" && !document.querySelector("#game-reset-final-overlay").hidden) cancelGameProgressReset();
   else if (event.key === "Escape" && !document.querySelector("#game-reset-type-overlay").hidden) cancelGameProgressReset();

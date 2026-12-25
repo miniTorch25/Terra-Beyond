@@ -19,6 +19,9 @@ let saveRetryDelayMs = 0;
 let cloudRevision = 0;
 let guestSessionHasProgress = false;
 let guestBaselineSave = null;
+// True while the player still has to choose between a device save and the Cloud
+// Save. The recovery backup must not be overwritten during that time.
+let backupOnHold = false;
 let writeQueue = Promise.resolve();
 const LOCAL_BACKUP_PREFIX = "terra-beyond-cloud-backup:";
 const LOCAL_BACKUP_LAST_OWNER_KEY = LOCAL_BACKUP_PREFIX + "last-owner";
@@ -161,7 +164,7 @@ export function clearGuestCloudBackup() {
   } catch {}
 }
 export function backupCloudSaveLocally(save) {
-  if (!save || save.version !== 1) return false;
+  if (backupOnHold || !save || save.version !== 1) return false;
   try {
     validateSave(save);
     const owner = currentUser?.uid || "guest";
@@ -268,14 +271,15 @@ export async function prepareCloudSession(legacySave = null) {
     }
     validateSave(data.gameProgress);
     const updatedAt = data.updatedAt?.toDate?.() || null;
-    const cloudSavedAt = updatedAt?.getTime?.() || data.gameProgress.savedAt || 0;
+    // Compare device clock with device clock; server time is only a fallback.
+    const cloudSavedAt = data.gameProgress.savedAt || updatedAt?.getTime?.() || 0;
     const durableProgressMatches = sameDurableGuestProgress(localCandidate, data.gameProgress);
     const hasNewerLocalProgress = Boolean(
       localCandidate
       && (localCandidate.savedAt || 0) > cloudSavedAt
       && !durableProgressMatches
     );
-    cloudRevision = Number.isSafeInteger(data.revision) && data.revision >= 0 ? data.revision : 0;
+    backupOnHold = hasNewerLocalProgress;
     return {
       user,
       gameSave: data.gameProgress,
@@ -335,6 +339,7 @@ async function writeCloudSave(save, targetUser) {
     throw error;
   }
   if ((currentUser?.uid || null) === targetUser.uid) {
+    backupOnHold = false;
     backupCloudSaveLocally(save);
     clearGuestCloudBackup();
     guestSessionHasProgress = false;
@@ -399,6 +404,8 @@ export async function flushCloudSave(save) {
 }
 export async function retryCloudConnection() {
   if (cloudResetInProgress) return false;
+  // A device-save choice is already on screen; do not replace it on reconnect.
+  if (backupOnHold) return false;
   const user = currentUser;
   const changeVersion = authChangeVersion;
   if (!user) return false;
@@ -470,6 +477,7 @@ export async function beginCloudSaveReset() {
     cloudResetUserId = userId;
   }
   syncReady = false;
+  backupOnHold = false;
   stopQueuedSave();
   try {
     // Drain any write already accepted before locking the queue, then delete
@@ -555,6 +563,7 @@ export function useCloudSave(save) {
   if (cloudResetInProgress) return false;
   validateSave(save);
   stopQueuedSave();
+  backupOnHold = false;
   guestSessionHasProgress = false;
   guestBaselineSave = null;
   syncReady = true;
@@ -687,6 +696,7 @@ export function initializeCloudSave({
 }
 
 async function handleUserChange(user, changeVersion) {
+  backupOnHold = false;
   syncReady = false;
   cloudRevision = 0;
   stopQueuedSave();

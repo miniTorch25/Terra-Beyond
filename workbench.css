@@ -1070,3 +1070,11 @@ body[data-biome] .navigation-panel[data-nav-panel="craft"] .recipe-card.is-unava
   #workbench-recipes .recipe-costs-row .recipe-requirement-preview{max-width:32%}
   #workbench-recipes .recipe-costs-row .recipe-ingredient img{width:11px;height:11px;flex-basis:11px}
 }
+
+/* Narrow phones: wrap long recipe names beside the ? button and keep "Req" readable. */
+@media(max-width:420px){
+  #workbench-recipes .recipe-card{column-gap:5px}
+  #workbench-recipes .recipe-card-content{padding-right:29px}
+  #workbench-recipes .recipe-card-title{white-space:normal;overflow-wrap:break-word}
+  #workbench-recipes .recipe-costs-row .recipe-requirement-preview{max-width:none;flex:0 0 auto}
+}
