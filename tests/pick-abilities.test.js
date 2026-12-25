@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, mineBlock, randomBlock } from "../src/game.js";
 import { getPickAbilityDamage, getPickSpawnRates, applyPickDropAbilities, canPickInstantlyBreak, hasPickBuffResistance } from "../src/pick-abilities.js";
+import { advanceBuffState, getActiveBuffs, getMiningCooldownMs } from "../src/buffs.js";
 
 test("Pick abilities can be combined across all equipped Pick slots", () => {
   const picks = ["sharp_stone", "oak_pick", "cactus_pick"];
@@ -95,4 +96,23 @@ test("Tungsten Pick only activates its instant break chance when equipped", () =
   assert.equal(result.tungstenTriggered, true);
   const noPick = mineBlock({ block, hp: block.maxHp }, 1, () => 0, "plains", null, { now: 1000 });
   assert.equal(noPick.tungstenTriggered, false);
+});
+
+test("Sapphire Pick prevents Freezing effects without clearing an existing Buff", () => {
+  const existing = { freezingRemainingMs: 12000 };
+  const protectedState = advanceBuffState(existing, { biomeId: "tundra", elapsedMs: 1000, equippedPickIds: ["sapphire_pick"] });
+  assert.equal(protectedState.state.freezingRemainingMs, 12000);
+  assert.equal(getActiveBuffs(protectedState.state, null, "tundra", null, ["sapphire_pick"]).some(buff => buff.id === "freezing"), false);
+  assert.equal(getMiningCooldownMs(protectedState.state, null, ["sapphire_pick"]), 0);
+  assert.equal(getMiningCooldownMs(protectedState.state, null, []), 250);
+});
+
+test("Prismarine Pick prevents Suffocation effects without clearing existing air state", () => {
+  const existing = { suffocationAirPercent: 0 };
+  const protectedState = advanceBuffState(existing, { biomeId: "ocean", elapsedMs: 1000, equippedPickIds: ["prismarine_pick"] });
+  assert.equal(protectedState.state.suffocationAirPercent, 0);
+  assert.equal(protectedState.shouldTeleport, false);
+  assert.equal(getActiveBuffs(protectedState.state, null, "ocean", null, ["prismarine_pick"]).some(buff => buff.id === "suffocation"), false);
+  assert.equal(getMiningCooldownMs(protectedState.state, null, ["prismarine_pick"]), 0);
+  assert.equal(getMiningCooldownMs(protectedState.state, null, []), 750);
 });
