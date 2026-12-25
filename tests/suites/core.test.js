@@ -7,6 +7,7 @@ import "../save.test.js";
 import "../artifact-hotbar.test.js";
 import "../artifact-inventory.test.js";
 import "../damage.test.js";
+import "../pick-abilities.test.js";
 import "../dynamite-target.test.js";
 import "../economy.test.js";
 import "../encyclopedia.test.js";
