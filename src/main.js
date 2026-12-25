@@ -569,7 +569,7 @@ function closeBuffDetails() {
 function renderBuffUI() {
   if (!elements.buffBar || !elements.buffDetailsList) return;
   const activeBuffs = getActiveBuffs(
-    buffState, furnaceState, currentBiomeId, getActiveCurseOfRegressions(),
+    buffState, furnaceState, currentBiomeId, getActiveCurseOfRegressions(), normalizeEquippedPickIds(equipmentState.tool || []),
   );
   elements.buffBar.hidden = activeBuffs.length === 0;
   elements.buffBar.replaceChildren();
@@ -4641,7 +4641,7 @@ if (window.__TB_E2E_CLOUD__ === true) {
     setState(nextState) { buffState = createBuffState(nextState); renderBuffUI(); },
     setBiome(biomeId) { currentBiomeId = biomeId; currentSubbiomeId = null; lastBuffTickAt = Date.now(); updateBuffs(lastBuffTickAt); render(); },
     setFurnace(nextState) { furnaceState = nextState; lastBuffTickAt = Date.now(); updateBuffs(lastBuffTickAt); },
-    getState() { return { ...buffState, active: getActiveBuffs(buffState, furnaceState, currentBiomeId, getActiveCurseOfRegressions()).map(buff => buff.id) }; },
+    getState() { return { ...buffState, active: getActiveBuffs(buffState, furnaceState, currentBiomeId, getActiveCurseOfRegressions(), normalizeEquippedPickIds(equipmentState.tool || [])).map(buff => buff.id) }; },
     tick(elapsedMs) { const now = lastBuffTickAt + elapsedMs; updateBuffs(now); },
   };
 }
