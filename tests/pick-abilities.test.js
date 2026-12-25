@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, mineBlock, randomBlock } from "../src/game.js";
+import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, mineBlock, randomBlock, detonateDynamite } from "../src/game.js";
 import { getPickAbilityDamage, getPickSpawnRates, applyPickDropAbilities, canPickInstantlyBreak, hasPickBuffResistance } from "../src/pick-abilities.js";
 import { advanceBuffState, getActiveBuffs, getMiningCooldownMs } from "../src/buffs.js";
 
@@ -127,4 +127,17 @@ test("Drop abilities from three equipped Pick slots stack without overwriting on
     () => 0,
   );
   assert.deepEqual(combined, [{ itemId: "copper_bar", amount: 24 }]);
+});
+
+test("Dynamite does not activate Pick abilities even when a Pick is equipped", () => {
+  const block = BLOCKS_BY_BIOME.plains.find(entry => entry.id === "oak_log");
+  const result = detonateDynamite(
+    { block, hp: block.maxHp },
+    1,
+    () => 0.99,
+    "plains",
+    "diamond_pick",
+    { equippedPickIds: ["diamond_pick"] },
+  );
+  assert.deepEqual(result.drops, [{ itemId: "wood_scrap", amount: 2 }]);
 });
