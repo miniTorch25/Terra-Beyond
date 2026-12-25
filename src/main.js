@@ -259,7 +259,7 @@ const elements = {
   furnaceSelectionHint: document.querySelector("#furnace-selection-hint"),
 };
 
-let state = createInitialState(Math.random, "plains", null, normalizeEquippedPickIds(equipmentState.tool || []));
+let state = createInitialState(Math.random, "plains");
 const savedInventoryUiState = loadInventoryUiState(localStorage);
 let activeCategory = savedInventoryUiState.category;
 let selectedInventoryAction = savedInventoryUiState.action;
