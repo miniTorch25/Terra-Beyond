@@ -51,9 +51,9 @@ test("Ability Log shows a neutral empty state when no equipped item has special 
 test("Ability Log displays the real special abilities stored on crafted mining tools", async () => {
   const { INVENTORY_ITEMS } = await import("../src/inventory.js");
   const expected = {
-    sharp_stone: "Oak Logs are stubborn: gain +2 Block Dmg when mining them. Even trees need a little motivation.",
-    oak_pick: "Emerald Ore is awkwardly resistant: deal -1 Block Dmg when mining it. It knows it is valuable.",
-    emerald_pick: "Find +1 extra Emerald from Emerald Ore. The green rocks have agreed to share.",
+    sharp_stone: "Deals bonus damage equal to 10% of a Wood block's maximum HP per hit.",
+    oak_pick: "Deals 2× Block Damage to blocks tagged Plant.",
+    emerald_pick: "Doubles Emerald drops.",
   };
   for (const [id, ability] of Object.entries(expected)) {
     const state = { ...createEquipmentState(), tool: [id, null, null] };
