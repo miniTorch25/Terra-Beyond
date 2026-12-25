@@ -62,9 +62,6 @@ export function getBlockDamage(id, block, skillBonuses = {}) {
   let damage = ids.length === 0 ? BASE_DAMAGE : ids.reduce((total, itemId) => {
     const stats = getSingleItemDamageStats(itemId);
     let itemDamage = stats.baseDamage + stats.blockDamage;
-    if (itemId === "sharp_stone" && block?.id === "oak_log") itemDamage += 2;
-    if (itemId === "oak_pick" && block?.id === "emerald_ore") itemDamage -= 1;
-    if (itemId === "diamond_pick" && block?.id === "diamond_ore") itemDamage *= 2;
     return total + itemDamage;
   }, 0);
   damage += (skillBonuses.baseDamage || 0) + (skillBonuses.blockDamage || 0);
