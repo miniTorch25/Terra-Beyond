@@ -1,3 +1,4 @@
+import { PICK_ABILITY_DESCRIPTIONS } from "./pick-abilities.js?v=pick-special-abilities-20261225";
 import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=cloud-save-recovery-20261224";
 import { ITEM_TAGS, getItemTags, hasItemTag } from "./item-tags.js?v=item-tags-system-20261224";
 
@@ -48,7 +49,7 @@ const withTags = (entry, baseTags) => Object.freeze({
   tags:Object.freeze([...new Set([...baseTags,...functionalTagsFor(entry.id)])]),
 });
 const item = (id, name, biome) => ({ id, name, biomeId: biome, image: `./sprites/item/${biome}/${id}.png`, count: 0, unique: false });
-const tool = (id, name, biome, abilities = []) => withTags({ id, name, biomeId: biome, category: "tool", image: `./sprites/tool/${biome}/${id}.png`, count: 0, unique: true, abilities: Object.freeze(abilities) },[ITEM_TAGS.TOOL]);
+const tool = (id, name, biome, abilities = []) => withTags({ id, name, biomeId: biome, category: "tool", image: `./sprites/tool/${biome}/${id}.png`, count: 0, unique: true, abilities: Object.freeze(PICK_ABILITY_DESCRIPTIONS[id] ? [PICK_ABILITY_DESCRIPTIONS[id]] : abilities) },[ITEM_TAGS.TOOL]);
 const sword = (id, name, biome) => withTags({ id, name, biomeId: biome, category: "sword", image: `./sprites/tool/${biome}/${id}.png`, count: 0, unique: true },[ITEM_TAGS.SWORD]);
 const sections = (natural = [], crafted = []) => Object.freeze({
   Natural:Object.freeze(natural.map(entry=>withTags(entry,[ITEM_TAGS.ITEM,...(NATURAL_ITEM_IDS.has(entry.id)?[ITEM_TAGS.NATURAL]:[])]))),
