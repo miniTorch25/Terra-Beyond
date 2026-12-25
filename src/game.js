@@ -262,7 +262,7 @@ export function detonateDynamite(state, blockCount = 10, random = Math.random, b
   for (let index = 0; index < blockCount; index += 1) {
     if (!currentState?.block || !Number.isFinite(currentState.hp)) break;
     const block = currentState.block;
-    const result = mineBlock(currentState, Math.max(1, currentState.hp, block.maxHp || 0), random, biomeId, equippedToolId, options);
+    const result = mineBlock(currentState, Math.max(1, currentState.hp, block.maxHp || 0), random, biomeId, null, { ...options, equippedPickIds: [] });
     if (!result.broken) break;
     destroyedBlocks.push(block);
     for (const drop of result.drops) dropCounts.set(drop.itemId, (dropCounts.get(drop.itemId) || 0) + drop.amount);
