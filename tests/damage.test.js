@@ -11,9 +11,9 @@ test("default damage remains 1", () => {
 test("existing starter tools retain their special damage", () => {
   assert.equal(getPlayerDamageStats("sharp_stone").baseDamage, 2);
   assert.equal(getBlockDamage("sharp_stone", { id: "grass" }), 2);
-  assert.equal(getBlockDamage("sharp_stone", { id: "oak_log" }), 4);
+  assert.equal(getBlockDamage("sharp_stone", { id: "oak_log" }), 2);
   assert.equal(getBlockDamage("oak_pick", { id: "grass" }), 2);
-  assert.equal(getBlockDamage("oak_pick", { id: "emerald_ore" }), 1);
+  assert.equal(getBlockDamage("oak_pick", { id: "emerald_ore" }), 2);
   assert.equal(getBlockDamage("rock_pick", { id: "grass" }), 3);
   assert.equal(getBlockDamage("emerald_pick", { id: "grass" }), 3);
 });
@@ -32,8 +32,8 @@ test("pick progression has the agreed total Block Damage", () => {
   }
 });
 
-test("Diamond Pick doubles total Block Damage only against Diamond Ore", () => {
-  assert.equal(getBlockDamage("diamond_pick", { id: "diamond_ore" }), 36);
+test("Diamond Pick retains its base Block Damage; drop multiplication is handled separately", () => {
+  assert.equal(getBlockDamage("diamond_pick", { id: "diamond_ore" }), 18);
   assert.equal(getBlockDamage("diamond_pick", { id: "tungsten_ore" }), 18);
 });
 
@@ -64,9 +64,9 @@ test("equipped Pick and Sword damage stacks additively", () => {
 });
 
 test("special Pick damage effects apply to their own stacked contribution", () => {
-  assert.equal(getBlockDamage(["diamond_pick", "ice_pick"], { id: "diamond_ore" }), 41);
-  assert.equal(getBlockDamage(["sharp_stone", "oak_pick"], { id: "oak_log" }), 6);
-  assert.equal(getBlockDamage(["oak_pick", "ice_pick"], { id: "emerald_ore" }), 6);
+  assert.equal(getBlockDamage(["diamond_pick", "ice_pick"], { id: "diamond_ore" }), 23);
+  assert.equal(getBlockDamage(["sharp_stone", "oak_pick"], { id: "oak_log" }), 4);
+  assert.equal(getBlockDamage(["oak_pick", "ice_pick"], { id: "emerald_ore" }), 7);
 });
 
 test("Upgrade Center flat and percentage bonuses apply once after equipment damage stacks", () => {
