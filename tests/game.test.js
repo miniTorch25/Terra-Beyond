@@ -281,32 +281,22 @@ test("Plains Grass pools are explicitly ordinary Water", () => {
 });
 
 
-test("Tungsten Pick grants +3 drops only in Deep Caverns and earlier biomes", () => {
-  for (const [biomeId, blocks] of Object.entries(BLOCKS_BY_BIOME)) {
-    for (const block of blocks) {
-      if (["gold_ore", "tungsten_ore", "diamond_ore"].includes(block.id)) continue;
-      const result = mineBlock({ block, hp: 1 }, 1000, () => 0, biomeId, "tungsten_pick");
-      const expectedBonus = ["desert", "jungle", "ocean", "lava_fields"].includes(biomeId) ? 0 : 3;
-      assert.equal(result.broken, true, block.id);
-      assert.equal(result.drops[0].amount, getBlockDrops(block)[0].amount + expectedBonus, block.id);
-    }
-  }
+test("Tungsten Pick has a 1% instant-break proc and starts a 5-second cooldown only on success", () => {
+  const block = BLOCKS_BY_BIOME.plains.find(entry => entry.id === "grass");
+  const success = mineBlock({ block, hp: block.maxHp }, 1, () => 0, "plains", "tungsten_pick", { now: 1000 });
+  assert.equal(success.broken, true);
+  assert.equal(success.tungstenTriggered, true);
+  assert.equal(success.tungstenReadyAt, 6000);
+  const cooldown = mineBlock({ block, hp: block.maxHp }, 1, () => 0, "plains", "tungsten_pick", { now: 2000, tungstenReadyAt: 6000 });
+  assert.equal(cooldown.broken, false);
+  assert.equal(cooldown.tungstenTriggered, false);
 });
 
-test("Tungsten Pick bonus drops are reduced to +1 for Gold, Tungsten, and Diamond Ore", () => {
-  for (const id of ["gold_ore", "tungsten_ore", "diamond_ore"]) {
-    const block = BLOCKS_BY_BIOME.deep_caverns.find(entry => entry.id === id);
-    const result = mineBlock({ block, hp: 1 }, 1000, () => 0, "deep_caverns", "tungsten_pick");
-    assert.equal(result.drops[0].amount, getBlockDrops(block)[0].amount + 1, id);
-  }
-});
-
-test("Diamond Pick grants two extra Diamonds when Diamond Ore breaks", () => {
+test("Diamond Pick multiplies all drops by four", () => {
   const block = BLOCKS_BY_BIOME.deep_caverns.find(entry => entry.id === "diamond_ore");
-  const result = mineBlock({ block, hp: 1 }, 1000, () => 0, "deep_caverns", "diamond_pick");
-  assert.deepEqual(result.drops, [{ itemId: "diamond", amount: 3 }]);
+  const result = mineBlock({ block, hp: 1 }, 1000, () => 0.5, "deep_caverns", "diamond_pick");
+  assert.deepEqual(result.drops, [{ itemId: "diamond", amount: 4 }]);
 });
-
 
 test("River follows Grass, Sugar Cane Crops, Clay, and Cobble Rock order", () => {
   const river = BLOCKS_BY_SUBBIOME.plains_river;
