@@ -259,7 +259,7 @@ const elements = {
   furnaceSelectionHint: document.querySelector("#furnace-selection-hint"),
 };
 
-let state = createInitialState(Math.random, "plains");
+let state = createInitialState(Math.random, "plains", null, normalizeEquippedPickIds(equipmentState.tool || []));
 const savedInventoryUiState = loadInventoryUiState(localStorage);
 let activeCategory = savedInventoryUiState.category;
 let selectedInventoryAction = savedInventoryUiState.action;
@@ -683,7 +683,7 @@ function updateBuffs(now = Date.now()) {
       : "plains";
     currentBiomeId = destination;
     currentSubbiomeId = null;
-    state = createInitialState(Math.random, currentBiomeId);
+    state = createInitialState(Math.random, currentBiomeId, null, normalizeEquippedPickIds(equipmentState.tool || []));
     elements.helper.textContent = "Air depleted. You were moved to " + (getBiomeById(destination)?.name || destination) + ".";
     showToast("warning", "Air depleted. You were moved to another unlocked biome.");
     render();
@@ -2652,7 +2652,7 @@ async function confirmBiomeUnlock() {
   awardBiomeUnlockPoints();
   currentBiomeId = biome.id;
   currentSubbiomeId = null;
-  state = createInitialState(Math.random, currentBiomeId);
+  state = createInitialState(Math.random, currentBiomeId, null, normalizeEquippedPickIds(equipmentState.tool || []));
   closeBiomeUnlockConfirmation();
   closeActivePanel();
   renderInventoryCounts();
@@ -2937,7 +2937,7 @@ async function performPrestige() {
   unlockedSubbiomeIds.clear();
   unlockedBiomeIds.clear();
   biomeProgress.unlockedBiomeIds.forEach(id => unlockedBiomeIds.add(id));
-  state = createInitialState(Math.random, currentBiomeId);
+  state = createInitialState(Math.random, currentBiomeId, null, normalizeEquippedPickIds(equipmentState.tool || []));
   inventoryState = createInventoryState(inventoryItems);
   for (const entry of preservedArtifacts) inventoryState = addInventoryItem(inventoryState,entry.id,entry.count);
   equipmentState = createEquipmentState();
@@ -3411,7 +3411,7 @@ async function deleteAllGameProgress() {
     localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
     sessionStorage.removeItem("terra-beyond-reset-game-session");
 
-    state = createInitialState(Math.random, "plains");
+    state = createInitialState(Math.random, "plains", null, normalizeEquippedPickIds(equipmentState.tool || []));
     currentBiomeId = "plains";
     currentSubbiomeId = null;
     unlockedBiomeIds.clear();
@@ -3752,7 +3752,7 @@ function finishArtifactDrag(event, cancelled = false) {
     artifactAbilityState = cooldown.state;
     if (result.blockConsumed) {
       recordDestroyedBlock(state.block);
-      state = createInitialState(Math.random, currentBiomeId, currentSubbiomeId);
+      state = createInitialState(Math.random, currentBiomeId, currentSubbiomeId, normalizeEquippedPickIds(equipmentState.tool || []));
       const collectedDrops = result.drops.map(drop => drop.itemId === "liquid_poison"
         ? { ...drop, amount: applyLiquidYieldMultiplier(drop.amount, getSkillBonuses().liquidYieldMultiplier) }
         : drop);
@@ -3790,7 +3790,7 @@ function finishArtifactDrag(event, cancelled = false) {
   const result = useOmnidrawSyringe(state, drag.itemId, Math.random, 30);
   if (result.success && result.blockConsumed) {
     recordDestroyedBlock(state.block);
-    state = createInitialState(Math.random, currentBiomeId);
+    state = createInitialState(Math.random, currentBiomeId, null, normalizeEquippedPickIds(equipmentState.tool || []));
     const collectedDrops = result.drops.map(drop => drop.itemId === "liquid_poison"
       ? { ...drop, amount: applyLiquidYieldMultiplier(drop.amount, getSkillBonuses().liquidYieldMultiplier) }
       : drop);
@@ -4526,7 +4526,7 @@ elements.biomeList.addEventListener("click", (event) => {
     if (unlockedSubbiomeIds.has(subbiome.id)) {
       currentBiomeId = subbiome.biomeId;
       currentSubbiomeId = subbiome.id;
-      state = createInitialState(Math.random, currentBiomeId, currentSubbiomeId);
+      state = createInitialState(Math.random, currentBiomeId, currentSubbiomeId, normalizeEquippedPickIds(equipmentState.tool || []));
       elements.helper.textContent = "Entered " + subbiome.name + " sub-biome.";
       closeActivePanel();
       render();
@@ -4574,7 +4574,7 @@ elements.biomeList.addEventListener("click", (event) => {
         awardBiomeUnlockPoints();
         currentBiomeId = biome.id;
         currentSubbiomeId = null;
-        state = createInitialState(Math.random, currentBiomeId);
+        state = createInitialState(Math.random, currentBiomeId, null, normalizeEquippedPickIds(equipmentState.tool || []));
         elements.helper.textContent = "Entered " + biome.name + ". The biome was unlocked for free.";
         closeActivePanel();
         render();
@@ -4588,7 +4588,7 @@ elements.biomeList.addEventListener("click", (event) => {
     if (action === "Visit") {
       currentBiomeId = biome.id;
       currentSubbiomeId = null;
-      state = createInitialState(Math.random, currentBiomeId, currentSubbiomeId);
+      state = createInitialState(Math.random, currentBiomeId, currentSubbiomeId, normalizeEquippedPickIds(equipmentState.tool || []));
       elements.helper.textContent = "Entered " + biome.name + ". A new block appeared!";
       closeActivePanel();
       render();
