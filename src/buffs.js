@@ -100,16 +100,16 @@ export function isFurnaceWorking(furnaceState) {
     && furnaceState.fuelRemainingSeconds > 0;
 }
 
-export function getActiveBuffs(buffState, furnaceState, biomeId, curseOfRegressions = null) {
+export function getActiveBuffs(buffState, furnaceState, biomeId, curseOfRegressions = null, equippedPickIds = []) {
   const state = createBuffState(buffState);
   const warm = isFurnaceWorking(furnaceState);
   const hot = state.hotPenaltyPercent > 0;
   const active = [];
   if (warm) active.push(BUFF_DETAILS.warm);
   if (warm && hot && biomeId !== "tundra") active.push(BUFF_DETAILS.heat);
-  if (state.freezingRemainingMs > 0 && !warm) active.push(BUFF_DETAILS.freezing);
+  if (state.freezingRemainingMs > 0 && !warm && !equippedPickIds.includes("sapphire_pick")) active.push(BUFF_DETAILS.freezing);
   if (hot) active.push(BUFF_DETAILS.hot);
-  if (state.suffocationAirPercent !== null) active.push(BUFF_DETAILS.suffocation);
+  if (state.suffocationAirPercent !== null && !equippedPickIds.includes("prismarine_pick")) active.push(BUFF_DETAILS.suffocation);
   if (state.peacefulRemainingMs > 0) active.push(BUFF_DETAILS.peaceful);
   if (curseOfRegressions) active.unshift(curseOfRegressions);
   return active;
@@ -119,7 +119,7 @@ export function getArtifactBuffCooldownMultiplier(buffState, furnaceState, biome
   return getActiveBuffs(buffState, furnaceState, biomeId).some(buff => buff.id === "peaceful") ? 0.75 : 1;
 }
 
-export function getMiningCooldownMs(buffState, furnaceState) {
+export function getMiningCooldownMs(buffState, furnaceState, equippedPickIds = []) {
   const active = getActiveBuffs(buffState, furnaceState, "plains");
   let cooldown = 0;
   if (active.some(buff => buff.id === "freezing")) cooldown += 250;
@@ -141,6 +141,7 @@ export function advanceBuffState(buffState, {
   biomeId = "plains",
   furnaceState = null,
   elapsedMs = 0,
+  equippedPickIds = [],
 } = {}) {
   if (!Number.isFinite(elapsedMs) || elapsedMs < 0) {
     throw new RangeError("Elapsed Buff time must be a non-negative number.");
@@ -151,7 +152,9 @@ export function advanceBuffState(buffState, {
   const isHotBiome = biomeId === "desert" || biomeId === "lava_fields";
   const next = { ...state };
 
-  if (warm) {
+  if (equippedPickIds.includes("sapphire_pick")) {
+    next.freezingRemainingMs = state.freezingRemainingMs;
+  } else if (warm) {
     next.freezingRemainingMs = 0;
   } else if (biomeId === "tundra") {
     next.freezingRemainingMs = BUFF_DURATION_MS.freezing;
@@ -177,7 +180,9 @@ export function advanceBuffState(buffState, {
     next.hotRemainingMs = 0;
   }
 
-  if (biomeId === "ocean") {
+  if (equippedPickIds.includes("prismarine_pick")) {
+    next.suffocationAirPercent = state.suffocationAirPercent;
+  } else if (biomeId === "ocean") {
     const startingAir = state.suffocationAirPercent === null ? 100 : state.suffocationAirPercent;
     next.suffocationAirPercent = clamp(startingAir - 2.5 * elapsedSeconds, 0, 100);
   } else if (state.suffocationAirPercent !== null) {
