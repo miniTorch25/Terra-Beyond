@@ -288,10 +288,11 @@ export function mineBlock(state, damage = PLAYER_DAMAGE, random = Math.random, b
   const picks = normalizeEquippedPickIds(options?.equippedPickIds || equippedToolId);
   const now = Number.isFinite(options?.now) ? options.now : Date.now();
   const tungstenReadyAt = Number.isFinite(options?.tungstenReadyAt) ? options.tungstenReadyAt : 0;
+  const guaranteedInstantBreak = canPickInstantlyBreak(state.block, biomeId, picks);
   let tungstenTriggered = false;
-  if (picks.includes("tungsten_pick") && now >= tungstenReadyAt && random() < 0.01) tungstenTriggered = true;
+  if (picks.includes("tungsten_pick") && !guaranteedInstantBreak && state.hp > damage && now >= tungstenReadyAt && random() < 0.01) tungstenTriggered = true;
 
-  const instantBreak = canPickInstantlyBreak(state.block, biomeId, picks) || tungstenTriggered;
+  const instantBreak = guaranteedInstantBreak || tungstenTriggered;
   const remainingHp = instantBreak ? 0 : Math.max(0, state.hp - damage);
   if (remainingHp > 0) return { state: { ...state, hp: remainingHp }, broken: false, drops: [], tungstenTriggered: false };
 
