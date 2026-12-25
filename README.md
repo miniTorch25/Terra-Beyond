@@ -45,6 +45,22 @@ Tags are additive, not mutually exclusive. Examples include `Item + Natural + Sm
 
 The canonical definitions and helper functions are in `src/item-tags.js`. Item assignments and the Natural, Crafting Table output, Smelting input, Smelted output, and Fuel registries are in `src/inventory.js`. Use `hasItemTag` / `hasAnyItemTag` rather than checking item category strings or a single tag field. Equipment slots, Item Hotbar eligibility, Inventory actions, Crafting Table output validation, Furnace input eligibility, Furnace output validation, and Furnace Fuel loading/rendering are Tag-driven. The legacy `category` property remains only as compatibility metadata; do not use it as the gameplay source of truth.
 
+## Block Tags
+
+Every block definition has a `tags` array that identifies its material or natural category. Block Tags are separate from Inventory Item Tags and currently use one primary category per block.
+
+| Tag | Meaning |
+|---|---|
+| `None` | The block has no clearly assigned category yet. |
+| `Plant` | Plants, crops, vegetables, leaves, and tree saplings. |
+| `Ground` | Loose ground materials such as soil, sand, and gravel. |
+| `Wood` | Tree stumps, logs, and blocks made from wood. |
+| `Rock` | Hard stone blocks and rock-type deposits. |
+| `Metal` | Metal ores and metal-type blocks. |
+| `Gem` | Gem ores, crystals, and gemstones. |
+
+The canonical values and `getBlockTags` helper are in `src/block-tags.js`; each block's assignment is stored beside its definition in `src/game.js`. The Block Encyclopedia shows the selected block's category in a separate **Block Tag** row. Blocks without a valid assignment resolve to `None`, and the array format allows additional tags to be introduced later. Block Tags are descriptive metadata only: they do not change mining, drops, HP, spawn rates, or save data.
+
 ## Game progress and Google Cloud Save
 
 Terra Beyond stores gameplay progress in Cloud Firestore under the signed-in Google Account. On startup, the game loads the save associated with the connected account and synchronizes progress automatically while online.

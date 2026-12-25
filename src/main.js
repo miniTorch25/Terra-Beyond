@@ -1,4 +1,4 @@
-import { createInitialState, mineBlock, detonateDynamite, canDropDynamiteAtTarget, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, BLOCK_DESCRIPTIONS, getBlockDrops, reactWaterWithSlag } from "./game.js?v=cloud-save-recovery-20261224";
+import { createInitialState, mineBlock, detonateDynamite, canDropDynamiteAtTarget, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, BLOCK_DESCRIPTIONS, getBlockDrops, reactWaterWithSlag } from "./game.js?v=block-tags-20261225";
 import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, SUNKEN_SEA_INVENTORY, VOLCANO_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=cloud-save-recovery-20261224";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget, loadInventoryUiState, saveInventoryUiState } from "./inventory-state.js?v=world-item-lifetime-30s-20261219";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPickupIds } from "./world-item-physics.js?v=wood-bucket-rock-hopper-20261130";
@@ -24,6 +24,7 @@ import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown
 import { withTimeout } from "./async-timeout.js?v=cloud-action-timeout-20261224";
 import { prepareCloudSession, getLocalCloudBackup, backupCloudSaveLocally, clearGuestCloudBackup, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=backup-hold-20261224";
 import { hasItemTag, hasAnyItemTag, getInventoryCategoryTag } from "./item-tags.js?v=item-tags-system-20261224";
+import { getBlockTags } from "./block-tags.js?v=block-tags-20261225";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=cloud-save-recovery-20261224";
 import { advanceBuffState, coolHotPenaltyWithColdWater, createBuffState, getActiveBuffs, getArtifactBuffCooldownMultiplier, getCurseOfRegressionsBuff, getHotPenaltyPercent, getMiningCooldownMs } from "./buffs.js?v=curse-of-regressions-20261224";
 
@@ -196,6 +197,8 @@ const elements = {
   detailDamage: document.querySelector("#detail-item-damage"), detailDamageList: document.querySelector("#detail-item-damage-list"),
   detailOrigin: document.querySelector("#item-detail-origin"),
   detailTag: document.querySelector("#detail-item-tag"),
+  detailBlockTag: document.querySelector("#detail-item-block-tag"),
+  detailBlockTagValue: document.querySelector("#detail-item-block-tag-value"),
   detailCount: document.querySelector("#detail-item-count"),
   detailBlockHealth: document.querySelector("#detail-item-block-health"), detailBlockHealthValue: document.querySelector("#detail-item-block-health-value"),
   detailDuplicate: document.querySelector("#detail-duplicate-button"),
@@ -2667,6 +2670,7 @@ function openItemDetails(id, fallbackTag) {
   elements.detailDescription.textContent = item.description;
   elements.detailDescription.hidden = !item.description;
   elements.detailBlockHealth.hidden = true;
+  elements.detailBlockTag.hidden = true;
   elements.detailAbilities.textContent = (item.abilities || []).join(" · ");
   elements.detailAbilities.closest(".detail-abilities").hidden = !(item.abilities || []).length;
   elements.detailDamage.querySelector(".detail-label").textContent = "Damage Stats";
@@ -2713,6 +2717,8 @@ function openBlockEncyclopediaDetails(block) {
   elements.detailDescription.textContent = (BLOCK_DESCRIPTIONS[block.id] || "A block with a mysterious past and a very breakable future.") + " Found in: " + foundLocations.join(", ") + ".";
   elements.detailDescription.hidden = false;
   elements.detailBlockHealthValue.textContent = block.maxHp.toLocaleString("en-US");
+  elements.detailBlockTagValue.textContent = getBlockTags(block).join(" · ");
+  elements.detailBlockTag.hidden = false;
   elements.detailBlockHealth.hidden = false;
   elements.detailAbilities.hidden = true;
 

@@ -61,6 +61,14 @@ Every Inventory item definition uses a `tags` array from `src/item-tags.js`; the
 - Equipment slot selection uses Tool/Sword/Artifact tags. Item Hotbar and Item/Liquid inventory actions use Item/Liquid tags. Furnace inputs must carry `Smelting`, recipe outputs must carry `Smelted`, and real Fuel eligibility uses `Fuel`; duration tables supply timing values only.
 - The old `category` property is retained as compatibility/display metadata. New gameplay behavior must use tags. Tags are static catalog metadata and do not alter the save schema or stable item IDs.
 
+## Block Tags
+
+- Block definitions use a `tags` array from `src/block-tags.js`. Current values are `None`, `Plant`, `Ground`, `Wood`, `Rock`, `Metal`, and `Gem`.
+- Assignments live beside the block definitions in `src/game.js`; River's shared Grass and Cobblestone blocks inherit their Plains tags, while River-exclusive Sugar Cane Crops and Clay have their own assignments.
+- `src/main.js` displays the block category in the Block Encyclopedia's **Block Tag** detail row. Keep the item-detail version of the tag row hidden for Inventory items.
+- `getBlockTags` normalizes valid values and falls back to `None` when older or incomplete block metadata has no valid tag.
+- Block Tags are descriptive metadata only. They must not affect block identity, save compatibility, mining, HP, spawn weights, or drops. Update `tests/block-tags.test.js` and `tests/e2e/block-encyclopedia.spec.js` when changing the tag catalog or display.
+
 ## Stable biome IDs and theme coverage
 
 These IDs are compatibility keys used by gameplay, saves, selectors, and themes. Display names may change without renaming their IDs.

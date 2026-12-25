@@ -50,6 +50,8 @@ test("Block Encyclopedia uses the Inventory grid and item-detail presentation", 
   await expect(page.locator("#item-detail-origin .origin-name")).toHaveText("Plains, River");
   await expect(page.locator("#detail-item-tag").locator("..")).toContainText("Type");
   await expect(page.locator("#detail-item-tag")).toHaveText("Block");
+  await expect(page.locator("#detail-item-block-tag")).toBeVisible();
+  await expect(page.locator("#detail-item-block-tag-value")).toHaveText("Ground");
   await expect(page.locator("#detail-item-count").locator("..")).toContainText("Blocks Destroyed");
   await expect(page.locator("#detail-item-count")).toHaveText("1");
 
@@ -86,6 +88,7 @@ test("Opening an Inventory item after a block detail restores normal item labels
   await expect(page.locator("#detail-item-damage .detail-label")).toHaveText("Damage Stats");
   await expect(page.locator("#item-detail-origin .detail-label")).toHaveText("Origin");
   await expect(page.locator("#detail-item-tag").locator("..")).toContainText("Tag");
+  await expect(page.locator("#detail-item-block-tag")).toBeHidden();
   await expect(page.locator("#detail-item-count").locator("..")).toContainText("Quantity");
 });
 
@@ -146,6 +149,7 @@ test("discovered River-exclusive blocks open their own Encyclopedia details", as
       drop: "Sugar Cane",
       amount: "×1",
       destroyed: "2",
+      tag: "Plant",
     },
     {
       id: "clay",
@@ -154,6 +158,7 @@ test("discovered River-exclusive blocks open their own Encyclopedia details", as
       drop: "Clay Ball",
       amount: "×4",
       destroyed: "3",
+      tag: "Ground",
     },
   ];
 
@@ -167,6 +172,7 @@ test("discovered River-exclusive blocks open their own Encyclopedia details", as
     await expect(page.locator("#item-detail-overlay")).toBeVisible();
     await expect(page.locator("#detail-item-name")).toHaveText(block.name);
     await expect(page.locator("#detail-item-block-health")).toContainText(block.health);
+    await expect(page.locator("#detail-item-block-tag-value")).toHaveText(block.tag);
     await expect(page.locator("#detail-item-description")).toContainText("Found in: River.");
     await expect(page.locator("#detail-item-damage .detail-label")).toHaveText("Drops");
     await expect(page.locator("#detail-item-damage-list")).toContainText(block.drop);
