@@ -201,7 +201,7 @@ export function advanceBuffState(buffState, {
 
   return {
     state: createBuffState(next),
-    shouldTeleport: biomeId === "ocean" && next.suffocationAirPercent === 0,
+    shouldTeleport: biomeId === "ocean" && next.suffocationAirPercent === 0 && !equippedPickIds.includes("prismarine_pick"),
   };
 }
 
