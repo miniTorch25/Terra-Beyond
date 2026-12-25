@@ -1,4 +1,5 @@
 import { BLOCK_TAGS } from "./block-tags.js?v=block-tags-20261225";
+import { getPickSpawnRates, normalizeEquippedPickIds, applyPickDropAbilities, canPickInstantlyBreak, TUNGSTEN_PICK_COOLDOWN_MS } from "./pick-abilities.js?v=pick-special-abilities-20261225";
 import { getWaterPuddleType, getLiquidSourcePercent } from "./liquid-system.js?v=liquid-yield-sync-20261202";
 
 export const PLAYER_DAMAGE = 1;
@@ -186,19 +187,20 @@ export const BLOCK_DESCRIPTIONS = Object.freeze({
 
 const SUBBIOME_PARENT_BIOME_IDS = Object.freeze({ plains_river: "plains" });
 
-export function randomBlock(random = Math.random, biomeId = "plains", subBiomeId = null) {
+export function randomBlock(random = Math.random, biomeId = "plains", subBiomeId = null, equippedPickIds = []) {
   if (typeof random !== "function") throw new TypeError("Random source must be a function.");
   const blocks = subBiomeId
     ? SUBBIOME_PARENT_BIOME_IDS[subBiomeId] === biomeId ? BLOCKS_BY_SUBBIOME[subBiomeId] : null
     : BLOCKS_BY_BIOME[biomeId];
   if (!blocks) throw new RangeError(`Unknown biome or sub-biome: ${subBiomeId || biomeId}`);
+  const weightedBlocks = getPickSpawnRates(blocks, equippedPickIds);
   const roll = Math.min(99.999999999, Math.max(0, random() * 100));
   let cumulativeRate = 0;
-  for (const block of blocks) {
+  for (const block of weightedBlocks) {
     cumulativeRate += block.spawnRate;
     if (roll < cumulativeRate) return block;
   }
-  return blocks[blocks.length - 1];
+  return weightedBlocks[weightedBlocks.length - 1];
 }
 
 function createBlockState(block, random, biomeId, subBiomeId = null) {
@@ -213,8 +215,8 @@ function createBlockState(block, random, biomeId, subBiomeId = null) {
   };
 }
 
-export function createInitialState(random = Math.random, biomeId = "plains", subBiomeId = null) {
-  const block = randomBlock(random, biomeId, subBiomeId);
+export function createInitialState(random = Math.random, biomeId = "plains", subBiomeId = null, equippedPickIds = []) {
+  const block = randomBlock(random, biomeId, subBiomeId, equippedPickIds);
   return createBlockState(block, random, biomeId, subBiomeId);
 }
 
@@ -275,42 +277,35 @@ export function detonateDynamite(state, blockCount = 10, random = Math.random, b
 }
 
 export function mineBlock(state, damage = PLAYER_DAMAGE, random = Math.random, biomeId = "plains", equippedToolId = null, options = {}) {
-  if (!state || !state.block || !Number.isFinite(state.hp)) {
-    throw new TypeError("A valid mining state is required.");
-  }
-  if (!Number.isFinite(damage) || damage <= 0) {
-    throw new RangeError("Damage must be a positive number.");
-  }
+  if (!state || !state.block || !Number.isFinite(state.hp)) throw new TypeError("A valid mining state is required.");
+  if (!Number.isFinite(damage) || damage <= 0) throw new RangeError("Damage must be a positive number.");
 
-  // A spawned water source belongs to the current block. Protect it before applying any damage.
   const protectLiquidSources = options?.protectLiquidSources === true;
   if (protectLiquidSources && state.waterPuddle === true && state.waterSourcePercent !== 101) {
     return { state: { ...state }, broken: false, drops: [], blockedByLiquid: true };
   }
 
-  const instantIceBreak = equippedToolId === "ice_pick" && state.block.id === "ice_block";
-  const remainingHp = instantIceBreak ? 0 : Math.max(0, state.hp - damage);
-  if (remainingHp > 0) {
-    return { state: { ...state, hp: remainingHp }, broken: false, drops: [] };
-  }
+  const picks = normalizeEquippedPickIds(options?.equippedPickIds || equippedToolId);
+  const now = Number.isFinite(options?.now) ? options.now : Date.now();
+  const tungstenReadyAt = Number.isFinite(options?.tungstenReadyAt) ? options.tungstenReadyAt : 0;
+  let tungstenTriggered = false;
+  if (picks.includes("tungsten_pick") && now >= tungstenReadyAt && random() < 0.01) tungstenTriggered = true;
+
+  const instantBreak = canPickInstantlyBreak(state.block, biomeId, picks) || tungstenTriggered;
+  const remainingHp = instantBreak ? 0 : Math.max(0, state.hp - damage);
+  if (remainingHp > 0) return { state: { ...state, hp: remainingHp }, broken: false, drops: [], tungstenTriggered: false };
 
   const subBiomeId = options?.subBiomeId || null;
-  const nextBlock = randomBlock(random, biomeId, subBiomeId);
+  const nextBlock = randomBlock(random, biomeId, subBiomeId, picks);
   const nextState = createBlockState(nextBlock, random, biomeId, subBiomeId);
-  const drops = getBlockDrops(state.block);
-  if (equippedToolId === "emerald_pick" && state.block.id === "emerald_ore") {
-    const emerald = drops.find(drop => drop.itemId === "emerald");
-    if (emerald) emerald.amount += 1;
-    else drops.push({ itemId: "emerald", amount: 1 });
-  }
-  if (equippedToolId === "tungsten_pick" && ["plains", "tundra", "cave", "deep_caverns"].includes(biomeId)) {
-    const bonusAmount = ["gold_ore", "tungsten_ore", "diamond_ore"].includes(state.block.id) ? 1 : 3;
-    for (const drop of drops) drop.amount += bonusAmount;
-  }
-  if (equippedToolId === "diamond_pick" && state.block.id === "diamond_ore") {
-    const diamond = drops.find(drop => drop.itemId === "diamond");
-    if (diamond) diamond.amount += 2;
-    else drops.push({ itemId: "diamond", amount: 2 });
-  }
-  return { state: nextState, broken: true, drops };
+  let drops = getBlockDrops(state.block);
+  drops = applyPickDropAbilities(drops, state.block, biomeId, picks, random);
+  const nextTungstenReadyAt = tungstenTriggered ? now + TUNGSTEN_PICK_COOLDOWN_MS : tungstenReadyAt;
+  return {
+    state: nextState,
+    broken: true,
+    drops,
+    tungstenTriggered,
+    tungstenReadyAt: nextTungstenReadyAt,
+  };
 }
