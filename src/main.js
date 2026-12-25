@@ -12,6 +12,7 @@ import { renderRecipeCard } from "./workbench-ui.js?v=crafting-card-single-cost-
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, setAutoEquipment } from "./equipment.js?v=item-tags-system-20261224";
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState } from "./artifact-abilities.js?v=skill-upgrade-system-restored-20261220";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js?v=artifact-pin-ui-20261223";
+import { getPickAbilityDamage, normalizeEquippedPickIds } from "./pick-abilities.js?v=pick-special-abilities-20261225";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=cloud-save-recovery-20261224";
 import { createItemHotbarState, isItemHotbarItem, setItemHotbarSlot, removeItemHotbarSlot, getNextAutoItemHotbarSlotIndex, renderItemHotbar } from "./item-hotbar.js?v=item-tags-system-20261224";
 import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, isPointWithinLiquidSourceArea, applyLiquidYieldMultiplier } from "./liquid-system.js?v=liquid-yield-sync-20261202";
@@ -387,6 +388,7 @@ let artifactAbilityState=createArtifactAbilityState();
 let buffState = createBuffState();
 let lastBuffTickAt = Date.now();
 let nextMiningAllowedAt = 0;
+let nextTungstenPickReadyAt = 0;
 let equippedToolId=null;
 let destroyedBlockCounts = {};
 let discoveredBlockIds = new Set();
@@ -654,10 +656,12 @@ function updateBuffs(now = Date.now()) {
   lastBuffTickAt = now;
   const previousBuffState = buffState;
   const previousCooldownMultiplier = getArtifactCooldownMultiplier(skillTreeState, previousBuffState);
+  const equippedPickIds = normalizeEquippedPickIds(equipmentState.tool || []);
   const result = advanceBuffState(buffState, {
     biomeId: currentBiomeId,
     furnaceState,
     elapsedMs,
+    equippedPickIds,
   });
   buffState = result.state;
   const nextCooldownMultiplier = getArtifactCooldownMultiplier(skillTreeState, buffState);
@@ -3840,8 +3844,9 @@ elements.artifactHotbarSlots.addEventListener("pointerdown", event => {
 function mineCurrentBlock() {
   const now = Date.now();
   if (now < nextMiningAllowedAt) return;
+  const equippedPickIds = normalizeEquippedPickIds(equipmentState.tool || []);
   const equippedDamageIds = [...(equipmentState.tool || []), ...(equipmentState.sword || [])].filter(Boolean);
-  const baseDamage = getBlockDamage(equippedDamageIds, state.block, getSkillBonuses());
+  const baseDamage = getPickAbilityDamage(getBlockDamage(equippedDamageIds, state.block, getSkillBonuses()), state.block, equippedPickIds);
   const hit = applyCriticalDamage(baseDamage, getSkillBonuses());
   let damage = applyMultiPrestigeBlockDamagePenalty(hit.damage, Boolean(getActiveCurseOfRegressions()));
   const hotPenaltyPercent = getHotPenaltyPercent(buffState, furnaceState, currentBiomeId);
@@ -3849,12 +3854,16 @@ function mineCurrentBlock() {
   const result = mineBlock(state, damage, Math.random, currentBiomeId, equippedToolId, {
     protectLiquidSources: gameSettings.protectLiquidSources,
     subBiomeId: currentSubbiomeId,
+    equippedPickIds,
+    now,
+    tungstenReadyAt: nextTungstenPickReadyAt,
   });
   if (result.blockedByLiquid) {
     showToast("warning", "Liquid source protected. Disable Preserve Liquid Sources in More to mine this block.");
     return;
   }
-  nextMiningAllowedAt = now + getMiningCooldownMs(buffState, furnaceState);
+  if (result.tungstenTriggered) nextTungstenPickReadyAt = result.tungstenReadyAt;
+  nextMiningAllowedAt = now + getMiningCooldownMs(buffState, furnaceState, equippedPickIds);
   if (result.broken) recordDestroyedBlock(state.block);
   state = result.state;
   for (const drop of applySkillDropBonus(result.drops)) {
