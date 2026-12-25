@@ -120,7 +120,7 @@ export function getArtifactBuffCooldownMultiplier(buffState, furnaceState, biome
 }
 
 export function getMiningCooldownMs(buffState, furnaceState, equippedPickIds = []) {
-  const active = getActiveBuffs(buffState, furnaceState, "plains");
+  const active = getActiveBuffs(buffState, furnaceState, "plains", null, equippedPickIds);
   let cooldown = 0;
   if (active.some(buff => buff.id === "freezing")) cooldown += 250;
   if (active.some(buff => buff.id === "suffocation")) cooldown += 750;
