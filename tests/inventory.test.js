@@ -105,9 +105,9 @@ test("Sharp Stone appears as a unique crafted Plains tool",()=>{const x=PLAINS_I
 
 test("crafted mining tools store their special abilities in Inventory metadata", () => {
   const expected = {
-    sharp_stone: ["Oak Logs are stubborn: gain +2 Block Dmg when mining them. Even trees need a little motivation."],
-    oak_pick: ["Emerald Ore is awkwardly resistant: deal -1 Block Dmg when mining it. It knows it is valuable."],
-    emerald_pick: ["Find +1 extra Emerald from Emerald Ore. The green rocks have agreed to share."],
+    sharp_stone: ["Deals bonus damage equal to 10% of a Wood block's maximum HP per hit."],
+    oak_pick: ["Deals 2× Block Damage to blocks tagged Plant."],
+    emerald_pick: ["Doubles Emerald drops."],
   };
   for (const [id, abilities] of Object.entries(expected)) assert.deepEqual(getItemDetails(id, "Crafted").abilities, abilities);
 });
@@ -137,13 +137,22 @@ test("Pick damage values are not listed as special abilities", () => {
   }
 });
 
-test("Only explicitly defined Pick special abilities are listed", () => {
-  assert.deepEqual(getItemDetails("ice_pick", "Crafted").abilities, ["Instantly breaks an Ice Block in one click, regardless of its HP. Ice has been asked to stop being difficult."]);
-  for (const id of ["sapphire_pick", "stone_pick", "copper_pick", "iron_pick", "gold_pick"]) {
-    assert.deepEqual(getItemDetails(id, "Crafted").abilities, []);
-  }
-  assert.deepEqual(getItemDetails("tungsten_pick", "Crafted").abilities, ["Drops +3 from blocks in Deep Caverns and earlier biomes; +1 from Gold, Tungsten, and Diamond Ore. The Pick is generous, not reckless."]);
-  assert.deepEqual(getItemDetails("diamond_pick", "Crafted").abilities, ["2× Block Dmg when mining Diamond Ore. Apparently, this Pick takes diamonds personally.", "+2 Diamond when mining Diamond Ore. It has negotiated a very shiny bonus."]);
+test("Only the redesigned Pick abilities are listed", () => {
+  const expected = {
+    ice_pick: ["Instantly breaks Ice Blocks."],
+    sapphire_pick: ["Prevents Freezing and shifts 10 spawn-rate points from Sweet Berry to Sapphire Ore."],
+    stone_pick: ["20% chance for ×3 drops in Cave and Deep Caverns, including their sub-biomes."],
+    iron_pick: ["5% chance for Copper, Iron, or Lead Ore to drop its refined metal instead of raw ore."],
+    tungsten_pick: ["1% chance to instantly break a block; successful activations have a 5-second cooldown."],
+    diamond_pick: ["Multiplies every item drop by ×4."],
+    cactus_pick: ["35% chance to deal 50% extra damage."],
+    nickel_alloy_pick: ["Instantly breaks Metal-tagged blocks from Plains through Jungle, including sub-biomes."],
+    prismarine_pick: ["Prevents Suffocation."],
+    chromarine_pick: ["Converts Budding Prismarine Crystal to Pearl, Cobalt Ore to Cobalt Ingot, Chromium Ore to Chromium Plate, Sodium Ore to Chromarine Ingot, and Aquamarine Ore to Abyssalite Plate."],
+    obsidian_pick: ["Instantly breaks Obsidian Blocks and shifts 40 spawn-rate points from Tuff to Obsidian."],
+  };
+  for (const [id, abilities] of Object.entries(expected)) assert.deepEqual(getItemDetails(id, "Crafted").abilities, abilities);
+  for (const id of ["copper_pick", "gold_pick"]) assert.deepEqual(getItemDetails(id, "Crafted").abilities, []);
 });
 
 test("Inventory resource origins include the matching block spawn chance",()=>{assert.equal(getItemDetails("emerald").origin.spawnChance,5);assert.equal(getItemDetails("sweet_berry").origin.spawnChance,40);assert.equal(getItemDetails("sapphire").origin.spawnChance,5);assert.equal(getItemDetails("raw_iron").origin.spawnChance,12);});
