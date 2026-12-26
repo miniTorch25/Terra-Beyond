@@ -3302,6 +3302,9 @@ async function handleManualLoad(slotId, button) {
       return;
     }
     useCloudSave(result.save);
+    pendingCloudSave = null;
+    pendingLegacySave = null;
+    cloudConflict.hidden = true;
     applyCloudSaveToGame(result.save);
     persistGameProgress({ flush: true });
     if (status) status.textContent = "Loaded from " + (result.source === "cloud" ? "Google Cloud." : "this device.");
