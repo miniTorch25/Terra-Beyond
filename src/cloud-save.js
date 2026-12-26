@@ -676,6 +676,16 @@ export async function retryCloudConnection() {
     if (!isCurrentAuthChange(user, changeVersion)) return false;
     if (!snapshot.exists()) {
       cloudRevision = 0;
+      const recoveryCandidate = await readCloudRecoveryCandidate(user);
+      if (!isCurrentAuthChange(user, changeVersion)) return false;
+      if (recoveryCandidate) {
+        restoreHandler(recoveryCandidate.save, recoveryCandidate.updatedAt);
+        if (!isCurrentAuthChange(user, changeVersion)) return false;
+        syncReady = true; sessionOwnerUid = user.uid; lastSuccessfulSaveAt = Date.now();
+        legacyMigratedHandler();
+        status("Auto Save was not found. Your world was restored from Recovery Save.", "saved");
+        return true;
+      }
       if (sessionOwnerUid && sessionOwnerUid !== user.uid) {
         clearGuestCloudBackup();
         legacyMigratedHandler(true);
@@ -694,13 +704,24 @@ export async function retryCloudConnection() {
     }
     const data = snapshot.data();
     cloudRevision = Number.isSafeInteger(data.revision) && data.revision >= 0 ? data.revision : 0;
-    if (data.schemaVersion !== 1 || !data.gameProgress) {
-      throw new Error("The Cloud Save format is not supported by this version of Terra Beyond.");
+    let autoSave = null;
+    try {
+      if (data.schemaVersion !== 1 || !data.gameProgress) throw new Error("The Cloud Save format is not supported by this version of Terra Beyond.");
+      validateSave(data.gameProgress); autoSave = data.gameProgress;
+    } catch (autoSaveError) {
+      const recoveryCandidate = await readCloudRecoveryCandidate(user);
+      if (!isCurrentAuthChange(user, changeVersion)) return false;
+      if (!recoveryCandidate) throw new Error(autoSaveError.message + " Recovery Save was not found.");
+      restoreHandler(recoveryCandidate.save, recoveryCandidate.updatedAt);
+      if (!isCurrentAuthChange(user, changeVersion)) return false;
+      syncReady = true; sessionOwnerUid = user.uid; lastSuccessfulSaveAt = Date.now();
+      legacyMigratedHandler();
+      status("Auto Save is damaged. Your world was restored from Recovery Save.", "saved");
+      return true;
     }
-    validateSave(data.gameProgress);
     if (!isCurrentAuthChange(user, changeVersion)) return false;
     if (sessionOwnerUid && sessionOwnerUid !== user.uid) {
-      restoreHandler(data.gameProgress, data.updatedAt?.toDate?.() || null);
+      restoreHandler(autoSave, data.updatedAt?.toDate?.() || null);
       if (!isCurrentAuthChange(user, changeVersion)) return false;
       syncReady = true;
       sessionOwnerUid = user.uid;
