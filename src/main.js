@@ -27,7 +27,7 @@ import { prepareCloudSession, getLocalCloudBackup, backupCloudSaveLocally, clear
 import { hasItemTag, hasAnyItemTag, getInventoryCategoryTag } from "./item-tags.js?v=item-tags-system-20261224";
 import { getBlockTags } from "./block-tags.js?v=block-tags-20261225";
 import { getBiomeTags, getBiomeTagNames } from "./biome-tags.js?v=biome-tags-20261226";
-import { createFurnaceState, FURNACE_CYCLE_SECONDS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=cloud-save-recovery-20261224";
+import { createFurnaceState, FURNACE_CYCLE_SECONDS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, getVisibleFurnaceRecipes, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=hide-locked-furnace-recipes-20261226";
 import { advanceBuffState, coolHotPenaltyWithColdWater, createBuffState, getActiveBuffs, getArtifactBuffCooldownMultiplier, getCurseOfRegressionsBuff, getHotPenaltyPercent, getMiningCooldownMs, BUFF_ENCYCLOPEDIA } from "./buffs.js?v=buff-encyclopedia-20261226";
 
 const ALL_KNOWN_BLOCKS = Object.freeze([
@@ -1920,16 +1920,20 @@ function renderFurnace() {
       return '<button type="button" class="furnace-recipe-card furnace-fuel-recipe '+(count>0?'is-ready':'is-missing')+'" data-furnace-fuel="'+id+'"'+(count<1?' disabled':'')+'><img src="'+(item?.image||'')+'" alt=""><span class="furnace-recipe-details"><strong>'+(item?.name||id)+'</strong><span>Burn time · '+getFurnaceFuelDuration(id)+'s</span><small>Owned: '+formatItemCount(count)+' · Select to load up to 20</small></span></button>';
     }).join("");
   }else{
-    const recipes=FURNACE_ALL_RECIPES.filter(recipe=>recipe.category===activeFurnaceCategory&&(!recipe.biomeId||unlockedBiomeIds.has(recipe.biomeId)));
+    const recipes=getVisibleFurnaceRecipes(activeFurnaceCategory,unlockedBiomeIds,gameSettings.hideLockedBiomeRecipe);
     if(!recipes.length)elements.furnaceRecipes.innerHTML='<p class="furnace-empty">No recipes available in this category.</p>';
     else{
       const renderCosts=costs=>Object.entries(costs).map(([id,amount])=>{const item=inventoryItems.find(value=>value.id===id);return '<span class="furnace-cost-item"><img src="'+(item?.image||'')+'" alt=""><small>×'+amount+' '+(item?.name||id)+'</small></span>';}).join("")||'<small>None</small>';
       elements.furnaceRecipes.innerHTML=recipes.map(recipe=>{
         const status=getFurnaceRecipeStatus(inventoryState,recipe);
+        const biomeLocked=Boolean(recipe.biomeId&&!unlockedBiomeIds.has(recipe.biomeId));
         const queued=queue.reduce((sum,entry)=>sum+(entry?.recipe.id===recipe.id?entry.count:0),0);
         const canAdd=queue.some(entry=>entry?.recipe.id===recipe.id)||queue.some((entry,index)=>index<FURNACE_UNLOCKED_QUEUE_COUNT&&!entry);
         const item=inventoryItems.find(value=>value.id===recipe.itemId),name=item?.name||recipe.name,duration=getFurnaceEffectiveDuration(recipe,reductions);
-        return '<button type="button" class="furnace-recipe-card is-'+(status==='ready'?'ready':status==='insufficient'?'insufficient':'missing')+'" data-furnace-recipe="'+recipe.id+'"'+(status!=="ready"||!canAdd?' disabled':'')+'><img src="'+(item?.image||'')+'" alt=""><span class="furnace-recipe-details"><strong>'+name+'</strong><span><b>Materials</b> '+renderCosts(recipe.materials)+'</span><span><b>Recipe Fuel</b> '+renderCosts(recipe.fuel)+'</span><small>'+duration+'s · Queued: '+queued+'</small></span></button>';
+        const lockedClass=biomeLocked?' is-biome-locked':'';
+        const lockedLabel=biomeLocked?'Biome locked · ':'';
+        const disabled=status!=="ready"||biomeLocked||!canAdd;
+        return '<button type="button" class="furnace-recipe-card is-'+(status==='ready'?'ready':status==='insufficient'?'insufficient':'missing')+lockedClass+'" data-furnace-recipe="'+recipe.id+'"'+(disabled?' disabled aria-disabled="true"':'')+'><img src="'+(item?.image||'')+'" alt=""><span class="furnace-recipe-details"><strong>'+name+'</strong><span><b>Materials</b> '+renderCosts(recipe.materials)+'</span><span><b>Recipe Fuel</b> '+renderCosts(recipe.fuel)+'</span><small>'+lockedLabel+duration+'s · Queued: '+queued+'</small></span></button>';
       }).join("");
     }
   }

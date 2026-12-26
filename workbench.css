@@ -57,6 +57,7 @@
 .furnace-recipe-card.is-ready{border-color:#32b66a}
 .furnace-recipe-card.is-insufficient{border-color:#e5b52d}
 .furnace-recipe-card.is-missing{border-color:#df5050}
+.furnace-recipe-card.is-biome-locked{border-style:dashed}
 .furnace-recipe-card:disabled{opacity:.92;cursor:not-allowed}
 .furnace-recipe-card>img{width:36px;height:36px;object-fit:contain;image-rendering:pixelated}
 .furnace-recipe-details{display:grid;min-width:0;gap:3px}

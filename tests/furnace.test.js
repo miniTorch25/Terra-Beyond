@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   FURNACE_CYCLE_SECONDS, FURNACE_FUEL_DURATIONS, FURNACE_QUEUE_SLOTS,
-  FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES,
+  FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getVisibleFurnaceRecipes,
   createFurnaceState, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue,
   insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace, getFurnaceRecipeStatus,
   serializeFurnaceState, restoreFurnaceState, migrateLegacyFurnaceState, getFurnaceEffectiveDuration, getFurnaceFuelDuration,
@@ -32,6 +32,21 @@ test("Common and Alloy recipes are combined in one recipe catalogue",()=>{
   assert.equal(alloy.length,ALLOY_SMELTER_RECIPES.length);
   assert.ok(alloy.some(recipe=>recipe.id==="cupronickel_ingot"));
   assert.ok(alloy.some(recipe=>recipe.id==="abyssalite_plate"));
+});
+
+test("Hide Locked Biome Recipe filters Common and Alloy Furnace previews independently",()=>{
+  const unlocked=new Set(["plains","cave"]);
+  const visibleCommon=getVisibleFurnaceRecipes("common",unlocked,true);
+  const previewCommon=getVisibleFurnaceRecipes("common",unlocked,false);
+  assert.ok(visibleCommon.some(recipe=>recipe.id==="copper_bar"));
+  assert.equal(visibleCommon.some(recipe=>recipe.id==="gold_bar"),false);
+  assert.ok(previewCommon.some(recipe=>recipe.id==="gold_bar"));
+  assert.ok(previewCommon.every(recipe=>recipe.category==="common"));
+
+  const lockedAlloy=FURNACE_ALL_RECIPES.find(recipe=>recipe.category==="alloy"&&recipe.biomeId&&!unlocked.has(recipe.biomeId));
+  assert.ok(lockedAlloy);
+  assert.equal(getVisibleFurnaceRecipes("alloy",unlocked,true).some(recipe=>recipe.id===lockedAlloy.id),false);
+  assert.ok(getVisibleFurnaceRecipes("alloy",unlocked,false).some(recipe=>recipe.id===lockedAlloy.id));
 });
 
 test("Bricks is a 10-second Common Furnace recipe",()=>{

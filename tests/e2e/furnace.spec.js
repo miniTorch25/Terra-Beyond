@@ -159,3 +159,27 @@ test("legacy Alloy Smelter queue is moved into Furnace on load", async ({ page }
   await expect(page.locator('#workbench-page-menu [data-workbench-page="alloy_smelter"]')).toHaveCount(0);
   await expect(page.locator("#alloy-smelter-panel")).toHaveCount(0);
 });
+test("Hide Locked Biome Recipe also controls Furnace previews without unlocking them", async ({ page }) => {
+  await seedFurnace(page);
+  await openFurnace(page);
+
+  const lockedRecipe = page.locator('[data-furnace-recipe="gold_bar"]');
+  await expect(lockedRecipe).toHaveCount(0);
+
+  await page.locator("#more-open").click();
+  await page.locator("#more-option-settings").click();
+  const hideRecipes = page.locator("#setting-hide-locked-biome-recipe");
+  await expect(hideRecipes).toBeChecked();
+  await hideRecipes.uncheck();
+  await page.locator("#more-open").click();
+
+  await expect(lockedRecipe).toBeVisible();
+  await expect(lockedRecipe).toBeDisabled();
+  await expect(lockedRecipe).toHaveClass(/is-biome-locked/);
+  await expect(lockedRecipe.locator("small")).toContainText("Biome locked");
+
+  await page.reload();
+  await openFurnace(page);
+  await expect(lockedRecipe).toBeVisible();
+  await expect(lockedRecipe).toBeDisabled();
+});

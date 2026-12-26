@@ -50,6 +50,16 @@ export const FURNACE_ALL_RECIPES = Object.freeze([
   ...FURNACE_COMMON_RECIPES,
   ...ALLOY_SMELTER_RECIPES.map(recipe=>Object.freeze({...recipe,category:"alloy"})),
 ]);
+
+export function getVisibleFurnaceRecipes(category, unlockedBiomeIds = [], hideLockedBiomeRecipe = true) {
+  const unlocked = unlockedBiomeIds instanceof Set
+    ? unlockedBiomeIds
+    : new Set(unlockedBiomeIds || []);
+  return FURNACE_ALL_RECIPES.filter(recipe =>
+    recipe.category === category
+    && (!hideLockedBiomeRecipe || !recipe.biomeId || unlocked.has(recipe.biomeId))
+  );
+}
 const recipeById = new Map(FURNACE_ALL_RECIPES.map(recipe=>[recipe.id,recipe]));
 const normalizeRecipe = recipe => {
   if(!recipe||typeof recipe.id!=="string"||!Number.isSafeInteger(recipe.durationSeconds)||recipe.durationSeconds<1
