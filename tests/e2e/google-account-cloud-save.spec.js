@@ -432,22 +432,27 @@ test("the last account backup restores the game when Firestore cannot be reached
 });
 
 
-async function seedNewerDeviceProgressAndSelection(page, mode) {
-  return page.evaluate(({ accountId, selectionMode }) => {
-    const cloud = JSON.parse(localStorage.getItem("__tb_e2e_firestore_user_save:" + accountId));
+async function seedDeviceProgressAndSelection(page, mode, { olderDeviceSave = false } = {}) {
+  const accountId = "terra-beyond-e2e-user";
+  const cloudHp = await page.evaluate(id => {
+    const cloud = JSON.parse(localStorage.getItem("__tb_e2e_firestore_user_save:" + id));
     if (!cloud?.gameProgress) throw new Error("Expected an existing Cloud Save before creating the conflict.");
-    const cloudHp = cloud.gameProgress.blockHp;
-    const deviceHp = Math.max(1, cloudHp - 1);
-    const deviceSave = {
-      ...cloud.gameProgress,
-      blockHp: deviceHp,
-      savedAt: Date.now() + 60_000,
-    };
-    localStorage.setItem("terra-beyond-cloud-backup:" + accountId, JSON.stringify({
+    return cloud.gameProgress.blockHp;
+  }, accountId);
+  const deviceHp = Math.max(1, cloudHp - 1);
+  await page.addInitScript(({ id, selectionMode, savedHp, older }) => {
+    const cloud = JSON.parse(localStorage.getItem("__tb_e2e_firestore_user_save:" + id));
+    if (!cloud?.gameProgress) throw new Error("Expected an existing Cloud Save before creating the conflict.");
+    const savedAt = older
+      ? Math.min(Date.now() - 60_000, (cloud.gameProgress.savedAt || Date.now()) - 60_000)
+      : Date.now() + 60_000;
+    const deviceSave = { ...cloud.gameProgress, blockHp: savedHp, savedAt };
+    localStorage.setItem("terra-beyond-cloud-backup:" + id, JSON.stringify({
       schemaVersion: 1,
       savedAt: deviceSave.savedAt,
       gameProgress: deviceSave,
     }));
+    if (older) localStorage.removeItem("terra-beyond-auto-save:" + id);
     const settings = JSON.parse(localStorage.getItem("terra-beyond-settings") || "{}");
     localStorage.setItem("terra-beyond-settings", JSON.stringify({
       ...settings,
@@ -455,8 +460,8 @@ async function seedNewerDeviceProgressAndSelection(page, mode) {
     }));
     window.__TB_E2E_CLEAR_GAME_SAVE_MIRROR__ = true;
     localStorage.removeItem("terra-beyond-game-save");
-    return { cloudHp, deviceHp };
-  }, { accountId: "terra-beyond-e2e-user", selectionMode: mode });
+  }, { id: accountId, selectionMode: mode, savedHp: deviceHp, older: olderDeviceSave });
+  return { cloudHp, deviceHp };
 }
 
 test("Account automatic game progress selection defaults to Disable and persists", async ({ page }) => {
@@ -483,7 +488,7 @@ test("Cloud Save selection automatically loads Cloud Save when device progress a
   await openGoogleAccount(page);
   const accountId = "terra-beyond-e2e-user";
   await expect.poll(async () => Boolean(await readAccountSave(page, accountId))).toBe(true);
-  const expected = await seedNewerDeviceProgressAndSelection(page, "cloud-save");
+  const expected = await seedDeviceProgressAndSelection(page, "cloud-save");
 
   await page.reload();
   await openGoogleAccount(page);
@@ -493,12 +498,12 @@ test("Cloud Save selection automatically loads Cloud Save when device progress a
     .toBe(expected.cloudHp);
 });
 
-test("Previous Device Save selection automatically restores the newer device save to Cloud Save", async ({ page }) => {
+test("Previous Device Save selection restores an older device save to Cloud Save", async ({ page }) => {
   await page.goto("/");
   await openGoogleAccount(page);
   const accountId = "terra-beyond-e2e-user";
   await expect.poll(async () => Boolean(await readAccountSave(page, accountId))).toBe(true);
-  const expected = await seedNewerDeviceProgressAndSelection(page, "previous-device-save");
+  const expected = await seedDeviceProgressAndSelection(page, "previous-device-save", { olderDeviceSave: true });
 
   await page.reload();
   await openGoogleAccount(page);

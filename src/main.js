@@ -17,7 +17,7 @@ import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.j
 import { createItemHotbarState, isItemHotbarItem, setItemHotbarSlot, removeItemHotbarSlot, getNextAutoItemHotbarSlotIndex, renderItemHotbar } from "./item-hotbar.js?v=item-tags-system-20261224";
 import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, isPointWithinLiquidSourceArea, applyLiquidYieldMultiplier } from "./liquid-system.js?v=liquid-yield-sync-20261202";
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
-import { loadSettings, saveSettings } from "./settings.js?v=auto-equip-slot-preferences-20261223";
+import { loadSettings, saveSettings } from "./settings.js?v=cloud-save-conflict-mode-20261226";
 import { PANEL_NAMES, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=unified-furnace-20261204";
 import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=cloud-save-recovery-20261224";
 import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, getSkillNodeResetPreview, refundSkillNodePoints, upgradeSkill } from "./skill-tree.js?v=auto-artifact-crafting-20261223";
@@ -84,8 +84,9 @@ const legacyLocalSave = (() => {
   } catch { return null; }
 })();
 setGameLoadingStage("Checking your saved progress...", "Checking your Google Account and available saved data.");
+const initialGameSettings = loadSettings(localStorage);
 const cloudBootSession = await Promise.race([
-  prepareCloudSession(legacyLocalSave),
+  prepareCloudSession(legacyLocalSave, { conflictMode: initialGameSettings.cloudSaveConflictMode }),
   new Promise(resolve => window.setTimeout(() => {
     const fallbackSave = getLocalCloudBackup(legacyLocalSave);
     resolve({
@@ -473,7 +474,7 @@ function applyCloudSaveToGame(save) {
   renderWorkbench();
   renderGear();
 }
-let gameSettings = loadSettings(localStorage);
+let gameSettings = initialGameSettings;
 setCloudSaveIntervalMinutes(gameSettings.cloudSaveIntervalMinutes);
 let panelLayouts = loadPanelLayouts(localStorage);
 function getCurrentGameSave() {

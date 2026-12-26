@@ -486,7 +486,7 @@ function isCurrentAuthChange(user, version) {
     && (currentUser?.uid || null) === (user?.uid || null);
 }
 
-export async function prepareCloudSession(legacySave = null) {
+export async function prepareCloudSession(legacySave = null, options = {}) {
   try {
     await ensureFirebase();
     const user = await waitForInitialUser();
@@ -531,9 +531,14 @@ export async function prepareCloudSession(legacySave = null) {
         else throw error;
       }
       if (recoveryCandidate) {
+        const localProgressDiffers = Boolean(
+          localCandidate && !sameDurableGuestProgress(localCandidate, recoveryCandidate.save)
+        );
+        const offerLocalSave = localProgressDiffers && options.conflictMode !== "cloud-save";
+        backupOnHold = offerLocalSave;
         return {
           user, gameSave: recoveryCandidate.save, cloudSave: recoveryCandidate.save,
-          legacySave: null, source: "recovery", revision: cloudRevision,
+          legacySave: offerLocalSave ? localCandidate : null, source: "recovery", revision: cloudRevision,
           legacyMigrated: false, updatedAt: recoveryCandidate.updatedAt,
           error: null, recoveryRestored: true,
         };
@@ -559,12 +564,19 @@ export async function prepareCloudSession(legacySave = null) {
       && (localCandidate.savedAt || 0) > cloudSavedAt
       && !durableProgressMatches
     );
-    backupOnHold = hasNewerLocalProgress;
+    // Disable asks the player whenever the device and Cloud copies differ.
+    // Previous Device Save also offers older device progress, while Cloud Save
+    // explicitly prefers the account copy without prompting.
+    const hasDifferentLocalProgress = Boolean(localCandidate && !durableProgressMatches);
+    const offerLocalSave = hasDifferentLocalProgress
+      && (options.conflictMode !== "cloud-save")
+      && (options.conflictMode === "previous-device-save" || hasNewerLocalProgress || options.conflictMode === "disable");
+    backupOnHold = offerLocalSave;
     return {
       user,
       gameSave: data.gameProgress,
       cloudSave: data.gameProgress,
-      legacySave: hasNewerLocalProgress ? localCandidate : null,
+      legacySave: offerLocalSave ? localCandidate : null,
       source: "cloud",
       revision: cloudRevision,
       legacyMigrated: false,
