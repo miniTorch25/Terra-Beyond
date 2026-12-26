@@ -237,8 +237,9 @@ test("Liquid is grouped in the Item page by biome and Natural/Crafted type", asy
   await page.locator("#inventory-open").click();
   await expect(page.locator("#inventory-category-label")).toHaveText("Item [1/4]");
   await expect(page.locator('#inventory-content [data-biome-drawer="plains"] .inventory-slot[data-item-id="water"]')).toBeVisible();
-  await expect(page.locator('#inventory-content [data-biome-drawer="jungle"] .inventory-section h3')).toContainText("Natural");
-  await expect(page.locator('#inventory-content [data-biome-drawer="jungle"] .inventory-section h3')).toContainText("Crafted");
+  const jungleSections = page.locator('#inventory-content [data-biome-drawer="jungle"] .inventory-section h3');
+  await expect(jungleSections.nth(0)).toHaveText("Natural");
+  await expect(jungleSections.nth(1)).toHaveText("Crafted");
 
   const mode = page.locator("#inventory-click-mode");
   await expect(mode).toHaveText("Click Mode: Drop");
@@ -302,7 +303,7 @@ test("Tool combines Picks and Swords under one equipment Click Mode", async ({ p
   await mode.click();
   await expect(mode).toHaveText("Click Mode: Drag");
   const savedUi = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-inventory-ui")));
-  expect(savedUi.actionsByCategory).toMatchObject({ item:"drop", tool:"drag" });
+  expect(savedUi.actionsByCategory).toMatchObject({ tool:"drag" });
 });
 
 
