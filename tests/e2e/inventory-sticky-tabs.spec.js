@@ -1,4 +1,5 @@
 import { test, expect, navigateToCategory } from "./fixtures.js";
+import { SUBBIOMES } from "../../src/biomes.js";
 
 test("Inventory Previous/Next controls stay visible while the inventory panel scrolls", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 640 });
@@ -121,7 +122,8 @@ test("only Item remembers each biome drawer state across visits and reloads", as
 
   const drawers = page.locator("#inventory-content [data-inventory-drawer]");
   await expect(drawers).toHaveCount(7);
-  await expect(drawers.evaluateAll(nodes => nodes.every(node => !node.dataset.biomeDrawer.includes("_")))).resolves.toBe(true);
+  const subbiomeIds = SUBBIOMES.map(subbiome => subbiome.id);
+  await expect(drawers.evaluateAll((nodes, ids) => nodes.every(node => !ids.includes(node.dataset.biomeDrawer)), subbiomeIds)).resolves.toBe(true);
   await expect(page.locator('#inventory-content [data-inventory-drawer="plains"]')).toHaveAttribute("open", "");
   await page.locator('#inventory-content [data-inventory-drawer="plains"] > summary').click();
   await page.locator('#inventory-content [data-inventory-drawer="tundra"] > summary').click();
