@@ -3188,6 +3188,7 @@ function requestCloudSignOutConfirmation() {
 function setCloudStatus(message, state = "info") {
   cloudAccountStatus.textContent = message;
   cloudAccountStatus.dataset.state = state;
+  if (state === "saved") window.setTimeout(() => refreshManualSaveSlots(), 0);
 }
 function renderCloudAccount(user) {
   const nextAccountId = user?.uid || null;
@@ -3249,6 +3250,7 @@ async function refreshManualSaveSlots() {
           + (slot.cloudReadFailed ? " · Cloud unavailable" : "")
         : slot.cloudReadFailed ? "No device copy; Cloud could not be reached." : "Empty";
       loadButton.disabled = !slot.exists;
+      saveButton.disabled = slot.cloudReadFailed;
       saveButton.dataset.slotExists = String(slot.exists);
     }
   } catch (error) {
@@ -3421,7 +3423,7 @@ document.querySelector("#cloud-import-legacy").addEventListener("click", async (
   if (!pendingLegacySave) return;
   button.disabled = true;
   try {
-    await withTimeout(uploadCloudSave(pendingLegacySave), CLOUD_ACTION_TIMEOUT_MS, "Import is taking too long. Check your connection and try again.");
+    await withTimeout(uploadCloudSave(pendingLegacySave), CLOUD_ACTION_TIMEOUT_MS, "Device save is taking too long. Check your connection and try again.");
     applyCloudSaveToGame(pendingLegacySave);
     localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
     useCloudSave(pendingLegacySave);
@@ -3429,8 +3431,8 @@ document.querySelector("#cloud-import-legacy").addEventListener("click", async (
     pendingLegacySave = null;
     pendingCloudSave = null;
     cloudConflict.hidden = true;
-    setCloudStatus("The previous device save was imported into Cloud Save.", "saved");
-  } catch (error) { setCloudStatus(error instanceof Error ? error.message : "Could not import the previous device save.", "error"); }
+    setCloudStatus("The previous device save was saved to Google Cloud.", "saved");
+  } catch (error) { setCloudStatus(error instanceof Error ? error.message : "Could not save the previous device progress.", "error"); }
   finally { button.disabled = false; }
 });
 
