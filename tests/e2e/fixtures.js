@@ -57,7 +57,7 @@ export function getFirestore() { return {}; }
 export function doc(db, ...segments) {
   const path = segments.join("/");
   const userId = segments[1];
-  const slotId = segments.length === 5 && segments[2] === "saveSlots" ? segments[3] : null;
+  const slotId = segments.length === 4 && segments[2] === "saveSlots" ? segments[3] : null;
   return {
     path,
     userId,
