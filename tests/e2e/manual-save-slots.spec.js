@@ -126,4 +126,6 @@ test("signed-in account shows the next Auto Save countdown beside the account na
   await openGoogleAccount(page);
   await expect(page.locator("#cloud-account-user")).toHaveText("Test Player");
   await expect.poll(() => page.locator("#cloud-auto-save-countdown").textContent()).toMatch(/Auto Save in 0[01]:\d{2}/);
+  await expect(page.locator("#cloud-auto-save-countdown")).toBeVisible();
+  await expect(page.locator("[data-cloud-auto-save-countdown]")).toHaveCount(1);
 });
