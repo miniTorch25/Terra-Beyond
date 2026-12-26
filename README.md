@@ -470,3 +470,14 @@ This catalog follows the biome and sub-biome order in `src/biomes.js`. Each biom
 - Settings has a separate three-stage full-progress reset. It requires typing `DELETE`, removes only the Cloud Save for the currently signed-in Google Account, verifies deletion, then creates a fresh empty Save. Gameplay settings, panel layouts, and UI/display preferences are preserved. Cloud deletion failure must not clear current progress or allow an old queued Save to recreate the deleted data.
 - Implementation details and test expectations are maintained in [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) and [docs/SKILL_UPGRADE_BALANCE.md](docs/SKILL_UPGRADE_BALANCE.md).
 
+## Multi-slot saves
+
+Terra Beyond keeps one automatic save and one Recovery Save, plus three independent Manual Save slots. The Google Account page exposes only **Save** and **Load** for manual slots; player-facing file Import/Export is not provided. Auto Save and Recovery Save are managed by the game, and loading a manual slot does not alter the saved copy in that slot.
+
+Manual saves and Recovery Save use separate Cloud Firestore documents under the signed-in player's account. Guest saves remain on the current device. The Firestore rules are stored in `firestore.rules`; the GitHub Pages workflow does not deploy them. After changing those rules, publish them to the Firebase project with:
+
+```sh
+firebase deploy --only firestore:rules --project terra-beyond
+```
+
+Local saves are still client-side data. Removing file Import/Export is not sufficient to prevent deliberate editing through browser developer tools; a server-authoritative validation layer would be required for stronger anti-cheat protection.
