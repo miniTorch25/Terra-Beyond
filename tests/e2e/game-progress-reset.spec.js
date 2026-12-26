@@ -60,38 +60,43 @@ test("full reset requires three confirmations, deletes only the active account, 
       gameProgress: { version: 1, currentBiomeId: "tundra", unlockedBiomeIds: ["plains", "tundra"], catalystBalance: 777 },
       updatedAt: null,
     }));
-    const manualSnapshot = {
-      version: 1,
-      savedAt: Date.now(),
-      currentBiomeId: "cave",
-      unlockedBiomeIds: ["plains", "cave"],
-      blockId: "stone_block",
-      blockHp: 10,
-      inventoryCounts: {},
-      detachedItems: [],
-      nextWorldItemId: 1,
-      catalystBalance: 200,
-    };
-    for (const slotId of ["manual-1", "manual-2", "manual-3"]) {
-      const slotDocument = JSON.stringify({
+    // page.addInitScript runs again after page.reload(). Seed manual slots only
+    // on the first document so a successful reset is not undone by this fixture.
+    if (sessionStorage.getItem("terra-beyond-reset-slots-seeded") !== "true") {
+      sessionStorage.setItem("terra-beyond-reset-slots-seeded", "true");
+      const manualSnapshot = {
+        version: 1,
+        savedAt: Date.now(),
+        currentBiomeId: "cave",
+        unlockedBiomeIds: ["plains", "cave"],
+        blockId: "stone_block",
+        blockHp: 10,
+        inventoryCounts: {},
+        detachedItems: [],
+        nextWorldItemId: 1,
+        catalystBalance: 200,
+      };
+      for (const slotId of ["manual-1", "manual-2", "manual-3"]) {
+        const slotDocument = JSON.stringify({
+          schemaVersion: 1,
+          revision: 1,
+          gameProgress: manualSnapshot,
+          updatedAt: null,
+        });
+        localStorage.setItem("__tb_e2e_firestore_user_save:" + activeUid + ":" + slotId, slotDocument);
+        localStorage.setItem("terra-beyond-manual-save:" + activeUid + ":" + slotId, JSON.stringify({
+          schemaVersion: 1,
+          savedAt: manualSnapshot.savedAt,
+          gameProgress: manualSnapshot,
+        }));
+      }
+      localStorage.setItem("__tb_e2e_firestore_user_save:" + activeUid + ":recovery", JSON.stringify({
         schemaVersion: 1,
         revision: 1,
         gameProgress: manualSnapshot,
         updatedAt: null,
-      });
-      localStorage.setItem("__tb_e2e_firestore_user_save:" + activeUid + ":" + slotId, slotDocument);
-      localStorage.setItem("terra-beyond-manual-save:" + activeUid + ":" + slotId, JSON.stringify({
-        schemaVersion: 1,
-        savedAt: manualSnapshot.savedAt,
-        gameProgress: manualSnapshot,
       }));
     }
-    localStorage.setItem("__tb_e2e_firestore_user_save:" + activeUid + ":recovery", JSON.stringify({
-      schemaVersion: 1,
-      revision: 1,
-      gameProgress: manualSnapshot,
-      updatedAt: null,
-    }));
     window.__TB_E2E_EXPECTED_ACTIVE_UID__ = activeUid;
   }, { activeUid: ACTIVE_UID, otherUid: OTHER_UID });
 
