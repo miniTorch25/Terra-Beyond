@@ -23,7 +23,7 @@ import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./sav
 import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, getSkillNodeResetPreview, refundSkillNodePoints, upgradeSkill } from "./skill-tree.js?v=auto-artifact-crafting-20261223";
 import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown, getSkillPointRecoveryPreview, restoreMissingPrestigeSkillPoints } from "./skill-points.js?v=cloud-save-recovery-20261224";
 import { withTimeout } from "./async-timeout.js?v=cloud-action-timeout-20261224";
-import { prepareCloudSession, getLocalCloudBackup, backupCloudSaveLocally, clearGuestCloudBackup, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=backup-hold-20261224";
+import { prepareCloudSession, getLocalCloudBackup, backupAutoSaveLocally, backupCloudSaveLocally, clearGuestCloudBackup, listManualSaveSlots, saveManualSaveSlot, loadManualSaveSlot, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=multi-slot-save-20261226";
 import { hasItemTag, hasAnyItemTag, getInventoryCategoryTag } from "./item-tags.js?v=item-tags-system-20261224";
 import { getBlockTags } from "./block-tags.js?v=block-tags-20261225";
 import { getBiomeTags, getBiomeTagNames } from "./biome-tags.js?v=biome-tags-20261226";
@@ -790,7 +790,10 @@ function persistGameProgress({ flush = false } = {}) {
   // backup key by backupCloudSaveLocally().
   let clearingSession = false;
   try { clearingSession = sessionStorage.getItem("terra-beyond-reset-game-session") === "true"; } catch {}
-  if (!clearingSession) backupCloudSaveLocally(save);
+  if (!clearingSession) {
+    backupAutoSaveLocally(save);
+    backupCloudSaveLocally(save);
+  }
   if (window.__TB_E2E_CLOUD__ === true && window.__TB_E2E_CLEAR_GAME_SAVE_MIRROR__ !== true) {
     try { localStorage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(save)); } catch {}
   }
@@ -3145,6 +3148,7 @@ function setMorePage(page = "menu") {
     if (section.dataset.moreContent !== "menu") section.hidden = section.dataset.moreContent !== activeMorePage;
   });
   if (activeMorePage === "settings") renderGameSettings();
+  if (activeMorePage === "account") refreshManualSaveSlots();
   if (activeMorePage === "encyclopedia") setEncyclopediaView("menu");
   elements.morePanel.scrollTop = 0;
 }
@@ -3154,8 +3158,6 @@ const cloudAccountStatus = document.querySelector("#cloud-account-status");
 const cloudAccountUser = document.querySelector("#cloud-account-user");
 const cloudSignInButton = document.querySelector("#cloud-sign-in");
 const cloudSignOutButton = document.querySelector("#cloud-sign-out");
-const saveGameButton = document.querySelector("#save-game-now");
-const cloudSaveActionStatus = document.querySelector("#cloud-save-action-status");
 const cloudSignOutOverlay = document.querySelector("#cloud-sign-out-overlay");
 const cloudSignOutConfirmButton = document.querySelector("#cloud-sign-out-confirm");
 const cloudSignOutCancelButton = document.querySelector("#cloud-sign-out-cancel");
@@ -3220,14 +3222,109 @@ function showCloudConflict(cloudSave, updatedAt, legacySave = null, isInitial = 
     ? "An older save from this device and a Cloud Save both exist. Choose which progress to keep."
     : "A Cloud Save already exists for this Google Account. Choose whether to keep this active session or load the cloud copy.";
 }
+let manualSaveRefreshVersion = 0;
+function refreshManualSaveSystemStatuses() {
+  const autoStatus = document.querySelector("#auto-save-slot-status");
+  const recoveryStatus = document.querySelector("#recovery-save-slot-status");
+  if (autoStatus) autoStatus.textContent = "Managed automatically while you play.";
+  if (recoveryStatus) recoveryStatus.textContent = "Managed automatically for reload and recovery.";
+}
+async function refreshManualSaveSlots() {
+  const version = ++manualSaveRefreshVersion;
+  refreshManualSaveSystemStatuses();
+  document.querySelectorAll("[data-manual-slot-status]").forEach(node => {
+    node.textContent = "Checking…";
+  });
+  try {
+    const slots = await listManualSaveSlots();
+    if (version !== manualSaveRefreshVersion) return;
+    for (const slot of slots) {
+      const status = document.querySelector('[data-manual-slot-status="' + slot.slotId + '"]');
+      const loadButton = document.querySelector('[data-manual-load="' + slot.slotId + '"]');
+      const saveButton = document.querySelector('[data-manual-save="' + slot.slotId + '"]');
+      if (!status || !loadButton || !saveButton) continue;
+      status.textContent = slot.exists
+        ? "Saved " + (slot.savedAt ? new Date(slot.savedAt).toLocaleString() : "date unavailable")
+          + " · " + (slot.source === "cloud" ? "Google Cloud" : "This device")
+          + (slot.cloudReadFailed ? " · Cloud unavailable" : "")
+        : slot.cloudReadFailed ? "No device copy; Cloud could not be reached." : "Empty";
+      loadButton.disabled = !slot.exists;
+      saveButton.dataset.slotExists = String(slot.exists);
+    }
+  } catch (error) {
+    if (version !== manualSaveRefreshVersion) return;
+    document.querySelectorAll("[data-manual-slot-status]").forEach(node => {
+      node.textContent = error instanceof Error ? error.message : "Could not read save slots.";
+    });
+  }
+}
+async function handleManualSave(slotId, button) {
+  if (button.disabled) return;
+  const status = document.querySelector('[data-manual-slot-status="' + slotId + '"]');
+  if (button.dataset.slotExists === "true"
+    && !window.confirm("Overwrite " + slotId.replace("-", " ").replace("-", " ") + "? The previous save in this slot will be replaced.")) return;
+  button.disabled = true;
+  try {
+    const save = getCurrentGameSave();
+    if (!save) throw new Error("The current game progress could not be prepared for saving.");
+    const result = await saveManualSaveSlot(slotId, save);
+    if (result.cloudSaved) {
+      status.textContent = "Saved to this device and Google Cloud.";
+    } else if (result.error) {
+      status.textContent = "Saved on this device. Cloud sync failed: " + result.error.message;
+    } else if (result.cloudUnavailable) {
+      status.textContent = "Saved on this device. Cloud sync is not ready yet.";
+    } else {
+      status.textContent = "Saved on this device.";
+    }
+    button.dataset.slotExists = "true";
+    await refreshManualSaveSlots();
+  } catch (error) {
+    if (status) status.textContent = error instanceof Error ? error.message : "Could not save this slot.";
+  } finally {
+    button.disabled = false;
+  }
+}
+async function handleManualLoad(slotId, button) {
+  if (button.disabled) return;
+  if (!window.confirm("Load this save? Your current game session will be replaced, but the manual save slot will remain unchanged.")) return;
+  button.disabled = true;
+  const status = document.querySelector('[data-manual-slot-status="' + slotId + '"]');
+  try {
+    const result = await loadManualSaveSlot(slotId);
+    if (!result?.save) {
+      if (status) status.textContent = "This slot is empty.";
+      return;
+    }
+    applyCloudSaveToGame(result.save);
+    persistGameProgress({ flush: true });
+    if (status) status.textContent = "Loaded from " + (result.source === "cloud" ? "Google Cloud." : "this device.");
+    refreshManualSaveSlots();
+  } catch (error) {
+    if (status) status.textContent = error instanceof Error ? error.message : "Could not load this save.";
+  } finally {
+    button.disabled = false;
+  }
+}
+document.querySelectorAll("[data-manual-save]").forEach(button => {
+  button.addEventListener("click", () => handleManualSave(button.dataset.manualSave, button));
+});
+document.querySelectorAll("[data-manual-load]").forEach(button => {
+  button.addEventListener("click", () => handleManualLoad(button.dataset.manualLoad, button));
+});
+refreshManualSaveSystemStatuses();
 initializeCloudSave({
   initialSession: cloudBootSession,
-  onAuth: renderCloudAccount,
+  onAuth: user => {
+    renderCloudAccount(user);
+    refreshManualSaveSlots();
+  },
   onStatus: setCloudStatus,
   getCurrentSave: getCurrentGameSave,
   onRestore: save => {
     applyCloudSaveToGame(save);
     useCloudSave(save);
+    backupAutoSaveLocally(save);
     backupCloudSaveLocally(save);
     clearGuestCloudBackup();
     persistPendingSkillTreeMigration();
@@ -3306,6 +3403,7 @@ document.querySelector("#cloud-use-remote").addEventListener("click", () => {
   try {
     applyCloudSaveToGame(pendingCloudSave);
     useCloudSave(pendingCloudSave);
+    backupAutoSaveLocally(pendingCloudSave);
     backupCloudSaveLocally(pendingCloudSave);
     clearGuestCloudBackup();
     persistPendingSkillTreeMigration();
@@ -3335,57 +3433,6 @@ document.querySelector("#cloud-import-legacy").addEventListener("click", async (
   } catch (error) { setCloudStatus(error instanceof Error ? error.message : "Could not import the previous device save.", "error"); }
   finally { button.disabled = false; }
 });
-
-const SAVE_NOW_COOLDOWN_MS = 10_000;
-let saveNowCooldownUntil = 0;
-let saveNowCooldownTimer = null;
-let saveNowInProgress = false;
-
-function updateSaveNowButton() {
-  if (saveNowCooldownTimer !== null) window.clearTimeout(saveNowCooldownTimer);
-  saveNowCooldownTimer = null;
-  const remainingMs = Math.max(0, saveNowCooldownUntil - Date.now());
-  const remainingSeconds = Math.ceil(remainingMs / 1000);
-  saveGameButton.disabled = saveNowInProgress || remainingSeconds > 0;
-  saveGameButton.textContent = remainingSeconds > 0
-    ? "Save Game Now (" + remainingSeconds + "s)"
-    : "Save Game Now";
-  if (remainingMs > 0) {
-    saveNowCooldownTimer = window.setTimeout(updateSaveNowButton, Math.min(1000, remainingMs));
-  }
-}
-
-async function saveGameNow() {
-  if (saveGameButton.disabled) return;
-  saveNowInProgress = true;
-  saveNowCooldownUntil = Date.now() + SAVE_NOW_COOLDOWN_MS;
-  updateSaveNowButton();
-  cloudSaveActionStatus.textContent = "Saving current progress to your Google Account…";
-  cloudSaveActionStatus.dataset.state = "loading";
-  try {
-    const save = getCurrentGameSave();
-    if (!save) {
-      cloudSaveActionStatus.textContent = "The current game progress could not be prepared for saving.";
-      cloudSaveActionStatus.dataset.state = "error";
-      return;
-    }
-    if (!isCloudSyncReady()) {
-      cloudSaveActionStatus.textContent = "Sign in with Google to sync progress. A local recovery copy remains on this device while signed out.";
-      cloudSaveActionStatus.dataset.state = "empty";
-      return;
-    }
-    await withTimeout(uploadCloudSave(save), CLOUD_ACTION_TIMEOUT_MS, "Cloud Save is taking too long. Check your connection and try again.");
-    cloudSaveActionStatus.textContent = "Game progress saved to your Google Account at " + new Date().toLocaleTimeString() + ".";
-    cloudSaveActionStatus.dataset.state = "saved";
-  } catch (error) {
-    cloudSaveActionStatus.textContent = error instanceof Error ? error.message : "Cloud Save failed. Your current session is still active.";
-    cloudSaveActionStatus.dataset.state = "error";
-  } finally {
-    saveNowInProgress = false;
-    updateSaveNowButton();
-  }
-}
-
 
 function restoreDefaultPanelLayouts() {
   panelLayouts = createDefaultPanelLayouts();
@@ -4084,7 +4131,6 @@ elements.moreBack.addEventListener("click", () => {
   }
   setMorePage("menu");
 });
-document.querySelector("#save-game-now").addEventListener("click", saveGameNow);
 elements.inventoryClose.addEventListener("click", closeActivePanel);
 document.querySelectorAll("[data-panel-close]").forEach(button => button.addEventListener("click", closeActivePanel));
 document.querySelectorAll("[data-game-setting]").forEach(input => {
