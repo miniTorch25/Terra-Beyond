@@ -158,16 +158,20 @@ test("full reset requires three confirmations, deletes only the active account, 
   expect(preferences.layouts.craft.position).toBe("bottom");
   expect(preferences.otherAccount.gameProgress.catalystBalance).toBe(777);
   expect(preferences.deleteCount).toBe(1);
-  const clearedSlotKeys = await page.evaluate(uid => [
-    "__tb_e2e_firestore_user_save:" + uid + ":manual-1",
-    "__tb_e2e_firestore_user_save:" + uid + ":manual-2",
-    "__tb_e2e_firestore_user_save:" + uid + ":manual-3",
-    "__tb_e2e_firestore_user_save:" + uid + ":recovery",
-    "terra-beyond-manual-save:" + uid + ":manual-1",
-    "terra-beyond-manual-save:" + uid + ":manual-2",
-    "terra-beyond-manual-save:" + uid + ":manual-3",
-  ].map(key => localStorage.getItem(key)), ACTIVE_UID);
-  expect(clearedSlotKeys).toEqual([null, null, null, null, null, null, null]);
+  const resetSlotState = await page.evaluate(uid => ({
+    manualCloud: ["manual-1", "manual-2", "manual-3"].map(slotId =>
+      localStorage.getItem("__tb_e2e_firestore_user_save:" + uid + ":" + slotId)
+    ),
+    recoveryCloud: JSON.parse(localStorage.getItem("__tb_e2e_firestore_user_save:" + uid + ":recovery")),
+    manualLocal: ["manual-1", "manual-2", "manual-3"].map(slotId =>
+      localStorage.getItem("terra-beyond-manual-save:" + uid + ":" + slotId)
+    ),
+  }), ACTIVE_UID);
+  expect(resetSlotState.manualCloud).toEqual([null, null, null]);
+  expect(resetSlotState.manualLocal).toEqual([null, null, null]);
+  // Auto Save and Recovery Save are recreated from the clean post-reset game.
+  expect(resetSlotState.recoveryCloud.gameProgress.currentBiomeId).toBe("plains");
+  expect(resetSlotState.recoveryCloud.gameProgress.prestigeLevel).toBe(0);
 });
 
 test("Cloud Save deletion failure leaves the current gameplay progress intact", async ({ page }) => {
