@@ -173,6 +173,10 @@ test("Hide Locked Biome Recipe also controls Furnace previews without unlocking 
   await hideRecipes.uncheck();
   await page.locator("#more-open").click();
 
+  // Opening More replaces the Workbench panel; restore the last Workbench page
+  // before asserting its refreshed recipe list.
+  await page.locator("#craft-open").click();
+  await expect(page.locator("#furnace-workspace")).toBeVisible();
   await expect(lockedRecipe).toBeVisible();
   await expect(lockedRecipe).toBeDisabled();
   await expect(lockedRecipe).toHaveClass(/is-biome-locked/);
