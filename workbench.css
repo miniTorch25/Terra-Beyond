@@ -1078,3 +1078,24 @@ body[data-biome] .navigation-panel[data-nav-panel="craft"] .recipe-card.is-unava
   #workbench-recipes .recipe-card-title{white-space:normal;overflow-wrap:break-word}
   #workbench-recipes .recipe-costs-row .recipe-requirement-preview{max-width:none;flex:0 0 auto}
 }
+
+
+/* Recipe card interaction polish: keep the item sprite unframed and the whole card craftable. */
+#workbench-recipes .recipe-card:has(.recipe-card-action:not(:disabled)){cursor:pointer}
+#workbench-recipes .recipe-card-action{
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+}
+#workbench-recipes .recipe-info-button{
+  width:20px!important;
+  height:20px!important;
+  font-size:9px!important;
+}
+@media(max-width:359px){
+  #workbench-recipes .recipe-info-button{
+    width:20px!important;
+    height:20px!important;
+    font-size:9px!important;
+  }
+}
