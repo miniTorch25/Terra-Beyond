@@ -85,6 +85,17 @@ export function formatDamage(value) {
   return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(2)));
 }
 
+// Keep block HP readable without changing the underlying floating-point HP.
+// A positive remainder below the display precision stays visibly above zero.
+export function formatHp(value) {
+  if (!Number.isFinite(value)) return String(value);
+  if (Number.isInteger(value)) return String(value);
+  const rounded = Number(value.toFixed(3));
+  if (value > 0 && rounded === 0) return "<0.001";
+  if (value < 0 && rounded === 0) return "-<0.001";
+  return String(rounded);
+}
+
 export function getNonZeroDamageStats(id = null) {
   const stats = getPlayerDamageStats(id);
   return [
