@@ -5,6 +5,7 @@ import "../furnace.spec.js";
 import "../game-progress-save.spec.js";
 import "../game-progress-reset.spec.js";
 import "../google-account-cloud-save.spec.js";
+import "../manual-save-slots.spec.js";
 import "../grass-drop.spec.js";
 import "../jungle-biome.spec.js";
 import "../ocean-biome.spec.js";
