@@ -1,6 +1,6 @@
 test("Buff Encyclopedia lists all catalogued effects even when inactive", async ({ page }) => {
   await page.goto("/");
-  await page.locator('[data-nav-target="more"]').click();
+  await page.locator("#more-open").click();
   await page.locator('[data-more-page="encyclopedia"]').click();
   await page.locator('[data-encyclopedia-view="buffs"]').click();
   const list = page.locator("#buff-encyclopedia-list");
