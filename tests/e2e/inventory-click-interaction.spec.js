@@ -236,7 +236,10 @@ test("Liquid is grouped in the Item page by biome and Natural/Crafted type", asy
   await page.goto("/");
   await page.locator("#inventory-open").click();
   await expect(page.locator("#inventory-category-label")).toHaveText("Item [1/4]");
-  await expect(page.locator('#inventory-content [data-biome-drawer="plains"] .inventory-slot[data-item-id="water"]')).toBeVisible();
+  const plainsDrawer = page.locator('#inventory-content [data-biome-drawer="plains"]');
+  await expect(plainsDrawer.locator('.inventory-slot[data-item-id="water"]')).toBeVisible();
+  await expect(plainsDrawer.locator('.inventory-slot[data-item-id="sugar_cane"]')).toBeVisible();
+  await expect(page.locator('#inventory-content [data-biome-drawer="plains_river"]')).toHaveCount(0);
   const jungleSections = page.locator('#inventory-content [data-biome-drawer="jungle"] .inventory-section h3');
   await expect(jungleSections.nth(0)).toHaveText("Natural");
   await expect(jungleSections.nth(1)).toHaveText("Crafted");

@@ -313,7 +313,7 @@ let currentBiomeId = "plains";
 let currentSubbiomeId = null;
 const unlockedSubbiomeIds = new Set();
 const expandedBiomeDrawers = new Set();
-const INVENTORY_DRAWER_IDS = Object.freeze(["plains", "plains_river", "tundra", "cave", "deep_caverns", "desert", "jungle", "ocean", "lava_fields"]);
+const INVENTORY_DRAWER_IDS = Object.freeze(["plains", "tundra", "cave", "deep_caverns", "desert", "jungle", "ocean", "lava_fields"]);
 const INVENTORY_ITEM_DRAWERS_STORAGE_KEY = "terra-beyond-inventory-item-drawers";
 function loadExpandedInventoryItemDrawers() {
   try {
@@ -1745,17 +1745,13 @@ function renderInventory() {
         side(picks,index) + '<span class="tool-inventory-center-gap" aria-hidden="true"></span>' + side(swords,index) + '</div>').join("");
   };
 
-  const drawerDefinitions = [
-    ...BIOMES.map(biome => ({id:biome.id,name:biome.name,parentBiomeId:biome.id,isSubbiome:false})),
-    ...SUBBIOMES.filter(subbiome => !subbiome.planned).map(subbiome => ({
-      id:subbiome.id,name:subbiome.name,parentBiomeId:subbiome.biomeId,isSubbiome:true,
-    })),
-  ];
+  const subbiomeParentById = new Map(SUBBIOMES.map(subbiome => [subbiome.id,subbiome.biomeId]));
+  const drawerDefinitions = BIOMES.map(biome => ({id:biome.id,name:biome.name}));
   const drawers = drawerDefinitions.map(drawer => {
-    const items = relevantItems.filter(item => getBiomeTags(item).includes(drawer.id));
-    const locked = drawer.isSubbiome
-      ? !unlockedBiomeIds.has(drawer.parentBiomeId) || !unlockedSubbiomeIds.has(drawer.id)
-      : !unlockedBiomeIds.has(drawer.id);
+    const items = relevantItems.filter(item => getBiomeTags(item).some(tag =>
+      tag === drawer.id || subbiomeParentById.get(tag) === drawer.id
+    ));
+    const locked = !unlockedBiomeIds.has(drawer.id);
     return {...drawer,items,locked};
   }).filter(drawer => drawer.items.length && (!gameSettings.hideLockedBiomeItems || !drawer.locked));
 
