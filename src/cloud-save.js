@@ -273,7 +273,15 @@ function validateSlotDocument(data) {
 async function readCloudRecoveryCandidate(user) {
   if (!user) return null;
   if ((currentUser?.uid || null) !== user.uid) throw new Error("The Google Account changed before Recovery Save could be checked.");
-  const snapshot = await sdk.getDoc(slotSaveRef(user.uid, "recovery"));
+  let snapshot;
+  try {
+    snapshot = await sdk.getDoc(slotSaveRef(user.uid, "recovery"));
+  } catch (error) {
+    // Keep Auto Save functional when older Firestore rules do not expose
+    // saveSlots yet. Callers still fail safely if Auto Save itself is invalid.
+    if (String(error?.code || "").endsWith("permission-denied")) return null;
+    throw error;
+  }
   if ((currentUser?.uid || null) !== user.uid) throw new Error("The Google Account changed while Recovery Save was being checked.");
   if (!snapshot.exists()) return null;
   const data = snapshot.data();
