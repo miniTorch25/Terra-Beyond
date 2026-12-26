@@ -161,12 +161,10 @@ export const test = base.extend({
 
 export { expect };
 
-const INVENTORY_CATEGORY_ORDER = ["item", "liquid", "tool", "sword", "artifact", "skill_tree"];
+const INVENTORY_CATEGORY_ORDER = ["item", "tool", "artifact", "skill_tree"];
 const INVENTORY_CATEGORY_LABELS = {
   item: "Item",
-  liquid: "Liquid",
   tool: "Tool",
-  sword: "Sword",
   artifact: "Artifact",
   skill_tree: "Skill Tree",
 };

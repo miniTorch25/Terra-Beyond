@@ -19,7 +19,7 @@ test("Inventory Previous/Next controls stay visible while the inventory panel sc
   await expect(previous).toBeVisible();
   await expect(menuToggle).toBeVisible();
   await expect(next).toBeVisible();
-  await expect(label).toHaveText("Item [1/6]");
+  await expect(label).toHaveText("Item [1/4]");
   await expect(modeButton).toHaveText("Click Mode: Drop");
 
   for (const width of [320, 360, 390, 430]) {
@@ -73,7 +73,7 @@ test("Inventory Previous/Next controls stay visible while the inventory panel sc
   expect(stickyBackground.borderBottomWidth).toBe("0px");
 
   await navigateToCategory(page, "tool");
-  await expect(label).toHaveText("Tool [3/6]");
+  await expect(label).toHaveText("Tool [2/4]");
   await expect(modeButton).toHaveText("Click Mode: Info");
   await expect(modeButton).toHaveAttribute("data-click-mode", "info");
   await modeButton.click();
@@ -83,18 +83,11 @@ test("Inventory Previous/Next controls stay visible while the inventory panel sc
   await modeButton.click();
   await expect(modeButton).toHaveText("Click Mode: Info");
 
-  await navigateToCategory(page, "sword");
-  await expect(modeButton).toHaveText("Click Mode: Info");
-  await modeButton.click();
-  await expect(modeButton).toHaveText("Click Mode: Equip");
-  await modeButton.click();
-  await expect(modeButton).toHaveText("Click Mode: Drag");
-  await modeButton.click();
-  await expect(modeButton).toHaveText("Click Mode: Info");
+  await expect(page.locator('.inventory-slot[data-item-id="sapphire_dagger"]')).toHaveCount(0);
 
   await navigateToCategory(page, "artifact");
   await expect(modeButton).toHaveText("Click Mode: Info");
-  await navigateToCategory(page, "liquid");
+  await navigateToCategory(page, "item");
   await expect(modeButton).toHaveText("Click Mode: Drop");
   await modeButton.click();
   await expect(modeButton).toHaveText("Click Mode: Info");

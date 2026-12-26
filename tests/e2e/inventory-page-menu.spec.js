@@ -1,12 +1,10 @@
 import { test, expect } from "./fixtures.js";
 
 const pages = [
-  ["item", "Item [1/6]"],
-  ["liquid", "Liquid [2/6]"],
-  ["tool", "Tool [3/6]"],
-  ["sword", "Sword [4/6]"],
-  ["artifact", "Artifact [5/6]"],
-  ["skill_tree", "Skill Tree [6/6]"],
+  ["item", "Item [1/4]"],
+  ["tool", "Tool [2/4]"],
+  ["artifact", "Artifact [3/4]"],
+  ["skill_tree", "Skill Tree [4/4]"],
 ];
 
 test("Inventory page menu opens and jumps directly to every category", async ({ page }) => {
@@ -22,7 +20,7 @@ test("Inventory page menu opens and jumps directly to every category", async ({ 
   await toggle.click();
   await expect(menu).toBeVisible();
   await expect(menu).toHaveAttribute("aria-hidden", "false");
-  await expect(options).toHaveCount(6);
+  await expect(options).toHaveCount(4);
 
   for (const [category, label] of pages.slice(1)) {
     await menu.locator('[data-inventory-category="' + category + '"]').click();
