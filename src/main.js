@@ -3236,6 +3236,32 @@ function updateCloudAutoSaveCountdown() {
   });
 }
 window.setInterval(updateCloudAutoSaveCountdown, 1000);
+function applyCloudSaveConflictPreference() {
+  if (cloudConflict.hidden) return false;
+  const mode = gameSettings.cloudSaveConflictMode || "disable";
+  if (mode === "cloud-save") {
+    const button = document.querySelector("#cloud-use-remote");
+    if (button && !button.hidden && !button.disabled) {
+      button.click();
+      return true;
+    }
+    return false;
+  }
+  if (mode === "previous-device-save") {
+    // A newer legacy/local backup has its own action. When the conflict is
+    // between a guest session and Cloud Save, the current session is the
+    // device-side progress and is the correct local choice.
+    const button = pendingLegacySave
+      ? document.querySelector("#cloud-import-legacy")
+      : document.querySelector("#cloud-keep-local");
+    if (button && !button.hidden && !button.disabled) {
+      button.click();
+      return true;
+    }
+  }
+  return false;
+}
+
 function showCloudConflict(cloudSave, updatedAt, legacySave = null, isInitial = false) {
   pendingCloudSave = cloudSave;
   pendingLegacySave = legacySave;
@@ -3250,6 +3276,7 @@ function showCloudConflict(cloudSave, updatedAt, legacySave = null, isInitial = 
   document.querySelector("#cloud-conflict-description").textContent = legacySave
     ? "An older save from this device and a Cloud Save both exist. Choose which progress to keep."
     : "A Cloud Save already exists for this Google Account. Choose whether to keep this active session or load the cloud copy.";
+  applyCloudSaveConflictPreference();
 }
 let manualSaveRefreshVersion = 0;
 function refreshManualSaveSystemStatuses() {
@@ -4192,10 +4219,12 @@ document.querySelectorAll("[data-game-setting]").forEach(input => {
 document.querySelectorAll("[data-game-setting-select]").forEach(input => {
   input.addEventListener("change", () => {
     const settingName = input.dataset.gameSettingSelect;
-    gameSettings = saveSettings(localStorage, { ...gameSettings, [settingName]: Number(input.value) });
+    const settingValue = settingName === "cloudSaveIntervalMinutes" ? Number(input.value) : input.value;
+    gameSettings = saveSettings(localStorage, { ...gameSettings, [settingName]: settingValue });
     if (settingName === "cloudSaveIntervalMinutes") {
       setCloudSaveIntervalMinutes(gameSettings.cloudSaveIntervalMinutes);
     }
+    if (settingName === "cloudSaveConflictMode") applyCloudSaveConflictPreference();
     renderGameSettings();
   });
 });

@@ -430,3 +430,80 @@ test("the last account backup restores the game when Firestore cannot be reached
   await expect(page.locator("#hp-current")).toHaveText(String(localHp));
   await expect(page.locator("#cloud-account-status")).toContainText("Mock Cloud Save read failed.");
 });
+
+
+async function seedNewerDeviceProgressAndSelection(page, mode) {
+  return page.evaluate(({ accountId, selectionMode }) => {
+    const cloud = JSON.parse(localStorage.getItem("__tb_e2e_firestore_user_save:" + accountId));
+    if (!cloud?.gameProgress) throw new Error("Expected an existing Cloud Save before creating the conflict.");
+    const cloudHp = cloud.gameProgress.blockHp;
+    const deviceHp = Math.max(1, cloudHp - 1);
+    const deviceSave = {
+      ...cloud.gameProgress,
+      blockHp: deviceHp,
+      savedAt: Date.now() + 60_000,
+    };
+    localStorage.setItem("terra-beyond-cloud-backup:" + accountId, JSON.stringify({
+      schemaVersion: 1,
+      savedAt: deviceSave.savedAt,
+      gameProgress: deviceSave,
+    }));
+    const settings = JSON.parse(localStorage.getItem("terra-beyond-settings") || "{}");
+    localStorage.setItem("terra-beyond-settings", JSON.stringify({
+      ...settings,
+      cloudSaveConflictMode: selectionMode,
+    }));
+    window.__TB_E2E_CLEAR_GAME_SAVE_MIRROR__ = true;
+    localStorage.removeItem("terra-beyond-game-save");
+    return { cloudHp, deviceHp };
+  }, { accountId: "terra-beyond-e2e-user", selectionMode: mode });
+}
+
+test("Account automatic game progress selection defaults to Disable and persists", async ({ page }) => {
+  await page.goto("/");
+  await openGoogleAccount(page);
+
+  const selection = page.locator("#setting-cloud-save-conflict-mode");
+  await expect(selection).toHaveValue("disable");
+  expect(await selection.locator("option").evaluateAll(options => options.map(option => option.value)))
+    .toEqual(["disable", "cloud-save", "previous-device-save"]);
+
+  await selection.selectOption("previous-device-save");
+  await expect.poll(() => page.evaluate(() => JSON.parse(
+    localStorage.getItem("terra-beyond-settings")
+  ).cloudSaveConflictMode)).toBe("previous-device-save");
+
+  await page.reload();
+  await openGoogleAccount(page);
+  await expect(page.locator("#setting-cloud-save-conflict-mode")).toHaveValue("previous-device-save");
+});
+
+test("Cloud Save selection automatically loads Cloud Save when device progress also exists", async ({ page }) => {
+  await page.goto("/");
+  await openGoogleAccount(page);
+  const accountId = "terra-beyond-e2e-user";
+  await expect.poll(async () => Boolean(await readAccountSave(page, accountId))).toBe(true);
+  const expected = await seedNewerDeviceProgressAndSelection(page, "cloud-save");
+
+  await page.reload();
+  await openGoogleAccount(page);
+  await expect(page.locator("#cloud-conflict")).toBeHidden();
+  await expect(page.locator("#hp-current")).toHaveText(String(expected.cloudHp));
+  await expect.poll(async () => (await readAccountSave(page, accountId))?.gameProgress?.blockHp)
+    .toBe(expected.cloudHp);
+});
+
+test("Previous Device Save selection automatically restores the newer device save to Cloud Save", async ({ page }) => {
+  await page.goto("/");
+  await openGoogleAccount(page);
+  const accountId = "terra-beyond-e2e-user";
+  await expect.poll(async () => Boolean(await readAccountSave(page, accountId))).toBe(true);
+  const expected = await seedNewerDeviceProgressAndSelection(page, "previous-device-save");
+
+  await page.reload();
+  await openGoogleAccount(page);
+  await expect(page.locator("#cloud-conflict")).toBeHidden();
+  await expect(page.locator("#hp-current")).toHaveText(String(expected.deviceHp));
+  await expect.poll(async () => (await readAccountSave(page, accountId))?.gameProgress?.blockHp)
+    .toBe(expected.deviceHp);
+});

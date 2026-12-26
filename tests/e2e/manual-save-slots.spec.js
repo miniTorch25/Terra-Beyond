@@ -131,7 +131,7 @@ test("signed-in account shows the next Auto Save countdown beside the account na
 
   const chooserPlacement = await page.evaluate(() => {
     const chooser = document.querySelector("#cloud-conflict");
-    const slots = document.querySelector("#save-slot-manager");
+    const slots = document.querySelector(".save-slot-manager");
     return Boolean(
       chooser &&
       slots &&

@@ -329,6 +329,14 @@
             <button class="more-secondary-button" id="cloud-sign-in" type="button">Sign in with Google</button>
             <button class="more-secondary-button" id="cloud-sign-out" type="button" hidden>Sign Out</button>
           </div>
+          <label class="setting-row cloud-save-preference" for="setting-cloud-save-conflict-mode">
+            <span><strong>Automatic Game Progress Selection</strong><small>Choose what to do when Cloud Save and device progress both exist. Disable asks you to choose; the other options select a save automatically.</small></span>
+            <select id="setting-cloud-save-conflict-mode" data-game-setting-select="cloudSaveConflictMode">
+              <option value="disable">Disable</option>
+              <option value="cloud-save">Cloud Save</option>
+              <option value="previous-device-save">Previous Device Save</option>
+            </select>
+          </label>
           <section class="cloud-conflict" id="cloud-conflict" hidden aria-labelledby="cloud-conflict-title">
             <h3 id="cloud-conflict-title">Choose Game Progress</h3>
             <p class="cloud-conflict-countdown">Auto Save status: <strong data-cloud-auto-save-countdown> · Auto Save paused · 00:00</strong></p>

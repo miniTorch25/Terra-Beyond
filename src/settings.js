@@ -21,6 +21,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   autoSwordEquipSlots: [true, true, true],
   autoCraftingArtifact: false,
   cloudSaveIntervalMinutes: 1,
+  cloudSaveConflictMode: "disable",
 });
 
 function normalizePercentage(value, fallback, minimum, maximum) {
@@ -53,6 +54,9 @@ export function normalizeSettings(value) {
     cloudSaveIntervalMinutes: [1, 3, 5, 15].includes(source.cloudSaveIntervalMinutes)
       ? source.cloudSaveIntervalMinutes
       : 1,
+    cloudSaveConflictMode: ["disable", "cloud-save", "previous-device-save"].includes(source.cloudSaveConflictMode)
+      ? source.cloudSaveConflictMode
+      : "disable",
   };
 }
 

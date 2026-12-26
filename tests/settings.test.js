@@ -37,6 +37,7 @@ test("settings load valid saved values and safely default missing options", () =
     autoSwordEquipSlots: [true,true,true],
     autoCraftingArtifact: false,
     cloudSaveIntervalMinutes: 1,
+    cloudSaveConflictMode: "disable",
   });
 });
 
@@ -47,7 +48,7 @@ test("invalid stored settings fall back to defaults", () => {
 test("saveSettings persists only supported boolean settings", () => {
   const storage = createStorage();
   const saved = saveSettings(storage, { showMiningFeedback: false, unknownOption: true });
-  assert.deepEqual(saved, { showMiningFeedback: false, showDropNotifications: true, showDiscoveryToast: true, showDamageOverlay: true, protectLiquidSources: false, liquidSourceHeight: 48, liquidSourceOffset: 0, magnetizeWorldItems: false, alwaysShowArtifacts: true, hideLockedBiomeItems: true, hideLockedBiomeRecipe: true, hideUpcomingBiomes: true, showCraftedRecipe: false, hideDuplicateMode: true, autoToolEquip: false, autoSwordEquip: false, autoToolEquipSlots: [true,true,true], autoSwordEquipSlots: [true,true,true], autoCraftingArtifact: false, cloudSaveIntervalMinutes: 1 });
+  assert.deepEqual(saved, { showMiningFeedback: false, showDropNotifications: true, showDiscoveryToast: true, showDamageOverlay: true, protectLiquidSources: false, liquidSourceHeight: 48, liquidSourceOffset: 0, magnetizeWorldItems: false, alwaysShowArtifacts: true, hideLockedBiomeItems: true, hideLockedBiomeRecipe: true, hideUpcomingBiomes: true, showCraftedRecipe: false, hideDuplicateMode: true, autoToolEquip: false, autoSwordEquip: false, autoToolEquipSlots: [true,true,true], autoSwordEquipSlots: [true,true,true], autoCraftingArtifact: false, cloudSaveIntervalMinutes: 1, cloudSaveConflictMode: "disable" });
   assert.deepEqual(loadSettings(storage), saved);
 });
 
@@ -237,4 +238,20 @@ test("Auto Equip slot selections and Auto Crafting state persist independently",
  assert.deepEqual(restored.autoToolEquipSlots,[true,false,true]);
  assert.deepEqual(restored.autoSwordEquipSlots,[false,true,false]);
  assert.equal(restored.autoCraftingArtifact,true);
+});
+
+
+test("game progress conflict selection defaults to Disable and persists supported modes", () => {
+  const storage = createStorage();
+  assert.equal(loadSettings(storage).cloudSaveConflictMode, "disable");
+
+  for (const mode of ["disable", "cloud-save", "previous-device-save"]) {
+    const saved = saveSettings(storage, { cloudSaveConflictMode: mode });
+    assert.equal(saved.cloudSaveConflictMode, mode);
+    assert.equal(loadSettings(storage).cloudSaveConflictMode, mode);
+  }
+
+  for (const invalid of ["", "local", "automatic", null, 1]) {
+    assert.equal(normalizeSettings({ cloudSaveConflictMode: invalid }).cloudSaveConflictMode, "disable");
+  }
 });
