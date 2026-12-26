@@ -54,8 +54,18 @@ const firestoreModule = `
 const CLOUD_KEY = "__tb_e2e_firestore_user_save";
 const USER_SAVE_PREFIX = CLOUD_KEY + ":";
 export function getFirestore() { return {}; }
-export function doc(db, collection, userId) {
-  return { path: collection + "/" + userId, userId };
+export function doc(db, ...segments) {
+  const path = segments.join("/");
+  const userId = segments[1];
+  const slotId = segments.length === 5 && segments[2] === "saveSlots" ? segments[3] : null;
+  return {
+    path,
+    userId,
+    slotId,
+    storageKey: slotId
+      ? USER_SAVE_PREFIX + userId + ":" + slotId
+      : USER_SAVE_PREFIX + userId,
+  };
 }
 export async function getDoc(reference) {
   if (window.__TB_E2E_FIRESTORE_GET_DOC_ERROR__) {
@@ -64,8 +74,8 @@ export async function getDoc(reference) {
   const delays = window.__TB_E2E_FIRESTORE_GET_DOC_DELAY__ || {};
   const delay = Number(delays[reference.userId] || 0);
   if (delay > 0) await new Promise(resolve => setTimeout(resolve, delay));
-  const raw = localStorage.getItem(USER_SAVE_PREFIX + reference.userId)
-    || (reference.userId === "terra-beyond-e2e-user" ? localStorage.getItem(CLOUD_KEY) : null);
+  const raw = localStorage.getItem(reference.storageKey)
+    || (!reference.slotId && reference.userId === "terra-beyond-e2e-user" ? localStorage.getItem(CLOUD_KEY) : null);
   const value = raw ? JSON.parse(raw) : null;
   return { exists: () => Boolean(value), data: () => value };
 }
@@ -75,46 +85,51 @@ export async function setDoc(reference, value) {
   }
   window.__TB_E2E_CLOUD_SET_DOC_COUNT__ = (window.__TB_E2E_CLOUD_SET_DOC_COUNT__ || 0) + 1;
   const serialized = JSON.stringify(value);
-  localStorage.setItem(USER_SAVE_PREFIX + reference.userId, serialized);
-  // Keep a latest-write alias for existing browser assertions. Track its owner
-  // so a reset can only remove the active account's alias.
-  localStorage.setItem(CLOUD_KEY, serialized);
-  localStorage.setItem(CLOUD_KEY + ":owner", reference.userId);
-  // Legacy key mirror is test-only. Existing browser tests use it to inspect the
-  // serialized game save; production code never writes gameplay progress there.
-  if (value && value.gameProgress) {
-    // Defer the legacy assertion mirror until the production migration
-    // callback has removed the device save.
-    setTimeout(() => {
-      const latest = localStorage.getItem(USER_SAVE_PREFIX + reference.userId);
-      if (latest !== serialized) return;
-      if (window.__TB_E2E_CLEAR_GAME_SAVE_MIRROR__ !== true) {
-        localStorage.setItem("terra-beyond-game-save", JSON.stringify(value.gameProgress));
-      }
-    }, 0);
+  localStorage.setItem(reference.storageKey, serialized);
+  if (!reference.slotId) {
+    // Keep a root-save alias for existing account/reset assertions. Slot
+    // documents use their own keys and never replace this alias.
+    localStorage.setItem(CLOUD_KEY, serialized);
+    localStorage.setItem(CLOUD_KEY + ":owner", reference.userId);
+    if (value && value.gameProgress) {
+      // The legacy mirror is test-only and tracks only the Auto Save root doc.
+      setTimeout(() => {
+        const latest = localStorage.getItem(reference.storageKey);
+        if (latest !== serialized) return;
+        if (window.__TB_E2E_CLEAR_GAME_SAVE_MIRROR__ !== true) {
+          localStorage.setItem("terra-beyond-game-save", JSON.stringify(value.gameProgress));
+        }
+      }, 0);
+    }
   }
 }
 export async function runTransaction(db, callback) {
   const writes = [];
   const transaction = {
     get: getDoc,
-    set(reference, value) { writes.push({ reference, value }); },
+    set(reference, value) { writes.push({ type: "set", reference, value }); },
+    delete(reference) { writes.push({ type: "delete", reference }); },
   };
   const result = await callback(transaction);
-  for (const write of writes) await setDoc(write.reference, write.value);
+  for (const write of writes) {
+    if (write.type === "delete") await deleteDoc(write.reference);
+    else await setDoc(write.reference, write.value);
+  }
   return result;
 }
 export async function deleteDoc(reference) {
   if (window.__TB_E2E_FIRESTORE_DELETE_ERROR__) {
     throw new Error("Mock Cloud Save deletion failed.");
   }
-  window.__TB_E2E_CLOUD_DELETE_DOC_COUNT__ = (window.__TB_E2E_CLOUD_DELETE_DOC_COUNT__ || 0) + 1;
-  localStorage.setItem(CLOUD_KEY + ":delete-count", String(Number(localStorage.getItem(CLOUD_KEY + ":delete-count") || 0) + 1));
-  localStorage.removeItem(USER_SAVE_PREFIX + reference.userId);
-  if (localStorage.getItem(CLOUD_KEY + ":owner") === reference.userId) {
-    localStorage.removeItem(CLOUD_KEY);
-    localStorage.removeItem(CLOUD_KEY + ":owner");
-    localStorage.removeItem("terra-beyond-game-save");
+  localStorage.removeItem(reference.storageKey);
+  if (!reference.slotId) {
+    window.__TB_E2E_CLOUD_DELETE_DOC_COUNT__ = (window.__TB_E2E_CLOUD_DELETE_DOC_COUNT__ || 0) + 1;
+    localStorage.setItem(CLOUD_KEY + ":delete-count", String(Number(localStorage.getItem(CLOUD_KEY + ":delete-count") || 0) + 1));
+    if (localStorage.getItem(CLOUD_KEY + ":owner") === reference.userId) {
+      localStorage.removeItem(CLOUD_KEY);
+      localStorage.removeItem(CLOUD_KEY + ":owner");
+      localStorage.removeItem("terra-beyond-game-save");
+    }
   }
 }
 export function serverTimestamp() { return null; }
