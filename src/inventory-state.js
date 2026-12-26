@@ -98,15 +98,14 @@ export function loadInventoryUiState(storage) {
     const normalizedCategory = normalizeInventoryCategory(rawCategory);
     if (Object.hasOwn(INVENTORY_UI_ACTIONS, normalizedCategory)
       && INVENTORY_UI_ACTIONS[normalizedCategory].has(action)
-      && !Object.hasOwn(actionsByCategory, normalizedCategory)) {
+      && (rawCategory === saved.category || !Object.hasOwn(actionsByCategory, normalizedCategory))) {
      actionsByCategory[normalizedCategory] = action;
     }
    }
   }
   const actionCategory = normalizeInventoryCategory(saved.category);
   if (Object.hasOwn(INVENTORY_UI_ACTIONS, actionCategory)
-    && INVENTORY_UI_ACTIONS[actionCategory].has(saved.action)
-    && !Object.hasOwn(actionsByCategory, actionCategory)) {
+    && INVENTORY_UI_ACTIONS[actionCategory].has(saved.action)) {
    actionsByCategory[actionCategory] = saved.action;
   }
 
@@ -127,7 +126,8 @@ export function saveInventoryUiState(storage, preference) {
 
  const actionsByCategory = {};
  if (preference.actionsByCategory && typeof preference.actionsByCategory === "object" && !Array.isArray(preference.actionsByCategory)) {
-  for (const [savedCategory, savedAction] of Object.entries(preference.actionsByCategory)) {
+  for (const [rawCategory, savedAction] of Object.entries(preference.actionsByCategory)) {
+   const savedCategory = normalizeInventoryCategory(rawCategory);
    if (Object.hasOwn(INVENTORY_UI_ACTIONS, savedCategory) && INVENTORY_UI_ACTIONS[savedCategory].has(savedAction)) {
     actionsByCategory[savedCategory] = savedAction;
    }
