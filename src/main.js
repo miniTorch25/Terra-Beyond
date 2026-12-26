@@ -3333,10 +3333,13 @@ initializeCloudSave({
   onRestore: save => {
     applyCloudSaveToGame(save);
     useCloudSave(save);
-    ensureCloudRecoverySave(save).catch(error => setCloudStatus(
-      error instanceof Error ? "Recovery Save could not be synchronized: " + error.message : "Recovery Save could not be synchronized.",
-      "error",
-    ));
+    ensureCloudRecoverySave(save).catch(error => {
+      if (String(error?.code || "").endsWith("permission-denied")) return;
+      setCloudStatus(
+        error instanceof Error ? "Recovery Save could not be synchronized: " + error.message : "Recovery Save could not be synchronized.",
+        "error",
+      );
+    });
     backupAutoSaveLocally(save);
     backupCloudSaveLocally(save);
     clearGuestCloudBackup();
