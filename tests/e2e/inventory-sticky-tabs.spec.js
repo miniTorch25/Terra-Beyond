@@ -125,7 +125,7 @@ test("only Item remembers each biome drawer state across visits and reloads", as
   await page.locator('#inventory-content [data-inventory-drawer="plains"] > summary').click();
   await page.locator('#inventory-content [data-inventory-drawer="tundra"] > summary').click();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-inventory-item-drawers"))))
-    .toEqual(["cave", "deep_caverns", "desert", "jungle", "ocean", "lava_fields"]);
+    .toEqual(["plains_river", "cave", "deep_caverns", "desert", "jungle", "ocean", "lava_fields"]);
 
   await page.locator("#inventory-open").click();
   await page.locator("#inventory-open").click();

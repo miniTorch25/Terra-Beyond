@@ -122,7 +122,7 @@ test("Volcano unlocks at Prestige 7 by consuming its five material costs and loa
   for (const id of ["tuff_pick", "rose_quartz_pick", "cinnabar_pick", "obsidian_pick"]) {
     await expect(drawer.locator('.inventory-slot[data-item-id="' + id + '"]')).toHaveCount(1);
   }
-  await navigateToCategory(page, "sword");
+  
   for (const id of ["tuff_sword", "rose_quartz_sword", "cinnabar_sword", "obsidian_sword"]) {
     await expect(drawer.locator('.inventory-slot[data-item-id="' + id + '"]')).toHaveCount(1);
   }
