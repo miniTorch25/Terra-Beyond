@@ -1,11 +1,9 @@
 import { test, expect } from "./fixtures.js";
 
-const INVENTORY_CATEGORY_ORDER = ["item", "liquid", "tool", "sword", "artifact", "skill_tree"];
+const INVENTORY_CATEGORY_ORDER = ["item", "tool", "artifact", "skill_tree"];
 const INVENTORY_CATEGORY_LABELS = {
   item: "Item",
-  liquid: "Liquid",
   tool: "Tool",
-  sword: "Sword",
   artifact: "Artifact",
   skill_tree: "Skill Tree",
 };
@@ -163,7 +161,7 @@ test("Equip mode replaces the first occupied Tool slot when all other slots are 
 test("Drag mode requires Gear and installs an item only in its matching chosen slot", async ({ page }) => {
   await loadEquipmentInventory(page, { sapphire_dagger: 1 });
   await page.locator("#inventory-open").click();
-  await navigateToCategory(page, "sword");
+  await navigateToCategory(page, "tool");
 
   const mode = page.locator("#inventory-click-mode");
   await expect(mode).toHaveText("Click Mode: Info");
@@ -225,7 +223,7 @@ test("Artifact Equip mode selects the first empty slot after occupied slots", as
 });
 
 
-test("Liquid has one shared category with Drop and Info click modes", async ({page}) => {
+test("Liquid is grouped in the Item page by biome and Natural/Crafted type", async ({page}) => {
   await page.addInitScript(() => localStorage.setItem("terra-beyond-game-save", JSON.stringify({
     version: 1, savedAt: Date.now(), currentBiomeId: "jungle",
     unlockedBiomeIds: ["plains", "tundra", "cave", "deep_caverns", "desert", "jungle"],
@@ -237,11 +235,11 @@ test("Liquid has one shared category with Drop and Info click modes", async ({pa
   })));
   await page.goto("/");
   await page.locator("#inventory-open").click();
-  await navigateToCategory(page, "liquid");
+  await expect(page.locator("#inventory-category-label")).toHaveText("Item [1/4]");
+  await expect(page.locator('#inventory-content [data-biome-drawer="plains"] [data-item-id="water"]')).toBeVisible();
+  await expect(page.locator('#inventory-content [data-biome-drawer="jungle"] .inventory-section h3')).toContainText("Natural");
+  await expect(page.locator('#inventory-content [data-biome-drawer="jungle"] .inventory-section h3')).toContainText("Crafted");
 
-  await expect(page.locator("#inventory-content [data-biome-drawer]")).toHaveCount(0);
-  await expect(page.locator("#inventory-content .liquid-inventory")).toBeVisible();
-  await expect(page.locator("#inventory-content .inventory-slot")).toHaveCount(4);
   const mode = page.locator("#inventory-click-mode");
   await expect(mode).toHaveText("Click Mode: Drop");
   await mode.click();
@@ -249,7 +247,8 @@ test("Liquid has one shared category with Drop and Info click modes", async ({pa
   await page.locator('.inventory-slot[data-item-id="water"] .inventory-item-button').click();
   await expect(page.locator("#item-detail-overlay")).toBeVisible();
   await expect(page.locator("#detail-item-name")).toHaveText("Water");
-  await expect(page.locator("#detail-item-tag")).toHaveText("Liquid, Natural");
+  await expect(page.locator("#detail-item-tag")).toHaveText("Item, Liquid, Natural");
+  await expect(page.locator("#detail-item-biome-tag-value")).toHaveText("Plains");
   await page.keyboard.press("Escape");
   await mode.click();
   await expect(mode).toHaveText("Click Mode: Drop");
@@ -284,68 +283,26 @@ test("Inventory remembers the last Click Mode and category after closing and rel
 });
 
 
-test("each Inventory category remembers its own Click Mode when switching between categories", async ({ page }) => {
-  await loadEquipmentInventory(page, {
-    item_grass: 1,
-    water: 1,
-    ice_pick: 1,
-    sapphire_dagger: 1,
-    wood_bucket: 1,
-  });
+test("Tool combines Picks and Swords under one equipment Click Mode", async ({ page }) => {
+  await loadEquipmentInventory(page, { ice_pick: 1, sapphire_dagger: 1 });
   await page.locator("#inventory-open").click();
+  await navigateToCategory(page, "tool");
+  await expect(page.locator("#inventory-category-label")).toHaveText("Tool [2/4]");
+  await expect(page.locator('.inventory-slot[data-item-id="ice_pick"]')).toBeVisible();
+  await expect(page.locator('.inventory-slot[data-item-id="sapphire_dagger"]')).toBeVisible();
+  await expect(page.locator(".tool-inventory-side")).toHaveCount(2);
+  await expect(page.locator(".tool-inventory-side").nth(0).locator(".inventory-slot")).toHaveCount(1);
+  await expect(page.locator(".tool-inventory-side").nth(1).locator(".inventory-slot")).toHaveCount(1);
   const mode = page.locator("#inventory-click-mode");
-  const choose = (category) => navigateToCategory(page, category);
-
-  await choose("tool");
   await expect(mode).toHaveText("Click Mode: Info");
   await mode.click();
   await expect(mode).toHaveText("Click Mode: Equip");
-
-  await choose("sword");
-  await expect(mode).toHaveText("Click Mode: Info");
-  await mode.click();
   await mode.click();
   await expect(mode).toHaveText("Click Mode: Drag");
-
-  await choose("artifact");
-  await expect(mode).toHaveText("Click Mode: Info");
-  await mode.click();
-  await expect(mode).toHaveText("Click Mode: Equip");
-
-  await choose("liquid");
-  await expect(mode).toHaveText("Click Mode: Drop");
-  await mode.click();
-  await expect(mode).toHaveText("Click Mode: Info");
-
-  await choose("item");
-  await expect(mode).toHaveText("Click Mode: Drop");
-  await mode.click();
-  await expect(mode).toHaveText("Click Mode: Info");
-
-  await choose("skill_tree");
-  await expect(mode).toBeHidden();
-
-  await choose("item");
-  await expect(mode).toHaveText("Click Mode: Info");
-  await choose("liquid");
-  await expect(mode).toHaveText("Click Mode: Info");
-  await choose("tool");
-  await expect(mode).toHaveText("Click Mode: Equip");
-  await choose("sword");
-  await expect(mode).toHaveText("Click Mode: Drag");
-  await choose("artifact");
-  await expect(mode).toHaveText("Click Mode: Equip");
-
   const savedUi = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-inventory-ui")));
-  expect(savedUi.actionsByCategory).toMatchObject({
-    item: "info",
-    liquid: "info",
-    tool: "equip",
-    sword: "drag",
-    artifact: "equip",
-    skill_tree: "info",
-  });
+  expect(savedUi.actionsByCategory).toMatchObject({ item:"drop", tool:"drag" });
 });
+
 
 test("Inventory Previous and Next navigation wraps around both ends", async ({ page }) => {
   await page.addInitScript(() => localStorage.removeItem("terra-beyond-inventory-ui"));

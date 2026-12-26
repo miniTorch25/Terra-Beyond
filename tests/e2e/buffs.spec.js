@@ -1,3 +1,17 @@
+test("Buff Encyclopedia lists all catalogued effects even when inactive", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('[data-nav-target="more"]').click();
+  await page.locator('[data-more-page="encyclopedia"]').click();
+  await page.locator('[data-encyclopedia-view="buffs"]').click();
+  const list = page.locator("#buff-encyclopedia-list");
+  await expect(list.locator(".buff-encyclopedia-entry")).toHaveCount(7);
+  for (const id of ["warm","heat","freezing","hot","suffocation","peaceful","curse-of-regressions"]) {
+    const entry = list.locator('[data-buff-encyclopedia="' + id + '"]');
+    await expect(entry).toBeVisible();
+    await expect(entry.locator(".buff-encyclopedia-detail")).toHaveCount(3);
+  }
+});
+
 import { test, expect } from "./fixtures.js";
 
 test("Buff panel displays Peaceful and opens the complete Buff detail list", async ({ page }) => {
