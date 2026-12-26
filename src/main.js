@@ -3250,8 +3250,9 @@ async function refreshManualSaveSlots() {
           + (slot.cloudReadFailed ? " · Cloud unavailable" : "")
         : slot.cloudReadFailed ? "No device copy; Cloud could not be reached." : "Empty";
       loadButton.disabled = !slot.exists;
-      saveButton.disabled = slot.cloudReadFailed;
+      saveButton.disabled = false;
       saveButton.dataset.slotExists = String(slot.exists);
+      saveButton.dataset.slotUnknown = String(slot.cloudReadFailed);
     }
   } catch (error) {
     if (version !== manualSaveRefreshVersion) return;
@@ -3265,6 +3266,8 @@ async function handleManualSave(slotId, button) {
   const status = document.querySelector('[data-manual-slot-status="' + slotId + '"]');
   if (button.dataset.slotExists === "true"
     && !window.confirm("Overwrite " + slotId.replace("-", " ").replace("-", " ") + "? The previous save in this slot will be replaced.")) return;
+  if (button.dataset.slotUnknown === "true"
+    && !window.confirm("Cloud Save could not be checked. Save on this device only for now? This may replace the Cloud copy after synchronization resumes.")) return;
   button.disabled = true;
   try {
     const save = getCurrentGameSave();
