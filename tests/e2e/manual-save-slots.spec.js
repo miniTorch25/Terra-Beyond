@@ -128,4 +128,16 @@ test("signed-in account shows the next Auto Save countdown beside the account na
   await expect.poll(() => page.locator("#cloud-auto-save-countdown").textContent()).toMatch(/Auto Save in 0[01]:\d{2}/);
   await expect(page.locator("#cloud-auto-save-countdown")).toBeVisible();
   await expect(page.locator("[data-cloud-auto-save-countdown]")).toHaveCount(1);
+
+  const chooserPlacement = await page.evaluate(() => {
+    const chooser = document.querySelector("#cloud-conflict");
+    const slots = document.querySelector("#save-slot-manager");
+    return Boolean(
+      chooser &&
+      slots &&
+      chooser.parentElement === slots.parentElement &&
+      (chooser.compareDocumentPosition(slots) & Node.DOCUMENT_POSITION_FOLLOWING)
+    );
+  });
+  expect(chooserPlacement).toBe(true);
 });
