@@ -116,3 +116,14 @@ test("Auto Save remains usable on older Firestore rules while manual slots stay 
   await expect(page.locator('[data-manual-slot-status="manual-1"]')).toContainText("Cloud unavailable");
   await expect(page.locator('[data-manual-load="manual-1"]')).toBeEnabled();
 });
+
+
+test("signed-in account shows the next Auto Save countdown beside the account name", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__TB_E2E_CLOUD_SAVE_INTERVAL_SCALE__ = 1;
+  });
+  await page.goto("/");
+  await openGoogleAccount(page);
+  await expect(page.locator("#cloud-account-user")).toHaveText("Test Player");
+  await expect.poll(() => page.locator("#cloud-auto-save-countdown").textContent()).toMatch(/Auto Save in 0[01]:\\d{2}/);
+});
