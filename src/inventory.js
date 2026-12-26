@@ -1,12 +1,11 @@
 import { PICK_ABILITY_DESCRIPTIONS } from "./pick-abilities.js?v=pick-special-abilities-20261225";
 import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=cloud-save-recovery-20261224";
 import { ITEM_TAGS, getItemTags, hasItemTag } from "./item-tags.js?v=item-tags-system-20261224";
+import { normalizeBiomeTags } from "./biome-tags.js?v=biome-tags-20261226";
 
 export const INVENTORY_CATEGORIES = Object.freeze([
   Object.freeze({ id: "item", label: "Item" }),
-  Object.freeze({ id: "liquid", label: "Liquid" }),
   Object.freeze({ id: "tool", label: "Tool" }),
-  Object.freeze({ id: "sword", label: "Sword" }),
   Object.freeze({ id: "artifact", label: "Artifact" }),
   Object.freeze({ id: "skill_tree", label: "Skill Tree" }),
 ]);
@@ -46,14 +45,15 @@ const functionalTagsFor = id => [
 ];
 const withTags = (entry, baseTags) => Object.freeze({
   ...entry,
+  biomeTags:Object.freeze(normalizeBiomeTags(entry.biomeTags || [entry.biomeId])),
   tags:Object.freeze([...new Set([...baseTags,...functionalTagsFor(entry.id)])]),
 });
-const item = (id, name, biome) => ({ id, name, biomeId: biome, image: `./sprites/item/${biome}/${id}.png`, count: 0, unique: false });
+const item = (id, name, biome, biomeTags = [biome]) => ({ id, name, biomeId: biome, biomeTags, image: `./sprites/item/${biome}/${id}.png`, count: 0, unique: false });
 const tool = (id, name, biome, abilities = []) => withTags({ id, name, biomeId: biome, category: "tool", image: `./sprites/tool/${biome}/${id}.png`, count: 0, unique: true, abilities: Object.freeze(PICK_ABILITY_DESCRIPTIONS[id] ? [PICK_ABILITY_DESCRIPTIONS[id]] : abilities) },[ITEM_TAGS.TOOL]);
 const sword = (id, name, biome) => withTags({ id, name, biomeId: biome, category: "sword", image: `./sprites/tool/${biome}/${id}.png`, count: 0, unique: true },[ITEM_TAGS.SWORD]);
 const sections = (natural = [], crafted = []) => Object.freeze({
-  Natural:Object.freeze(natural.map(entry=>withTags(entry,[ITEM_TAGS.ITEM,...(NATURAL_ITEM_IDS.has(entry.id)?[ITEM_TAGS.NATURAL]:[])]))),
-  Crafted:Object.freeze(crafted.map(entry=>withTags(entry,[ITEM_TAGS.ITEM,...(CRAFTED_TABLE_ITEM_IDS.has(entry.id)?[ITEM_TAGS.CRAFTED]:[])]))),
+  Natural:Object.freeze(natural.map(entry=>withTags(entry,[ITEM_TAGS.ITEM,ITEM_TAGS.NATURAL]))),
+  Crafted:Object.freeze(crafted.map(entry=>withTags(entry,[ITEM_TAGS.ITEM,ITEM_TAGS.CRAFTED]))),
 });
 const craftedOnly = (crafted = []) => Object.freeze({
   Crafted:Object.freeze(crafted.map(entry=>{
@@ -64,12 +64,12 @@ const craftedOnly = (crafted = []) => Object.freeze({
 export const PLAINS_INVENTORY = Object.freeze({
   item: sections(
     [
-      item("item_grass","Grass","plains"),
+      item("item_grass","Grass","plains",["plains","plains_river"]),
       item("pumpkin","Pumpkin","plains"),
       item("wood_scrap","Wood Scrap","plains"),
-      item("sugar_cane","Sugar Cane","plains"),
-      item("clay_ball","Clay Ball","plains"),
-      item("cobble_rock","Cobble Rock","plains"),
+      item("sugar_cane","Sugar Cane","plains",["plains_river"]),
+      item("clay_ball","Clay Ball","plains",["plains_river"]),
+      item("cobble_rock","Cobble Rock","plains",["plains","plains_river"]),
       item("emerald","Emerald","plains"),
       Object.freeze({ ...item("yarn_ball","Yarn Ball","plains"), origin:"Cotton Plant / Sheep (Coming Soon)" }),
     ],
@@ -233,12 +233,12 @@ export const DEEP_CAVERNS_INVENTORY = Object.freeze({
   })]),
 });
 export const LIQUID_INVENTORY = Object.freeze([
-  withTags({id:"water",name:"Water",biomeId:"plains",category:"liquid",image:"./sprites/liquid/water.png",count:0,biome:"Plains",unique:false},[ITEM_TAGS.LIQUID,ITEM_TAGS.NATURAL]),
-  withTags({id:"cold_water",name:"Cold Water",biomeId:"tundra",category:"liquid",image:"./sprites/liquid/cold_water.png",count:0,biome:"Tundra",unique:false},[ITEM_TAGS.LIQUID,ITEM_TAGS.NATURAL]),
-  withTags({id:"petrol_can",name:"Petrol Can",biomeId:"jungle",category:"liquid",image:"./sprites/liquid/petrol_can.png",count:0,biome:"Jungle",unique:false},[ITEM_TAGS.LIQUID]),
-  withTags({id:"liquid_poison",name:"Liquid Poison",biomeId:"jungle",category:"liquid",image:"./sprites/liquid/liquid_poison.png",count:0,biome:"Jungle",unique:false},[ITEM_TAGS.LIQUID,ITEM_TAGS.NATURAL]),
-  withTags({id:"seawater",name:"Seawater",biomeId:"ocean",category:"liquid",image:"./sprites/liquid/seawater.png",count:0,biome:"Sunken Sea",unique:false},[ITEM_TAGS.LIQUID,ITEM_TAGS.NATURAL]),
-  withTags({id:"slag",name:"Slag",biomeId:"lava_fields",category:"liquid",image:"./sprites/liquid/slag.png",count:0,biome:"Volcano",unique:false},[ITEM_TAGS.LIQUID,ITEM_TAGS.NATURAL]),
+  withTags({id:"water",name:"Water",biomeId:"plains",category:"liquid",image:"./sprites/liquid/water.png",count:0,biome:"Plains",unique:false},[ITEM_TAGS.ITEM,ITEM_TAGS.LIQUID,ITEM_TAGS.NATURAL]),
+  withTags({id:"cold_water",name:"Cold Water",biomeId:"tundra",category:"liquid",image:"./sprites/liquid/cold_water.png",count:0,biome:"Tundra",unique:false},[ITEM_TAGS.ITEM,ITEM_TAGS.LIQUID,ITEM_TAGS.NATURAL]),
+  withTags({id:"petrol_can",name:"Petrol Can",biomeId:"jungle",category:"liquid",image:"./sprites/liquid/petrol_can.png",count:0,biome:"Jungle",unique:false},[ITEM_TAGS.ITEM,ITEM_TAGS.LIQUID,ITEM_TAGS.CRAFTED]),
+  withTags({id:"liquid_poison",name:"Liquid Poison",biomeId:"jungle",category:"liquid",image:"./sprites/liquid/liquid_poison.png",count:0,biome:"Jungle",unique:false},[ITEM_TAGS.ITEM,ITEM_TAGS.LIQUID,ITEM_TAGS.NATURAL]),
+  withTags({id:"seawater",name:"Seawater",biomeId:"ocean",category:"liquid",image:"./sprites/liquid/seawater.png",count:0,biome:"Sunken Sea",unique:false},[ITEM_TAGS.ITEM,ITEM_TAGS.LIQUID,ITEM_TAGS.NATURAL]),
+  withTags({id:"slag",name:"Slag",biomeId:"lava_fields",category:"liquid",image:"./sprites/liquid/slag.png",count:0,biome:"Volcano",unique:false},[ITEM_TAGS.ITEM,ITEM_TAGS.LIQUID,ITEM_TAGS.NATURAL]),
 ]);
 export const INVENTORY_ITEMS = Object.freeze([
   ...PLAINS_INVENTORY.item.Natural,...PLAINS_INVENTORY.item.Crafted,...PLAINS_INVENTORY.tool.Crafted,...PLAINS_INVENTORY.sword.Crafted,...PLAINS_INVENTORY.artifact.Crafted,

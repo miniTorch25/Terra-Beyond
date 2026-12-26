@@ -73,15 +73,15 @@ export const INVENTORY_UI_STORAGE_KEY = "terra-beyond-inventory-ui";
 
 const INVENTORY_UI_ACTIONS = Object.freeze({
  item: new Set(["drop", "info", "duplicate"]),
- liquid: new Set(["drop", "info", "duplicate"]),
  tool: new Set(["info", "equip", "drag"]),
- sword: new Set(["info", "equip", "drag"]),
  artifact: new Set(["info", "equip", "drag"]),
  skill_tree: new Set(["info"]),
 });
+const INVENTORY_CATEGORY_MIGRATIONS = Object.freeze({ liquid:"item", sword:"tool" });
+const normalizeInventoryCategory = category => INVENTORY_CATEGORY_MIGRATIONS[category] || category;
 
 function getDefaultInventoryUiAction(category) {
- return ["item", "liquid"].includes(category) ? "drop" : "info";
+ return category === "item" ? "drop" : "info";
 }
 
 export function loadInventoryUiState(storage) {
@@ -90,23 +90,24 @@ export function loadInventoryUiState(storage) {
   const saved = JSON.parse(storage.getItem(INVENTORY_UI_STORAGE_KEY) || "null");
   if (!saved || typeof saved !== "object" || Array.isArray(saved)) return fallback;
 
-  const category = Object.hasOwn(INVENTORY_UI_ACTIONS, saved.category) ? saved.category : fallback.category;
+  const normalizedSavedCategory = normalizeInventoryCategory(saved.category);
+  const category = Object.hasOwn(INVENTORY_UI_ACTIONS, normalizedSavedCategory) ? normalizedSavedCategory : fallback.category;
   const actionsByCategory = {};
   if (saved.actionsByCategory && typeof saved.actionsByCategory === "object" && !Array.isArray(saved.actionsByCategory)) {
-   for (const [savedCategory, action] of Object.entries(saved.actionsByCategory)) {
-    if (Object.hasOwn(INVENTORY_UI_ACTIONS, savedCategory) && INVENTORY_UI_ACTIONS[savedCategory].has(action)) {
-     actionsByCategory[savedCategory] = action;
+   for (const [rawCategory, action] of Object.entries(saved.actionsByCategory)) {
+    const normalizedCategory = normalizeInventoryCategory(rawCategory);
+    if (Object.hasOwn(INVENTORY_UI_ACTIONS, normalizedCategory)
+      && INVENTORY_UI_ACTIONS[normalizedCategory].has(action)
+      && !Object.hasOwn(actionsByCategory, normalizedCategory)) {
+     actionsByCategory[normalizedCategory] = action;
     }
    }
   }
-
-  // Migrate the previous single-category format without losing its last selection.
-  if (
-   Object.hasOwn(INVENTORY_UI_ACTIONS, saved.category)
-   && INVENTORY_UI_ACTIONS[saved.category].has(saved.action)
-   && !Object.hasOwn(actionsByCategory, saved.category)
-  ) {
-   actionsByCategory[saved.category] = saved.action;
+  const actionCategory = normalizeInventoryCategory(saved.category);
+  if (Object.hasOwn(INVENTORY_UI_ACTIONS, actionCategory)
+    && INVENTORY_UI_ACTIONS[actionCategory].has(saved.action)
+    && !Object.hasOwn(actionsByCategory, actionCategory)) {
+   actionsByCategory[actionCategory] = saved.action;
   }
 
   return {
@@ -120,7 +121,7 @@ export function loadInventoryUiState(storage) {
 }
 
 export function saveInventoryUiState(storage, preference) {
- const category = preference?.category;
+ const category = normalizeInventoryCategory(preference?.category);
  const action = preference?.action;
  if (!Object.hasOwn(INVENTORY_UI_ACTIONS, category) || !INVENTORY_UI_ACTIONS[category].has(action)) return false;
 

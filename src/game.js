@@ -59,7 +59,7 @@ export function getBlockDrops(block) {
 
 export const WATER_PUDDLE_CHANCE = 0.25;
 
-export const BLOCKS_BY_BIOME = Object.freeze({
+const RAW_BLOCKS_BY_BIOME = Object.freeze({
   plains: Object.freeze([
     Object.freeze({ id: "grass", name: "Grass", tags: [BLOCK_TAGS.GROUND], maxHp: 5, spawnRate: 40, image: "./sprites/block/plains/grass.png" }),
     Object.freeze({ id: "pumpkin_block", name: "Pumpkin Block", tags: [BLOCK_TAGS.PLANT], maxHp: 8, spawnRate: 10, image: "./sprites/block/plains/pumpkin_block.png" }),
@@ -122,6 +122,13 @@ export const BLOCKS_BY_BIOME = Object.freeze({
   ]),
 });
 
+export const BLOCKS_BY_BIOME = Object.freeze(Object.fromEntries(
+  Object.entries(RAW_BLOCKS_BY_BIOME).map(([biomeId, blocks]) => [
+    biomeId,
+    Object.freeze(blocks.map(block => Object.freeze({ ...block, biomeTags:Object.freeze([biomeId]) }))),
+  ]),
+));
+
 // Keep the legacy "ocean" key for save compatibility; this biome is now named Sunken Sea.
 export const SUNKEN_SEA_BLOCKS = BLOCKS_BY_BIOME.ocean;
 export const BLOCKS = BLOCKS_BY_BIOME.plains;
@@ -130,10 +137,10 @@ export const BLOCKS = BLOCKS_BY_BIOME.plains;
 const PLAINS_BLOCKS_BY_ID = new Map(BLOCKS_BY_BIOME.plains.map(block => [block.id, block]));
 export const BLOCKS_BY_SUBBIOME = Object.freeze({
   plains_river: Object.freeze([
-    Object.freeze({ ...PLAINS_BLOCKS_BY_ID.get("grass"), spawnRate: 45 }),
-    Object.freeze({ id: "sugar_cane_crops", name: "Sugar Cane Crops", tags: [BLOCK_TAGS.PLANT], maxHp: 6, spawnRate: 25, image: "./sprites/block/plains/sugar_cane_crops.png" }),
-    Object.freeze({ id: "clay", name: "Clay", tags: [BLOCK_TAGS.GROUND], maxHp: 8, spawnRate: 20, image: "./sprites/block/plains/clay.png" }),
-    Object.freeze({ ...PLAINS_BLOCKS_BY_ID.get("cobblestone"), name: "Cobble Rock", spawnRate: 10 }),
+    Object.freeze({ ...PLAINS_BLOCKS_BY_ID.get("grass"), biomeTags:["plains","plains_river"], spawnRate: 45 }),
+    Object.freeze({ id: "sugar_cane_crops", name: "Sugar Cane Crops", tags: [BLOCK_TAGS.PLANT], biomeTags:["plains_river"], maxHp: 6, spawnRate: 25, image: "./sprites/block/plains/sugar_cane_crops.png" }),
+    Object.freeze({ id: "clay", name: "Clay", tags: [BLOCK_TAGS.GROUND], biomeTags:["plains_river"], maxHp: 8, spawnRate: 20, image: "./sprites/block/plains/clay.png" }),
+    Object.freeze({ ...PLAINS_BLOCKS_BY_ID.get("cobblestone"), name: "Cobble Rock", biomeTags:["plains","plains_river"], spawnRate: 10 }),
   ]),
 });
 export const BLOCK_DESCRIPTIONS = Object.freeze({
