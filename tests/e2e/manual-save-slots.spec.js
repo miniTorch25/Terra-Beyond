@@ -20,7 +20,11 @@ test("three manual save slots are independent and loading one does not change it
   await expect.poll(() => page.evaluate(accountId => Boolean(
     localStorage.getItem("__tb_e2e_firestore_user_save:" + accountId)
   ), uid)).toBe(true);
+  await expect.poll(() => page.evaluate(accountId => Boolean(
+    localStorage.getItem("__tb_e2e_firestore_user_save:" + accountId + ":recovery")
+  ), uid)).toBe(true);
 
+  await expect(page.getByRole("button", { name: /Import|Export/i })).toHaveCount(0);
   await expect(page.locator("[data-manual-save]")).toHaveCount(3);
   await expect(page.locator("[data-manual-load]")).toHaveCount(3);
   await expect(page.locator('[data-manual-load="manual-3"]')).toBeDisabled();
