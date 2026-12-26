@@ -180,7 +180,7 @@ test("Hide Locked Biome Recipe also controls Furnace previews without unlocking 
   await expect(lockedRecipe).toBeVisible();
   await expect(lockedRecipe).toBeDisabled();
   await expect(lockedRecipe).toHaveClass(/is-biome-locked/);
-  await expect(lockedRecipe.locator("small")).toContainText("Biome locked");
+  await expect(lockedRecipe.locator("small").filter({ hasText: "Biome locked" })).toBeVisible();
 
   await page.reload();
   await openFurnace(page);
