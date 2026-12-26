@@ -329,6 +329,18 @@
             <button class="more-secondary-button" id="cloud-sign-in" type="button">Sign in with Google</button>
             <button class="more-secondary-button" id="cloud-sign-out" type="button" hidden>Sign Out</button>
           </div>
+          <section class="cloud-conflict" id="cloud-conflict" hidden aria-labelledby="cloud-conflict-title">
+            <h3 id="cloud-conflict-title">Choose Game Progress</h3>
+            <p class="cloud-conflict-countdown">Auto Save status: <strong data-cloud-auto-save-countdown> · Auto Save paused · 00:00</strong></p>
+            <p id="cloud-conflict-description">A Cloud Save already exists for this Google Account. Choose which progress to keep.</p>
+            <p>Current session: <strong id="cloud-local-date">—</strong></p>
+            <p>Cloud Save: <strong id="cloud-remote-date">—</strong></p>
+            <div class="cloud-conflict-actions">
+              <button class="more-secondary-button" id="cloud-keep-local" type="button">Keep Current Session</button>
+              <button class="more-secondary-button" id="cloud-use-remote" type="button">Use Cloud Save</button>
+              <button class="more-secondary-button" id="cloud-import-legacy" type="button" hidden>Use Previous Device Save</button>
+            </div>
+          </section>
           <section class="save-slot-manager" aria-labelledby="save-slot-manager-title">
             <div class="save-slot-manager-heading">
               <h3 id="save-slot-manager-title">Game Save Slots</h3>
@@ -367,18 +379,7 @@
           <p class="cloud-account-note">Auto Save and Recovery Save are managed automatically. Manual saves are stored separately for each Google Account and synchronize across devices when Cloud Save access is available. While signed out or Cloud is unavailable, manual saves remain on this device.</p>
           <p class="cloud-account-note">Gameplay settings and interface layout preferences remain on this device.</p>
         </div>
-        <section class="cloud-conflict" id="cloud-conflict" hidden aria-labelledby="cloud-conflict-title">
-          <h3 id="cloud-conflict-title">Choose Game Progress</h3>
-          <p class="cloud-conflict-countdown">Auto Save status: <strong data-cloud-auto-save-countdown> · Auto Save paused · 00:00</strong></p>
-          <p id="cloud-conflict-description">A Cloud Save already exists for this Google Account. Choose which progress to keep.</p>
-          <p>Current session: <strong id="cloud-local-date">—</strong></p>
-          <p>Cloud Save: <strong id="cloud-remote-date">—</strong></p>
-          <div class="cloud-conflict-actions">
-            <button class="more-secondary-button" id="cloud-keep-local" type="button">Keep Current Session</button>
-            <button class="more-secondary-button" id="cloud-use-remote" type="button">Use Cloud Save</button>
-            <button class="more-secondary-button" id="cloud-import-legacy" type="button" hidden>Use Previous Device Save</button>
-          </div>
-        </section>
+
       </section>
     </div>
 
