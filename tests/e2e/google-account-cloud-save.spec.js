@@ -208,33 +208,34 @@ test("cancelling the sign-out confirmation keeps the current account and progres
   await expect(page.locator("#cloud-sign-in")).toBeHidden();
 });
 
-test("Google Account page manually saves current progress to the connected account", async ({ page }) => {
+test("Google Account page manually saves current progress into an independent slot", async ({ page }) => {
   await page.addInitScript(() => { Math.random = () => 0.3; });
   await page.goto("/");
   await openGoogleAccount(page);
   await expect(page.locator("#cloud-account-user")).toHaveText("Test Player");
 
-  await expect.poll(async () => Boolean(await readAccountSave(page, "terra-beyond-e2e-user"))).toBe(true);
+  const uid = "terra-beyond-e2e-user";
+  await expect.poll(async () => Boolean(await readAccountSave(page, uid))).toBe(true);
   await page.locator("#mine-button").click();
   const currentHp = Number(await page.locator("#hp-current").textContent());
-  await expect.poll(async () => (await readAccountSave(page, "terra-beyond-e2e-user"))?.gameProgress?.blockHp)
+  await expect.poll(async () => (await readAccountSave(page, uid))?.gameProgress?.blockHp)
     .toBe(currentHp);
-  await page.evaluate(() => {
-    const key = "__tb_e2e_firestore_user_save:terra-beyond-e2e-user";
-    const accountSave = JSON.parse(localStorage.getItem(key));
-    accountSave.gameProgress.blockHp = 5;
-    localStorage.setItem(key, JSON.stringify(accountSave));
-  });
 
-  await page.locator("#save-game-now").click();
-  await expect.poll(async () => (await readAccountSave(page, "terra-beyond-e2e-user"))?.gameProgress?.blockHp)
-    .toBe(currentHp);
-  await expect(page.locator("#cloud-save-action-status"))
-    .toContainText("Game progress saved to your Google Account");
+  await page.locator('[data-manual-save="manual-1"]').click();
+  await expect.poll(() => page.evaluate(accountId => Boolean(
+    localStorage.getItem("__tb_e2e_firestore_user_save:" + accountId + ":manual-1")
+  ), uid)).toBe(true);
+  const manualSave = await page.evaluate(accountId => JSON.parse(
+    localStorage.getItem("__tb_e2e_firestore_user_save:" + accountId + ":manual-1")
+  ), uid);
+  expect(manualSave.gameProgress.blockHp).toBe(currentHp);
+  await expect(page.locator('[data-manual-slot-status="manual-1"]'))
+    .toContainText("Google Cloud");
+  await expect(page.locator('[data-manual-load="manual-1"]')).toBeEnabled();
 });
 
 
-test("automatic Cloud Save respects its interval, while Save Now saves immediately and applies a 10-second cooldown", async ({ page }) => {
+test("automatic Cloud Save respects its interval and manual Save bypasses it without overwriting Auto Save", async ({ page }) => {
   await page.clock.install();
   await page.clock.pauseAt(new Date(Date.now() + 1_000));
   await page.addInitScript(() => {
@@ -259,7 +260,6 @@ test("automatic Cloud Save respects its interval, while Save Now saves immediate
   const firstHp = Number(await page.locator("#hp-current").textContent());
   expect(firstHp).not.toBe(initialHp);
 
-  // A queued autosave must not write before the selected three-minute interval.
   await page.clock.fastForward(1_799);
   await expect.poll(async () => (await readAccountSave(page, uid)).gameProgress.blockHp)
     .toBe(initialHp);
@@ -268,29 +268,20 @@ test("automatic Cloud Save respects its interval, while Save Now saves immediate
   await expect.poll(async () => (await readAccountSave(page, uid)).gameProgress.blockHp)
     .toBe(firstHp);
 
-  // A manual save bypasses the autosave interval and writes the newest state immediately.
   await page.locator("#mine-button").click();
   const secondHp = Number(await page.locator("#hp-current").textContent());
   await expect.poll(async () => (await readAccountSave(page, uid)).gameProgress.blockHp)
     .toBe(firstHp);
 
-  const saveNow = page.locator("#save-game-now");
-  await saveNow.click();
+  await page.locator('[data-manual-save="manual-1"]').click();
+  const slotKey = "__tb_e2e_firestore_user_save:" + uid + ":manual-1";
+  await expect.poll(() => page.evaluate(key => {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw).gameProgress.blockHp : null;
+  }, slotKey)).toBe(secondHp);
   await expect.poll(async () => (await readAccountSave(page, uid)).gameProgress.blockHp)
-    .toBe(secondHp);
-  await expect(saveNow).toBeDisabled();
-  await expect(saveNow).toHaveText("Save Game Now (10s)");
-
-  const writesAfterSave = await page.evaluate(() => window.__TB_E2E_CLOUD_SET_DOC_COUNT__ || 0);
-  await page.evaluate(() => document.querySelector("#save-game-now").click());
-  await expect.poll(() => page.evaluate(() => window.__TB_E2E_CLOUD_SET_DOC_COUNT__ || 0))
-    .toBe(writesAfterSave);
-
-  await page.clock.fastForward(9_999);
-  await expect(saveNow).toBeDisabled();
-  await page.clock.fastForward(1);
-  await expect(saveNow).toBeEnabled();
-  await expect(saveNow).toHaveText("Save Game Now");
+    .toBe(firstHp);
+  await expect(page.locator('[data-manual-slot-status="manual-1"]')).toContainText("Google Cloud");
 });
 
 
@@ -310,7 +301,7 @@ test("a stale device cannot overwrite a newer Cloud Save revision", async ({ pag
     localStorage.setItem(key, JSON.stringify(remote));
   }, { accountId: uid, blockHp: remoteHp });
 
-  await page.locator("#save-game-now").click();
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await expect(page.locator("#cloud-conflict")).toBeVisible();
   await expect(page.locator("#cloud-account-status")).toContainText("changed on another device");
   await expect(page.locator("#hp-current")).toHaveText(String(localHp));
