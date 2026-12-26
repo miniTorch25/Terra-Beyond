@@ -1217,11 +1217,11 @@ function returnWorldItem(instanceId, node) {
 function ejectInventoryItem(itemId, slot) {
   const item = inventoryItems.find(entry => entry.id === itemId);
   if (
-    !hasItemTag(item,getInventoryCategoryTag(activeCategory)) ||
+    !hasAnyItemTag(item,["Item","Liquid"]) ||
     selectedInventoryAction !== "drop" ||
     !item
   ) {
-    showToast("danger", "Drop mode is only available in the Item and Liquid categories.");
+    showToast("danger", "Drop mode is only available in the Item category.");
     return;
   }
   const result = takeInventoryItem(inventoryState, itemId);
@@ -1728,7 +1728,7 @@ function renderInventory() {
       '</div>';
   };
   const renderItemSections = items => ["Natural","Crafted"].map(sectionName => {
-    const sectionItems = items.filter(item => hasItemTag(item,sectionName));
+    const sectionItems = items.filter(item => (item.inventorySection || (hasItemTag(item,"Crafted") ? "Crafted" : "Natural")) === sectionName);
     if (!sectionItems.length) return "";
     const rows = chunkItems(sectionItems,9).map(row => '<div class="item-row">' + row.map(itemSlot).join("") + '</div>').join("");
     return '<section class="inventory-section"><h3>' + sectionName + '</h3>' + rows + '</section>';
@@ -4247,7 +4247,7 @@ elements.inventoryContent.addEventListener("click", (event) => {
   }
   if (selectedInventoryAction === "duplicate") {
     if (!hasAnyItemTag(item,["Item","Liquid"])) {
-      showToast("danger", "Duplicate mode is only available in the Item and Liquid categories.");
+      showToast("danger", "Duplicate mode is only available in the Item category.");
       return;
     }
     performClickDuplicate(item.id);
