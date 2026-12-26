@@ -24,7 +24,11 @@ let guestBaselineSave = null;
 let backupOnHold = false;
 let writeQueue = Promise.resolve();
 const LOCAL_BACKUP_PREFIX = "terra-beyond-cloud-backup:";
+const LOCAL_AUTO_SAVE_PREFIX = "terra-beyond-auto-save:";
+const LOCAL_MANUAL_SAVE_PREFIX = "terra-beyond-manual-save:";
 const LOCAL_BACKUP_LAST_OWNER_KEY = LOCAL_BACKUP_PREFIX + "last-owner";
+const MANUAL_SAVE_SLOT_IDS = Object.freeze(["manual-1", "manual-2", "manual-3"]);
+const CLOUD_SAVE_SLOT_IDS = Object.freeze([...MANUAL_SAVE_SLOT_IDS, "recovery"]);
 let cloudResetInProgress = false;
 let cloudResetUserId = null;
 let statusHandler = () => {};
@@ -56,6 +60,14 @@ async function ensureFirebase() {
 
 function status(message, state = "info") { statusHandler(message, state); }
 function saveRef(uid) { return sdk.doc(db, "users", uid); }
+function slotSaveRef(uid, slotId) { return sdk.doc(db, "users", uid, "saveSlots", slotId); }
+function isManualSaveSlotId(slotId) { return MANUAL_SAVE_SLOT_IDS.includes(slotId); }
+function localAutoSaveKey(uid = currentUser?.uid || null) {
+  return LOCAL_AUTO_SAVE_PREFIX + (uid || "guest");
+}
+function localManualSaveKey(slotId, uid = currentUser?.uid || null) {
+  return LOCAL_MANUAL_SAVE_PREFIX + (uid || "guest") + ":" + slotId;
+}
 function validateSave(save) {
   if (!save || typeof save !== "object" || Array.isArray(save) || save.version !== 1) {
     throw new Error("The game save is invalid or uses an unsupported version.");
@@ -116,10 +128,22 @@ async function writeSave(user, save) {
       error.remoteData = remoteData;
       throw error;
     }
+    const recoveryReference = slotSaveRef(user.uid, "recovery");
+    const recoverySnapshot = await transaction.get(recoveryReference);
+    const recoveryData = recoverySnapshot.exists() ? recoverySnapshot.data() : null;
+    if (recoveryData) validateSlotDocument(recoveryData);
+    const recoveryRevision = Number.isSafeInteger(recoveryData?.revision) && recoveryData.revision >= 0
+      ? recoveryData.revision : 0;
     const nextRevision = remoteRevision + 1;
     transaction.set(reference, {
       schemaVersion: 1,
       revision: nextRevision,
+      gameProgress: save,
+      updatedAt: sdk.serverTimestamp(),
+    });
+    transaction.set(recoveryReference, {
+      schemaVersion: 1,
+      revision: recoveryRevision + 1,
       gameProgress: save,
       updatedAt: sdk.serverTimestamp(),
     });
@@ -129,9 +153,9 @@ async function writeSave(user, save) {
 function backupKey(uid = currentUser?.uid || null) {
   return LOCAL_BACKUP_PREFIX + (uid || "guest");
 }
-function readLocalBackup(uid = currentUser?.uid || null) {
+function readLocalSaveFromKey(key) {
   try {
-    const raw = localStorage.getItem(backupKey(uid));
+    const raw = localStorage.getItem(key);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     const save = parsed?.schemaVersion === 1 ? parsed.gameProgress : null;
@@ -142,24 +166,38 @@ function readLocalBackup(uid = currentUser?.uid || null) {
     return null;
   }
 }
+function readLocalBackup(uid = currentUser?.uid || null) {
+  return readLocalSaveFromKey(backupKey(uid));
+}
+function readLocalAutoSave(uid = currentUser?.uid || null) {
+  return readLocalSaveFromKey(localAutoSaveKey(uid));
+}
+function newerSave(left, right) {
+  if (!left) return right || null;
+  if (!right) return left;
+  return (right.savedAt || 0) > (left.savedAt || 0) ? right : left;
+}
+function readLocalSaveCandidate(uid = currentUser?.uid || null) {
+  return newerSave(readLocalBackup(uid), readLocalAutoSave(uid));
+}
 function readLastLocalBackup() {
   try {
     const owner = localStorage.getItem(LOCAL_BACKUP_LAST_OWNER_KEY);
-    return readLocalBackup(owner && owner !== "guest" ? owner : null);
+    return readLocalSaveCandidate(owner && owner !== "guest" ? owner : null);
   } catch {
     return null;
   }
 }
 export function getLocalCloudBackup(fallbackSave = null) {
-  const backup = currentUser ? readLocalBackup(currentUser.uid) : readLastLocalBackup();
-  return !fallbackSave || (backup?.savedAt || 0) > (fallbackSave?.savedAt || 0)
-    ? backup : fallbackSave;
+  const backup = currentUser ? readLocalSaveCandidate(currentUser.uid) : readLastLocalBackup();
+  return newerSave(fallbackSave, backup);
 }
 export function clearGuestCloudBackup() {
   guestSessionHasProgress = false;
   guestBaselineSave = null;
   try {
     localStorage.removeItem(backupKey(null));
+    localStorage.removeItem(localAutoSaveKey(null));
     localStorage.setItem(LOCAL_BACKUP_LAST_OWNER_KEY, currentUser?.uid || "guest");
   } catch {}
 }
@@ -178,6 +216,145 @@ export function backupCloudSaveLocally(save) {
   } catch {
     return false;
   }
+}
+export function backupAutoSaveLocally(save) {
+  if (backupOnHold || !save || save.version !== 1) return false;
+  try {
+    validateSave(save);
+    const owner = currentUser?.uid || "guest";
+    localStorage.setItem(localAutoSaveKey(currentUser?.uid || null), JSON.stringify({
+      schemaVersion: 1,
+      savedAt: Number.isFinite(save.savedAt) ? save.savedAt : Date.now(),
+      gameProgress: save,
+    }));
+    localStorage.setItem(LOCAL_BACKUP_LAST_OWNER_KEY, owner);
+    return true;
+  } catch {
+    return false;
+  }
+}
+function readLocalManualSave(slotId, uid = currentUser?.uid || null) {
+  if (!isManualSaveSlotId(slotId)) return null;
+  return readLocalSaveFromKey(localManualSaveKey(slotId, uid));
+}
+function writeLocalManualSave(slotId, save, uid = currentUser?.uid || null) {
+  if (!isManualSaveSlotId(slotId)) throw new Error("Unknown manual save slot.");
+  validateSave(save);
+  localStorage.setItem(localManualSaveKey(slotId, uid), JSON.stringify({
+    schemaVersion: 1,
+    savedAt: Number.isFinite(save.savedAt) ? save.savedAt : Date.now(),
+    gameProgress: save,
+  }));
+}
+function validateSlotDocument(data) {
+  if (!data || data.schemaVersion !== 1 || !data.gameProgress) {
+    throw new Error("This save slot has an unsupported format.");
+  }
+  validateSave(data.gameProgress);
+  return data.gameProgress;
+}
+async function readCloudManualSave(slotId, user = currentUser) {
+  if (!user || !isManualSaveSlotId(slotId)) return null;
+  await ensureFirebase();
+  if ((currentUser?.uid || null) !== user.uid) {
+    throw new Error("The Google Account changed while loading this save slot.");
+  }
+  const snapshot = await sdk.getDoc(slotSaveRef(user.uid, slotId));
+  if (!snapshot.exists()) return null;
+  return validateSlotDocument(snapshot.data());
+}
+async function writeCloudManualSave(slotId, save, user = currentUser) {
+  if (!user || !isManualSaveSlotId(slotId)) throw new Error("A valid Google Account and manual save slot are required.");
+  await ensureFirebase();
+  if ((currentUser?.uid || null) !== user.uid) {
+    throw new Error("The Google Account changed before this save slot could be written.");
+  }
+  const reference = slotSaveRef(user.uid, slotId);
+  await sdk.runTransaction(db, async transaction => {
+    if ((currentUser?.uid || null) !== user.uid) {
+      throw new Error("The Google Account changed before this save slot could be written.");
+    }
+    const snapshot = await transaction.get(reference);
+    const data = snapshot.exists() ? snapshot.data() : null;
+    if (data) validateSlotDocument(data);
+    const revision = Number.isSafeInteger(data?.revision) && data.revision >= 0 ? data.revision : 0;
+    transaction.set(reference, {
+      schemaVersion: 1,
+      revision: revision + 1,
+      gameProgress: save,
+      updatedAt: sdk.serverTimestamp(),
+    });
+  });
+}
+export async function listManualSaveSlots() {
+  const user = currentUser;
+  return Promise.all(MANUAL_SAVE_SLOT_IDS.map(async slotId => {
+    const localSave = readLocalManualSave(slotId, user?.uid || null);
+    let cloudSave = null;
+    let cloudReadFailed = false;
+    if (user) {
+      try { cloudSave = await readCloudManualSave(slotId, user); }
+      catch { cloudReadFailed = true; }
+    }
+    const useCloud = Boolean(cloudSave && (!localSave || (cloudSave.savedAt || 0) >= (localSave.savedAt || 0)));
+    const save = useCloud ? cloudSave : localSave;
+    if (useCloud) {
+      try { writeLocalManualSave(slotId, cloudSave, user?.uid || null); } catch {}
+    }
+    return {
+      slotId,
+      exists: Boolean(save),
+      savedAt: save?.savedAt || null,
+      source: useCloud ? "cloud" : localSave ? "device" : null,
+      cloudReadFailed,
+    };
+  }));
+}
+export async function saveManualSaveSlot(slotId, save) {
+  if (!isManualSaveSlotId(slotId)) throw new Error("Unknown manual save slot.");
+  validateSave(save);
+  const user = currentUser;
+  writeLocalManualSave(slotId, save, user?.uid || null);
+  if (!user) return { localSaved: true, cloudSaved: false, source: "device" };
+  if (!syncReady) return { localSaved: true, cloudSaved: false, source: "device", cloudUnavailable: true };
+  try {
+    await writeCloudManualSave(slotId, save, user);
+    return { localSaved: true, cloudSaved: true, source: "cloud" };
+  } catch (error) {
+    return { localSaved: true, cloudSaved: false, source: "device", error };
+  }
+}
+export async function loadManualSaveSlot(slotId) {
+  if (!isManualSaveSlotId(slotId)) throw new Error("Unknown manual save slot.");
+  const user = currentUser;
+  const localSave = readLocalManualSave(slotId, user?.uid || null);
+  let cloudSave = null;
+  let cloudError = null;
+  if (user) {
+    try { cloudSave = await readCloudManualSave(slotId, user); }
+    catch (error) { cloudError = error; }
+  }
+  const useCloud = Boolean(cloudSave && (!localSave || (cloudSave.savedAt || 0) >= (localSave.savedAt || 0)));
+  const save = useCloud ? cloudSave : localSave;
+  if (!save) {
+    if (cloudError) throw cloudError;
+    return null;
+  }
+  if (useCloud && user) {
+    try { writeLocalManualSave(slotId, save, user.uid); } catch {}
+  }
+  return { save, source: useCloud ? "cloud" : "device" };
+}
+export function clearLocalSaveSlots(uid = currentUser?.uid || null) {
+  const owner = uid || "guest";
+  try {
+    localStorage.removeItem(LOCAL_BACKUP_PREFIX + owner);
+    localStorage.removeItem(LOCAL_AUTO_SAVE_PREFIX + owner);
+    for (const slotId of MANUAL_SAVE_SLOT_IDS) {
+      localStorage.removeItem(LOCAL_MANUAL_SAVE_PREFIX + owner + ":" + slotId);
+    }
+    localStorage.setItem(LOCAL_BACKUP_LAST_OWNER_KEY, currentUser?.uid || "guest");
+  } catch {}
 }
 function clearQueuedSaveTimer() {
   if (saveTimer !== null) window.clearTimeout(saveTimer);
@@ -235,8 +412,8 @@ export async function prepareCloudSession(legacySave = null) {
     await ensureFirebase();
     const user = await waitForInitialUser();
     currentUser = user;
-    const accountBackup = readLocalBackup(user?.uid || null);
-    const guestBackup = user ? readLocalBackup(null) : null;
+    const accountBackup = readLocalSaveCandidate(user?.uid || null);
+    const guestBackup = user ? readLocalSaveCandidate(null) : null;
     const backupSave = (guestBackup?.savedAt || 0) > (accountBackup?.savedAt || 0)
       ? guestBackup : accountBackup;
     const localCandidate = !legacySave || (backupSave?.savedAt || 0) > (legacySave?.savedAt || 0)
@@ -292,7 +469,7 @@ export async function prepareCloudSession(legacySave = null) {
       error: null,
     };
   } catch (error) {
-    const fallbackBackup = currentUser ? readLocalBackup(currentUser.uid) : readLastLocalBackup();
+    const fallbackBackup = currentUser ? readLocalSaveCandidate(currentUser.uid) : readLastLocalBackup();
     const fallbackSave = !legacySave || (fallbackBackup?.savedAt || 0) > (legacySave?.savedAt || 0)
       ? fallbackBackup : legacySave;
     return {
@@ -340,6 +517,7 @@ async function writeCloudSave(save, targetUser) {
   }
   if ((currentUser?.uid || null) === targetUser.uid) {
     backupOnHold = false;
+    backupAutoSaveLocally(save);
     backupCloudSaveLocally(save);
     clearGuestCloudBackup();
     guestSessionHasProgress = false;
@@ -493,14 +671,23 @@ export async function beginCloudSaveReset() {
           || (auth?.currentUser?.uid || null) !== userId) {
           throw new Error("The active Google Account changed before Cloud Save could be deleted.");
         }
-        await sdk.deleteDoc(saveRef(userId));
+        const references = [saveRef(userId), ...CLOUD_SAVE_SLOT_IDS.map(slotId => slotSaveRef(userId, slotId))];
+        await sdk.runTransaction(db, async transaction => {
+          const snapshots = await Promise.all(references.map(reference => transaction.get(reference)));
+          for (let index = 0; index < references.length; index += 1) {
+            if (snapshots[index].exists()) transaction.delete(references[index]);
+          }
+        });
         cloudRevision = 0;
-        const verification = await sdk.getDoc(saveRef(userId));
-        if (verification.exists()) throw new Error("Cloud Save still exists after the delete request. Your local game progress was preserved.");
+        const verification = await Promise.all(references.map(reference => sdk.getDoc(reference)));
+        if (verification.some(snapshot => snapshot.exists())) {
+          throw new Error("One or more Cloud Save slots still exist after the delete request. Your local game progress was preserved.");
+        }
       });
       writeQueue = deletion.catch(() => {});
       await deletion;
     }
+    clearLocalSaveSlots(userId);
     return { userId, signedIn: Boolean(userId) };
   } catch (error) {
     // Keep the reset lock on every uncertain outcome. An old queued write must
@@ -536,6 +723,7 @@ export async function completeCloudSaveReset(cleanSave, expectedUserId = null) {
       sessionOwnerUid = expectedUserId;
       syncReady = true;
       lastSuccessfulSaveAt = Date.now();
+      backupAutoSaveLocally(cleanSave);
       backupCloudSaveLocally(cleanSave);
       clearGuestCloudBackup();
       status("Cloud Save reset. A new empty game has been saved to this Google Account.", "saved");
@@ -544,6 +732,7 @@ export async function completeCloudSaveReset(cleanSave, expectedUserId = null) {
       guestSessionHasProgress = false;
       guestBaselineSave = cleanSave;
       syncReady = false;
+      backupAutoSaveLocally(cleanSave);
       backupCloudSaveLocally(cleanSave);
       status("The local game session was reset. Sign in to save progress to Cloud Save.", "info");
     }
