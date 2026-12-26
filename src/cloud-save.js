@@ -115,7 +115,7 @@ function waitForInitialUser() {
 async function writeSave(user, save) {
   validateSave(save);
   const expectedRevision = cloudRevision;
-  return sdk.runTransaction(db, async transaction => {
+  const writeTransaction = includeRecovery => sdk.runTransaction(db, async transaction => {
     const reference = saveRef(user.uid);
     const snapshot = await transaction.get(reference);
     const remoteData = snapshot.exists() ? snapshot.data() : null;
@@ -128,12 +128,16 @@ async function writeSave(user, save) {
       error.remoteData = remoteData;
       throw error;
     }
-    const recoveryReference = slotSaveRef(user.uid, "recovery");
-    const recoverySnapshot = await transaction.get(recoveryReference);
-    const recoveryData = recoverySnapshot.exists() ? recoverySnapshot.data() : null;
-    if (recoveryData) validateSlotDocument(recoveryData);
-    const recoveryRevision = Number.isSafeInteger(recoveryData?.revision) && recoveryData.revision >= 0
-      ? recoveryData.revision : 0;
+    let recoveryReference = null;
+    let recoveryRevision = 0;
+    if (includeRecovery) {
+      recoveryReference = slotSaveRef(user.uid, "recovery");
+      const recoverySnapshot = await transaction.get(recoveryReference);
+      const recoveryData = recoverySnapshot.exists() ? recoverySnapshot.data() : null;
+      if (recoveryData) validateSlotDocument(recoveryData);
+      recoveryRevision = Number.isSafeInteger(recoveryData?.revision) && recoveryData.revision >= 0
+        ? recoveryData.revision : 0;
+    }
     const nextRevision = remoteRevision + 1;
     transaction.set(reference, {
       schemaVersion: 1,
@@ -141,14 +145,27 @@ async function writeSave(user, save) {
       gameProgress: save,
       updatedAt: sdk.serverTimestamp(),
     });
-    transaction.set(recoveryReference, {
-      schemaVersion: 1,
-      revision: recoveryRevision + 1,
-      gameProgress: save,
-      updatedAt: sdk.serverTimestamp(),
-    });
+    if (includeRecovery) {
+      transaction.set(recoveryReference, {
+        schemaVersion: 1,
+        revision: recoveryRevision + 1,
+        gameProgress: save,
+        updatedAt: sdk.serverTimestamp(),
+      });
+    }
     return nextRevision;
   });
+  try {
+    return await writeTransaction(true);
+  } catch (error) {
+    // Older deployments may still have rules for the original users/{uid}
+    // document only. Keep Auto Save working there; device Recovery remains
+    // synchronous while the new save-slot rules are being deployed.
+    if (String(error?.code || "").endsWith("permission-denied")) {
+      return writeTransaction(false);
+    }
+    throw error;
+  }
 }
 function backupKey(uid = currentUser?.uid || null) {
   return LOCAL_BACKUP_PREFIX + (uid || "guest");
