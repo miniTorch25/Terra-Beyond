@@ -1,5 +1,5 @@
 import { createInitialState, mineBlock, detonateDynamite, canDropDynamiteAtTarget, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, BLOCK_DESCRIPTIONS, getBlockDrops, reactWaterWithSlag } from "./game.js?v=block-tags-20261225";
-import { INVENTORY_CATEGORIES, PLAINS_INVENTORY, TUNDRA_INVENTORY, CAVE_INVENTORY, DEEP_CAVERNS_INVENTORY, DESERT_INVENTORY, JUNGLE_INVENTORY, SUNKEN_SEA_INVENTORY, VOLCANO_INVENTORY, LIQUID_INVENTORY, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=cloud-save-recovery-20261224";
+import { INVENTORY_CATEGORIES, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=inventory-biome-tags-20261226";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget, loadInventoryUiState, saveInventoryUiState } from "./inventory-state.js?v=world-item-lifetime-30s-20261219";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPickupIds } from "./world-item-physics.js?v=wood-bucket-rock-hopper-20261130";
 import { sortArtifactInventoryItems } from "./artifact-inventory.js";
@@ -26,8 +26,9 @@ import { withTimeout } from "./async-timeout.js?v=cloud-action-timeout-20261224"
 import { prepareCloudSession, getLocalCloudBackup, backupCloudSaveLocally, clearGuestCloudBackup, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=backup-hold-20261224";
 import { hasItemTag, hasAnyItemTag, getInventoryCategoryTag } from "./item-tags.js?v=item-tags-system-20261224";
 import { getBlockTags } from "./block-tags.js?v=block-tags-20261225";
+import { getBiomeTags, getBiomeTagNames } from "./biome-tags.js?v=biome-tags-20261226";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, FURNACE_ALL_RECIPES, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=cloud-save-recovery-20261224";
-import { advanceBuffState, coolHotPenaltyWithColdWater, createBuffState, getActiveBuffs, getArtifactBuffCooldownMultiplier, getCurseOfRegressionsBuff, getHotPenaltyPercent, getMiningCooldownMs } from "./buffs.js?v=curse-of-regressions-20261224";
+import { advanceBuffState, coolHotPenaltyWithColdWater, createBuffState, getActiveBuffs, getArtifactBuffCooldownMultiplier, getCurseOfRegressionsBuff, getHotPenaltyPercent, getMiningCooldownMs, BUFF_ENCYCLOPEDIA } from "./buffs.js?v=buff-encyclopedia-20261226";
 
 const ALL_KNOWN_BLOCKS = Object.freeze([
   ...Object.values(BLOCKS_BY_BIOME),
@@ -200,6 +201,8 @@ const elements = {
   detailTag: document.querySelector("#detail-item-tag"),
   detailBlockTag: document.querySelector("#detail-item-block-tag"),
   detailBlockTagValue: document.querySelector("#detail-item-block-tag-value"),
+  detailBiomeTagRow: document.querySelector("#detail-item-biome-tag-row"),
+  detailBiomeTagValue: document.querySelector("#detail-item-biome-tag-value"),
   detailCount: document.querySelector("#detail-item-count"),
   detailBlockHealth: document.querySelector("#detail-item-block-health"), detailBlockHealthValue: document.querySelector("#detail-item-block-health-value"),
   detailDuplicate: document.querySelector("#detail-duplicate-button"),
@@ -310,7 +313,7 @@ let currentBiomeId = "plains";
 let currentSubbiomeId = null;
 const unlockedSubbiomeIds = new Set();
 const expandedBiomeDrawers = new Set();
-const INVENTORY_DRAWER_IDS = Object.freeze(["plains", "tundra", "cave", "deep_caverns", "desert", "jungle", "ocean", "lava_fields"]);
+const INVENTORY_DRAWER_IDS = Object.freeze(["plains", "plains_river", "tundra", "cave", "deep_caverns", "desert", "jungle", "ocean", "lava_fields"]);
 const INVENTORY_ITEM_DRAWERS_STORAGE_KEY = "terra-beyond-inventory-item-drawers";
 function loadExpandedInventoryItemDrawers() {
   try {
@@ -1690,20 +1693,6 @@ function renderInventory() {
     return;
   }
 
-  const visibleLiquids = LIQUID_INVENTORY.filter(item => hasItemTag(item,"Liquid") && (!gameSettings.hideLockedBiomeItems || unlockedBiomeIds.has(item.biomeId)));
-  if (activeCategory === "liquid") {
-    const rows = chunkItems(visibleLiquids, 9).map(row =>
-      '<div class="item-row">' + row.map(item =>
-        '<div class="inventory-slot" data-item-id="' + item.id + '">' +
-        renderInventoryItemButton(item, "Liquid") +
-        '<span class="item-count">' + formatItemCount(getInventoryCount(inventoryState, item.id)) + '</span></div>'
-      ).join("") + '</div>'
-    ).join("");
-    elements.inventoryContent.innerHTML = '<section class="inventory-section liquid-inventory"><h3>Liquid</h3>' +
-      (rows || '<p class="empty-inventory">No liquids available yet</p>') + '</section>';
-    return;
-  }
-
   if (activeCategory === "artifact") {
     const visibleArtifacts = sortArtifactInventoryItems(
       INVENTORY_ITEMS.filter(item => hasItemTag(item,"Artifact") &&
@@ -1725,49 +1714,59 @@ function renderInventory() {
     return;
   }
 
-  const plainsSections = PLAINS_INVENTORY[activeCategory];
-  const tundraSections = TUNDRA_INVENTORY[activeCategory];
-  const caveSections = CAVE_INVENTORY[activeCategory];
-  const deepCavernsSections = DEEP_CAVERNS_INVENTORY[activeCategory];
-  const desertSections = DESERT_INVENTORY[activeCategory];
-  const jungleSections = JUNGLE_INVENTORY[activeCategory];
-  const oceanSections = SUNKEN_SEA_INVENTORY[activeCategory];
-  const volcanoSections = VOLCANO_INVENTORY[activeCategory];
-  const renderSections = (sections) => Object.entries(sections).map(([sectionName, items]) => {
-    const rows = chunkItems(items, 9).map((row) => {
-      const slots = row.map((item) =>
-        '<div class="inventory-slot' + ((equipmentState[getEquipmentSlot(item)] || []).includes(item.id) ? ' is-equipped' : '') + '" data-item-id="' + item.id + '">' +
-        renderInventoryItemButton(item, sectionName) +
-        ((equipmentState[getEquipmentSlot(item)] || []).includes(item.id) ? '<span class="equipped-marker" aria-label="Equipped">E</span>' : '') +
-        (item.unique ? '' : '<span class="item-count">' + formatItemCount(getInventoryCount(inventoryState, item.id)) + '</span>') + '</div>'
-      ).join("");
-      return '<div class="item-row">' + slots + '</div>';
-    }).join("");
-    return '<section class="inventory-section"><h3>' + sectionName + '</h3>' +
-      (rows || '<p class="empty-inventory">No items yet</p>') + '</section>';
+  const isItemPage = activeCategory === "item";
+  const relevantItems = INVENTORY_ITEMS.filter(item => isItemPage
+    ? hasAnyItemTag(item,["Item","Liquid"])
+    : hasAnyItemTag(item,["Tool","Sword"]));
+  const itemSlot = item => {
+    const slot = getEquipmentSlot(item);
+    const equipped = slot && (equipmentState[slot] || []).includes(item.id);
+    return '<div class="inventory-slot' + (equipped ? ' is-equipped' : '') + '" data-item-id="' + item.id + '">' +
+      renderInventoryItemButton(item, isItemPage ? (hasItemTag(item,"Crafted") ? "Crafted" : "Natural") : (hasItemTag(item,"Sword") ? "Sword" : "Tool")) +
+      (equipped ? '<span class="equipped-marker" aria-label="Equipped">E</span>' : '') +
+      (item.unique ? '' : '<span class="item-count">' + formatItemCount(getInventoryCount(inventoryState,item.id)) + '</span>') +
+      '</div>';
+  };
+  const renderItemSections = items => ["Natural","Crafted"].map(sectionName => {
+    const sectionItems = items.filter(item => hasItemTag(item,sectionName));
+    if (!sectionItems.length) return "";
+    const rows = chunkItems(sectionItems,9).map(row => '<div class="item-row">' + row.map(itemSlot).join("") + '</div>').join("");
+    return '<section class="inventory-section"><h3>' + sectionName + '</h3>' + rows + '</section>';
   }).join("");
+  const renderToolRows = items => {
+    const picks = items.filter(item => hasItemTag(item,"Tool"));
+    const swords = items.filter(item => hasItemTag(item,"Sword"));
+    const rowCount = Math.max(1,Math.ceil(picks.length/4),Math.ceil(swords.length/4));
+    const side = (list,index) => '<div class="tool-inventory-side">' +
+      Array.from({length:4},(_,slotIndex) => list[index*4+slotIndex] ? itemSlot(list[index*4+slotIndex]) : '<span class="tool-inventory-empty-slot" aria-hidden="true"></span>').join("") +
+      '</div>';
+    return '<div class="tool-inventory-labels"><span>Pick</span><span>Sword</span></div>' +
+      Array.from({length:rowCount},(_,index) => '<div class="tool-inventory-dual-row">' +
+        side(picks,index) + '<span class="tool-inventory-center-gap" aria-hidden="true"></span>' + side(swords,index) + '</div>').join("");
+  };
 
-  const drawers = [
-    {id:"plains",name:"Plains",sections:plainsSections},
-    {id:"tundra",name:"Tundra",sections:tundraSections},
-    {id:"cave",name:"Cave",sections:caveSections},
-    {id:"deep_caverns",name:"Deep Caverns",sections:deepCavernsSections},
-    {id:"desert",name:"Desert",sections:desertSections},
-    {id:"jungle",name:"Jungle",sections:jungleSections},
-    {id:"ocean",name:"Ocean",sections:oceanSections},
-    {id:"lava_fields",name:"Volcano",sections:volcanoSections}
-  ].filter(biome =>
-    gameSettings.hideLockedBiomeItems === false || unlockedBiomeIds.has(biome.id)
-  );
+  const drawerDefinitions = [
+    ...BIOMES.map(biome => ({id:biome.id,name:biome.name,parentBiomeId:biome.id,isSubbiome:false})),
+    ...SUBBIOMES.filter(subbiome => !subbiome.planned).map(subbiome => ({
+      id:subbiome.id,name:subbiome.name,parentBiomeId:subbiome.biomeId,isSubbiome:true,
+    })),
+  ];
+  const drawers = drawerDefinitions.map(drawer => {
+    const items = relevantItems.filter(item => getBiomeTags(item).includes(drawer.id));
+    const locked = drawer.isSubbiome
+      ? !unlockedBiomeIds.has(drawer.parentBiomeId) || !unlockedSubbiomeIds.has(drawer.id)
+      : !unlockedBiomeIds.has(drawer.id);
+    return {...drawer,items,locked};
+  }).filter(drawer => drawer.items.length && (!gameSettings.hideLockedBiomeItems || !drawer.locked));
 
-  elements.inventoryContent.innerHTML = drawers.map(biome => {
-    const locked = !unlockedBiomeIds.has(biome.id);
-    const open = activeCategory !== "item" || expandedInventoryItemDrawers.has(biome.id);
-    return '<details class="biome-drawer' + (locked ? ' is-locked' : '') + '" data-biome-drawer="' + biome.id + '" data-inventory-drawer="' + biome.id + '" data-locked="' + String(locked) + '"' + (open ? ' open' : '') + '><summary><span>' + biome.name + '</span>' +
-      (locked ? '<span class="biome-lock-badge">LOCKED</span>' : '') +
+  elements.inventoryContent.innerHTML = drawers.map(drawer => {
+    const open = activeCategory !== "item" || expandedInventoryItemDrawers.has(drawer.id);
+    const content = isItemPage ? renderItemSections(drawer.items) : renderToolRows(drawer.items);
+    return '<details class="biome-drawer' + (drawer.locked ? ' is-locked' : '') + '" data-biome-drawer="' + drawer.id + '" data-inventory-drawer="' + drawer.id + '" data-locked="' + String(drawer.locked) + '"' + (open ? ' open' : '') + '><summary><span>' + drawer.name + '</span>' +
+      (drawer.locked ? '<span class="biome-lock-badge">LOCKED</span>' : '') +
       '<span class="drawer-arrow" aria-hidden="true">⌄</span></summary>' +
-      '<div class="biome-content">' + renderSections(biome.sections) + '</div></details>';
-  }).join("");
+      '<div class="biome-content">' + (content || '<p class="empty-inventory">No items yet</p>') + '</div></details>';
+  }).join("") || '<p class="empty-inventory">No items available in this category yet.</p>';
 
   const persistItemDrawerState = activeCategory === "item";
   elements.inventoryContent.querySelectorAll("[data-inventory-drawer]").forEach(drawer => {
@@ -2231,7 +2230,7 @@ function runAutoCraftingArtifacts() {
 }
 function handleAutoEquipItem(id) {
   const item = inventoryItems.find(entry => entry.id === id);
-  if (!item || !hasItemTag(item,getInventoryCategoryTag(activeCategory)) || !hasAnyItemTag(item,["Tool","Sword","Artifact"]) || selectedInventoryAction !== "equip" || !getInventoryActions(item).includes("equip")) {
+  if (!item || !(activeCategory === "tool" ? hasAnyItemTag(item,["Tool","Sword"]) : hasItemTag(item,getInventoryCategoryTag(activeCategory))) || !hasAnyItemTag(item,["Tool","Sword","Artifact"]) || selectedInventoryAction !== "equip" || !getInventoryActions(item).includes("equip")) {
     showToast("danger", "Equip mode is only available in the Tool, Sword, and Artifact categories.");
     return;
   }
@@ -2675,6 +2674,7 @@ function openItemDetails(id, fallbackTag) {
   elements.detailDescription.hidden = !item.description;
   elements.detailBlockHealth.hidden = true;
   elements.detailBlockTag.hidden = true;
+  elements.detailBiomeTagRow.hidden = true;
   elements.detailAbilities.textContent = (item.abilities || []).join(" · ");
   elements.detailAbilities.closest(".detail-abilities").hidden = !(item.abilities || []).length;
   elements.detailDamage.querySelector(".detail-label").textContent = "Damage Stats";
@@ -2685,6 +2685,9 @@ function openItemDetails(id, fallbackTag) {
   elements.detailCount.closest(".detail-row").querySelector(".detail-label").textContent = "Quantity";
   elements.detailOrigin.querySelector(".detail-label").textContent = "Origin";
   elements.detailTag.textContent = (item.tags||[]).join(", ") || "N/A";
+  const itemBiomeTagNames = getBiomeTagNames(getBiomeTags(item));
+  elements.detailBiomeTagValue.textContent = itemBiomeTagNames.join(", ") || "N/A";
+  elements.detailBiomeTagRow.hidden = itemBiomeTagNames.length === 0;
   elements.detailCount.textContent = String(getInventoryCount(inventoryState, item.id));
   elements.detailCount.closest(".detail-row").hidden = hasAnyItemTag(item,["Tool","Sword","Artifact"]);
   elements.detailDuplicate.dataset.itemId = item.id;
@@ -2722,6 +2725,9 @@ function openBlockEncyclopediaDetails(block) {
   elements.detailDescription.hidden = false;
   elements.detailBlockHealthValue.textContent = block.maxHp.toLocaleString("en-US");
   elements.detailBlockTagValue.textContent = getBlockTags(block).join(" · ");
+  const blockBiomeTags = getBiomeTags(block);
+  elements.detailBiomeTagValue.textContent = getBiomeTagNames(blockBiomeTags).join(", ") || "N/A";
+  elements.detailBiomeTagRow.hidden = blockBiomeTags.length === 0;
   elements.detailBlockTag.hidden = false;
   elements.detailBlockHealth.hidden = false;
   elements.detailAbilities.hidden = true;
@@ -3063,18 +3069,67 @@ function renderBlockEncyclopedia() {
   });
 }
 
+function renderBuffEncyclopedia() {
+  const list = document.querySelector("#buff-encyclopedia-list");
+  if (!list) return;
+  list.replaceChildren();
+  for (const buff of BUFF_ENCYCLOPEDIA) {
+    const article = document.createElement("article");
+    article.className = "buff-encyclopedia-entry";
+    article.dataset.buffEncyclopedia = buff.id;
+    const heading = document.createElement("div");
+    heading.className = "buff-encyclopedia-heading";
+    const icon = document.createElement("span");
+    icon.className = "buff-encyclopedia-icon";
+    icon.textContent = buff.icon;
+    icon.setAttribute("aria-hidden","true");
+    const title = document.createElement("h3");
+    title.textContent = buff.name;
+    heading.append(icon,title);
+    if (buff.status === "coming-soon" || buff.status === "conditional") {
+      const status = document.createElement("span");
+      status.className = "buff-encyclopedia-status" + (buff.status === "conditional" ? " is-conditional" : "");
+      status.textContent = buff.status === "coming-soon" ? "Coming Soon" : "Conditional";
+      heading.append(status);
+    }
+    const effect = document.createElement("p");
+    effect.className = "buff-encyclopedia-effect";
+    effect.textContent = buff.effect;
+    article.append(heading,effect);
+    for (const [label,value] of [
+      ["How it works",buff.mechanics],
+      ["How to obtain",buff.condition],
+      ["Biomes",buff.biomes.join(" · ")],
+    ]) {
+      const section = document.createElement("section");
+      section.className = "buff-encyclopedia-detail";
+      const subheading = document.createElement("h4");
+      subheading.textContent = label;
+      const description = document.createElement("p");
+      description.textContent = value;
+      section.append(subheading,description);
+      article.append(section);
+    }
+    list.append(article);
+  }
+}
+
 function setEncyclopediaView(view = "menu") {
-  encyclopediaView = ["menu", "blocks", "creatures"].includes(view) ? view : "menu";
+  encyclopediaView = ["menu", "blocks", "creatures", "buffs"].includes(view) ? view : "menu";
   const options = document.querySelector("#encyclopedia-options");
   const blocks = document.querySelector("#block-encyclopedia-content");
   const creatures = document.querySelector("#creature-encyclopedia-content");
+  const buffs = document.querySelector("#buff-encyclopedia-content");
   options.hidden = encyclopediaView !== "menu";
   blocks.hidden = encyclopediaView !== "blocks";
   creatures.hidden = encyclopediaView !== "creatures";
+  buffs.hidden = encyclopediaView !== "buffs";
   if (encyclopediaView === "blocks") renderBlockEncyclopedia();
+  if (encyclopediaView === "buffs") renderBuffEncyclopedia();
   if (encyclopediaView === "menu") elements.moreTitle.textContent = "Encyclopedia";
   if (encyclopediaView === "blocks") elements.moreTitle.textContent = "Block Encyclopedia";
   if (encyclopediaView === "creatures") elements.moreTitle.textContent = "Creature Encyclopedia";
+  if (encyclopediaView === "buffs") elements.moreTitle.textContent = "Buff Encyclopedia";
   elements.moreBack.hidden = false;
   elements.morePanel.scrollTop = 0;
 }
@@ -4118,7 +4173,7 @@ function selectInventoryCategory(categoryId) {
     activeCategory = categoryId;
     if (activeCategory === "skill_tree") activeSkillBranchId = null;
     selectedInventoryAction = inventoryActionsByCategory[activeCategory]
-      || (["item", "liquid"].includes(activeCategory) ? "drop" : "info");
+      || (activeCategory === "item" ? "drop" : "info");
     persistInventoryUiState();
     renderInventory();
   }
@@ -4179,7 +4234,10 @@ elements.inventoryContent.addEventListener("click", (event) => {
   if (!item) return;
   if (suppressEquipClickItemId === item.id) { suppressEquipClickItemId = null; return; }
   const itemCategory = activeCategory;
-  if (!hasItemTag(item,getInventoryCategoryTag(activeCategory)) || !getInventoryActions(item).includes(selectedInventoryAction)) {
+  const belongsToCategory = activeCategory === "item" ? hasAnyItemTag(item,["Item","Liquid"])
+    : activeCategory === "tool" ? hasAnyItemTag(item,["Tool","Sword"])
+      : hasItemTag(item,getInventoryCategoryTag(activeCategory));
+  if (!belongsToCategory || !getInventoryActions(item).includes(selectedInventoryAction)) {
     showToast("danger", "This click mode is not available for the selected Inventory category.");
     return;
   }
@@ -4196,7 +4254,7 @@ elements.inventoryContent.addEventListener("click", (event) => {
     return;
   }
   if (selectedInventoryAction === "drop") {
-    if (!["item", "liquid"].includes(itemCategory)) {
+    if (itemCategory !== "item") {
       showToast("danger", "Drop mode is only available in the Item and Liquid categories.");
       return;
     }
@@ -4423,7 +4481,7 @@ elements.inventoryContent.addEventListener("pointerdown", event => {
   const button = event.target.closest(".inventory-item-button");
   if (!button || button.disabled) return;
   const item = inventoryItems.find(entry => entry.id === button.dataset.itemId);
-  if (!isEquippableItem(item) || !hasItemTag(item,getInventoryCategoryTag(activeCategory)) || !canUseInventoryAction(item, "drag")) return;
+  if (!isEquippableItem(item) || !(activeCategory === "tool" ? hasAnyItemTag(item,["Tool","Sword"]) : hasItemTag(item,getInventoryCategoryTag(activeCategory))) || !canUseInventoryAction(item, "drag")) return;
   event.preventDefault();
   if (button.setPointerCapture) button.setPointerCapture(event.pointerId);
   const ghost = document.createElement("div");

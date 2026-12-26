@@ -103,7 +103,7 @@
       <div class="inventory-navigation" id="inventory-navigation" role="group" aria-label="Inventory navigation">
         <button class="inventory-nav-arrow" id="inventory-category-previous" type="button" aria-label="Previous Inventory category">◀</button>
         <button class="inventory-page-menu-toggle" id="inventory-page-menu-toggle" type="button" aria-label="Open Inventory page menu" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">☰</span></button>
-        <div class="inventory-category-label" id="inventory-category-label" aria-live="polite">Item [1/6]</div>
+        <div class="inventory-category-label" id="inventory-category-label" aria-live="polite">Item [1/4]</div>
         <div class="inventory-mode-control" id="inventory-mode-control">
           <button class="inventory-mode-toggle" id="inventory-click-mode" type="button" aria-label="Click Mode: Drop" aria-pressed="false">Click Mode: Drop</button>
           <div class="inventory-mode-indicators" id="inventory-mode-indicators" aria-hidden="true"></div>
@@ -120,11 +120,9 @@
         <p class="inventory-page-menu-hint">Choose a page and skip the walking. Your thumb has places to be.</p>
         <div class="inventory-page-menu-options" role="group" aria-label="Inventory pages">
           <button class="inventory-page-option" type="button" data-inventory-category="item"><span class="inventory-page-option-number">01</span><span>Item</span></button>
-          <button class="inventory-page-option" type="button" data-inventory-category="liquid"><span class="inventory-page-option-number">02</span><span>Liquid</span></button>
-          <button class="inventory-page-option" type="button" data-inventory-category="tool"><span class="inventory-page-option-number">03</span><span>Tool</span></button>
-          <button class="inventory-page-option" type="button" data-inventory-category="sword"><span class="inventory-page-option-number">04</span><span>Sword</span></button>
-          <button class="inventory-page-option" type="button" data-inventory-category="artifact"><span class="inventory-page-option-number">05</span><span>Artifact</span></button>
-          <button class="inventory-page-option" type="button" data-inventory-category="skill_tree"><span class="inventory-page-option-number">06</span><span>Skill Tree</span></button>
+          <button class="inventory-page-option" type="button" data-inventory-category="tool"><span class="inventory-page-option-number">02</span><span>Tool</span></button>
+          <button class="inventory-page-option" type="button" data-inventory-category="artifact"><span class="inventory-page-option-number">03</span><span>Artifact</span></button>
+          <button class="inventory-page-option" type="button" data-inventory-category="skill_tree"><span class="inventory-page-option-number">04</span><span>Skill Tree</span></button>
         </div>
       </article>
     </section>
@@ -366,6 +364,11 @@
             <span class="more-option-copy"><strong>Creature Encyclopedia</strong><small>Discover the creatures of Terra Beyond.</small></span>
             <span class="more-option-status">Coming Soon</span>
           </button>
+          <button class="more-option" type="button" data-encyclopedia-view="buffs">
+            <span class="more-option-icon" aria-hidden="true">✧</span>
+            <span class="more-option-copy"><strong>Buff Encyclopedia</strong><small>Read all Buff effects, mechanics, conditions, and biomes.</small></span>
+            <span class="more-option-arrow" aria-hidden="true">›</span>
+          </button>
         </div>
       </div>
       <section id="block-encyclopedia-content" hidden>
@@ -374,6 +377,10 @@
       </section>
       <section id="creature-encyclopedia-content" hidden>
         <div class="inventory-coming-soon" role="status"><strong>Coming Soon</strong></div>
+      </section>
+      <section id="buff-encyclopedia-content" hidden>
+        <p class="more-page-intro">Browse every catalogued Buff, including effects that are not currently active. Each entry explains its effect, operation, trigger conditions, and biome coverage.</p>
+        <div class="buff-encyclopedia-list" id="buff-encyclopedia-list"></div>
       </section>
     </div>
 
@@ -532,6 +539,7 @@
         <div class="detail-origin-content"><img src="" alt=""><span class="origin-name"></span></div>
       </div>
       <div class="detail-row"><span class="detail-label">Tag</span><strong id="detail-item-tag"></strong></div>
+      <div class="detail-row" id="detail-item-biome-tag-row" hidden><span class="detail-label">Biome Tag</span><strong id="detail-item-biome-tag-value"></strong></div>
       <div class="detail-row" id="detail-item-block-tag" hidden><span class="detail-label">Block Tag</span><strong id="detail-item-block-tag-value"></strong></div>
       <div class="detail-row"><span class="detail-label">Quantity</span><strong id="detail-item-count"></strong></div>
       <button class="equip-item-button" id="detail-equip-button" type="button" hidden>Equip</button><button class="duplicate-button" id="detail-duplicate-button" type="button">Duplicate</button>
@@ -634,6 +642,6 @@
     <button class="menu-button" id="map-open" type="button" data-nav-target="map" aria-label="Open Map" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⌖</span><span>Map</span></button>
   </nav>
   </div>
-  <script type="module" src="./src/main.js?v=block-hp-precision-20261226"></script>
+  <script type="module" src="./src/main.js?v=biome-tag-inventory-buff-encyclopedia-20261226"></script>
 </body>
 </html>
