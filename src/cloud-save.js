@@ -292,6 +292,31 @@ async function writeCloudManualSave(slotId, save, user = currentUser) {
     });
   });
 }
+export async function ensureCloudRecoverySave(save, user = currentUser) {
+  if (!save || !user || !syncReady || (currentUser?.uid || null) !== user.uid) return false;
+  validateSave(save);
+  await ensureFirebase();
+  let didWrite = false;
+  await sdk.runTransaction(db, async transaction => {
+    if ((currentUser?.uid || null) !== user.uid) {
+      throw new Error("The Google Account changed before Recovery Save could be synchronized.");
+    }
+    const reference = slotSaveRef(user.uid, "recovery");
+    const snapshot = await transaction.get(reference);
+    const data = snapshot.exists() ? snapshot.data() : null;
+    const existingSave = data ? validateSlotDocument(data) : null;
+    if (existingSave && (existingSave.savedAt || 0) >= (save.savedAt || 0)) return;
+    const revision = Number.isSafeInteger(data?.revision) && data.revision >= 0 ? data.revision : 0;
+    transaction.set(reference, {
+      schemaVersion: 1,
+      revision: revision + 1,
+      gameProgress: save,
+      updatedAt: sdk.serverTimestamp(),
+    });
+    didWrite = true;
+  });
+  return didWrite;
+}
 export async function listManualSaveSlots() {
   const user = currentUser;
   return Promise.all(MANUAL_SAVE_SLOT_IDS.map(async slotId => {
@@ -356,6 +381,9 @@ export async function loadManualSaveSlot(slotId) {
   if (!save) {
     if (cloudError) throw cloudError;
     return null;
+  }
+  if (user && (currentUser?.uid || null) !== user.uid) {
+    throw new Error("The Google Account changed while loading this save slot.");
   }
   if (useCloud && user) {
     try { writeLocalManualSave(slotId, save, user.uid); } catch {}
