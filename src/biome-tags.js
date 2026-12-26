@@ -27,7 +27,7 @@ export const BIOME_TAG_NAMES = Object.freeze({
   sunken_sea_ocean_monument:"Ocean Monument", volcano_lava_fields:"Lava Fields",
   nether:"Nether", twilight_forest:"Twilight Forest", wasteland:"Wasteland", aether:"Aether",
   dwarven_mines:"Dwarven Mines", the_end:"The End", dragon_rift:"Dragon Rift", moon:"Moon",
-  mars:"Mars", neptune:"Neptune", death_star:"Death Star", primal_earth:"Primal Earth",
+  mars:"Mars", neptune:"Neptune", death_star:"Death Planet", primal_earth:"Primal Earth",
   sun:"Sun", cosmos:"Cosmos",
 });
 export function normalizeBiomeTags(tags) {
