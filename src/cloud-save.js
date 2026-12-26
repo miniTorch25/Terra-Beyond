@@ -260,6 +260,9 @@ async function readCloudManualSave(slotId, user = currentUser) {
     throw new Error("The Google Account changed while loading this save slot.");
   }
   const snapshot = await sdk.getDoc(slotSaveRef(user.uid, slotId));
+  if ((currentUser?.uid || null) !== user.uid) {
+    throw new Error("The Google Account changed while loading this save slot.");
+  }
   if (!snapshot.exists()) return null;
   return validateSlotDocument(snapshot.data());
 }
@@ -275,6 +278,9 @@ async function writeCloudManualSave(slotId, save, user = currentUser) {
       throw new Error("The Google Account changed before this save slot could be written.");
     }
     const snapshot = await transaction.get(reference);
+    if ((currentUser?.uid || null) !== user.uid) {
+      throw new Error("The Google Account changed while saving this slot.");
+    }
     const data = snapshot.exists() ? snapshot.data() : null;
     if (data) validateSlotDocument(data);
     const revision = Number.isSafeInteger(data?.revision) && data.revision >= 0 ? data.revision : 0;
@@ -295,6 +301,17 @@ export async function listManualSaveSlots() {
     if (user) {
       try { cloudSave = await readCloudManualSave(slotId, user); }
       catch { cloudReadFailed = true; }
+      // A save made while offline or before Cloud sync became ready is uploaded
+      // when this account can safely reach its own slot document again.
+      if (!cloudReadFailed && syncReady && localSave
+        && (!cloudSave || (localSave.savedAt || 0) > (cloudSave.savedAt || 0))) {
+        try {
+          await writeCloudManualSave(slotId, localSave, user);
+          cloudSave = localSave;
+        } catch {
+          cloudReadFailed = true;
+        }
+      }
     }
     const useCloud = Boolean(cloudSave && (!localSave || (cloudSave.savedAt || 0) >= (localSave.savedAt || 0)));
     const save = useCloud ? cloudSave : localSave;
