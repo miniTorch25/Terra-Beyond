@@ -121,7 +121,9 @@ test("More menu keeps Google Account save and removes Backup and Delete actions"
   await page.locator("#more-back").click();
   await page.locator("#more-option-account").click();
   await expect(page.locator("#more-title")).toHaveText("Google Account");
-  await expect(page.locator("#save-game-now")).toBeVisible();
+  await expect(page.locator("[data-manual-save]")).toHaveCount(3);
+  await expect(page.locator("[data-manual-load]")).toHaveCount(3);
+  await expect(page.locator("#save-game-now")).toHaveCount(0);
   await expect(page.locator("#download-game-backup")).toHaveCount(0);
   await expect(page.locator("#restore-game-backup")).toHaveCount(0);
   await expect(page.locator("#delete-game-data")).toHaveCount(0);
