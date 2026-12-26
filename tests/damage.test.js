@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getPlayerDamageStats, getBlockDamage, getMobDamage, formatDamage, getNonZeroDamageStats, applyMultiPrestigeBlockDamagePenalty } from "../src/damage.js";
+import { getPlayerDamageStats, getBlockDamage, getMobDamage, formatDamage, formatHp, getNonZeroDamageStats, applyMultiPrestigeBlockDamagePenalty } from "../src/damage.js";
 
 test("default damage remains 1", () => {
   assert.deepEqual(getPlayerDamageStats(), { baseDamage: 1, blockDamage: 0, mobDamage: 0 });
@@ -40,6 +40,15 @@ test("Diamond Pick retains its base Block Damage; drop multiplication is handled
 test("damage formatter omits trailing zeroes", () => {
   assert.equal(formatDamage(2), "2");
   assert.equal(formatDamage(1.25), "1.25");
+});
+
+test("block HP formatter displays no more than three decimal places without hiding tiny positive HP", () => {
+  assert.equal(formatHp(100), "100");
+  assert.equal(formatHp(12.34567), "12.346");
+  assert.equal(formatHp(12.34), "12.34");
+  assert.equal(formatHp(0.0014), "0.001");
+  assert.equal(formatHp(0.0004), "<0.001");
+  assert.equal(formatHp(0), "0");
 });
 
 test("damage details list bonuses and omit zero stats", () => {
