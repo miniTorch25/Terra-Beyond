@@ -183,7 +183,9 @@ test("Hide Locked Biome Recipe also controls Furnace previews without unlocking 
   await expect(lockedRecipe.locator("small").filter({ hasText: "Biome locked" })).toBeVisible();
 
   await page.reload();
-  await openFurnace(page);
+  // The app restores the last open Workbench page during startup. Do not
+  // toggle it again through openFurnace(), which would close the restored panel.
+  await expect(page.locator("#furnace-workspace")).toBeVisible();
   await expect(lockedRecipe).toBeVisible();
   await expect(lockedRecipe).toBeDisabled();
 });
