@@ -17,6 +17,7 @@ import "../furnace.test.js";
 import "../inventory-state.test.js";
 import "../item-hotbar.test.js";
 import "../inventory.test.js";
+import "../biome-tags.test.js";
 import "../liquid-system.test.js";
 import "../toast-crafting.test.js";
 import "../toast-state.test.js";

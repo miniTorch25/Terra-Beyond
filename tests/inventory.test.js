@@ -19,8 +19,8 @@ import { ITEM_TAGS, hasItemTag, hasAnyItemTag } from "../src/item-tags.js";
 import { RECIPES } from "../src/workbench.js";
 import { FURNACE_ALL_RECIPES } from "../src/furnace.js";
 
-test("inventory categories use the requested six-category order", () => {
-  assert.deepEqual(INVENTORY_CATEGORIES.map(({ id }) => id), ["item", "liquid", "tool", "sword", "artifact", "skill_tree"]);
+test("Inventory uses four pages after combining Liquid into Item and Sword into Tool", () => {
+  assert.deepEqual(INVENTORY_CATEGORIES.map(({ id }) => id), ["item", "tool", "artifact", "skill_tree"]);
 });
 
 test("Plains Natural and Crafted items use the requested order and shared folder", () => {
@@ -43,6 +43,8 @@ test("Tundra contains Sapphire with its other biome items and tools", () => {
 test("liquids are shared globally instead of being biome-specific", () => {
   assert.deepEqual(LIQUID_INVENTORY.map(({ id }) => id), ["water", "cold_water", "petrol_can", "liquid_poison", "seawater", "slag"]);
   assert.ok(LIQUID_INVENTORY.every(({ category }) => category === "liquid"));
+  assert.ok(LIQUID_INVENTORY.every(entry => hasItemTag(entry,ITEM_TAGS.ITEM)));
+  assert.ok(LIQUID_INVENTORY.every(entry => hasItemTag(entry,hasItemTag(entry,ITEM_TAGS.CRAFTED) ? ITEM_TAGS.CRAFTED : ITEM_TAGS.NATURAL)));
   assert.equal(INVENTORY_ITEMS.some(({ id }) => id === "fuel"), false);
   assert.equal(getItemDetails("petrol_can").name, "Petrol Can");
   assert.match(getItemDetails("petrol_can").description, /Furnace/);

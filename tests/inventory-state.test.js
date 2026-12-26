@@ -215,22 +215,37 @@ test("invalid Inventory UI preferences cannot overwrite a valid selection", () =
 });
 
 
-test("Inventory stores an independent Click Mode for each category", () => {
- const storage = createInventoryUiStorage();
- let saved = loadInventoryUiState(storage);
- assert.equal(saveInventoryUiState(storage, { category: "tool", action: "equip", actionsByCategory: saved.actionsByCategory }), true);
- saved = loadInventoryUiState(storage);
- assert.equal(saveInventoryUiState(storage, { category: "sword", action: "drag", actionsByCategory: saved.actionsByCategory }), true);
- saved = loadInventoryUiState(storage);
- assert.equal(saveInventoryUiState(storage, { category: "item", action: "info", actionsByCategory: saved.actionsByCategory }), true);
- saved = loadInventoryUiState(storage);
- assert.deepEqual(saved, {
-  category: "item",
-  action: "info",
-  actionsByCategory: { tool: "equip", sword: "drag", item: "info" },
- });
- assert.equal(saveInventoryUiState(storage, { category: "tool", action: saved.actionsByCategory.tool, actionsByCategory: saved.actionsByCategory }), true);
- assert.deepEqual(loadInventoryUiState(storage).actionsByCategory, { tool: "equip", sword: "drag", item: "info" });
+test("Inventory stores an independent Click Mode for each remaining page", () => {
+  const storage = createInventoryUiStorage();
+  let saved = loadInventoryUiState(storage);
+  assert.equal(saveInventoryUiState(storage, { category: "tool", action: "equip", actionsByCategory: saved.actionsByCategory }), true);
+  saved = loadInventoryUiState(storage);
+  assert.equal(saveInventoryUiState(storage, { category: "artifact", action: "drag", actionsByCategory: saved.actionsByCategory }), true);
+  saved = loadInventoryUiState(storage);
+  assert.equal(saveInventoryUiState(storage, { category: "item", action: "info", actionsByCategory: saved.actionsByCategory }), true);
+  saved = loadInventoryUiState(storage);
+  assert.deepEqual(saved, {
+   category: "item",
+   action: "info",
+   actionsByCategory: { tool: "equip", artifact: "drag", item: "info" },
+  });
+  assert.equal(saveInventoryUiState(storage, { category: "tool", action: saved.actionsByCategory.tool, actionsByCategory: saved.actionsByCategory }), true);
+  assert.deepEqual(loadInventoryUiState(storage).actionsByCategory, { tool: "equip", artifact: "drag", item: "info" });
+});
+
+test("Inventory migrates removed Liquid and Sword pages while preserving the selected Click Mode", () => {
+  const liquidStorage = createInventoryUiStorage({
+   [INVENTORY_UI_STORAGE_KEY]: JSON.stringify({ category: "liquid", action: "duplicate", actionsByCategory: { item:"drop", liquid:"duplicate", tool:"info" } }),
+  });
+  assert.deepEqual(loadInventoryUiState(liquidStorage), {
+   category:"item", action:"duplicate", actionsByCategory:{item:"duplicate",tool:"info"},
+  });
+  const swordStorage = createInventoryUiStorage({
+   [INVENTORY_UI_STORAGE_KEY]: JSON.stringify({ category: "sword", action: "drag", actionsByCategory: { tool:"equip", sword:"drag" } }),
+  });
+  assert.deepEqual(loadInventoryUiState(swordStorage), {
+   category:"tool", action:"drag", actionsByCategory:{tool:"drag"},
+  });
 });
 
 test("Inventory migrates the previous single-category Click Mode preference", () => {

@@ -11,6 +11,7 @@ import {
   getMiningCooldownMs,
   isFurnaceWorking,
   getCurseOfRegressionsBuff,
+  BUFF_ENCYCLOPEDIA,
 } from "../src/buffs.js";
 
 const workingFurnace = {
@@ -19,6 +20,18 @@ const workingFurnace = {
   burningFuelItemId: "coal",
   fuelRemainingSeconds: 4,
 };
+
+test("Buff Encyclopedia lists every implemented Buff with complete information, regardless of active state", () => {
+  assert.deepEqual(BUFF_ENCYCLOPEDIA.map(buff => buff.id), [
+    "warm","heat","freezing","hot","suffocation","peaceful","curse-of-regressions",
+  ]);
+  for (const buff of BUFF_ENCYCLOPEDIA) {
+    assert.ok(buff.name && buff.icon && buff.effect && buff.mechanics && buff.condition, buff.id);
+    assert.ok(Array.isArray(buff.biomes) && buff.biomes.length > 0, buff.id);
+    assert.ok(["available","conditional","coming-soon"].includes(buff.status), buff.id);
+  }
+  assert.equal(BUFF_ENCYCLOPEDIA.find(buff => buff.id === "curse-of-regressions").status,"conditional");
+});
 
 test("Warm only exists while the Furnace is actively processing with burning fuel", () => {
   assert.equal(isFurnaceWorking(workingFurnace), true);
