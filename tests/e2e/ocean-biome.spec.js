@@ -102,7 +102,7 @@ test("Sunken Sea unlocks at Prestige 5, loads its sprites, and exposes its order
   for (const id of ["prismarine_pick", "sodium_pick", "aquamarine_pick", "chromarine_pick"]) {
     await expect(drawer.locator('[data-item-id="' + id + '"] .inventory-item-button')).toHaveCount(1);
   }
-  await navigateToCategory(page, "sword");
+  
   for (const id of ["prismarine_sword", "chromium_sword", "inconel_sword", "chromarine_sword"]) {
     await expect(drawer.locator('[data-item-id="' + id + '"] .inventory-item-button')).toHaveCount(1);
   }

@@ -94,7 +94,7 @@ test("Jungle inventory shows the registered assets and weapon progression", asyn
   for (const id of ["nickel_alloy_pick", "jade_pick", "titanium_pick"]) {
     await expect(drawer.locator('[data-item-id="' + id + '"] .inventory-item-button')).toHaveCount(1);
   }
-  await navigateToCategory(page, "sword");
+  
   for (const id of ["nickel_sword", "jade_sword", "titanium_sword"]) {
     await expect(drawer.locator('[data-item-id="' + id + '"] .inventory-item-button')).toHaveCount(1);
   }
@@ -136,9 +136,8 @@ test("Omnidraw Syringe dismantles a Jungle Spike Trap and collects both drops", 
   await expect(page.locator("#helper-text")).toContainText(/\d+ Liquid Poison and \d+ Raw Iron/);
 
   await page.locator("#inventory-open").click();
-  await navigateToCategory(page, "liquid");
-  await expect(page.locator('.liquid-inventory [data-item-id="liquid_poison"] .item-count')).toHaveText("1");
   await navigateToCategory(page, "item");
+  await expect(page.locator('[data-biome-drawer="jungle"] .inventory-slot[data-item-id="liquid_poison"] .item-count')).toHaveText("1");
   await expect(page.locator('[data-biome-drawer="cave"] [data-item-id="raw_iron"] .item-count')).toHaveText("1");
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
   expect(saved.inventoryCounts.liquid_poison).toBe(1);

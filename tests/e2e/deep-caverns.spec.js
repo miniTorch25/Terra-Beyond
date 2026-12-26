@@ -99,7 +99,7 @@ test("Deep Caverns inventory assets load and Omnidraw Syringe can be equipped", 
   await expect(page.locator("#detail-item-count")).toBeHidden();
   await page.keyboard.press("Escape");
 
-  await navigateToCategory(page, "sword");
+  
   for (const id of ["lapis_sword", "gold_sword", "tungsten_sword", "diamond_sword"]) {
     await expect(page.locator('[data-item-id="' + id + '"] .inventory-item-button')).toHaveCount(1);
   }
