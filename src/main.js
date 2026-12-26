@@ -3210,27 +3210,30 @@ function renderCloudAccount(user) {
     : "G";
 }
 function updateCloudAutoSaveCountdown() {
-  const countdown = document.querySelector("#cloud-auto-save-countdown");
-  if (!countdown) return;
+  const countdowns = document.querySelectorAll("#cloud-auto-save-countdown, [data-cloud-auto-save-countdown]");
+  if (countdowns.length === 0) return;
+  const signedIn = !cloudSignOutButton.hidden;
   const remainingMs = getAutoSaveCountdownMs();
-  if (remainingMs === null) {
-    // Keep the account-side indicator visible while signed in, even when
-    // Cloud Save is still connecting or a save conflict needs to be resolved.
-    // Do not show a misleading countdown until automatic syncing is ready.
-    const signedIn = !cloudSignOutButton.hidden;
+  let label = "";
+  if (signedIn && remainingMs === null) {
+    // Auto Save cannot run until Cloud Save is ready or the player resolves
+    // the Choose Game Progress prompt. Keep a numeric zero visible instead
+    // of hiding the indicator or presenting a false running countdown.
+    label = " · Auto Save paused · 00:00";
+  } else if (signedIn) {
+    const totalSeconds = Math.ceil(remainingMs / 1000);
+    if (totalSeconds <= 0) {
+      label = " · Auto Save due · 00:00";
+    } else {
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      label = " · Auto Save in " + String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
+    }
+  }
+  countdowns.forEach(countdown => {
+    countdown.textContent = label;
     countdown.hidden = !signedIn;
-    countdown.textContent = signedIn ? " · Auto Save waiting for sync" : "";
-    return;
-  }
-  const totalSeconds = Math.ceil(remainingMs / 1000);
-  if (totalSeconds <= 0) {
-    countdown.textContent = " · Auto Save due";
-  } else {
-    const minutes = Math.floor(totalSeconds / 60);
-    const seconds = totalSeconds % 60;
-    countdown.textContent = " · Auto Save in " + String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
-  }
-  countdown.hidden = false;
+  });
 }
 window.setInterval(updateCloudAutoSaveCountdown, 1000);
 function showCloudConflict(cloudSave, updatedAt, legacySave = null, isInitial = false) {
