@@ -35,6 +35,45 @@ service cloud.firestore {
       allow delete: if request.auth != null && request.auth.uid == userId;
     }
 
+
+    match /users/{userId}/saveSlots/{slotId} {
+      function validSlotId() {
+        return slotId == "manual-1"
+          || slotId == "manual-2"
+          || slotId == "manual-3"
+          || slotId == "recovery";
+      }
+      function validSlot() {
+        return request.auth != null
+          && request.auth.uid == userId
+          && validSlotId()
+          && request.resource.data.keys().hasOnly([
+            "schemaVersion",
+            "revision",
+            "gameProgress",
+            "updatedAt"
+          ])
+          && request.resource.data.keys().hasAll([
+            "schemaVersion",
+            "revision",
+            "gameProgress",
+            "updatedAt"
+          ])
+          && request.resource.data.schemaVersion == 1
+          && request.resource.data.revision is int
+          && request.resource.data.revision >= 1
+          && request.resource.data.gameProgress is map
+          && request.resource.data.gameProgress.version == 1
+          && request.resource.data.updatedAt is timestamp;
+      }
+      allow get: if request.auth != null && request.auth.uid == userId && validSlotId();
+      allow list: if false;
+      allow create: if validSlot() && request.resource.data.revision == 1;
+      allow update: if validSlot()
+        && request.resource.data.revision == resource.data.get('revision', 0) + 1;
+      allow delete: if request.auth != null && request.auth.uid == userId && validSlotId();
+    }
+
     // No other collection is used by the game client.
     match /{document=**} {
       allow read, write: if false;
