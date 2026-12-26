@@ -293,7 +293,7 @@ async function writeCloudManualSave(slotId, save, user = currentUser) {
   });
 }
 export async function ensureCloudRecoverySave(save, user = currentUser) {
-  if (!save || !user || !syncReady || (currentUser?.uid || null) !== user.uid) return false;
+  if (!save || !user || (currentUser?.uid || null) !== user.uid) return false;
   validateSave(save);
   await ensureFirebase();
   let didWrite = false;
