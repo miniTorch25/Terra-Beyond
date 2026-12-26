@@ -3214,8 +3214,12 @@ function updateCloudAutoSaveCountdown() {
   if (!countdown) return;
   const remainingMs = getAutoSaveCountdownMs();
   if (remainingMs === null) {
-    countdown.hidden = true;
-    countdown.textContent = "";
+    // Keep the account-side indicator visible while signed in, even when
+    // Cloud Save is still connecting or a save conflict needs to be resolved.
+    // Do not show a misleading countdown until automatic syncing is ready.
+    const signedIn = !cloudSignOutButton.hidden;
+    countdown.hidden = !signedIn;
+    countdown.textContent = signedIn ? " · Auto Save waiting for sync" : "";
     return;
   }
   const totalSeconds = Math.ceil(remainingMs / 1000);
