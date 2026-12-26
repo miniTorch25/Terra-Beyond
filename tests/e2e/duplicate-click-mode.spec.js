@@ -22,7 +22,7 @@ async function openInventory(page, { counts = { item_grass: 1, water: 2 }, catal
   }, { counts, catalystBalance });
   await page.goto("/");
   await page.locator("#inventory-open").click();
-  if (category === "liquid") await navigateToCategory(page, "liquid");
+  if (category === "tool") await navigateToCategory(page, "tool");
   await expect(page.locator("#inventory-click-mode")).toHaveText("Click Mode: Drop");
   await page.locator("#inventory-click-mode").click();
   await expect(page.locator("#inventory-click-mode")).toHaveText("Click Mode: Info");
@@ -42,7 +42,7 @@ test("Duplicate Click Mode immediately spends 1 IC and adds 20 Item copies", asy
 });
 
 test("Duplicate Click Mode duplicates Liquid prototypes through the same click action", async ({ page }) => {
-  await openInventory(page, { category: "liquid" });
+  await openInventory(page);
   await page.locator('.inventory-slot[data-item-id="water"] .inventory-item-button').click();
   await expect(page.locator('.inventory-slot[data-item-id="water"] .item-count')).toHaveText("22");
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
