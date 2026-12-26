@@ -87,3 +87,32 @@ test("guest manual saves remain available on this device after refresh", async (
   await page.locator('[data-manual-load="manual-1"]').click();
   await expect(page.locator("#hp-current")).toHaveText("5");
 });
+
+test("Auto Save remains usable on older Firestore rules while manual slots stay safely local", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__TB_E2E_DENY_SAVE_SLOTS__ = true;
+    Math.random = () => 0.3;
+  });
+  page.on("dialog", dialog => dialog.accept());
+  await page.goto("/");
+  await openGoogleAccount(page);
+
+  const uid = "terra-beyond-e2e-user";
+  await expect.poll(() => page.evaluate(accountId => Boolean(
+    localStorage.getItem("__tb_e2e_firestore_user_save:" + accountId)
+  ), uid)).toBe(true);
+
+  await page.locator("#mine-button").click();
+  const hp = Number(await page.locator("#hp-current").textContent());
+  await expect.poll(() => page.evaluate(accountId => {
+    const raw = localStorage.getItem("__tb_e2e_firestore_user_save:" + accountId);
+    return raw ? JSON.parse(raw).gameProgress.blockHp : null;
+  }, uid)).toBe(hp);
+
+  await page.locator('[data-manual-save="manual-1"]').click();
+  await expect.poll(() => page.evaluate(() => Boolean(
+    localStorage.getItem("terra-beyond-manual-save:terra-beyond-e2e-user:manual-1")
+  ))).toBe(true);
+  await expect(page.locator('[data-manual-slot-status="manual-1"]')).toContainText("Cloud unavailable");
+  await expect(page.locator('[data-manual-load="manual-1"]')).toBeEnabled();
+});
