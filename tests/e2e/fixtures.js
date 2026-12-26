@@ -68,6 +68,11 @@ export function doc(db, ...segments) {
   };
 }
 export async function getDoc(reference) {
+  if (reference.slotId && window.__TB_E2E_DENY_SAVE_SLOTS__) {
+    const error = new Error("Mock Firestore save slot permission denied.");
+    error.code = "permission-denied";
+    throw error;
+  }
   if (window.__TB_E2E_FIRESTORE_GET_DOC_ERROR__) {
     throw new Error("Mock Cloud Save read failed.");
   }
@@ -80,6 +85,11 @@ export async function getDoc(reference) {
   return { exists: () => Boolean(value), data: () => value };
 }
 export async function setDoc(reference, value) {
+  if (reference.slotId && window.__TB_E2E_DENY_SAVE_SLOTS__) {
+    const error = new Error("Mock Firestore save slot permission denied.");
+    error.code = "permission-denied";
+    throw error;
+  }
   if (window.__TB_E2E_FIRESTORE_SET_DOC_ERROR__) {
     throw new Error("Mock Cloud Save write failed.");
   }
