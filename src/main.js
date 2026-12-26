@@ -23,7 +23,7 @@ import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./sav
 import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, getSkillNodeResetPreview, refundSkillNodePoints, upgradeSkill } from "./skill-tree.js?v=auto-artifact-crafting-20261223";
 import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown, getSkillPointRecoveryPreview, restoreMissingPrestigeSkillPoints } from "./skill-points.js?v=cloud-save-recovery-20261224";
 import { withTimeout } from "./async-timeout.js?v=cloud-action-timeout-20261224";
-import { prepareCloudSession, getLocalCloudBackup, backupAutoSaveLocally, backupCloudSaveLocally, clearGuestCloudBackup, listManualSaveSlots, saveManualSaveSlot, loadManualSaveSlot, ensureCloudRecoverySave, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=recovery-restore-fallback-20261226";
+import { prepareCloudSession, getLocalCloudBackup, backupAutoSaveLocally, backupCloudSaveLocally, clearGuestCloudBackup, listManualSaveSlots, saveManualSaveSlot, loadManualSaveSlot, ensureCloudRecoverySave, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, getAutoSaveCountdownMs, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=recovery-restore-fallback-20261226";
 import { hasItemTag, hasAnyItemTag, getInventoryCategoryTag } from "./item-tags.js?v=item-tags-system-20261224";
 import { getBlockTags } from "./block-tags.js?v=block-tags-20261225";
 import { getBiomeTags, getBiomeTagNames } from "./biome-tags.js?v=biome-tags-20261226";
@@ -3204,10 +3204,31 @@ function renderCloudAccount(user) {
   cloudSignInButton.hidden = Boolean(user);
   cloudSignOutButton.hidden = !user;
   cloudAccountUser.textContent = user ? (user.displayName || user.email || "Google account connected") : "Not signed in";
+  updateCloudAutoSaveCountdown();
   document.querySelector("#cloud-account-avatar").textContent = user
     ? (user.displayName || user.email || "G").trim().charAt(0).toUpperCase()
     : "G";
 }
+function updateCloudAutoSaveCountdown() {
+  const countdown = document.querySelector("#cloud-auto-save-countdown");
+  if (!countdown) return;
+  const remainingMs = getAutoSaveCountdownMs();
+  if (remainingMs === null) {
+    countdown.hidden = true;
+    countdown.textContent = "";
+    return;
+  }
+  const totalSeconds = Math.ceil(remainingMs / 1000);
+  if (totalSeconds <= 0) {
+    countdown.textContent = " · Auto Save due";
+  } else {
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    countdown.textContent = " · Auto Save in " + String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
+  }
+  countdown.hidden = false;
+}
+window.setInterval(updateCloudAutoSaveCountdown, 1000);
 function showCloudConflict(cloudSave, updatedAt, legacySave = null, isInitial = false) {
   pendingCloudSave = cloudSave;
   pendingLegacySave = legacySave;
