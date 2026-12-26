@@ -270,6 +270,15 @@ function validateSlotDocument(data) {
   validateSave(data.gameProgress);
   return data.gameProgress;
 }
+async function readCloudRecoveryCandidate(user) {
+  if (!user) return null;
+  if ((currentUser?.uid || null) !== user.uid) throw new Error("The Google Account changed before Recovery Save could be checked.");
+  const snapshot = await sdk.getDoc(slotSaveRef(user.uid, "recovery"));
+  if ((currentUser?.uid || null) !== user.uid) throw new Error("The Google Account changed while Recovery Save was being checked.");
+  if (!snapshot.exists()) return null;
+  const data = snapshot.data();
+  return { save: validateSlotDocument(data), updatedAt: data.updatedAt?.toDate?.() || null };
+}
 async function readCloudManualSave(slotId, user = currentUser) {
   if (!user || !isManualSaveSlotId(slotId)) return null;
   await ensureFirebase();
@@ -492,23 +501,31 @@ export async function prepareCloudSession(legacySave = null) {
       };
     }
     const snapshot = await sdk.getDoc(saveRef(user.uid));
-    if (!snapshot.exists()) {
-      return {
-        user,
-        gameSave: localCandidate,
-        legacySave: null,
-        source: localCandidate ? "legacy" : "new",
-        legacyMigrated: false,
-        updatedAt: null,
-        error: null,
-      };
+    let data = snapshot.exists() ? snapshot.data() : null;
+    let autoSaveError = null;
+    if (data) {
+      cloudRevision = Number.isSafeInteger(data.revision) && data.revision >= 0 ? data.revision : 0;
+      try {
+        if (data.schemaVersion !== 1 || !data.gameProgress) throw new Error("The Cloud Save format is not supported by this version of Terra Beyond.");
+        validateSave(data.gameProgress);
+      } catch (error) { autoSaveError = error; data = null; }
+    } else cloudRevision = 0;
+    if (!data) {
+      const recoveryCandidate = await readCloudRecoveryCandidate(user);
+      if (recoveryCandidate) {
+        const recoveredSave = recoveryCandidate.save;
+        const hasNewerLocalProgress = Boolean(localCandidate && (localCandidate.savedAt || 0) > (recoveredSave.savedAt || 0) && !sameDurableGuestProgress(localCandidate, recoveredSave));
+        backupOnHold = hasNewerLocalProgress;
+        return {
+          user, gameSave: recoveredSave, cloudSave: recoveredSave,
+          legacySave: hasNewerLocalProgress ? localCandidate : null,
+          source: "recovery", revision: cloudRevision, legacyMigrated: false,
+          updatedAt: recoveryCandidate.updatedAt, error: null, recoveryRestored: true,
+        };
+      }
+      if (autoSaveError) throw new Error(autoSaveError.message + " Recovery Save is also unavailable.");
+      return { user, gameSave: localCandidate, legacySave: null, source: localCandidate ? "legacy" : "new", legacyMigrated: false, updatedAt: null, error: null };
     }
-    const data = snapshot.data();
-    cloudRevision = Number.isSafeInteger(data.revision) && data.revision >= 0 ? data.revision : 0;
-    if (data.schemaVersion !== 1 || !data.gameProgress) {
-      throw new Error("The Cloud Save format is not supported by this version of Terra Beyond.");
-    }
-    validateSave(data.gameProgress);
     const updatedAt = data.updatedAt?.toDate?.() || null;
     // Compare device clock with device clock; server time is only a fallback.
     const cloudSavedAt = data.gameProgress.savedAt || updatedAt?.getTime?.() || 0;
@@ -895,7 +912,7 @@ export function initializeCloudSave({
             status(initialSession.error + " Cloud synchronization is paused; your existing device save was preserved when available.", "error");
             return;
           }
-          if (initialSession?.source === "cloud") {
+          if (initialSession?.source === "cloud" || initialSession?.source === "recovery") {
             if (initialSession.legacySave) {
               // Keep the device save until the player explicitly chooses
               // Cloud or legacy progress from the conflict dialog.
@@ -909,7 +926,7 @@ export function initializeCloudSave({
             sessionOwnerUid = user.uid;
             lastSuccessfulSaveAt = Date.now();
             restoreHandler(initialSession.gameSave, initialSession.updatedAt);
-            status("Cloud Save loaded successfully.", "saved");
+            status(initialSession.recoveryRestored ? "Auto Save was unavailable. Your world was restored from Recovery Save." : "Cloud Save loaded successfully.", "saved");
             return;
           }
           if (initialSession?.legacyMigrated) {
@@ -964,6 +981,16 @@ async function handleUserChange(user, changeVersion) {
     if (!isCurrentAuthChange(user, changeVersion)) return;
     if (!snapshot.exists()) {
       cloudRevision = 0;
+      const recoveryCandidate = await readCloudRecoveryCandidate(user);
+      if (!isCurrentAuthChange(user, changeVersion)) return;
+      if (recoveryCandidate) {
+        restoreHandler(recoveryCandidate.save, recoveryCandidate.updatedAt);
+        if (!isCurrentAuthChange(user, changeVersion)) return;
+        syncReady = true; sessionOwnerUid = user.uid; lastSuccessfulSaveAt = Date.now();
+        legacyMigratedHandler();
+        status("Auto Save was not found. Your world was restored from Recovery Save.", "saved");
+        return;
+      }
       if (sessionOwnerUid && sessionOwnerUid !== user.uid) {
         legacyMigratedHandler(true);
         status("This Google Account has no Cloud Save. Starting a separate game session…", "loading");
@@ -981,10 +1008,21 @@ async function handleUserChange(user, changeVersion) {
     }
     const data = snapshot.data();
     cloudRevision = Number.isSafeInteger(data.revision) && data.revision >= 0 ? data.revision : 0;
-    if (data.schemaVersion !== 1 || !data.gameProgress) {
-      throw new Error("The Cloud Save format is not supported by this version of Terra Beyond.");
+    let autoSave = null;
+    try {
+      if (data.schemaVersion !== 1 || !data.gameProgress) throw new Error("The Cloud Save format is not supported by this version of Terra Beyond.");
+      validateSave(data.gameProgress); autoSave = data.gameProgress;
+    } catch (autoSaveError) {
+      const recoveryCandidate = await readCloudRecoveryCandidate(user);
+      if (!isCurrentAuthChange(user, changeVersion)) return;
+      if (!recoveryCandidate) throw new Error(autoSaveError.message + " Recovery Save was not found.");
+      restoreHandler(recoveryCandidate.save, recoveryCandidate.updatedAt);
+      if (!isCurrentAuthChange(user, changeVersion)) return;
+      syncReady = true; sessionOwnerUid = user.uid; lastSuccessfulSaveAt = Date.now();
+      legacyMigratedHandler();
+      status("Auto Save is damaged. Your world was restored from Recovery Save.", "saved");
+      return;
     }
-    validateSave(data.gameProgress);
     if (!isCurrentAuthChange(user, changeVersion)) return;
     // A guest session has no owning account. Do not silently replace its
     // progress with an existing Cloud Save when the player signs in.
@@ -993,7 +1031,7 @@ async function handleUserChange(user, changeVersion) {
       status("A Cloud Save and your current guest progress both exist. Choose which progress to keep.", "conflict");
       return;
     }
-    restoreHandler(data.gameProgress, data.updatedAt?.toDate?.() || null);
+    restoreHandler(autoSave, data.updatedAt?.toDate?.() || null);
     if (!isCurrentAuthChange(user, changeVersion)) return;
     syncReady = true;
     sessionOwnerUid = user.uid;
