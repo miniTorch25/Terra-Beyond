@@ -3931,7 +3931,7 @@ elements.craftQuantityControls?.addEventListener("click",event=>{
   selectedCraftQuantity=button.dataset.craftQuantity;
   renderWorkbench();
 });
-elements.workbenchRecipes.addEventListener("click",e=>{const info=e.target.closest("[data-recipe-info]");if(info){e.preventDefault();e.stopPropagation();openRecipeDetails(info.dataset.recipeInfo);return;}const b=e.target.closest("[data-recipe-craft]");if(b&&!b.disabled)handleCraftRecipe(b.dataset.recipeCraft,Number(b.dataset.craftAmount));});
+elements.workbenchRecipes.addEventListener("click",e=>{const info=e.target.closest("[data-recipe-info]");if(info){e.preventDefault();e.stopPropagation();openRecipeDetails(info.dataset.recipeInfo);return;}const b=e.target.closest("[data-recipe-craft]");if(b){if(!b.disabled)handleCraftRecipe(b.dataset.recipeCraft,Number(b.dataset.craftAmount));return;}const card=e.target.closest(".recipe-card[data-recipe]");const craftButton=card?.querySelector("[data-recipe-craft]");if(craftButton&&!craftButton.disabled)handleCraftRecipe(craftButton.dataset.recipeCraft,Number(craftButton.dataset.craftAmount));});
 elements.recipeDetailClose.addEventListener("click",closeRecipeDetails);
 elements.recipeDetailOverlay.addEventListener("click",event=>{if(event.target===elements.recipeDetailOverlay)closeRecipeDetails();});
 elements.recipeDetailCard.addEventListener("click",event=>event.stopPropagation());
