@@ -553,7 +553,7 @@ test("Crafting cards display materials, requirements, adaptive names, and linked
       imageCenterOffset:Math.abs((imageRect.left+imageRect.width/2)-(imageButtonRect.left+imageButtonRect.width/2))
     };
   });
-  expect(geometry.buttonWidth).toBe(28);
+  expect(geometry.buttonWidth).toBe(20);
   expect(geometry.rightGap).toBeCloseTo(8,0);
   expect(geometry.cardHeight).toBe(88);
   expect(geometry.iconFrameWidth).toBe(44);
@@ -566,7 +566,7 @@ test("Crafting cards display materials, requirements, adaptive names, and linked
 
   await page.setViewportSize({width:768,height:900});
   const desktopButtonWidth=await recipe.locator(".recipe-info-button").evaluate(button=>button.getBoundingClientRect().width);
-  expect(desktopButtonWidth).toBe(28);
+  expect(desktopButtonWidth).toBe(20);
   await page.setViewportSize({width:375,height:812});
 
   await recipe.locator(".recipe-more-materials").click();
@@ -583,7 +583,7 @@ test("Crafting cards display materials, requirements, adaptive names, and linked
   await expect(page.locator("#recipe-detail-name")).toHaveText("Picking Gloves");
   await page.locator("#recipe-detail-close").click();
 
-  await recipe.locator(".recipe-card-action").click();
+  await recipe.locator(".recipe-card-content").click();
   await expect(page.locator("#helper-text")).toContainText("Crafted Picking Gloves ×1");
   await expect(page.locator("#recipe-detail-overlay")).toBeHidden();
   await expect(recipe).toHaveCount(0);
