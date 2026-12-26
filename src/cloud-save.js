@@ -510,21 +510,37 @@ export async function prepareCloudSession(legacySave = null) {
         validateSave(data.gameProgress);
       } catch (error) { autoSaveError = error; data = null; }
     } else cloudRevision = 0;
-    if (!data) {
-      const recoveryCandidate = await readCloudRecoveryCandidate(user);
+    if (!data && !localCandidate) {
+      let recoveryCandidate = null;
+      let recoveryReadError = null;
+      try {
+        recoveryCandidate = await readCloudRecoveryCandidate(user);
+      } catch (error) {
+        // Older Firestore rules may allow users/{uid} but deny saveSlots.
+        // A missing Recovery document must not prevent the legacy Auto Save
+        // flow from starting on those installations.
+        if (String(error?.code || "").endsWith("permission-denied")) recoveryReadError = error;
+        else throw error;
+      }
       if (recoveryCandidate) {
-        const recoveredSave = recoveryCandidate.save;
-        const hasNewerLocalProgress = Boolean(localCandidate && (localCandidate.savedAt || 0) > (recoveredSave.savedAt || 0) && !sameDurableGuestProgress(localCandidate, recoveredSave));
-        backupOnHold = hasNewerLocalProgress;
         return {
-          user, gameSave: recoveredSave, cloudSave: recoveredSave,
-          legacySave: hasNewerLocalProgress ? localCandidate : null,
-          source: "recovery", revision: cloudRevision, legacyMigrated: false,
-          updatedAt: recoveryCandidate.updatedAt, error: null, recoveryRestored: true,
+          user, gameSave: recoveryCandidate.save, cloudSave: recoveryCandidate.save,
+          legacySave: null, source: "recovery", revision: cloudRevision,
+          legacyMigrated: false, updatedAt: recoveryCandidate.updatedAt,
+          error: null, recoveryRestored: true,
         };
       }
-      if (autoSaveError) throw new Error(autoSaveError.message + " Recovery Save is also unavailable.");
-      return { user, gameSave: localCandidate, legacySave: null, source: localCandidate ? "legacy" : "new", legacyMigrated: false, updatedAt: null, error: null };
+      if (autoSaveError) {
+        const recoveryMessage = recoveryReadError ? " Recovery Save could not be accessed with the current Firestore rules." : " Recovery Save is also unavailable.";
+        throw new Error(autoSaveError.message + recoveryMessage);
+      }
+    }
+    if (!data) {
+      return {
+        user, gameSave: localCandidate, legacySave: null,
+        source: localCandidate ? "legacy" : "new",
+        legacyMigrated: false, updatedAt: null, error: null,
+      };
     }
     const updatedAt = data.updatedAt?.toDate?.() || null;
     // Compare device clock with device clock; server time is only a fallback.
@@ -629,6 +645,10 @@ export function setCloudSaveIntervalMinutes(minutes) {
   clearQueuedSaveTimer();
   scheduleQueuedSave();
   return saveIntervalMinutes;
+}
+export function getAutoSaveCountdownMs() {
+  if (!currentUser || !syncReady || !Number.isFinite(lastSuccessfulSaveAt)) return null;
+  return Math.max(0, lastSuccessfulSaveAt + getAutoSaveIntervalMs() - Date.now());
 }
 
 export function queueCloudSave(save, intervalMinutes = saveIntervalMinutes) {
