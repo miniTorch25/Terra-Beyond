@@ -4740,8 +4740,12 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) persistGameProgress({ flush: true });
 });
 window.addEventListener("online", () => {
-  if (isCloudSyncReady()) persistGameProgress({ flush: true });
-  else retryCloudConnection().catch(error => setCloudStatus(error instanceof Error ? error.message : "Could not reconnect to Cloud Save.", "error"));
+  if (isCloudSyncReady()) {
+    persistGameProgress({ flush: true });
+    refreshManualSaveSlots();
+  } else {
+    retryCloudConnection().catch(error => setCloudStatus(error instanceof Error ? error.message : "Could not reconnect to Cloud Save.", "error"));
+  }
 });
 
 setGameLoadingStage("Finishing setup...", "Preparing the world view and game controls.");
