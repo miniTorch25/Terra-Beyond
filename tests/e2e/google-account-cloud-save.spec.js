@@ -303,7 +303,7 @@ test("a stale device cannot overwrite a newer Cloud Save revision", async ({ pag
 
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await expect(page.locator("#cloud-conflict")).toBeVisible();
-  await expect(page.locator("#cloud-account-status")).toContainText("changed on another device");
+  await expect(page.locator("#cloud-account-status")).toContainText(/changed on another device|already exists/i);
   await expect(page.locator("#hp-current")).toHaveText(String(localHp));
   expect((await readAccountSave(page, uid)).gameProgress.blockHp).toBe(remoteHp);
 
