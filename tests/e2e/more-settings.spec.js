@@ -107,6 +107,9 @@ test("More menu keeps Google Account save and removes Backup and Delete actions"
   await page.locator("#more-open").click();
   await expect(page.locator("#more-title")).toHaveText("More");
   await expect(page.locator("#more-menu")).toBeVisible();
+  const optionColumns = await page.locator(".more-option-list").evaluate(element => getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length);
+  expect(optionColumns).toBe(2);
+  await expect(page.locator("#more-menu .more-option-copy small")).toHaveCount(0);
   await expect(page.locator("#more-menu .more-option")).toHaveCount(7);
   await expect(page.locator("#more-option-account")).toBeVisible();
   await expect(page.locator("#more-option-backup")).toHaveCount(0);
