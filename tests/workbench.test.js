@@ -96,14 +96,16 @@ test("Ice Pick recipe consumes 12 Ice Shard, 6 Spruce Wood and 12 Grass with no 
  assert.equal(r.inventoryState.counts.ice_pick,1);
  assert.ok(r.workbenchState.craftedRecipes.has("ice_pick"));
 });
-test("Sapphire Pick requires Ice Pick and consumes 24 Sapphire and 12 Spruce Wood",()=>{
+test("Sapphire Pick requires Ice Pick and consumes 6 Sapphire and 12 Spruce Wood",()=>{
  const recipe=RECIPES.tool.find(r=>r.id==="sapphire_pick");
- assert.deepEqual(recipe.materials,{sapphire:24,spruce_wood:12});
+ assert.deepEqual(recipe.materials,{sapphire:6,spruce_wood:12});
  assert.deepEqual(recipe.requirements,{ice_pick:1});
- const missing=craftRecipe(unlocked(),invWith({sapphire:24,spruce_wood:12}),"sapphire_pick");
+ const missing=craftRecipe(unlocked(),invWith({sapphire:6,spruce_wood:12}),"sapphire_pick");
  assert.equal(missing.success,false);assert.equal(missing.reason,"missing-requirements");
- const craftedIce=craftRecipe(unlocked(),invWith({ice_shard:12,spruce_wood:6,item_grass:12,sapphire:24}),"ice_pick");
- const r=craftRecipe(craftedIce.workbenchState,{...craftedIce.inventoryState,counts:{...craftedIce.inventoryState.counts,sapphire:24,spruce_wood:12}},"sapphire_pick");
+ const missingSapphire=craftRecipe(unlocked(),invWith({sapphire:5,spruce_wood:12,ice_pick:1}),"sapphire_pick");
+ assert.equal(missingSapphire.success,false);assert.equal(missingSapphire.reason,"missing-materials");
+ const craftedIce=craftRecipe(unlocked(),invWith({ice_shard:12,spruce_wood:6,item_grass:12,sapphire:6}),"ice_pick");
+ const r=craftRecipe(craftedIce.workbenchState,{...craftedIce.inventoryState,counts:{...craftedIce.inventoryState.counts,sapphire:6,spruce_wood:12}},"sapphire_pick");
  assert.equal(r.success,true);
  assert.equal(r.inventoryState.counts.sapphire,0);assert.equal(r.inventoryState.counts.spruce_wood,0);
  assert.equal(r.inventoryState.counts.ice_pick,1);
