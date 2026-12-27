@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#18251f">
+  <title>Terra Beyond — Block Mining Prototype</title>
+  <link rel="stylesheet" href="./biome-theme.css?v=20261224">
+  <link rel="stylesheet" href="./styles.css?v=more-grid-20261227">
+  <link rel="stylesheet" href="./artifact-hotbar.css?v=dynamite-count-position-20261201">
+  <link rel="stylesheet" href="./item-hotbar.css?v=item-hotbar-unequip-20261218">
+<link rel="stylesheet" href="./workbench.css?v=recipe-card-polish-20261226">
+  <link rel="stylesheet" href="./loading-screen.css?v=boot-loading-screen-20261202">
+</head>
+<body class="is-game-loading" aria-busy="true">
+  <section class="game-loading-screen" id="game-loading-screen" role="status" aria-live="polite" aria-label="Loading Terra Beyond">
+    <div class="game-loading-content">
+      <h1 class="game-loading-title">Loading...</h1>
+      <p class="game-loading-message" id="game-loading-message">Starting Terra Beyond...</p>
+      <p class="game-loading-detail" id="game-loading-detail">Loading biome, block, item and recipe data.</p>
+    </div>
+  </section>
+  <div id="game-app-content" inert aria-hidden="true">
+  <button class="ic-balance" type="button" aria-label="Infinity Catalyst balance. Tap to show the full amount" aria-pressed="false"><span class="ic-symbol">✧</span><span id="ic-balance">100M</span><small>IC</small></button>
+  <button class="buff-bar" id="buff-bar" type="button" aria-label="Open Buff details" hidden></button>
+  <section class="buff-details-overlay" id="buff-details-overlay" aria-hidden="true" hidden>
+    <article class="buff-details-card" role="dialog" aria-modal="true" aria-labelledby="buff-details-title">
+      <div class="buff-details-heading">
+        <div><p class="eyebrow">ACTIVE EFFECTS</p><h2 id="buff-details-title">Buffs</h2></div>
+        <button class="buff-details-close" id="buff-details-close" type="button" aria-label="Close Buff details">×</button>
+      </div>
+      <div class="buff-details-list" id="buff-details-list"></div>
+    </article>
+  </section>
+  <section class="toast-notifications" id="toast-notifications" aria-label="Notifications" aria-live="polite" aria-relevant="additions"></section>
+  <section class="toast-encyclopedia-discoveries" id="toast-encyclopedia-discoveries" aria-label="Encyclopedia discoveries" aria-live="polite" aria-relevant="additions"></section>
+  <section class="toast-drop-log" id="toast-drop-log" aria-label="Mined item drops" aria-live="polite" aria-relevant="additions"></section>
+  <main class="game-shell">
+    <header class="topbar">
+      <div class="brand-mark" aria-hidden="true">TB</div>
+      <div>
+        <p class="eyebrow">M25TB · PROTOTYPE 01</p>
+        <h1>Terra Beyond</h1>
+      </div>
+    </header>
+
+    <section class="mine-panel" aria-labelledby="mine-title">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow" id="current-biome-label">PLAINS BIOME</p>
+          <h2 id="mine-title">Block Mining</h2>
+        </div>
+        <span class="status-pill"><span class="status-dot"></span> Mining</span>
+      </div>
+
+      <div class="block-stage">
+        <span class="water-puddle" id="water-puddle" aria-label="Liquid source" hidden></span>
+        <span class="liquid-source-percent" id="liquid-source-percent" aria-live="polite" hidden></span>
+        <button class="block-target" id="mine-button" type="button" aria-label="Mine the current block">
+          <span class="block-art">
+            <img class="block-image" id="block-image" src="./sprites/block/plains/grass.png" alt="">
+            <img class="damage-image" id="damage-image" hidden src="./sprites/environment/destroy_stage_0.png" alt="">
+          </span>
+          <span class="tap-hint">CLICK TO MINE</span>
+        </button>
+      </div>
+
+      <div class="block-info">
+        <div>
+          <p class="eyebrow">CURRENT BLOCK</p>
+          <h3 id="block-name">Grass</h3>
+        </div>
+        <div class="hp-readout"><strong id="hp-current">5</strong><span>/</span><span id="hp-max">5</span><small>HP</small></div>
+      </div>
+      <div class="hp-track" role="progressbar" id="hp-progress" aria-label="Block health" aria-valuemin="0" aria-valuemax="5" aria-valuenow="5">
+        <div class="hp-fill" id="hp-fill"></div>
+      </div>
+      <section class="equipment-hotbar" id="equipment-hotbar" aria-label="Tool and weapon quick slots"><div class="equipment-hotbar-headings"><span>TOOL</span><span>WEAPON</span></div><div class="equipment-hotbar-slots" id="equipment-hotbar-slots" role="group" aria-label="Three Tool and three Weapon slots"></div></section>
+      <section class="artifact-hotbar" id="artifact-hotbar" aria-label="Artifact quick slots">
+        <div class="artifact-hotbar-slots" id="artifact-hotbar-slots" role="group" aria-label="Six equipped artifact slots"></div>
+      </section>
+      <section class="item-hotbar" id="item-hotbar" aria-label="Item and Liquid quick slots">
+        <div class="item-hotbar-heading"><span>ITEM HOTBAR</span><small>Tap to use · Double-tap to drop</small></div>
+        <div class="item-hotbar-slots" id="item-hotbar-slots" role="group" aria-label="Six Item Hotbar slots"></div>
+      </section>
+      <p class="helper-text" id="helper-text" aria-live="polite">One tap, one tiny geological disagreement.</p>
+    </section>
+
+    <section class="rules-panel" aria-label="Mining rules">
+      <div class="rule-item"><span class="rule-icon">✦</span><span>Base Dmg</span><strong id="base-damage">1</strong></div>
+      <div class="rule-item"><span class="rule-icon">▦</span><span>Block Dmg</span><strong id="block-damage">0</strong></div>
+      <div class="rule-item"><span class="rule-icon">⚔</span><span>Mob Dmg</span><strong id="mob-damage">0</strong></div>
+    </section>
+    <footer>Early prototype · Mining and random block respawn only</footer>
+  </main>
+
+  <section class="inventory-panel navigation-panel" id="inventory-panel" data-nav-panel="inventory" aria-labelledby="inventory-title" aria-hidden="true" hidden>
+    <div class="inventory-heading">
+      <h2 id="inventory-title">Inventory</h2>
+      <div class="inventory-heading-actions"><button class="ui-half-toggle" type="button" data-ui-half="inventory" aria-label="Split Inventory to half screen" aria-pressed="false">↕</button><button class="ui-position-toggle" type="button" data-ui-position="inventory" aria-label="Move Inventory to top half" disabled>↑</button><button class="inventory-close" id="inventory-close" type="button" aria-label="Close inventory">×</button></div>
+    </div>
+    <div class="inventory-controls">
+      <div class="inventory-navigation" id="inventory-navigation" role="group" aria-label="Inventory navigation">
+        <button class="inventory-nav-arrow" id="inventory-category-previous" type="button" aria-label="Previous Inventory category">◀</button>
+        <button class="inventory-page-menu-toggle" id="inventory-page-menu-toggle" type="button" aria-label="Open Inventory page menu" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">☰</span></button>
+        <div class="inventory-category-label" id="inventory-category-label" aria-live="polite">Item [1/4]</div>
+        <div class="inventory-mode-control" id="inventory-mode-control">
+          <button class="inventory-mode-toggle" id="inventory-click-mode" type="button" aria-label="Click Mode: Drop" aria-pressed="false">Click Mode: Drop</button>
+          <div class="inventory-mode-indicators" id="inventory-mode-indicators" aria-hidden="true"></div>
+        </div>
+        <button class="inventory-nav-arrow" id="inventory-category-next" type="button" aria-label="Next Inventory category">▶</button>
+      </div>
+    </div>
+    <section class="inventory-page-menu-overlay" id="inventory-page-menu" aria-hidden="true" hidden>
+      <article class="inventory-page-menu-card" id="inventory-page-menu-dialog" role="dialog" aria-modal="true" aria-labelledby="inventory-page-menu-title" tabindex="-1">
+        <div class="inventory-page-menu-heading">
+          <div><p class="eyebrow">QUICK NAVIGATION</p><h3 id="inventory-page-menu-title">Inventory Pages</h3></div>
+          <button class="inventory-page-menu-close" id="inventory-page-menu-close" type="button" aria-label="Close Inventory page menu">×</button>
+        </div>
+        <p class="inventory-page-menu-hint">Choose a page and skip the walking. Your thumb has places to be.</p>
+        <div class="inventory-page-menu-options" role="group" aria-label="Inventory pages">
+          <button class="inventory-page-option" type="button" data-inventory-category="item"><span class="inventory-page-option-number">01</span><span>Item</span></button>
+          <button class="inventory-page-option" type="button" data-inventory-category="tool"><span class="inventory-page-option-number">02</span><span>Tool</span></button>
+          <button class="inventory-page-option" type="button" data-inventory-category="artifact"><span class="inventory-page-option-number">03</span><span>Artifact</span></button>
+          <button class="inventory-page-option" type="button" data-inventory-category="skill_tree"><span class="inventory-page-option-number">04</span><span>Skill Tree</span></button>
+        </div>
+      </article>
+    </section>
+    <div class="inventory-content" id="inventory-content"></div>
+  </section>
+
+  <section class="map-panel navigation-panel" id="map-panel" data-nav-panel="map" aria-labelledby="map-title" aria-hidden="true" hidden>
+    <div class="inventory-heading"><h2 id="map-title">Map</h2><div class="inventory-heading-actions"><button class="inventory-close" type="button" data-panel-close aria-label="Close Map">×</button></div></div>
+    <div class="map-mode-tabs" role="tablist" aria-label="Map categories">
+      <button type="button" data-map-mode="biome" class="is-active" aria-pressed="true">Biome</button>
+      <button type="button" data-map-mode="prestige" aria-pressed="false">Prestige <small>Reset &amp; Rewards</small></button>
+      <button type="button" data-map-mode="ascension" aria-pressed="false">Ascension <small>Coming Soon</small></button>
+    </div>
+    <p class="map-intro">Pick a destination. The rocks are not going to mine themselves.</p>
+    <div class="map-act-tabs" role="tablist" aria-label="Biome acts">
+      <button type="button" data-map-act="1" class="is-active" aria-pressed="true">Act 1</button>
+      <button type="button" data-map-act="2" aria-pressed="false">Act 2</button>
+      <button type="button" data-map-act="3" aria-pressed="false">Act 3</button>
+      <button type="button" data-map-act="4" aria-pressed="false">Act 4</button>
+    </div>
+    <div class="biome-list" id="biome-list"></div>
+  </section>
+
+  <section class="simple-panel navigation-panel workbench-panel" id="craft-panel" data-nav-panel="craft" aria-labelledby="craft-title" aria-hidden="true" hidden>
+    <div class="inventory-heading"><h2 id="craft-title">Workbench</h2><div class="inventory-heading-actions"><button class="inventory-close" type="button" data-panel-close aria-label="Close Workbench">×</button><button class="ui-half-toggle" type="button" data-ui-half="craft" aria-label="Split Workbench to half screen" aria-pressed="false">↕</button><button class="ui-position-toggle" type="button" data-ui-position="craft" aria-label="Move Workbench to top half" disabled>↑</button></div></div>
+    <div class="inventory-controls workbench-controls">
+      <div class="inventory-navigation is-without-mode workbench-navigation" data-workbench-navigation role="group" aria-label="Workbench navigation">
+        <button class="inventory-nav-arrow" type="button" data-workbench-previous aria-label="Previous Workbench page">◀</button>
+        <button class="inventory-page-menu-toggle" type="button" data-workbench-menu-toggle aria-label="Open Workbench page menu" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">☰</span></button>
+        <div class="inventory-category-label" data-workbench-page-label aria-live="polite">Crafting Table [1/3]</div>
+        <button class="inventory-nav-arrow" type="button" data-workbench-next aria-label="Next Workbench page">▶</button>
+      </div>
+      <div class="workbench-crafting-toolbar">
+        
+        <div class="workbench-crafting-controls" id="workbench-crafting-controls" hidden><div class="workbench-tabs" role="tablist" aria-label="Crafting categories"><button type="button" class="workbench-tab is-active" data-craft-category="item" aria-selected="true">Item</button><button type="button" class="workbench-tab" data-craft-category="tool" aria-selected="false">Tool</button><button type="button" class="workbench-tab" data-craft-category="artifact" aria-selected="false">Artifact</button></div><button type="button" id="auto-crafting-artifact-toggle" class="auto-crafting-artifact-toggle" hidden disabled aria-pressed="false">Auto Crafting Artifact · Locked</button><div class="craft-quantity-toolbar"><button type="button" class="craft-quantity-menu-toggle" id="craft-quantity-menu-toggle" aria-label="Show crafting quantities" aria-controls="craft-quantity-controls" aria-expanded="false"><span aria-hidden="true">☰</span></button><div class="craft-quantity-controls" id="craft-quantity-controls" role="group" aria-label="Crafting quantity" hidden><button type="button" data-craft-quantity="1" aria-pressed="true">x1</button><button type="button" data-craft-quantity="5" aria-pressed="false">x5</button><button type="button" data-craft-quantity="25" aria-pressed="false">x25</button><button type="button" data-craft-quantity="100" aria-pressed="false">x100</button><button type="button" data-craft-quantity="max" aria-pressed="false">xMax</button></div></div></div>
+      </div>
+    </div>
+    <div class="workbench-empty workbench-lock-card" id="crafting-table-locked" hidden>
+      <h3>Crafting Table Locked</h3>
+      <p>The Crafting Table is waiting for its unlock fee. Pay up and the recipe cards will appear.</p>
+      <div class="workbench-lock-cost" id="crafting-table-lock-cost"><span class="workbench-lock-cost-title">Cost</span><div class="workbench-lock-cost-items" data-workbench-lock-cost-list="crafting_table"></div></div>
+      <button class="workbench-unlock-button" id="crafting-table-unlock" type="button" data-workbench-unlock="crafting_table">Unlock Crafting Table</button>
+    </div>
+    <section class="workbench-crafting" id="workbench-crafting" hidden><div class="workbench-recipes" id="workbench-recipes"></div></section>
+  </section>
+
+  <section class="item-detail-overlay recipe-detail-overlay" id="recipe-detail-overlay" aria-hidden="true" hidden>
+    <article class="item-detail-card recipe-detail-card" id="recipe-detail-card" role="dialog" aria-modal="true" aria-labelledby="recipe-detail-name" tabindex="-1">
+      <div class="recipe-detail-topline">
+        <div class="detail-item-heading recipe-detail-heading">
+          <img id="recipe-detail-image" src="" alt="">
+          <div><h2 id="recipe-detail-name"></h2><small id="recipe-detail-meta"></small></div>
+        </div>
+        <button class="recipe-detail-close" id="recipe-detail-close" type="button" aria-label="Close recipe details">×</button>
+      </div>
+      <p class="detail-item-description" id="recipe-detail-description"></p>
+      <p class="recipe-detail-status" id="recipe-detail-status" data-state="missing" role="status" aria-live="polite"></p>
+      <section class="recipe-detail-section" aria-labelledby="recipe-detail-materials-title">
+        <span class="detail-label" id="recipe-detail-materials-title">Materials</span>
+        <div class="recipe-detail-cost-list" id="recipe-detail-materials"></div>
+      </section>
+      <section class="recipe-detail-section" aria-labelledby="recipe-detail-requirements-title">
+        <span class="detail-label" id="recipe-detail-requirements-title">Requirements</span>
+        <div class="recipe-detail-cost-list" id="recipe-detail-requirements"></div>
+      </section>
+      <button class="recipe-detail-craft-button" id="recipe-detail-craft" type="button" disabled>Craft ×1</button>
+    </article>
+  </section>
+  <section class="simple-panel navigation-panel workbench-panel furnace-panel" id="furnace-panel" data-nav-panel="furnace" aria-labelledby="furnace-title" aria-hidden="true" hidden>
+    <div class="inventory-heading"><h2 id="furnace-title">Workbench</h2><div class="inventory-heading-actions"><button class="inventory-close" type="button" data-panel-close aria-label="Close Workbench">×</button><button class="ui-half-toggle" type="button" data-ui-half="furnace" aria-label="Split Workbench to half screen" aria-pressed="false">↕</button><button class="ui-position-toggle" type="button" data-ui-position="furnace" aria-label="Move Workbench to top half" disabled>↑</button></div></div>
+    <div class="inventory-controls workbench-controls">
+      <div class="inventory-navigation is-without-mode workbench-navigation" data-workbench-navigation role="group" aria-label="Workbench navigation">
+        <button class="inventory-nav-arrow" type="button" data-workbench-previous aria-label="Previous Workbench page">◀</button>
+        <button class="inventory-page-menu-toggle" type="button" data-workbench-menu-toggle aria-label="Open Workbench page menu" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">☰</span></button>
+        <div class="inventory-category-label" data-workbench-page-label aria-live="polite">Furnace [2/3]</div>
+        <button class="inventory-nav-arrow" type="button" data-workbench-next aria-label="Next Workbench page">▶</button>
+      </div>
+    </div>
+    <div class="workbench-empty workbench-lock-card" id="furnace-locked" hidden>
+      <h3>Furnace Locked</h3>
+      <p>The Furnace is cold, unemployed, and waiting for its unlock fee.</p>
+      <div class="workbench-lock-cost" id="furnace-lock-cost">
+        <span class="workbench-lock-cost-title">Cost</span>
+        <div class="workbench-lock-cost-items" data-workbench-lock-cost-list="furnace"></div>
+      </div>
+      <button class="workbench-unlock-button" id="furnace-unlock" type="button" data-workbench-unlock="furnace">Unlock Furnace</button>
+    </div>
+    <section class="furnace-workspace" id="furnace-workspace" aria-label="Furnace controls" hidden>
+      <div class="furnace-section-heading"><h3>Production Queue</h3><span>3 / 10 Slots · A–J</span></div>
+      <div class="furnace-queue" id="furnace-queue" aria-label="Production queue"></div>
+      <button type="button" class="furnace-cancel-all" id="furnace-cancel-all" disabled>Cancel All</button>
+      <div class="furnace-progress-area"><div class="furnace-progress-track" id="furnace-progress-track" role="progressbar" aria-label="Smelting progress" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0"><span id="furnace-progress-fill"></span></div><span id="furnace-progress-label">Idle</span></div>
+      <div class="furnace-fuel-heading"><h3>Fuel</h3><button type="button" class="furnace-cancel-fuel" id="furnace-cancel-fuel" aria-label="Cancel all queued fuel" disabled>×</button></div>
+      <div class="furnace-fuel-row"><div class="furnace-fuels" id="furnace-fuels"></div></div>
+      <div class="furnace-fuel-area"><div class="furnace-fuel-track" id="furnace-fuel-track" role="progressbar" aria-label="Remaining fuel time" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0"><span id="furnace-fuel-fill"></span></div><span id="furnace-fuel-label">Remaining Fuel: 0s</span></div>
+      <div class="furnace-tabs" id="furnace-tabs" role="tablist" aria-label="Furnace recipe categories">
+        <button type="button" class="furnace-tab is-active" data-furnace-category="common" aria-selected="true">Common</button>
+        <button type="button" class="furnace-tab" data-furnace-category="alloy" aria-selected="false">Alloy</button>
+        <button type="button" class="furnace-tab" data-furnace-category="fuel" aria-selected="false">Fuel</button>
+      </div>
+      <div class="furnace-recipes" id="furnace-recipes"><p class="furnace-empty">Pick a recipe. The Furnace is ready to turn your ingredients into a different pile of ingredients.</p></div>
+      <p class="furnace-selection-hint" id="furnace-selection-hint" aria-live="polite">Choose what to smelt; load fuel separately. The Furnace is talented, not psychic.</p>
+    </section>
+  </section>
+  <section class="simple-panel navigation-panel workbench-panel enchanting-panel" id="enchanting-panel" data-nav-panel="enchanting" aria-labelledby="enchanting-title" aria-hidden="true" hidden>
+    <div class="inventory-heading"><h2 id="enchanting-title">Workbench</h2><div class="inventory-heading-actions"><button class="inventory-close" type="button" data-panel-close aria-label="Close Workbench">×</button><button class="ui-half-toggle" type="button" data-ui-half="enchanting" aria-label="Split Workbench to half screen" aria-pressed="false">↕</button><button class="ui-position-toggle" type="button" data-ui-position="enchanting" aria-label="Move Workbench to top half" disabled>↑</button></div></div>
+    <div class="inventory-controls workbench-controls">
+      <div class="inventory-navigation is-without-mode workbench-navigation" data-workbench-navigation role="group" aria-label="Workbench navigation">
+        <button class="inventory-nav-arrow" type="button" data-workbench-previous aria-label="Previous Workbench page">◀</button>
+        <button class="inventory-page-menu-toggle" type="button" data-workbench-menu-toggle aria-label="Open Workbench page menu" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true">☰</span></button>
+        <div class="inventory-category-label" data-workbench-page-label aria-live="polite">Enchanting Table [3/3]</div>
+        <button class="inventory-nav-arrow" type="button" data-workbench-next aria-label="Next Workbench page">▶</button>
+      </div>
+    </div>
+    <div class="workbench-empty workbench-lock-card workbench-coming-soon" id="enchanting-coming-soon">
+      <h3>Enchanting Table</h3>
+      <p>Coming Soon</p>
+    </div>
+  </section>
+  <section class="inventory-page-menu-overlay" id="workbench-page-menu" aria-hidden="true" hidden>
+    <article class="inventory-page-menu-card" id="workbench-page-menu-dialog" role="dialog" aria-modal="true" aria-labelledby="workbench-page-menu-title" tabindex="-1">
+      <div class="inventory-page-menu-heading">
+        <div><p class="eyebrow">QUICK NAVIGATION</p><h3 id="workbench-page-menu-title">Workbench Pages</h3></div>
+        <button class="inventory-page-menu-close" id="workbench-page-menu-close" type="button" aria-label="Close Workbench page menu">×</button>
+      </div>
+      <p class="inventory-page-menu-hint">Pick a station. The workshop tour is self-guided.</p>
+      <div class="inventory-page-menu-options workbench-page-options" role="group" aria-label="Workbench pages">
+        <button class="inventory-page-option workbench-page-option" type="button" data-workbench-page="crafting_table">
+          <span class="inventory-page-option-number">01</span><span class="workbench-page-option-text"><strong>Crafting Table</strong><small data-workbench-page-cost="crafting_table">Cost: 10 Wood Scrap · 2 Cobble Rock</small></span><span class="workbench-page-option-status" data-workbench-page-status="crafting_table">Locked</span>
+        </button>
+        <button class="inventory-page-option workbench-page-option" type="button" data-workbench-page="furnace">
+          <span class="inventory-page-option-number">02</span><span class="workbench-page-option-text"><strong>Furnace</strong><small data-workbench-page-cost="furnace">Cost: 45 Cobble Rock · 1 Coal</small></span><span class="workbench-page-option-status" data-workbench-page-status="furnace">Locked</span>
+        </button>
+        <button class="inventory-page-option workbench-page-option" type="button" data-workbench-page="enchanting_table">
+          <span class="inventory-page-option-number">03</span><span class="workbench-page-option-text"><strong>Enchanting Table</strong><small data-workbench-page-cost="enchanting_table">Coming Soon</small></span><span class="workbench-page-option-status" data-workbench-page-status="enchanting_table">Coming Soon</span>
+        </button>
+      </div>
+    </article>
+  </section>
+  <section class="simple-panel navigation-panel" id="gear-panel" data-nav-panel="gear" aria-labelledby="gear-title" aria-hidden="true" hidden>
+    <div class="inventory-heading"><h2 id="gear-title">Gear</h2><div class="inventory-heading-actions"><button class="inventory-close" type="button" data-panel-close aria-label="Close Gear">×</button><button class="ui-half-toggle" type="button" data-ui-half="gear" aria-label="Split Gear to half screen" aria-pressed="false">↕</button><button class="ui-position-toggle" type="button" data-ui-position="gear" aria-label="Move Gear to top half" disabled>↑</button></div></div>
+    <div class="player-info-panel"><h3>Player Info</h3><p class="player-info-hint">Carry up to 3 Tools, 3 Swords, and 6 Artifacts. Tool and Sword slots 2–3 are locked until upgraded. Even your pockets have rules.</p><div id="player-equipment" class="player-equipment"></div><section id="gear-auto-equip" class="gear-auto-equip" aria-label="Automatic Equipment"></section><section class="item-hotbar-gear" aria-labelledby="gear-item-hotbar-title"><h4 id="gear-item-hotbar-title">ITEM HOTBAR</h4><p class="item-hotbar-gear-hint">Drag an Item or Liquid here to assign its slot. An occupied slot gets replaced; no committee meeting required.</p><div class="item-hotbar-slots" id="gear-item-hotbar-slots" role="group" aria-label="Six Item Hotbar Gear slots"></div></section><section class="ability-log-panel" aria-labelledby="ability-log-title"><h4 id="ability-log-title">Ability Log</h4><ul id="ability-log" class="ability-log-list"><li>No special abilities yet. The equipment is thinking about it.</li></ul></section><div class="player-info-damage"><div><span>Base Dmg</span><strong id="player-base-damage">1</strong></div><div><span>Block Dmg</span><strong id="player-block-damage">0</strong></div><div><span>Mob Dmg</span><strong id="player-mob-damage">0</strong></div></div></div>
+  </section>
+  <section class="simple-panel navigation-panel" id="more-panel" data-nav-panel="more" aria-labelledby="more-title" aria-hidden="true" hidden>
+    <div class="inventory-heading">
+      <h2 id="more-title">More</h2>
+      <div class="inventory-heading-actions">
+        <button class="station-back" id="more-back" type="button" hidden>← Back</button>
+        <button class="inventory-close" type="button" data-panel-close aria-label="Close More">×</button>
+        <button class="ui-half-toggle" type="button" data-ui-half="more" aria-label="Split More to half screen" aria-pressed="false">↕</button>
+        <button class="ui-position-toggle" type="button" data-ui-position="more" aria-label="Move More to top half" disabled>↑</button>
+      </div>
+    </div>
+
+    <div class="more-menu" id="more-menu" data-more-content="menu">
+      <p class="panel-placeholder">Choose an option.</p>
+      <div class="more-option-list" role="group" aria-label="More options">
+        <button class="more-option" id="more-option-encyclopedia" type="button" data-more-page="encyclopedia">
+          <span class="more-option-icon" aria-hidden="true">▤</span>
+          <span class="more-option-copy"><strong>Encyclopedia</strong></span>
+          <span class="more-option-arrow" aria-hidden="true">›</span>
+        </button>
+        <button class="more-option" id="more-option-account" type="button" data-more-page="account">
+          <span class="more-option-icon" aria-hidden="true">◉</span>
+          <span class="more-option-copy"><strong>Google Account</strong></span>
+          <span class="more-option-arrow" aria-hidden="true">›</span>
+        </button>
+        <button class="more-option" id="more-option-quest" type="button" data-more-page="quest" disabled>
+          <span class="more-option-icon" aria-hidden="true">⚑</span>
+          <span class="more-option-copy"><strong>Quest</strong><span class="more-option-status">Coming Soon</span></span>
+        </button>
+        <button class="more-option" id="more-option-achievement" type="button" data-more-page="achievement" disabled>
+          <span class="more-option-icon" aria-hidden="true">🏆</span>
+          <span class="more-option-copy"><strong>Achievement</strong><span class="more-option-status">Coming Soon</span></span>
+        </button>
+        <button class="more-option" id="more-option-code-entry" type="button" data-more-page="code-entry" disabled>
+          <span class="more-option-icon more-option-code-icon" aria-hidden="true">&lt;/&gt;</span>
+          <span class="more-option-copy"><strong>Code Entry</strong><span class="more-option-status">Coming Soon</span></span>
+        </button>
+        <button class="more-option" id="more-option-language" type="button" data-more-page="language" disabled>
+          <span class="more-option-icon" aria-hidden="true">文</span>
+          <span class="more-option-copy"><strong>Language</strong><span class="more-option-status">Coming Soon</span></span>
+        </button>
+        <button class="more-option" id="more-option-settings" type="button" data-more-page="settings">
+          <span class="more-option-icon" aria-hidden="true">⚙</span>
+          <span class="more-option-copy"><strong>Setting</strong></span>
+          <span class="more-option-arrow" aria-hidden="true">›</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="more-page" data-more-content="account" hidden>
+      <p class="more-page-intro">Sign in with Google to sync game progress across devices. You can also save your current progress manually.</p>
+      <section class="more-section" aria-labelledby="cloud-account-title">
+        <div class="more-section-heading"><span class="more-section-icon" aria-hidden="true">◉</span><div><h3 id="cloud-account-title">Google Account</h3><p>Game progress is stored in your private Cloud Save.</p></div></div>
+        <div class="cloud-account-card">
+          <div class="cloud-account-identity"><span class="cloud-account-avatar" id="cloud-account-avatar">G</span><div><strong>Account</strong><small><span id="cloud-account-user">Not signed in</span><span id="cloud-auto-save-countdown" class="cloud-auto-save-countdown" hidden></span></small></div></div>
+          <p class="cloud-account-status" id="cloud-account-status" role="status" aria-live="polite">Connecting to Firebase…</p>
+          <div class="cloud-account-actions">
+            <button class="more-secondary-button" id="cloud-sign-in" type="button">Sign in with Google</button>
+            <button class="more-secondary-button" id="cloud-sign-out" type="button" hidden>Sign Out</button>
+          </div>
+          <label class="setting-row cloud-save-preference" for="setting-cloud-save-conflict-mode">
+            <span><strong>Automatic Game Progress Selection</strong><small>Choose what to do when Cloud Save and device progress both exist. Disable asks you to choose; the other options select a save automatically.</small></span>
+            <select id="setting-cloud-save-conflict-mode" data-game-setting-select="cloudSaveConflictMode">
+              <option value="disable">Disable</option>
+              <option value="cloud-save">Cloud Save</option>
+              <option value="previous-device-save">Previous Device Save</option>
+            </select>
+          </label>
+          <section class="cloud-conflict" id="cloud-conflict" hidden aria-labelledby="cloud-conflict-title">
+            <h3 id="cloud-conflict-title">Choose Game Progress</h3>
+            <p class="cloud-conflict-countdown">Auto Save status: <strong data-cloud-auto-save-countdown> · Auto Save paused · 00:00</strong></p>
+            <p id="cloud-conflict-description">A Cloud Save already exists for this Google Account. Choose which progress to keep.</p>
+            <p>Current session: <strong id="cloud-local-date">—</strong></p>
+            <p>Cloud Save: <strong id="cloud-remote-date">—</strong></p>
+            <div class="cloud-conflict-actions">
+              <button class="more-secondary-button" id="cloud-keep-local" type="button">Keep Current Session</button>
+              <button class="more-secondary-button" id="cloud-use-remote" type="button">Use Cloud Save</button>
+              <button class="more-secondary-button" id="cloud-import-legacy" type="button" hidden>Use Previous Device Save</button>
+            </div>
+          </section>
+          <section class="save-slot-manager" aria-labelledby="save-slot-manager-title">
+            <div class="save-slot-manager-heading">
+              <h3 id="save-slot-manager-title">Game Save Slots</h3>
+              <p>One automatic save, three manual saves, and one recovery save.</p>
+            </div>
+            <div class="save-slot-system-row">
+              <div class="save-slot-copy"><strong>Auto Save</strong><small>Updates automatically while you play.</small></div>
+              <span id="auto-save-slot-status">Managed automatically.</span>
+            </div>
+            <div class="manual-save-slot" data-manual-slot-row="manual-1">
+              <div class="manual-save-slot-copy"><strong>Manual Save 1</strong><small data-manual-slot-status="manual-1">Checking…</small></div>
+              <div class="manual-save-slot-actions">
+                <button class="more-secondary-button" type="button" data-manual-save="manual-1" data-slot-exists="false" disabled>Save</button>
+                <button class="more-secondary-button" type="button" data-manual-load="manual-1" disabled>Load</button>
+              </div>
+            </div>
+            <div class="manual-save-slot" data-manual-slot-row="manual-2">
+              <div class="manual-save-slot-copy"><strong>Manual Save 2</strong><small data-manual-slot-status="manual-2">Checking…</small></div>
+              <div class="manual-save-slot-actions">
+                <button class="more-secondary-button" type="button" data-manual-save="manual-2" data-slot-exists="false" disabled>Save</button>
+                <button class="more-secondary-button" type="button" data-manual-load="manual-2" disabled>Load</button>
+              </div>
+            </div>
+            <div class="manual-save-slot" data-manual-slot-row="manual-3">
+              <div class="manual-save-slot-copy"><strong>Manual Save 3</strong><small data-manual-slot-status="manual-3">Checking…</small></div>
+              <div class="manual-save-slot-actions">
+                <button class="more-secondary-button" type="button" data-manual-save="manual-3" data-slot-exists="false" disabled>Save</button>
+                <button class="more-secondary-button" type="button" data-manual-load="manual-3" disabled>Load</button>
+              </div>
+            </div>
+            <div class="save-slot-system-row">
+              <div class="save-slot-copy"><strong>Recovery Save</strong><small>Used automatically to recover after a refresh or unexpected interruption.</small></div>
+              <span id="recovery-save-slot-status">Managed automatically.</span>
+            </div>
+          </section>
+          <p class="cloud-account-note">Auto Save and Recovery Save are managed automatically. Manual saves are stored separately for each Google Account and synchronize across devices when Cloud Save access is available. While signed out or Cloud is unavailable, manual saves remain on this device.</p>
+          <p class="cloud-account-note">Gameplay settings and interface layout preferences remain on this device.</p>
+        </div>
+
+      </section>
+    </div>
+
+    <div class="more-page encyclopedia-page" data-more-content="encyclopedia" hidden>
+      <div id="encyclopedia-options">
+        <p class="more-page-intro">Discover the local wildlife and local rocks. The rocks are currently winning.</p>
+        <div class="more-option-list" role="group" aria-label="Encyclopedia categories">
+          <button class="more-option" type="button" data-encyclopedia-view="blocks">
+            <span class="more-option-icon" aria-hidden="true">▦</span>
+            <span class="more-option-copy"><strong>Block Encyclopedia</strong><small>Browse each biome's blocks, stats, and drops. Geological gossip lives here.</small></span>
+            <span class="more-option-arrow" aria-hidden="true">›</span>
+          </button>
+          <button class="more-option" type="button" data-encyclopedia-view="creatures" disabled>
+            <span class="more-option-icon" aria-hidden="true">♟</span>
+            <span class="more-option-copy"><strong>Creature Encyclopedia</strong><small>Discover the creatures of Terra Beyond.</small></span>
+            <span class="more-option-status">Coming Soon</span>
+          </button>
+          <button class="more-option" type="button" data-encyclopedia-view="buffs">
+            <span class="more-option-icon" aria-hidden="true">✧</span>
+            <span class="more-option-copy"><strong>Buff Encyclopedia</strong><small>Read all Buff effects, mechanics, conditions, and biomes.</small></span>
+            <span class="more-option-arrow" aria-hidden="true">›</span>
+          </button>
+        </div>
+      </div>
+      <section id="block-encyclopedia-content" hidden>
+        <p class="more-page-intro">Select a discovered block to inspect its health, drops, and hangout locations.</p>
+        <div class="inventory-content" id="block-encyclopedia-list"></div>
+      </section>
+      <section id="creature-encyclopedia-content" hidden>
+        <div class="inventory-coming-soon" role="status"><strong>Coming Soon</strong></div>
+      </section>
+      <section id="buff-encyclopedia-content" hidden>
+        <p class="more-page-intro">Browse every catalogued Buff, including effects that are not currently active. Each entry explains its effect, operation, trigger conditions, and biome coverage.</p>
+        <div class="buff-encyclopedia-list" id="buff-encyclopedia-list"></div>
+      </section>
+    </div>
+
+    <div class="more-page" data-more-content="settings" hidden>
+      <p class="more-page-intro">Adjust gameplay feedback, world behavior, and interface preferences.</p>
+      <section class="more-section" aria-labelledby="settings-title">
+        <div class="more-section-heading"><span class="more-section-icon" aria-hidden="true">⚙</span><div><h3 id="settings-title">Gameplay Settings</h3><p>Personalize how Terra Beyond behaves.</p></div></div>
+        <label class="setting-row" for="setting-cloud-save-interval">
+          <span><strong>Cloud Save Interval</strong><small>Automatically save changed progress to your Google Account at this interval. Save Game Now remains available.</small></span>
+          <select id="setting-cloud-save-interval" data-game-setting-select="cloudSaveIntervalMinutes">
+            <option value="1">1 minute</option>
+            <option value="3">3 minutes</option>
+            <option value="5">5 minutes</option>
+            <option value="15">15 minutes</option>
+          </select>
+        </label>
+        <label class="setting-row" for="setting-mining-feedback"><span><strong>Mining Feedback</strong><small>Show damage and mining messages below the block.</small></span><input id="setting-mining-feedback" type="checkbox" data-game-setting="showMiningFeedback" checked></label>
+        <label class="setting-row" for="setting-drop-notifications"><span><strong>Drop Notifications</strong><small>Show an item notification when a block is mined.</small></span><input id="setting-drop-notifications" type="checkbox" data-game-setting="showDropNotifications" checked></label>
+        <label class="setting-row" for="setting-discovery-toast"><span><strong>Discovery Toast</strong><small>Show a green notification when a new block is discovered in the Encyclopedia.</small></span><input id="setting-discovery-toast" type="checkbox" data-game-setting="showDiscoveryToast" checked></label>
+        <label class="setting-row" for="setting-damage-overlay"><span><strong>Block Damage Overlay</strong><small>Show cracks on a block as its HP decreases.</small></span><input id="setting-damage-overlay" type="checkbox" data-game-setting="showDamageOverlay" checked></label>
+        <label class="setting-row" for="setting-liquid-protection"><span><strong>Preserve Liquid Sources</strong><small>Prevent mining blocks that contain a liquid source, so it cannot be lost accidentally.</small></span><input id="setting-liquid-protection" type="checkbox" data-game-setting="protectLiquidSources"></label>
+        <div class="setting-range-group" aria-label="Liquid source appearance">
+          <label class="setting-range-row" for="setting-liquid-source-height">
+            <span><strong>Liquid Source Size</strong><small>Change the height of the liquid background inside the block area.</small></span>
+            <span class="setting-range-control"><output id="setting-liquid-source-height-value" for="setting-liquid-source-height" data-setting-output="liquidSourceHeight">48%</output><input id="setting-liquid-source-height" type="range" min="5" max="100" step="1" value="48" data-game-setting-range="liquidSourceHeight"></span>
+          </label>
+          <label class="setting-range-row" for="setting-liquid-source-offset">
+            <span><strong>Liquid Source Vertical Position</strong><small>Positive values move it up; negative values move it down.</small></span>
+            <span class="setting-range-control"><output id="setting-liquid-source-offset-value" for="setting-liquid-source-offset" data-setting-output="liquidSourceOffset">0%</output><input id="setting-liquid-source-offset" type="range" min="-50" max="50" step="1" value="0" data-game-setting-range="liquidSourceOffset"></span>
+          </label>
+        </div>
+        <label class="setting-row" for="setting-item-magnet"><span><strong>Item Magnet</strong><small>Slowly pull nearby matching dropped items toward each other. Items still merge automatically when close enough.</small></span><input id="setting-item-magnet" type="checkbox" data-game-setting="magnetizeWorldItems"></label>
+        <label class="setting-row" for="setting-always-show-artifacts"><span><strong>Always Show Artifacts</strong><small>Show Artifact items in Inventory even when their source biome has not been unlocked.</small></span><input id="setting-always-show-artifacts" type="checkbox" data-game-setting="alwaysShowArtifacts" checked></label>
+        <label class="setting-row" for="setting-hide-locked-biome-items"><span><strong>Hide Locked Biome Items</strong><small>Hide items from biomes you have not unlocked yet. Turn this off to preview locked inventories. Always Show Artifacts can still reveal artifacts from locked biomes.</small></span><input id="setting-hide-locked-biome-items" type="checkbox" data-game-setting="hideLockedBiomeItems" checked></label>
+        <label class="setting-row" for="setting-hide-locked-biome-recipe"><span><strong>Hide Locked Biome Recipe</strong><small>Hide Crafting Table recipes from biomes you have not unlocked yet. Turn this off to preview locked recipes.</small></span><input id="setting-hide-locked-biome-recipe" type="checkbox" data-game-setting="hideLockedBiomeRecipe" checked></label>
+        <label class="setting-row" for="setting-hide-upcoming-biomes"><span><strong>Hide Upcoming Biomes</strong><small>Show only the next locked biome in the Map until it is unlocked. Previously unlocked biomes remain visible.</small></span><input id="setting-hide-upcoming-biomes" type="checkbox" data-game-setting="hideUpcomingBiomes" checked></label>
+        <label class="setting-row" for="setting-show-crafted-recipe"><span><strong>Show Crafted Recipe</strong><small>Show tool and artifact recipes you have already crafted on the Crafting Table.</small></span><input id="setting-show-crafted-recipe" type="checkbox" data-game-setting="showCraftedRecipe"></label>
+        <label class="setting-row" for="setting-hide-duplicate-mode"><span><strong>Hide Duplicate Mode</strong><small>Hide Duplicate from the Item and Liquid Click Mode cycle. Turn this off to duplicate items directly from Inventory.</small></span><input id="setting-hide-duplicate-mode" type="checkbox" data-game-setting="hideDuplicateMode" checked></label>
+        <button class="more-secondary-button" id="reset-panel-layouts" type="button">Restore Default Panel Layouts</button>
+      </section>
+      <section class="more-section more-danger-section" aria-labelledby="game-data-management-title">
+        <div class="more-section-heading"><span class="more-section-icon" aria-hidden="true">!</span><div><h3 id="game-data-management-title">Data Management</h3><p>Start Terra Beyond again from a completely empty game save.</p></div></div>
+        <p class="more-warning">This permanently deletes gameplay progress from this device session and the Cloud Save belonging to the Google Account currently signed in. Other Google Accounts, gameplay settings, panel layouts, and display preferences are not changed.</p>
+        <button class="more-secondary-button" id="reset-all-game-progress" type="button">Reset All Game Progress</button>
+      </section>
+    </div>
+  </section>
+
+  <section class="biome-unlock-overlay" id="biome-unlock-overlay" aria-hidden="true" hidden>
+    <article class="biome-unlock-dialog" role="dialog" aria-modal="true" aria-labelledby="biome-unlock-title" aria-describedby="biome-unlock-question">
+      <h2 id="biome-unlock-title">Unlock Biome</h2>
+      <div class="biome-unlock-costs" id="biome-unlock-costs"></div>
+      <p id="biome-unlock-question">Do you want to unlock this biome?</p>
+      <div class="biome-unlock-actions">
+        <button id="biome-unlock-confirm" type="button">Confirm</button>
+        <button id="biome-unlock-cancel" type="button">Cancel</button>
+      </div>
+    </article>
+  </section>
+
+  <section class="biome-unlock-overlay cloud-sign-out-overlay" id="cloud-sign-out-overlay" aria-hidden="true" hidden>
+    <article class="biome-unlock-dialog cloud-sign-out-dialog" role="dialog" aria-modal="true" aria-labelledby="cloud-sign-out-title" aria-describedby="cloud-sign-out-warning">
+      <h2 id="cloud-sign-out-title">Sign Out?</h2>
+      <p id="cloud-sign-out-warning">Signing out clears the current game session from this website. Your latest progress is saved to Cloud Save before the account is signed out. If saving fails, you will remain signed in.</p>
+      <div class="cloud-sign-out-details">
+        <div class="cloud-sign-out-item is-cleared">
+          <strong>Current game session will be cleared</strong>
+          <span>Progress currently loaded in the website, including inventory, equipment, currency, biome unlocks, crafting, and mining progress, will be removed from this browser session.</span>
+        </div>
+        <div class="cloud-sign-out-item is-kept">
+          <strong>Cloud Save will remain</strong>
+          <span>Progress saved to this Google Account stays in the cloud and will be restored when you sign in to the same account again.</span>
+        </div>
+        <div class="cloud-sign-out-item is-kept">
+          <strong>Settings and layout will remain</strong>
+          <span>Gameplay settings and panel layout preferences will remain on this device.</span>
+        </div>
+      </div>
+      <p>While signed out, new game progress is temporary and is not saved to this device. Sign in again to keep it.</p>
+      <div class="biome-unlock-actions">
+        <button id="cloud-sign-out-confirm" class="cloud-sign-out-confirm" type="button">Confirm</button>
+        <button id="cloud-sign-out-cancel" class="cloud-sign-out-cancel" type="button">Cancel</button>
+      </div>
+    </article>
+  </section>
+
+  <section class="prestige-confirm-overlay game-reset-overlay" id="game-reset-warning-overlay" aria-hidden="true" hidden>
+    <article class="prestige-confirm-dialog game-reset-dialog" role="dialog" aria-modal="true" aria-labelledby="game-reset-warning-title">
+      <h2 id="game-reset-warning-title">Reset All Game Progress?</h2>
+      <p>This will erase the current gameplay save, including Inventory, currency, biome unlocks, Skill Tree, Prestige, Encyclopedia discoveries, equipment, Hotbars, Crafting, Furnace queues, Artifacts, mining statistics, and world progress.</p>
+      <p>Gameplay settings, panel layouts, and UI/display preferences will remain unchanged.</p>
+      <div class="prestige-confirm-actions">
+        <button id="game-reset-warning-cancel" type="button">Cancel</button>
+        <button id="game-reset-warning-continue" type="button">Continue</button>
+      </div>
+    </article>
+  </section>
+  <section class="prestige-confirm-overlay game-reset-overlay" id="game-reset-final-overlay" aria-hidden="true" hidden>
+    <article class="prestige-confirm-dialog game-reset-dialog" role="dialog" aria-modal="true" aria-labelledby="game-reset-final-title">
+      <h2 id="game-reset-final-title">Are You Absolutely Sure?</h2>
+      <p>Your current game progress and the Cloud Save for the Google Account currently signed in will be permanently deleted. This action cannot be undone.</p>
+      <div class="prestige-confirm-actions">
+        <button id="game-reset-final-back" type="button">Go Back</button>
+        <button id="game-reset-final-continue" type="button">Continue</button>
+      </div>
+    </article>
+  </section>
+  <section class="prestige-confirm-overlay game-reset-overlay" id="game-reset-type-overlay" aria-hidden="true" hidden>
+    <article class="prestige-confirm-dialog game-reset-dialog" role="dialog" aria-modal="true" aria-labelledby="game-reset-type-title">
+      <h2 id="game-reset-type-title">Delete Everything?</h2>
+      <p>To confirm this irreversible reset, type <strong>DELETE</strong> exactly as shown. No progress will be cleared unless Cloud Save deletion is verified first.</p>
+      <label class="game-reset-phrase-label" for="game-reset-confirmation-word">Type DELETE to confirm</label>
+      <input id="game-reset-confirmation-word" class="game-reset-phrase-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="DELETE">
+      <p id="game-reset-processing-status" class="game-reset-processing-status" role="status" aria-live="polite">Waiting for confirmation.</p>
+      <div class="prestige-confirm-actions">
+        <button id="game-reset-type-back" type="button">Go Back</button>
+        <button id="game-reset-permanent-button" type="button" disabled>Permanently Delete All Progress</button>
+      </div>
+    </article>
+  </section>
+  <section class="prestige-confirm-overlay" id="prestige-confirm-overlay" aria-hidden="true" hidden>
+    <article class="prestige-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="prestige-confirm-title">
+      <h2 id="prestige-confirm-title">Confirm Prestige?</h2>
+      <p>Prestige will permanently clear your carried progress:</p>
+      <ul>
+        <li>All inventory items, liquids, tools, weapons and artifacts</li>
+        <li>Every item and all smelting progress inside the Furnace</li>
+        <li>All items currently dropped in the world</li>
+        <li>Equipped gear and crafted item unlocks</li>
+      </ul>
+      <section class="prestige-multi-controls" id="prestige-multi-controls" hidden>
+        <label for="prestige-count-select">Prestige at once</label>
+        <select id="prestige-count-select" aria-describedby="prestige-multi-limit">
+          <option value="1">1× Prestige</option>
+        </select>
+        <small id="prestige-multi-limit">Maximum: ×1</small>
+      </section>
+      <p class="prestige-confirm-reward" id="prestige-confirm-reward">You will gain +1 Prestige and +5 Skill Tree Points. All biome unlocks will be reset, so their costs must be paid again. Your Infinity Catalyst balance will remain.</p>
+      <p class="prestige-penalty-preview" id="prestige-penalty-preview">Single Prestige does not apply a block-damage penalty.</p>
+      <div class="prestige-confirm-actions">
+        <button id="prestige-cancel-button" type="button">Cancel</button>
+        <button id="prestige-confirm-button" type="button">Confirm Prestige</button>
+      </div>
+    </article>
+  </section>
+  <div class="world-items" id="world-items" aria-label="Items placed in the world"></div>
+  <section class="item-detail-overlay" id="item-detail-overlay" aria-hidden="true" hidden>
+    <article class="item-detail-card" id="item-detail-card" role="dialog" aria-modal="true" aria-labelledby="detail-item-name" tabindex="-1">
+      <div class="detail-item-heading"><img id="detail-item-image" src="" alt=""><h2 id="detail-item-name"></h2></div>
+      <p class="detail-item-description" id="detail-item-description"></p>
+      <div class="detail-row" id="detail-item-block-health" hidden><span class="detail-label">Maximum HP</span><strong id="detail-item-block-health-value"></strong></div>
+      <div class="detail-abilities" hidden><span class="detail-label">Special Ability</span><p id="detail-item-abilities"></p></div>
+      <div class="detail-damage" id="detail-item-damage" hidden><span class="detail-label">Damage Stats</span><ul id="detail-item-damage-list"></ul></div>
+      <div class="detail-origin" id="item-detail-origin">
+        <span class="detail-label">Origin</span>
+        <div class="detail-origin-content"><img src="" alt=""><span class="origin-name"></span></div>
+      </div>
+      <div class="detail-row"><span class="detail-label">Tag</span><strong id="detail-item-tag"></strong></div>
+      <div class="detail-row" id="detail-item-biome-tag-row" hidden><span class="detail-label">Biome Tag</span><strong id="detail-item-biome-tag-value"></strong></div>
+      <div class="detail-row" id="detail-item-block-tag" hidden><span class="detail-label">Block Tag</span><strong id="detail-item-block-tag-value"></strong></div>
+      <div class="detail-row"><span class="detail-label">Quantity</span><strong id="detail-item-count"></strong></div>
+      <button class="equip-item-button" id="detail-equip-button" type="button" hidden>Equip</button><button class="duplicate-button" id="detail-duplicate-button" type="button">Duplicate</button>
+    </article>
+  </section>
+  <section class="item-detail-overlay skill-info-overlay" id="skill-info-overlay" aria-hidden="true" hidden>
+    <article class="item-detail-card skill-info-card" id="skill-info-card" role="dialog" aria-modal="true" aria-labelledby="skill-info-name" tabindex="-1">
+      <div class="detail-item-heading skill-info-heading">
+        <span class="skill-info-icon" id="skill-info-icon" aria-hidden="true">✧</span>
+        <div class="skill-info-title"><h2 id="skill-info-name"></h2><small id="skill-info-branch"></small><span class="skill-info-level" id="skill-info-level"></span></div>
+      </div>
+      <p class="detail-item-description" id="skill-info-description"></p>
+      <div class="skill-info-progress-section">
+        <div class="skill-info-progress-heading"><span class="detail-label">Upgrade Progress</span><strong id="skill-info-progress-label">0 / 3</strong></div>
+        <div class="skill-info-progress-track" id="skill-info-progress-track" role="progressbar" aria-label="Skill upgrade progress" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0"><span id="skill-info-progress"></span></div>
+      </div>
+      <div class="detail-row"><span class="detail-label">Effect</span><strong id="skill-info-effect"></strong></div>
+      <div class="detail-row"><span class="detail-label">Total Effect</span><strong id="skill-info-total-effect"></strong></div>
+      <div class="detail-row"><span class="detail-label">Latest Upgrade</span><strong id="skill-info-latest"></strong></div>
+      <p class="skill-info-next-cost" id="skill-info-next-cost"></p>
+      <div class="skill-info-actions">
+        <button class="skill-upgrade-button" id="skill-info-upgrade" type="button">Upgrade</button>
+        <button class="skill-reset-button" id="skill-info-reset" type="button" aria-label="Reset Skill" title="Reset Skill">↻</button>
+      </div>
+      <section class="skill-reset-confirm" id="skill-reset-confirm" hidden>
+        <p id="skill-reset-message"></p>
+        <div class="skill-reset-confirm-actions">
+          <button id="skill-reset-cancel-button" type="button">Cancel</button>
+          <button id="skill-reset-confirm-button" type="button">Confirm Reset</button>
+        </div>
+      </section>
+    </article>
+  </section>
+  <section class="prestige-confirm-overlay skill-tree-reset-overlay" id="skill-tree-reset-overlay" aria-hidden="true" hidden>
+    <article class="prestige-confirm-dialog skill-tree-reset-dialog" role="dialog" aria-modal="true" aria-labelledby="skill-tree-reset-title">
+      <h2 id="skill-tree-reset-title">Reset Skill Tree?</h2>
+      <p>Purchased ranks will be reset and invested SP refunded. Missing Prestige SP is calculated from the saved Prestige rewards and restored only when the saved source ledger proves a shortfall.</p>
+      <div class="skill-tree-reset-summary">
+        <div><span>Ranks to reset</span><strong id="skill-tree-reset-ranks">0</strong></div>
+        <div><span>SP invested</span><strong id="skill-tree-reset-invested">0 SP</strong></div>
+        <div><span>SP refund</span><strong id="skill-tree-reset-refund">0 SP</strong></div>
+        <div><span>Missing Prestige SP recovered</span><strong id="skill-tree-reset-recovery">0 SP</strong></div>
+        <div><span>Available SP after recalculation</span><strong id="skill-tree-reset-result">0 SP</strong></div>
+      </div>
+      <div class="prestige-confirm-actions">
+        <button id="skill-tree-reset-cancel" type="button">Cancel</button>
+        <button id="skill-tree-reset-confirm" type="button">Restore &amp; Recalculate SP</button>
+      </div>
+    </article>
+  </section>
+  <section class="item-detail-overlay skill-points-overlay" id="skill-points-overlay" aria-hidden="true" hidden>
+    <article class="item-detail-card skill-points-card" id="skill-points-card" role="dialog" aria-modal="true" aria-labelledby="skill-points-title" tabindex="-1">
+      <div class="detail-item-heading skill-points-heading">
+        <span class="skill-points-icon" aria-hidden="true">✧</span>
+        <div><h2 id="skill-points-title">Skill Tree Points</h2><small>Point Sources &amp; Usage</small></div>
+      </div>
+      <p class="detail-item-description">A receipt for every Skill Point you earned. Bonuses are counted with their source, not twice; the points department has strict accounting rules.</p>
+      <div class="skill-points-source-list" id="skill-points-source-list"></div>
+      <div class="skill-points-summary">
+        <div class="detail-row"><span class="detail-label">SP Used</span><strong id="skill-points-used">0 SP</strong></div>
+        <div class="skill-points-current-row">
+          <div><span class="detail-label">Current Balance</span><small id="skill-points-formula">0 (0 - 0)</small></div>
+          <strong id="skill-points-current">0 SP</strong>
+        </div>
+      </div>
+      <button class="skill-points-close" id="skill-points-close" type="button">Close</button>
+    </article>
+  </section>
+  <section class="item-detail-overlay biome-detail-overlay" id="biome-detail-overlay" aria-hidden="true" hidden>
+    <article class="item-detail-card biome-detail-card" id="biome-detail-card" role="dialog" aria-modal="true" aria-labelledby="biome-detail-name" tabindex="-1">
+      <div class="detail-item-heading"><span class="biome-detail-symbol" aria-hidden="true">!</span><h2 id="biome-detail-name"></h2></div>
+      <p class="detail-item-description" id="biome-detail-description"></p>
+      <div class="detail-row" id="biome-detail-status-row"><span class="detail-label">Status</span><strong id="biome-detail-status"></strong></div>
+      <section class="biome-detail-section" id="biome-detail-cost-section"><span class="detail-label">Unlock Requirements</span><div id="biome-detail-costs"></div></section>
+      <div class="detail-row" id="biome-detail-prestige-row"><span class="detail-label">Required Prestige</span><strong id="biome-detail-prestige"></strong></div>
+      <section class="biome-detail-section" id="biome-detail-spawn-section"><span class="detail-label">Block Spawn Chance</span><ul class="biome-detail-spawn-list" id="biome-detail-spawn"></ul></section>
+      <p class="biome-detail-coming-soon" id="biome-detail-coming-soon" hidden>Coming Soon. Preview only: this sub-biome cannot be unlocked or visited yet. It is still getting its boots on.</p>
+      <button class="biome-detail-close" id="biome-detail-close" type="button">Close</button>
+    </article>
+  </section>
+  <section class="duplicate-confirm-overlay" id="duplicate-confirm-overlay" aria-hidden="true" hidden>
+    <article class="duplicate-confirm-card" role="dialog" aria-modal="true" aria-labelledby="duplicate-title">
+      <h2 id="duplicate-title">Confirm Duplicate</h2>
+      <div class="duplicate-item-preview"><img id="duplicate-item-image" src="" alt=""><strong id="duplicate-item-name"></strong></div>
+      <p id="duplicate-message">Spend 1 IC to receive 20 additional items?</p>
+      <p class="duplicate-cost">Cost: <strong>1 IC</strong> · Receive: <strong>20</strong></p>
+      <div class="duplicate-actions">
+        <button id="duplicate-cancel-button" type="button">Cancel</button>
+        <button id="duplicate-confirm-button" type="button">Confirm</button>
+      </div>
+    </article>
+  </section>
+  <nav class="bottom-menu" aria-label="Main menu">
+    <button class="menu-button" id="inventory-open" type="button" data-nav-target="inventory" aria-label="Open Inventory" aria-expanded="false">
+      <span class="menu-icon" aria-hidden="true">▦</span><span>Inventory</span>
+    </button>
+    <button class="menu-button" id="craft-open" type="button" data-nav-target="craft" aria-label="Open Craft" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⚒</span><span>Workbench</span></button>
+    <button class="menu-button" id="gear-open" type="button" data-nav-target="gear" aria-label="Open Gear" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⚔</span><span>Gear</span></button>
+    <button class="menu-button" id="more-open" type="button" data-nav-target="more" aria-label="Open More" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⚙</span><span>More</span></button>
+    <button class="menu-button" id="map-open" type="button" data-nav-target="map" aria-label="Open Map" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⌖</span><span>Map</span></button>
+  </nav>
+  </div>
+  <script type="module" src="./src/main.js?v=cloud-save-conflict-mode-20261226"></script>
+</body>
+</html>

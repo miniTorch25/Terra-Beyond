@@ -1,0 +1,159 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  BUFF_DURATION_MS,
+  advanceBuffState,
+  coolHotPenaltyWithColdWater,
+  createBuffState,
+  getActiveBuffs,
+  getArtifactBuffCooldownMultiplier,
+  getHotPenaltyPercent,
+  getMiningCooldownMs,
+  isFurnaceWorking,
+  getCurseOfRegressionsBuff,
+  BUFF_ENCYCLOPEDIA,
+} from "../src/buffs.js";
+
+const workingFurnace = {
+  queue: [{ recipe: { id: "copper_bar" }, count: 1 }],
+  activeSlotIndex: 0,
+  burningFuelItemId: "coal",
+  fuelRemainingSeconds: 4,
+};
+
+test("Buff Encyclopedia lists every implemented Buff with complete information, regardless of active state", () => {
+  assert.deepEqual(BUFF_ENCYCLOPEDIA.map(buff => buff.id), [
+    "warm","heat","freezing","hot","suffocation","peaceful","curse-of-regressions",
+  ]);
+  for (const buff of BUFF_ENCYCLOPEDIA) {
+    assert.ok(buff.name && buff.icon && buff.effect && buff.mechanics && buff.condition, buff.id);
+    assert.ok(Array.isArray(buff.biomes) && buff.biomes.length > 0, buff.id);
+    assert.ok(["available","conditional","coming-soon"].includes(buff.status), buff.id);
+  }
+  assert.equal(BUFF_ENCYCLOPEDIA.find(buff => buff.id === "curse-of-regressions").status,"conditional");
+});
+
+test("Warm only exists while the Furnace is actively processing with burning fuel", () => {
+  assert.equal(isFurnaceWorking(workingFurnace), true);
+  assert.equal(isFurnaceWorking({ ...workingFurnace, fuelRemainingSeconds: 0 }), false);
+  assert.equal(isFurnaceWorking({ ...workingFurnace, burningFuelItemId: null }), false);
+  assert.equal(isFurnaceWorking({ ...workingFurnace, activeSlotIndex: null }), false);
+  const { state } = advanceBuffState(createBuffState(), {
+    biomeId: "tundra", furnaceState: workingFurnace, elapsedMs: 1000,
+  });
+  assert.equal(state.freezingRemainingMs, 0);
+  assert.ok(getActiveBuffs(state, workingFurnace, "tundra").some(buff => buff.id === "warm"));
+  assert.equal(getActiveBuffs(state, workingFurnace, "tundra").some(buff => buff.id === "freezing"), false);
+});
+
+test("Freezing refreshes in Tundra, expires after leaving, and adds 0.25 seconds of Mining Cooldown", () => {
+  let state = advanceBuffState(createBuffState(), { biomeId: "tundra", elapsedMs: 1000 }).state;
+  assert.equal(state.freezingRemainingMs, BUFF_DURATION_MS.freezing);
+  assert.equal(getMiningCooldownMs(state, null), 250);
+  state = advanceBuffState(state, { biomeId: "tundra", elapsedMs: 19_000 }).state;
+  assert.equal(state.freezingRemainingMs, BUFF_DURATION_MS.freezing);
+  state = advanceBuffState(state, { biomeId: "plains", elapsedMs: 19_999 }).state;
+  assert.equal(state.freezingRemainingMs, 1);
+  state = advanceBuffState(state, { biomeId: "plains", elapsedMs: 1 }).state;
+  assert.equal(state.freezingRemainingMs, 0);
+});
+
+test("Hot builds at one percentage point per second, caps at 45%, and recovers outside hot biomes", () => {
+  let state = createBuffState();
+  state = advanceBuffState(state, { biomeId: "desert", elapsedMs: 30_000 }).state;
+  assert.equal(state.hotPenaltyPercent, 30);
+  state = advanceBuffState(state, { biomeId: "desert", elapsedMs: 30_000 }).state;
+  assert.equal(state.hotPenaltyPercent, 45);
+  assert.equal(getHotPenaltyPercent(state, null), 45);
+  state = advanceBuffState(state, { biomeId: "plains", elapsedMs: 12_000 }).state;
+  assert.equal(state.hotPenaltyPercent, 33);
+  assert.equal(state.hotRemainingMs, 8_000);
+});
+
+test("Warm and Hot grant Heat and raise the Hot cap to 90%; removing Warm restores 45% immediately", () => {
+  let state = advanceBuffState(createBuffState(), {
+    biomeId: "desert", furnaceState: workingFurnace, elapsedMs: 60_000,
+  }).state;
+  assert.equal(state.hotPenaltyPercent, 60);
+  assert.ok(getActiveBuffs(state, workingFurnace, "desert").some(buff => buff.id === "heat"));
+  assert.equal(getHotPenaltyPercent(state, workingFurnace), 60);
+  const capped = advanceBuffState(state, { biomeId: "desert", furnaceState: workingFurnace, elapsedMs: 60_000 }).state;
+  assert.equal(capped.hotPenaltyPercent, 90);
+  assert.equal(getHotPenaltyPercent(state, workingFurnace, "tundra"), 45);
+  assert.equal(getHotPenaltyPercent(state, null), 45);
+  assert.equal(getActiveBuffs(state, null, "desert").some(buff => buff.id === "heat"), false);
+  const outside = advanceBuffState(state, { biomeId: "tundra", furnaceState: workingFurnace, elapsedMs: 0 });
+  assert.equal(outside.state.hotPenaltyPercent, 45);
+  assert.equal(getActiveBuffs(outside.state, workingFurnace, "tundra").some(buff => buff.id === "heat"), false);
+});
+
+test("Cold Water reduces Heat's Hot penalty by five percentage points and Hot clears at zero", () => {
+  const state = advanceBuffState(createBuffState(), {
+    biomeId: "desert", furnaceState: workingFurnace, elapsedMs: 8_000,
+  }).state;
+  const cooled = coolHotPenaltyWithColdWater(state, workingFurnace, "desert");
+  assert.equal(cooled.success, true);
+  assert.equal(cooled.reducedPercent, 5);
+  assert.equal(cooled.state.hotPenaltyPercent, 3);
+  const cleared = coolHotPenaltyWithColdWater(
+    { ...state, hotPenaltyPercent: 4 }, workingFurnace, "desert",
+  );
+  assert.equal(cleared.state.hotPenaltyPercent, 0);
+  assert.equal(getActiveBuffs(cleared.state, workingFurnace, "desert").some(buff => buff.id === "heat"), false);
+});
+
+test("Suffocation drains Air in Sunken Sea, teleports at zero, then recovers at four points per second", () => {
+  let result = advanceBuffState(createBuffState(), { biomeId: "ocean", elapsedMs: 10_000 });
+  assert.equal(result.state.suffocationAirPercent, 75);
+  assert.equal(result.shouldTeleport, false);
+  assert.equal(getMiningCooldownMs(result.state, null), 750);
+  result = advanceBuffState(result.state, { biomeId: "ocean", elapsedMs: 30_000 });
+  assert.equal(result.state.suffocationAirPercent, 0);
+  assert.equal(result.shouldTeleport, true);
+  result = advanceBuffState(result.state, { biomeId: "plains", elapsedMs: 10_000 });
+  assert.equal(result.state.suffocationAirPercent, 40);
+  result = advanceBuffState(result.state, { biomeId: "ocean", elapsedMs: 4_000 });
+  assert.equal(result.state.suffocationAirPercent, 30);
+  result = advanceBuffState(result.state, { biomeId: "plains", elapsedMs: 17_500 });
+  assert.equal(result.state.suffocationAirPercent, null);
+});
+
+test("Peaceful grants ten seconds in Plains without refreshing while active and stacks with Skill Tree cooldown reduction", () => {
+  let state = advanceBuffState(createBuffState(), { biomeId: "plains", elapsedMs: 250 }).state;
+  assert.equal(state.peacefulRemainingMs, BUFF_DURATION_MS.peaceful);
+  state = advanceBuffState(state, { biomeId: "plains", elapsedMs: 4_000 }).state;
+  assert.equal(state.peacefulRemainingMs, 6_000);
+  assert.equal(getArtifactBuffCooldownMultiplier(state, null, "plains"), 0.75);
+  state = advanceBuffState(state, { biomeId: "desert", elapsedMs: 6_000 }).state;
+  assert.equal(state.peacefulRemainingMs, 0);
+  state = advanceBuffState(state, { biomeId: "plains", elapsedMs: 250 }).state;
+  assert.equal(state.peacefulRemainingMs, BUFF_DURATION_MS.peaceful);
+});
+
+test("Freezing and Suffocation cooldown penalties add together", () => {
+  const state = createBuffState({
+    freezingRemainingMs: 5000,
+    suffocationAirPercent: 50,
+  });
+  assert.equal(getMiningCooldownMs(state, null), 1000);
+});
+
+
+test("Curse of Regressions maps Multi-Prestige x2 through x5 to levels I through IV", () => {
+  const volcano = { id: "lava_fields", name: "Volcano" };
+  assert.equal(getCurseOfRegressionsBuff(1, volcano, new Set()), null);
+  assert.equal(getCurseOfRegressionsBuff(2, volcano, new Set()).level, "I");
+  assert.equal(getCurseOfRegressionsBuff(3, volcano, new Set()).level, "II");
+  assert.equal(getCurseOfRegressionsBuff(4, volcano, new Set()).level, "III");
+  assert.equal(getCurseOfRegressionsBuff(5, volcano, new Set()).level, "IV");
+  assert.equal(getCurseOfRegressionsBuff(5, volcano, new Set(["lava_fields"])), null);
+});
+
+test("Curse of Regressions appears in the active Buff list with its batch SP multiplier", () => {
+  const curse = getCurseOfRegressionsBuff(2, { id: "lava_fields", name: "Volcano" }, new Set());
+  const active = getActiveBuffs(createBuffState(), null, "plains", curse);
+  assert.equal(active[0].id, "curse-of-regressions");
+  assert.equal(active[0].level, "I");
+  assert.equal(active[0].spMultiplier, 2);
+  assert.match(active[0].description, /Block Damage -25%/);
+});
