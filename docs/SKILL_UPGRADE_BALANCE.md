@@ -1,7 +1,7 @@
 # Skill Upgrade System — SP Costs & Prestige Estimate
 
-**Status:** This document preserves the v2 balance baseline in §§2–9 for historical comparison. The current v3 rules and prices in §10 supersede those earlier tables and estimates.  
-**Calculation baseline:** Skill Tree v3 balance introduced 2026-12-21; see §10.
+**Status:** This document preserves the v2 balance baseline in §§2–9 for historical comparison. The current v4 rules and prices in §10 supersede those earlier tables and estimates.  
+**Calculation baseline:** Skill Tree v4 balance updated 2026-12-27; see §10.
 
 ## 1. Cost rules and assumptions
 
@@ -151,15 +151,15 @@ Compared with the previous 46-block estimate, the A–C full-plan estimate falls
 
 
 
-## 10. Current Skill Tree v3 balance and progression (2026-12-21)
+## 10. Current Skill Tree v4 balance and progression (2026-12-27)
 
 This section is the current source of truth. Sections 2–9 record the previous v2 design and are retained only as an audit trail.
 
 ### Current rules
 
-- Skill Tree save version is **3**. The four categories A–D now contain **32 upgrade choices**: A 11, B 11, C 8, D 2.
+- Skill Tree save version is **4**. The four categories A–D now contain **32 upgrade choices**: A 11, B 11, C 8, D 2.
 - Maximum Prestige is **15**. Prestige-based passives, if later enabled, now scale to a maximum of +375% (15 × 25%). The two existing Prestige damage passives remain Disabled.
-- A v3 Skill Tree save stores `paidCosts` by upgrade ID and rank. Version 2 saves migrate their existing ranks with their historic v2 prices, so Reset & Recalculate SP refunds the amount actually paid before the new balance was introduced.
+- A v4 Skill Tree save stores `paidCosts` by upgrade ID and rank. Version 2/3 saves migrate with historic costs. Existing Keep Artifacts on Prestige purchases receive a one-time 128 SP refund (256 → 128); their recorded net investment is updated to 128 SP so later resets do not refund the old price again.
 - Unless stated otherwise, every old per-rank price is multiplied by **1.42** and rounded up separately for each rank. The Biome Cost, Block Discovery Points, and Extra SP From Prestige income-engine upgrades retain their existing prices.
 - **Auto Tool Equip** and **Auto Sword Equip** each cost **5 SP once**. The options unlock separately. The matching Gear toggles default to OFF, are stored as local gameplay preferences, and are disabled until the corresponding Skill Tree upgrade is purchased.
 - Auto Tool Equip chooses the owned Pick with the highest current Block Damage and places it in the primary Tool slot. Auto Sword Equip uses the current weapon damage score; when the current Sword catalogue gives weapons equal damage, catalogue progression order is used as a stable tie-breaker. Neither system consumes inventory items.
@@ -216,7 +216,7 @@ Act access is derived from the highest Act among currently unlocked main biomes.
 | Furnace Queue Slots | 107, 142, 213, 320, 462, 639, 852 |
 | Auto Tool Equip | 5 once |
 | Auto Sword Equip | 5 once |
-| Keep Artifacts on Prestige | 1,065 once |
+| Keep Artifacts on Prestige | 128 once |
 | Keep Workbench Stations on Prestige | 1,000 once |
 | Keep Equipped Tools/Swords | 1,420 once; Disabled |
 | Mob Spawn Mechanism | 2,130 once; Disabled |
@@ -226,7 +226,7 @@ Act access is derived from the highest Act among currently unlocked main biomes.
 
 | Budget scope | Total SP |
 |---|---:|
-| Full Skill Tree v3 catalogue, including disabled and future entries | **60,154** |
+| Full Skill Tree v3 catalogue, including disabled and future entries | **60,026** |
 | Existing SP-income engine (Biome Cost, Discovery Points, Extra SP From Prestige) | **3,525** |
 | All remaining upgrades, including station retention and the two Auto Equip options | **56,629** |
 

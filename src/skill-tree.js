@@ -1,4 +1,4 @@
-export const SKILL_TREE_VERSION = 3;
+export const SKILL_TREE_VERSION = 4;
 export const SKILL_TREE_COST_MULTIPLIER = 1.42;
 export const SKILL_TREE_UPGRADES_ENABLED = true;
 
@@ -55,7 +55,7 @@ export const SKILL_TREE_BRANCHES = fixed([
     upgrade("c_auto_tool_equip","Auto Tool Equip","When enabled in Gear, fill every unlocked Tool slot with your strongest owned Picks in descending damage order.",1,()=>5,"Automatically equip the strongest owned Picks",{oneTime:true,icon:"⛏"}),
     upgrade("c_auto_sword_equip","Auto Sword Equip","When enabled in Gear, fill every unlocked Sword slot with your strongest owned Swords in ranked order. Ties follow the equipment catalog order.",1,()=>5,"Automatically equip the strongest owned Swords",{oneTime:true,icon:"⚔"}),
     upgrade("c_auto_craft_artifact","Auto Crafting Artifact","Automatically craft unlocked Artifact recipes whenever you have enough materials. Turns on when purchased; can be switched off at the Crafting Table.",1,()=>5,"Automatically craft available Artifacts",{oneTime:true,icon:"✦"}),
-    upgrade("c_keep_artifacts","Keep Artifacts on Prestige","Keep every Artifact in Inventory and every equipped Artifact through Prestige, including charge and cooldown state. Your weird gadgets can come along.",1,()=>256,"Keep all Artifacts on Prestige",{oneTime:true,icon:"◇"}),
+    upgrade("c_keep_artifacts","Keep Artifacts on Prestige","Keep every Artifact in Inventory and every equipped Artifact through Prestige, including charge and cooldown state. Your weird gadgets can come along.",1,()=>128,"Keep all Artifacts on Prestige",{oneTime:true,icon:"◇"}),
     upgrade("c_keep_workbench_stations","Keep Workbench Stations on Prestige","Keep every unlocked Crafting Table and Furnace through Prestige. The workshop survives the dramatic reset.",1,()=>1000,"Keep unlocked Workbench stations on Prestige",{oneTime:true,icon:"⚒"}),
     upgrade("c_keep_equipment","Keep Equipped Tools and Swords","Keep equipped Tools and Swords in their Hotbar slots through Prestige. Currently disabled, but the gear has hope.",1,()=>1000,"Keep equipped Tools and Swords",{oneTime:true,enabled:false,icon:"⚒"}),
   ])}),
@@ -83,7 +83,7 @@ function normalizeLevel(value, max) { return Number.isSafeInteger(value) && valu
 
 export function createSkillTreeState(saved = null) {
   const savedVersion = isRecord(saved) ? saved.version : null;
-  const isUpgradeSave = (savedVersion === 2 || savedVersion === SKILL_TREE_VERSION) && isRecord(saved.levels);
+  const isUpgradeSave = (savedVersion === 2 || savedVersion === 3 || savedVersion === SKILL_TREE_VERSION) && isRecord(saved.levels);
   const source = isUpgradeSave ? saved.levels : {};
   const sourcePaidCosts = isUpgradeSave && isRecord(saved.paidCosts) ? saved.paidCosts : {};
   const levels = {};
@@ -95,10 +95,13 @@ export function createSkillTreeState(saved = null) {
     const stored = Array.isArray(sourcePaidCosts[node.id]) ? sourcePaidCosts[node.id] : [];
     paidCosts[node.id] = Array.from({ length:level }, (_, index) => {
       const storedCost = stored[index];
-      if (Number.isSafeInteger(storedCost) && storedCost >= 0) return storedCost;
-      // v2 saves used the original cost schedule. Preserve the actual historic
-      // investment so Reset & Recalculate SP never refunds the newer prices.
-      return savedVersion === 2 ? node.cost(index + 1) : getSkillUpgradeCost(node.id, index + 1);
+      const historicCost = Number.isSafeInteger(storedCost) && storedCost >= 0
+        ? storedCost
+        : savedVersion === 2 ? node.cost(index + 1) : getSkillUpgradeCost(node.id, index + 1);
+      // v2/v3 Keep Artifacts purchases cost 256 SP; v4 refunds the 128 SP difference.
+      return node.id === "c_keep_artifacts" && savedVersion < 4
+        ? Math.max(0, historicCost - 128)
+        : historicCost;
     });
   }
   return { version:SKILL_TREE_VERSION, levels, paidCosts };

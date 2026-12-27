@@ -155,6 +155,32 @@ test("legacy Skill Tree refunds preserve lifetime SP and do not refund twice", (
   assert.deepEqual(loadedAgain.skillTreeState.levels, {});
 });
 
+
+test("Keep Artifacts price migration refunds 128 SP exactly once",()=>{
+ for (const version of [2,3]) {
+  const storage=createStorage();
+  saveGameProgress(storage,createProgress());
+  const old=JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  old.skillTree={version,levels:{c_keep_artifacts:1},paidCosts:{c_keep_artifacts:[256]}};
+  old.skillTreePoints=0;
+  old.skillPointSources={prestige:0,encyclopedia:0,biomeUnlock:0,recovered:256};
+  storage.setItem(GAME_SAVE_STORAGE_KEY,JSON.stringify(old));
+  const migrated=loadGameProgress(storage,INVENTORY_ITEMS);
+  assert.equal(migrated.skillTreePoints,128);
+  assert.equal(migrated.skillTreeRefundedPoints,128);
+  assert.equal(migrated.skillTreeMigrationPending,true);
+  assert.equal(migrated.skillTreeState.version,4);
+  assert.deepEqual(migrated.skillTreeState.paidCosts.c_keep_artifacts,[128]);
+  assert.equal(getSkillPointBreakdown(migrated.skillPointSources,migrated.skillTreePoints,migrated.skillTreeState).totalEarned,256);
+  saveGameProgress(storage,createProgress({skillTreePoints:migrated.skillTreePoints,skillTreeState:migrated.skillTreeState,skillPointSources:migrated.skillPointSources}));
+  const again=loadGameProgress(storage,INVENTORY_ITEMS);
+  assert.equal(again.skillTreePoints,128);
+  assert.equal(again.skillTreeRefundedPoints,0);
+  assert.equal(again.skillTreeMigrationPending,false);
+  assert.deepEqual(again.skillTreeState.paidCosts.c_keep_artifacts,[128]);
+ }
+});
+
 test("world drops survive reload with remaining lifetime and unique instance IDs", () => {
   const storage = createStorage();
   const progress = createProgress();

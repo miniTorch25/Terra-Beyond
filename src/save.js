@@ -262,10 +262,16 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     ? rawMultiPrestigeDiscoveryMultiplier : 1;
   const savedSkillTreePoints=validCount(saved.skillTreePoints)?saved.skillTreePoints:0;
   const savedRawSkillTree=isRecord(saved.skillTree)?saved.skillTree:{};
-  const hasCurrentUpgradeSave=savedRawSkillTree.version===2 || savedRawSkillTree.version===3;
+  const hasCurrentUpgradeSave=savedRawSkillTree.version===2 || savedRawSkillTree.version===3 || savedRawSkillTree.version===4;
   const savedSkillTreeState=hasCurrentUpgradeSave?createSkillTreeState(savedRawSkillTree):createSkillTreeState();
   const legacyRefundedPoints=hasCurrentUpgradeSave?0:getLegacySkillTreePointsSpent(savedRawSkillTree);
-  const restoredSkillTreePoints=Math.min(Number.MAX_SAFE_INTEGER,savedSkillTreePoints+legacyRefundedPoints);
+  const keepArtifactsRefundedPoints = hasCurrentUpgradeSave
+    && savedRawSkillTree.version < 4
+    && Number.isSafeInteger(savedRawSkillTree.levels?.c_keep_artifacts)
+    && savedRawSkillTree.levels.c_keep_artifacts > 0
+    && savedSkillTreePoints <= Number.MAX_SAFE_INTEGER - 128
+    ? 128 : 0;
+  const restoredSkillTreePoints=Math.min(Number.MAX_SAFE_INTEGER,savedSkillTreePoints+legacyRefundedPoints+keepArtifactsRefundedPoints);
   const restoredSkillTreeState=savedSkillTreeState;
   const skillTreePreviousState=legacyRefundedPoints>0?savedRawSkillTree:null;
   const upgradeBonuses=getSkillTreeBonuses(restoredSkillTreeState,savedPrestigeLevel);
@@ -358,9 +364,9 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     multiPrestigeDiscoveryMultiplier: savedMultiPrestigeDiscoveryMultiplier,
     skillTreePoints: restoredSkillTreePoints,
     skillTreeState: restoredSkillTreeState,
-    skillTreeRefundedPoints:legacyRefundedPoints,
+    skillTreeRefundedPoints:legacyRefundedPoints+keepArtifactsRefundedPoints,
     skillTreePreviousState,
-    skillTreeMigrationPending:!hasCurrentUpgradeSave,
+    skillTreeMigrationPending:!hasCurrentUpgradeSave || keepArtifactsRefundedPoints > 0,
     skillPointSources: restoredSkillPointSources,
     destroyedBlockCounts,
     discoveredBlockIds,
