@@ -1428,8 +1428,12 @@ body[data-biome] .navigation-panel[data-nav-panel="furnace"] > .inventory-headin
   .more-option { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 8px; padding: 9px; }
   .more-option-icon { width: 34px; height: 34px; }
   .more-option-status { font-size: 8px; }
-}.more-menu .more-option-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Compact two-column cards are exclusive to the More menu. */
+.more-menu .more-option-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .more-menu .more-option {
+  position: relative;
   grid-template-columns: 34px minmax(0, 1fr);
   gap: 8px;
   min-height: 68px;
@@ -1452,14 +1456,13 @@ body[data-biome] .navigation-panel[data-nav-panel="furnace"] > .inventory-headin
   transform: translateY(-50%);
   font-size: 20px;
 }
-.more-page-intro { margin: 0; color: #cdbbd8; font-size: 11px; line-height: 1.5; }
-
-.navigation-panel[data-nav-panel="more"] .inventory-heading-actions { gap: 7px; }
 @media (max-width: 380px) {
-  .more-option { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 8px; padding: 9px; }
-  .more-option-icon { width: 34px; height: 34px; }
-  .more-option-status { font-size: 8px; }
-  .more-menu .more-option { grid-template-columns: 30px minmax(0, 1fr); gap: 7px; min-height: 62px; padding: 9px 20px 9px 8px; }
+  .more-menu .more-option {
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 7px;
+    min-height: 62px;
+    padding: 9px 20px 9px 8px;
+  }
   .more-menu .more-option-icon { width: 30px; height: 30px; font-size: 17px; }
   .more-menu .more-option-copy strong { font-size: 11px; }
   .more-menu .more-option-status { font-size: 7px; }
