@@ -88,7 +88,7 @@ test("Cave unlock costs the requested Sweet Berry, Snowball, Spruce Wood, and Sa
     { itemId: "sweet_berry", amount: 60 },
     { itemId: "snowball", amount: 40 },
     { itemId: "spruce_wood", amount: 20 },
-    { itemId: "sapphire", amount: 8 },
+    { itemId: "sapphire", amount: 18 },
   ]);
   assert.equal(getBiomeAction(getBiomeById("cave"), "tundra"), "Unlock");
 });
