@@ -226,7 +226,7 @@ Act access is derived from the highest Act among currently unlocked main biomes.
 
 | Budget scope | Total SP |
 |---|---:|
-| Full Skill Tree v3 catalogue, including disabled and future entries | **60,154** |
+| Full Skill Tree v3 catalogue, including disabled and future entries | **60,026** |
 | Existing SP-income engine (Biome Cost, Discovery Points, Extra SP From Prestige) | **3,525** |
 | All remaining upgrades, including station retention and the two Auto Equip options | **56,629** |
 
