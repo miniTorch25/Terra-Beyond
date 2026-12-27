@@ -12,7 +12,7 @@ test("Upgrade Center defines A-D with all 33 specified upgrade options",()=>{
 });
 test("new save ranks are versioned, bounded and reject unknown nodes",()=>{
  const s=state({a_base_damage:8,a_critical_hit:5,b_biome_cost:-1,unknown:2});
- assert.equal(s.version,3);assert.equal(getSkillNodeLevel(s,"a_base_damage"),8);
+ assert.equal(s.version,4);assert.equal(getSkillNodeLevel(s,"a_base_damage"),8);
  assert.equal(getSkillNodeLevel(s,"a_critical_hit"),1);assert.equal(getSkillNodeLevel(s,"b_biome_cost"),0);
  assert.equal(getSkillNodeLevel(createSkillTreeState({levels:{a_base_damage:3}}),"a_base_damage"),0);
 });
@@ -68,7 +68,7 @@ test("SP price schedule preserves the approved progression costs",()=>{
  assert.equal(getSkillUpgradeCost("a_base_damage",1),5);assert.equal(getSkillUpgradeCost("a_base_damage",21),6);
  assert.equal(getSkillUpgradeCost("a_base_damage_percent",260),25);assert.equal(getSkillUpgradeCost("a_block_damage_percent",1000),22);
  assert.equal(getSkillUpgradeCost("b_extra_prestige_sp",1),1000);assert.equal(getSkillUpgradeCost("c_furnace_slots",7),852);assert.equal(getSkillUpgradeCost("c_keep_workbench_stations",1),1000);
- assert.equal(getSkillUpgradeCost("c_auto_craft_artifact",1),5);assert.equal(getSkillUpgradeCost("c_keep_artifacts",1),256);
+ assert.equal(getSkillUpgradeCost("c_auto_craft_artifact",1),5);assert.equal(getSkillUpgradeCost("c_keep_artifacts",1),128);
 });
 test("purchase deducts only the next rank price and stores versioned rank",()=>{
  const result=upgradeSkill(state({}),10,"a_base_damage");
@@ -120,12 +120,23 @@ test("reset with no investments does not manufacture Skill Points",()=>{
 test("v2 Skill Tree saves migrate ranks while preserving their original SP refund amounts",()=>{
  const oldSave={version:2,levels:{a_base_damage:2,b_extra_loot:1}};
  const migrated=createSkillTreeState(oldSave);
- assert.equal(migrated.version,3);
+ assert.equal(migrated.version,4);
  assert.equal(getSkillNodeLevel(migrated,"a_base_damage"),2);
  assert.equal(getSkillTreePointsSpent(migrated),6+20);
  const preview=getSkillResetPreview(oldSave,0);
  assert.equal(preview.investedPoints,26);
  assert.equal(preview.refundedPoints,26);
+});
+
+
+test("v2/v3 Keep Artifacts purchases migrate to the 128 SP price",()=>{
+ for (const version of [2,3]) {
+  const migrated=createSkillTreeState({version,levels:{c_keep_artifacts:1},paidCosts:{c_keep_artifacts:[256]}});
+  assert.equal(migrated.version,4);
+  assert.equal(getSkillNodeLevel(migrated,"c_keep_artifacts"),1);
+  assert.deepEqual(migrated.paidCosts.c_keep_artifacts,[128]);
+  assert.equal(getSkillTreePointsSpent(migrated),128);
+ }
 });
 
 test("Act-split upgrades cap available ranks by the highest unlocked Act",()=>{
