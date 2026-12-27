@@ -31,7 +31,7 @@ export const BIOMES = Object.freeze([
       Object.freeze({ itemId: "sweet_berry", amount: 60 }),
       Object.freeze({ itemId: "snowball", amount: 40 }),
       Object.freeze({ itemId: "spruce_wood", amount: 20 }),
-      Object.freeze({ itemId: "sapphire", amount: 8 }),
+      Object.freeze({ itemId: "sapphire", amount: 18 }),
     ]),
   }),
   Object.freeze({
