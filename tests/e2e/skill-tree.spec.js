@@ -28,7 +28,7 @@ test("Upgrade Center exposes the four categories and purchases upgrades",async({
  await expect(detail.locator("#skill-info-upgrade")).toHaveText("Upgrade · 5 SP");
  await detail.locator("#skill-info-upgrade").click();
  let saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("terra-beyond-game-save")));
- expect(saved.skillTree.version).toBe(3);
+ expect(saved.skillTree.version).toBe(4);
  expect(saved.skillTree.levels.a_base_damage).toBe(1);
  expect(saved.skillTreePoints).toBe(1295);
  await page.keyboard.press("Escape");
