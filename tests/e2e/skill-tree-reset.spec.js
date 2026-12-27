@@ -51,7 +51,7 @@ test("Skill Tree reset refunds every v2 rank once and keeps lifetime SP sources 
   await expect(dialog).toBeHidden();
   await expect(inventory.locator("[data-skill-tree-reset]")).toBeDisabled();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
-  expect(saved.skillTree.version).toBe(3);
+  expect(saved.skillTree.version).toBe(4);
   expect(saved.skillTree.levels).toEqual({});
   expect(saved.skillTreePoints).toBe(100);
   expect(saved.skillPointSources).toEqual({
@@ -118,7 +118,7 @@ test("Skill detail reset refunds only the selected upgrade and preserves other r
   await expect(reset).toBeHidden();
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
-  expect(saved.skillTree.version).toBe(3);
+  expect(saved.skillTree.version).toBe(4);
   expect(saved.skillTree.levels).toEqual({ b_extra_fuel: 1 });
   expect(saved.skillTree.paidCosts).toEqual({ b_extra_fuel: [6] });
   expect(saved.skillTreePoints).toBe(20);
