@@ -157,7 +157,7 @@ This section is the current source of truth. Sections 2–9 record the previous 
 
 ### Current rules
 
-- Skill Tree save version is **3**. The four categories A–D now contain **32 upgrade choices**: A 11, B 11, C 8, D 2.
+- Skill Tree save version is **4**. The four categories A–D now contain **32 upgrade choices**: A 11, B 11, C 8, D 2.
 - Maximum Prestige is **15**. Prestige-based passives, if later enabled, now scale to a maximum of +375% (15 × 25%). The two existing Prestige damage passives remain Disabled.
 - A v4 Skill Tree save stores `paidCosts` by upgrade ID and rank. Version 2/3 saves migrate with historic costs. Existing Keep Artifacts on Prestige purchases receive a one-time 128 SP refund (256 → 128); their recorded net investment is updated to 128 SP so later resets do not refund the old price again.
 - Unless stated otherwise, every old per-rank price is multiplied by **1.42** and rounded up separately for each rank. The Biome Cost, Block Discovery Points, and Extra SP From Prestige income-engine upgrades retain their existing prices.
