@@ -382,7 +382,7 @@ test("Picking Gloves is a unique Plains Artifact recipe with the requested mater
  assert.equal(recipe.category, "artifact");
  assert.equal(recipe.image, "./sprites/artifact/picking_gloves.png");
  assert.deepEqual(recipe.materials, {
-  item_grass:58,oak_planks:4,cobble_rock:4,emerald:8,
+  item_grass:128,oak_planks:4,cobble_rock:4,emerald:8,
  });
  assert.deepEqual(recipe.requirements, {});
  assert.equal(recipe.unique, true);
@@ -392,7 +392,7 @@ test("Picking Gloves crafts once in the Artifact category and consumes all four 
  const recipeList = getVisibleRecipes("artifact", new Set(["plains"]), unlocked());
  assert.deepEqual(recipeList.map(recipe => recipe.id), ["wood_bucket", "rock_hopper", "picking_gloves"]);
 
- const materials = { item_grass:58,oak_planks:4,cobble_rock:4,emerald:8 };
+ const materials = { item_grass:128,oak_planks:4,cobble_rock:4,emerald:8 };
  const input = invWith(materials);
  const crafted = craftRecipe(unlocked(), input, "picking_gloves", new Set(["plains"]));
  assert.equal(crafted.success, true);
@@ -403,7 +403,7 @@ test("Picking Gloves crafts once in the Artifact category and consumes all four 
 });
 
 test("Picking Gloves recipe cannot craft with one or more missing materials", () => {
- const input = invWith({ item_grass: 58, oak_planks: 4, cobble_rock: 4, emerald: 7 });
+ const input = invWith({ item_grass: 128, oak_planks: 4, cobble_rock: 4, emerald: 7 });
  const result = craftRecipe(unlocked(), input, "picking_gloves", new Set(["plains"]));
  assert.equal(result.success, false);
  assert.equal(result.reason, "missing-materials");
@@ -452,7 +452,7 @@ test("Artifact recipes preserve the requested order and exact ingredients", () =
  const materials = Object.fromEntries(RECIPES.artifact.map(recipe => [recipe.id, recipe.materials]));
  assert.deepEqual(materials.wood_bucket, { oak_planks:13,item_grass:16 });
  assert.deepEqual(materials.rock_hopper, { oak_planks:7,cobble_rock:70 });
- assert.deepEqual(materials.picking_gloves, { item_grass:58,oak_planks:4,cobble_rock:4,emerald:8 });
+ assert.deepEqual(materials.picking_gloves, { item_grass:128,oak_planks:4,cobble_rock:4,emerald:8 });
  assert.deepEqual(materials.omnidraw_syringe, {
   iron_bar: 25, lead_bar: 25, deepslate_item: 25, lapis_cube: 50, tungsten_bar: 50, diamond: 8,
  });
