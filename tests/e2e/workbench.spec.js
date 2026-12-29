@@ -849,3 +849,70 @@ test("Workbench navigation and Craft category filters share one control region w
   await expect(page.locator("[data-workbench-navigation]:visible")).toHaveCount(1);
   await expect(page.locator(".workbench-stations,#workbench-station-list")).toHaveCount(0);
 });
+
+test("All updated Pick material quantities are displayed in the live recipe details", async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem("terra-beyond-game-save", JSON.stringify({
+    version: 1,
+    savedAt: Date.now(),
+    currentBiomeId: "plains",
+    unlockedBiomeIds: ["plains", "tundra", "cave", "deep_caverns", "desert", "jungle", "ocean", "lava_fields"],
+    blockId: "grass",
+    blockHp: 15,
+    inventoryCounts: {},
+    detachedItems: [],
+    nextWorldItemId: 1,
+    catalystBalance: 100,
+    unlockedStations: ["crafting_table"],
+    craftedRecipes: [],
+    equipment: {},
+    furnaceState: { inputs: [], fuels: [], progressSeconds: 0, fuelRemainingSeconds: 0 }
+  })));
+
+  await page.goto("/");
+  await page.locator("#craft-open").click();
+  await selectWorkbenchPage(page, "crafting_table");
+  await page.locator('[data-craft-category="tool"]').click();
+
+  const expectedMaterials = {
+    ice_pick: [12, 6, 5],
+    stone_pick: [4, 8],
+    copper_pick: [4, 8],
+    iron_pick: [6, 8],
+    gold_pick: [6, 6],
+    tungsten_pick: [6, 8],
+    diamond_pick: [6, 12],
+    cactus_pick: [12, 8],
+    sand_pick: [12, 8, 4, 2],
+    topaz_pick: [12, 4, 8],
+    nickel_alloy_pick: [12, 3, 3],
+    jade_pick: [12, 12],
+    titanium_pick: [12, 8, 4],
+    prismarine_pick: [6, 6, 2, 6],
+    sodium_pick: [8, 2, 8],
+    aquamarine_pick: [8, 4, 12],
+    chromarine_pick: [10, 4, 8, 6],
+    tuff_pick: [6, 10],
+    rose_quartz_pick: [8, 6],
+    cinnabar_pick: [10, 8],
+    obsidian_pick: [10, 8]
+  };
+
+  for (const [recipeId, expected] of Object.entries(expectedMaterials)) {
+    const card = page.locator('.recipe-card[data-recipe="' + recipeId + '"]');
+    await expect(card, recipeId + " should be present in the unlocked recipe list").toBeVisible();
+    await card.locator(".recipe-info-button").click();
+    await expect(page.locator("#recipe-detail-overlay")).toBeVisible();
+
+    const rows = page.locator("#recipe-detail-materials .recipe-detail-cost-row");
+    await expect(rows, recipeId + " should show every material").toHaveCount(expected.length);
+    const actual = await rows.evaluateAll(elements => elements.map(element => {
+      const description = element.querySelector(".recipe-detail-cost-copy small")?.textContent || "";
+      const match = description.match(/Per craft ×(\d+) · Total ×(\d+)/);
+      return match ? [Number(match[1]), Number(match[2])] : null;
+    }));
+    expect(actual, recipeId + " material quantities").toEqual(expected.map(amount => [amount, amount]));
+
+    await page.locator("#recipe-detail-close").click();
+    await expect(page.locator("#recipe-detail-overlay")).toBeHidden();
+  }
+});
