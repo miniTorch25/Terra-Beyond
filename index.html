@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#18251f">
   <title>Terra Beyond — Block Mining Prototype</title>
   <link rel="stylesheet" href="./biome-theme.css?v=20261224">
-  <link rel="stylesheet" href="./styles.css?v=more-grid-20261227">
+  <link rel="stylesheet" href="./styles.css?v=buff-display-top-metrics-20261229">
   <link rel="stylesheet" href="./artifact-hotbar.css?v=dynamite-count-position-20261201">
   <link rel="stylesheet" href="./item-hotbar.css?v=item-hotbar-unequip-20261218">
 <link rel="stylesheet" href="./workbench.css?v=recipe-card-polish-20261226">
@@ -22,7 +22,7 @@
   </section>
   <div id="game-app-content" inert aria-hidden="true">
   <button class="ic-balance" type="button" aria-label="Infinity Catalyst balance. Tap to show the full amount" aria-pressed="false"><span class="ic-symbol">✧</span><span id="ic-balance">100M</span><small>IC</small></button>
-  <button class="buff-bar" id="buff-bar" type="button" aria-label="Open Buff details" hidden></button>
+  <div class="buff-bar" id="buff-bar" role="group" aria-label="Active Buffs" hidden></div>
   <section class="buff-details-overlay" id="buff-details-overlay" aria-hidden="true" hidden>
     <article class="buff-details-card" role="dialog" aria-modal="true" aria-labelledby="buff-details-title">
       <div class="buff-details-heading">
