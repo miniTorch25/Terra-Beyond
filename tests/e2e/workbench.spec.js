@@ -458,7 +458,7 @@ test("Enchanting Table page is restored after reload",async({page})=>{
 });
 
 
-test("Crafting cards display materials, requirements, adaptive names, and linked details", async ({page})=>{
+test("Crafting cards display materials, empty Pick requirements, adaptive names, and linked details", async ({page})=>{
   await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
     version:1,savedAt:Date.now(),currentBiomeId:"plains",unlockedBiomeIds:["plains","jungle"],
     blockId:"grass",blockHp:15,inventoryCounts:{item_grass:128,oak_planks:4,cobble_rock:4,emerald:8,sharp_stone:1},
@@ -526,9 +526,8 @@ test("Crafting cards display materials, requirements, adaptive names, and linked
   expect(unavailableBorder).toBe("rgb(115, 126, 137)");
 
   const woodPick=page.locator('.recipe-card[data-recipe="wood_pick"]');
-  await expect(woodPick.locator(".recipe-requirement-preview .recipe-ingredient")).toHaveCount(1);
-  await expect(woodPick.locator(".recipe-requirement-preview .recipe-ingredient img")).toHaveAttribute("alt","Sharp Stone");
-  await expect(woodPick.locator(".recipe-requirement-preview .recipe-ingredient small")).toHaveText("×1");
+  await expect(woodPick.locator(".recipe-requirement-preview .recipe-ingredient")).toHaveCount(0);
+  await expect(woodPick.locator(".recipe-requirement-preview")).toContainText("N/A");
   const shortNameSize=await woodPick.locator(".recipe-card-title").evaluate(node=>Number.parseFloat(getComputedStyle(node).fontSize));
 
   const longName=page.locator('.recipe-card[data-recipe="nickel_alloy_pick"]');
@@ -681,7 +680,7 @@ test("Crafting category controls remain visible while the recipe list scrolls", 
   expect(await recipeList.evaluate(node=>getComputedStyle(node).overflowY)).toBe("auto");
 });
 
-test("Crafting recipe materials and Requirements remain available in the details dialog", async ({page})=>{
+test("Crafting recipe materials remain available and Pick requirements are empty in the details dialog", async ({page})=>{
   await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
     version:1,savedAt:Date.now(),currentBiomeId:"plains",unlockedBiomeIds:["plains"],
     blockId:"grass",blockHp:15,inventoryCounts:{item_grass:100,oak_planks:100,cobble_rock:100},
@@ -704,8 +703,8 @@ test("Crafting recipe materials and Requirements remain available in the details
   const materials=page.locator("#recipe-detail-materials");
   const requirements=page.locator("#recipe-detail-requirements");
   await expect(materials.locator(".recipe-detail-cost-row")).toHaveCount(2);
-  await expect(requirements).toContainText("Sharp Stone");
-  await expect(requirements.locator(".recipe-detail-cost-copy strong")).toContainText("Sharp Stone");
+  await expect(requirements).toContainText("None");
+  await expect(requirements.locator(".recipe-detail-cost-row")).toHaveCount(0);
 });
 
 test("Crafting Table recipe status refreshes immediately when mining adds materials", async ({page}) => {
