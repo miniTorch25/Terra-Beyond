@@ -15,7 +15,7 @@ import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js?v=arti
 import { getPickAbilityDamage, normalizeEquippedPickIds } from "./pick-abilities.js?v=pick-special-abilities-20261225";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=cloud-save-recovery-20261224";
 import { createItemHotbarState, isItemHotbarItem, setItemHotbarSlot, removeItemHotbarSlot, getNextAutoItemHotbarSlotIndex, renderItemHotbar } from "./item-hotbar.js?v=item-tags-system-20261224";
-import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, isPointWithinLiquidSourceArea, applyLiquidYieldMultiplier } from "./liquid-system.js?v=liquid-yield-sync-20261202";
+import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, getLiquidSourceCoverageBounds, isPointWithinLiquidSourceArea, applyLiquidYieldMultiplier } from "./liquid-system.js?v=liquid-yield-sync-20261202";
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
 import { loadSettings, saveSettings } from "./settings.js?v=cloud-save-conflict-mode-20261226";
 import { PANEL_NAMES, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=unified-furnace-20261204";
@@ -832,6 +832,8 @@ let activeWorldDrag = null;
 let equipmentDrag = null;
 let artifactDrag = null;
 let itemHotbarDrag = null;
+// Hotbar-to-world dragging stays in the codebase for a future opt-in, but is disabled for now.
+const HOTBAR_DRAG_ENABLED = false;
 const ITEM_HOTBAR_DOUBLE_TAP_MS = 340;
 const ITEM_HOTBAR_USE_ACTIONS = new Map();
 let pendingItemHotbarTap = null;
@@ -1280,29 +1282,96 @@ function ejectItemHotbarItem(slotIndex, slotButton) {
   if (!elements.inventory.hidden) renderInventory();
 }
 
-function useItemHotbarItem(itemId) {
-  const item = inventoryItems.find(entry => entry.id === itemId);
-  if (itemId === "cold_water") {
-    const cooled = coolHotPenaltyWithColdWater(buffState, furnaceState, currentBiomeId);
-    if (!cooled.success || getInventoryCount(inventoryState, itemId) < 1) {
-      showToast("warning", "Cold Water can reduce Heat only while Warm and Hot are active.");
-      return false;
-    }
-    inventoryState = {
-      ...inventoryState,
-      counts: { ...inventoryState.counts, [itemId]: getInventoryCount(inventoryState, itemId) - 1 },
-    };
+function consumeHotbarLiquidItem(itemId) {
+  const count = getInventoryCount(inventoryState, itemId);
+  if (count < 1) return false;
+  inventoryState = {
+    ...inventoryState,
+    counts: { ...inventoryState.counts, [itemId]: count - 1 },
+  };
+  return true;
+}
+
+function reactHotbarLiquidWithSlag(itemId) {
+  const reaction = reactWaterWithSlag(state, itemId, currentBiomeId);
+  if (!reaction.reacted) return false;
+  if (!consumeHotbarLiquidItem(itemId)) return false;
+  state = reaction.state;
+  render();
+  renderInventoryCounts();
+  if (!elements.inventory.hidden) renderInventory();
+  if (activePanels.has("gear")) renderGear();
+  elements.helper.textContent = "Water reacted with Slag. The block became Obsidian.";
+  showToast("notice", "Water reacted with Slag and formed Obsidian.");
+  persistGameProgress();
+  return true;
+}
+
+function useColdWaterFromItemHotbar() {
+  if (getInventoryCount(inventoryState, "cold_water") < 1) return false;
+  const cooled = coolHotPenaltyWithColdWater(buffState, furnaceState, currentBiomeId);
+  if (cooled.success) {
+    consumeHotbarLiquidItem("cold_water");
     buffState = cooled.state;
     renderBuffUI();
     renderInventoryCounts();
+    if (!elements.inventory.hidden) renderInventory();
     persistGameProgress();
     showToast("notice", "Cold Water reduced the Hot penalty by " + cooled.reducedPercent + "%.");
     return true;
   }
-  const action = ITEM_HOTBAR_USE_ACTIONS.get(itemId);
-  if (!item || !isItemHotbarItem(item) || getInventoryCount(inventoryState, itemId) < 1 || typeof action !== "function") {
+  if (reactHotbarLiquidWithSlag("cold_water")) return true;
+  showToast("warning", "There is no Hot penalty or Slag reaction to use Cold Water on.");
+  return false;
+}
+
+function useWaterFromItemHotbar() {
+  if (getInventoryCount(inventoryState, "water") < 1) return false;
+  if (reactHotbarLiquidWithSlag("water")) return true;
+
+  const stage = document.querySelector(".block-stage");
+  const rect = stage?.getBoundingClientRect();
+  if (!rect) return false;
+  const bounds = state?.waterPuddle === true && !elements.waterPuddle?.hidden
+    ? getLiquidSourceCoverageBounds(
+      (elements.waterPuddle.parentElement || stage).getBoundingClientRect(),
+      gameSettings.liquidSourceHeight,
+      gameSettings.liquidSourceOffset,
+    )
+    : null;
+  const x = bounds ? (bounds.left + bounds.right) / 2 : rect.left + rect.width / 2;
+  const y = bounds ? (bounds.top + bounds.bottom) / 2 : rect.bottom - rect.height * 0.24;
+
+  const result = takeInventoryItem(inventoryState, "water");
+  if (!result.detachedItem) return false;
+  const placedItem = { ...result.detachedItem, placedAt: Date.now(), placedBiomeId: currentBiomeId };
+  inventoryState = {
+    ...result.state,
+    detached: result.state.detached.map(entry => entry.instanceId === placedItem.instanceId ? placedItem : entry),
+  };
+  const node = renderWorldItem(placedItem, x, y);
+  if (!node) {
+    inventoryState = returnInventoryItem(inventoryState, placedItem.instanceId);
+    renderInventoryCounts();
     return false;
   }
+  renderInventoryCounts();
+  if (!elements.inventory.hidden) renderInventory();
+  if (activePanels.has("gear")) renderGear();
+  elements.helper.textContent = currentBiomeId === "tundra"
+    ? "Water was placed on the current block and will become Cold Water after 10 seconds."
+    : "Water was placed on the current block.";
+  persistGameProgress();
+  return true;
+}
+
+function useItemHotbarItem(itemId) {
+  const item = inventoryItems.find(entry => entry.id === itemId);
+  if (!item || !isItemHotbarItem(item) || getInventoryCount(inventoryState, itemId) < 1) return false;
+  if (itemId === "cold_water") return useColdWaterFromItemHotbar();
+  if (itemId === "water") return useWaterFromItemHotbar();
+  const action = ITEM_HOTBAR_USE_ACTIONS.get(itemId);
+  if (typeof action !== "function") return false;
   action(item);
   return true;
 }
@@ -1793,50 +1862,55 @@ function renderItemHotbarSlots() {
   if (elements.itemHotbarSlots) elements.itemHotbarSlots.innerHTML = html;
   if (elements.gearItemHotbarSlots) elements.gearItemHotbarSlots.innerHTML = renderItemHotbar(itemHotbarState, inventoryItems, inventoryState.counts, "gear");
 }
+function getArtifactHotbarAutoTarget(itemId) {
+  const blockStage = document.querySelector(".block-stage");
+  const blockRect = blockStage?.getBoundingClientRect();
+  if (!blockRect) return null;
+
+  const shouldUseLiquidArea = state?.waterPuddle === true
+    && !elements.waterPuddle?.hidden
+    && (itemId === "dynamite"
+      || (["wood_bucket", "omnidraw_syringe"].includes(itemId) && state.block?.id !== "spike_trap_block"));
+  if (shouldUseLiquidArea) {
+    const sourceStage = elements.waterPuddle.parentElement || blockStage;
+    const bounds = getLiquidSourceCoverageBounds(
+      sourceStage?.getBoundingClientRect(),
+      gameSettings.liquidSourceHeight,
+      gameSettings.liquidSourceOffset,
+    );
+    if (bounds) return { x: (bounds.left + bounds.right) / 2, y: (bounds.top + bounds.bottom) / 2 };
+  }
+
+  return { x: (blockRect.left + blockRect.right) / 2, y: (blockRect.top + blockRect.bottom) / 2 };
+}
+
 function handleArtifactHotbarUse(slotIndex, itemId) {
   const item = inventoryItems.find(entry => entry.id === itemId);
-  if (!item || equipmentState.artifact[slotIndex] !== itemId) return;
-  if (itemId === "picking_gloves") {
-    const status = getPickingGlovesStatus(artifactAbilityState,Date.now(),getSkillBonuses().artifactUseLimit);
-    if (status.onCooldown) {
-      showToast("warning", "Picking Gloves recharge in " + status.cooldownSeconds + " seconds.");
-      return;
-    }
-    elements.helper.textContent = "Drag Picking Gloves onto a block to break it instantly.";
-    showToast("warning", "Drag Picking Gloves onto a block to break it instantly.");
-    return;
-  }
-  if (itemId === "wood_bucket") {
-    const status = getWoodBucketStatus(artifactAbilityState,Date.now(),getSkillBonuses().artifactUseLimit);
-    if (status.onCooldown) {
-      showToast("warning", "Wood Bucket recharges in " + status.cooldownSeconds + " seconds.");
-      return;
-    }
-    elements.helper.textContent = "Drag Wood Bucket onto a liquid source to collect one 10% portion (1–5 items). It has five uses before a 10-second cooldown.";
-    showToast("warning", "Wood Bucket collects one 10% portion per use, then recharges after five uses.");
-    return;
-  }
-  if (itemId === "dynamite") {
-    const status = getDynamiteStatus(artifactAbilityState,Date.now(),getSkillBonuses().artifactUseLimit);
-    if (status.onCooldown) {
-      showToast("warning", "Dynamite is recharging for " + status.cooldownSeconds + " seconds.");
-      return;
-    }
-    elements.helper.textContent = "Drag Dynamite onto the block area to destroy 10 blocks. " + status.usesRemaining + " uses remain. Cooldown is 5 seconds between uses, with a 70-second recharge after the tenth use.";
-    showToast("warning", "Dynamite has " + status.usesRemaining + " of " + status.maxUses + " uses remaining.");
-    return;
-  }
+  if (!item || equipmentState.artifact[slotIndex] !== itemId || getInventoryCount(inventoryState, itemId) < 1) return;
   if (itemId === "rock_hopper") {
     elements.helper.textContent = "Rock Hopper automatically collects world drops before they disappear and when they transform.";
-    showToast("warning", "Rock Hopper is a passive Artifact. Keep it equipped in any Artifact slot.");
+    showToast("notice", "Rock Hopper is a passive Artifact. Keep it equipped in any Artifact slot.");
     return;
   }
+
+  if (["picking_gloves", "wood_bucket", "dynamite", "omnidraw_syringe"].includes(itemId)) {
+    const target = getArtifactHotbarAutoTarget(itemId);
+    if (!target) {
+      showToast("warning", "The current block or Liquid Source is not available as a target.");
+      return;
+    }
+    // Reuse the existing target-aware Artifact logic, but select the current block/source automatically.
+    artifactDrag = { itemId, ghost: { remove() {} }, startX: target.x, startY: target.y };
+    finishArtifactDrag({ clientX: target.x, clientY: target.y }, false, true);
+    return;
+  }
+
   const useEvent = new CustomEvent("terra:artifact-use", {
     detail: { itemId, slotIndex },
     cancelable: true,
   });
   const handled = !window.dispatchEvent(useEvent);
-  if (!handled) showToast("warning", item.id === "omnidraw_syringe" ? "Drag Omnidraw Syringe anywhere inside a liquid source area to collect liquid." : item.name + " does not have an active ability yet.");
+  if (!handled) showToast("warning", item.name + " does not have an active ability yet.");
 }
 function findBestOwnedAutoEquipmentIds(type, limit = 3) {
   const candidates = inventoryItems.map((item, index) => ({ item, index }))
@@ -3766,7 +3840,7 @@ elements.gearItemHotbarSlots?.addEventListener("click", event => {
 });
 
 elements.itemHotbarSlots?.addEventListener("pointerdown", event => {
-  if (itemHotbarDrag || artifactDrag || equipmentDrag || activeWorldDrag) return;
+  if (!HOTBAR_DRAG_ENABLED || itemHotbarDrag || artifactDrag || equipmentDrag || activeWorldDrag) return;
   const button = event.target.closest("[data-item-hotbar-use]");
   if (!button || button.getAttribute("aria-disabled") === "true") return;
   const slotIndex = Number(button.dataset.itemHotbarSlot);
@@ -3790,12 +3864,12 @@ elements.artifactHotbarSlots.addEventListener("click", event => {
   handleArtifactHotbarUse(Number(button.dataset.slotIndex), button.dataset.artifactUse);
 });
 
-function finishArtifactDrag(event, cancelled = false) {
+function finishArtifactDrag(event, cancelled = false, forceUse = false) {
   if (!artifactDrag) return;
   const drag = artifactDrag;
   artifactDrag = null;
   drag.ghost.remove();
-  if (cancelled || !event || Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) <= 8) return;
+  if (cancelled || !event || (!forceUse && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) <= 8)) return;
 
   const puddle = elements.waterPuddle;
   const sourceStage = puddle.parentElement || document.querySelector(".block-stage");
@@ -3995,7 +4069,7 @@ function finishArtifactDrag(event, cancelled = false) {
 }
 
 elements.artifactHotbarSlots.addEventListener("pointerdown", event => {
-  if (artifactDrag || equipmentDrag || activeWorldDrag || itemHotbarDrag) return;
+  if (!HOTBAR_DRAG_ENABLED || artifactDrag || equipmentDrag || activeWorldDrag || itemHotbarDrag) return;
   const button = event.target.closest("[data-artifact-use]");
   if (!button || button.disabled) return;
   const itemId = button.dataset.artifactUse;
