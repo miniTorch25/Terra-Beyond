@@ -91,10 +91,10 @@ test("Volcano unlocks at Prestige 7 by consuming its five material costs and loa
   const sulfer = RECIPES.item.find(recipe => recipe.id === "sulfer_dust");
   expect(sulfer.materials).toEqual({ brimstone: 3, tuff_rock: 1 });
   expect(RECIPES.tool.filter(recipe => recipe.biomeId === "lava_fields").map(recipe => recipe.materials)).toEqual([
-    { deepslate_item: 6, titanium_bar: 6, sea_rock: 6, tuff_rock: 50 },
-    { deepslate_item: 7, titanium_bar: 6, sea_rock: 6, rose_quartz: 16 },
-    { deepslate_item: 8, titanium_bar: 7, sea_rock: 6, cinnabar_crystal: 24 },
-    { deepslate_item: 8, titanium_bar: 8, sea_rock: 7, obsidian_shards: 14 },
+    { titanium_bar: 6, tuff_rock: 10 },
+    { titanium_bar: 8, rose_quartz: 6 },
+    { titanium_bar: 10, cinnabar_crystal: 8 },
+    { titanium_bar: 10, obsidian_shards: 8 },
   ]);
   expect(["tuff_pick", "rose_quartz_pick", "cinnabar_pick", "obsidian_pick"].map(id => getBlockDamage(id))).toEqual([138, 150, 163, 175]);
 
