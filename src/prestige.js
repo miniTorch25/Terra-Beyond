@@ -8,6 +8,21 @@ export function getMultiPrestigeDiscoveryMultiplier(prestigeCount) {
   return Math.min(MAX_MULTI_PRESTIGE_COUNT, prestigeCount);
 }
 
+/**
+ * Multi-Prestige Curse expiration depends on whether every released biome had
+ * already been unlocked when the batch was started. In that case, completion
+ * of the current Block Encyclopedia cycle replaces the target-biome trigger.
+ */
+export function shouldClearMultiPrestigeCurse({
+  allBiomesUnlockedAtPrestige = false,
+  penaltyBiomeUnlocked = false,
+  encyclopediaComplete = false,
+} = {}) {
+  return allBiomesUnlockedAtPrestige
+    ? encyclopediaComplete === true
+    : penaltyBiomeUnlocked === true;
+}
+
 export function getMultiPrestigeMaxCount(biomes, unlockedBiomeIds, prestigeLevel = 0) {
   if (!Array.isArray(biomes) || !(unlockedBiomeIds instanceof Set)
     || !Number.isSafeInteger(prestigeLevel) || prestigeLevel < 0) {
