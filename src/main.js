@@ -780,7 +780,11 @@ elements.buffBar?.addEventListener("click", event => {
     expandBuffDisplay();
     return;
   }
-  if (event.target.closest("[data-buff-id]")) openBuffDetails();
+  // The whole compact bar remains an entry point to Buff details. A click
+  // between tiles or on the bar padding must not become a dead interaction.
+  if (event.target.closest("[data-buff-id]") || event.target === elements.buffBar) {
+    openBuffDetails();
+  }
 });
 elements.buffDetailsClose?.addEventListener("click", closeBuffDetails);
 elements.buffDetailsOverlay?.addEventListener("click", event => {
