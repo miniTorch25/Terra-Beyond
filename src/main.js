@@ -624,6 +624,9 @@ function renderBuffUI() {
     ? activeBuffs.length + " active Buffs."
     : "No active Buffs.");
   if (!activeBuffs.length) {
+    buffDisplayExpandedUntil = 0;
+    if (buffDisplayExpandedTimeout !== null) clearTimeout(buffDisplayExpandedTimeout);
+    buffDisplayExpandedTimeout = null;
     document.body.classList.remove("buff-display-expanded");
     return;
   }
