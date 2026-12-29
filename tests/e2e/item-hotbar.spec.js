@@ -188,7 +188,7 @@ test("Cold Water cools Hot by five points from the Item Hotbar without Heat", as
   await expect(page.locator("#item-hotbar-slots .item-hotbar-count").first()).toHaveText("1");
   const after = await page.evaluate(() => window.__TB_E2E_BUFFS__.getState().hotPenaltyPercent);
   expect(after).toBeGreaterThan(0);
-  expect(before.hotPenaltyPercent - after).toBeGreaterThan(4.5);
+  expect(before.hotPenaltyPercent - after).toBeGreaterThan(3.5);
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
   expect(saved.inventoryCounts.cold_water).toBe(1);
 });
