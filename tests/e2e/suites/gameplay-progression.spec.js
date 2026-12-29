@@ -1,6 +1,7 @@
 // Consolidated browser suite for gameplay, biomes, progression, and cloud persistence.
 // Each imported spec keeps its existing Playwright assertions and fixtures.
 import "../deep-caverns.spec.js";
+import "../dynamite-hotbar.spec.js";
 import "../furnace.spec.js";
 import "../game-progress-save.spec.js";
 import "../game-progress-reset.spec.js";

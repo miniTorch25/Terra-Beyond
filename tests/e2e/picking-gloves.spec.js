@@ -43,33 +43,15 @@ test("Artifact Inventory is a single list and shows origin-labelled artifacts", 
   await expect(page.locator("#item-detail-origin .origin-name")).toHaveText("Plains");
 });
 
-test("Dragging Picking Gloves onto the block instantly breaks it and consumes one use", async ({ page }) => {
+test("clicking Picking Gloves instantly breaks the current block and consumes one use", async ({ page }) => {
   await page.addInitScript(save => {
     Math.random = () => 0.5;
     localStorage.setItem("terra-beyond-game-save", JSON.stringify(save));
   }, glovesSave());
   await page.goto("/");
-  const sourceButton = page.locator('[data-artifact-use="picking_gloves"]');
-  const blockStage = page.locator(".block-stage");
-  await expect(sourceButton).toBeVisible();
-  await expect(blockStage).toBeVisible();
-  const used = await page.evaluate(() => {
-    const source = document.querySelector('[data-artifact-use="picking_gloves"]');
-    const target = document.querySelector(".block-stage");
-    if (!source || !target) return false;
-    const a = source.getBoundingClientRect();
-    const b = target.getBoundingClientRect();
-    source.dispatchEvent(new PointerEvent("pointerdown", {
-      bubbles: true, cancelable: true, pointerId: 5, pointerType: "mouse", buttons: 1,
-      clientX: a.left + a.width / 2, clientY: a.top + a.height / 2,
-    }));
-    document.dispatchEvent(new PointerEvent("pointerup", {
-      bubbles: true, cancelable: true, pointerId: 5, pointerType: "mouse", buttons: 0,
-      clientX: b.left + b.width / 2, clientY: b.top + b.height / 2,
-    }));
-    return true;
-  });
-  expect(used).toBe(true);
+  const gloves = page.locator('[data-artifact-use="picking_gloves"]');
+  await expect(gloves).toBeVisible();
+  await gloves.click();
   await expect(page.locator("#helper-text")).toContainText("instantly broke");
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
   expect(saved.artifactAbilityState.picking_gloves.usesRemaining).toBe(4);
