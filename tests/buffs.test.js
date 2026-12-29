@@ -102,6 +102,26 @@ test("Cold Water reduces Heat's Hot penalty by five percentage points and Hot cl
   assert.equal(getActiveBuffs(cleared.state, workingFurnace, "desert").some(buff => buff.id === "heat"), false);
 });
 
+
+test("Cold Water reduces Hot without requiring Heat", () => {
+  const hotWithoutHeat = advanceBuffState(createBuffState(), {
+    biomeId: "desert", elapsedMs: 8_000,
+  }).state;
+  assert.equal(hotWithoutHeat.hotPenaltyPercent, 8);
+  assert.equal(getActiveBuffs(hotWithoutHeat, null, "desert").some(buff => buff.id === "heat"), false);
+
+  const cooled = coolHotPenaltyWithColdWater(hotWithoutHeat, null, "desert");
+  assert.equal(cooled.success, true);
+  assert.equal(cooled.reducedPercent, 5);
+  assert.equal(cooled.state.hotPenaltyPercent, 3);
+
+  const unchanged = coolHotPenaltyWithColdWater(
+    { ...hotWithoutHeat, hotPenaltyPercent: 0 }, null, "desert",
+  );
+  assert.equal(unchanged.success, false);
+  assert.equal(unchanged.state.hotPenaltyPercent, 0);
+});
+
 test("Suffocation drains Air in Sunken Sea, teleports at zero, then recovers at four points per second", () => {
   let result = advanceBuffState(createBuffState(), { biomeId: "ocean", elapsedMs: 10_000 });
   assert.equal(result.state.suffocationAirPercent, 75);
