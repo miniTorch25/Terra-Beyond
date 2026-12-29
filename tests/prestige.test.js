@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { getMultiPrestigeDiscoveryMultiplier } from "../src/prestige.js";
+import { getMultiPrestigeDiscoveryMultiplier, shouldClearMultiPrestigeCurse } from "../src/prestige.js";
 import { BIOMES } from "../src/biomes.js";
 import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, getMultiPrestigeMaxCount, getPrestigePenaltyBiomeId, MAX_PRESTIGE_LEVEL } from "../src/prestige.js";
 
@@ -171,4 +171,28 @@ test("Multi-Prestige batch size independently sets the Discovery reward multipli
   assert.equal(getMultiPrestigeDiscoveryMultiplier(2), 2);
   assert.equal(getMultiPrestigeDiscoveryMultiplier(5), 5);
   assert.equal(getMultiPrestigeDiscoveryMultiplier(0), 1);
+});
+
+ 
+test("Curse expiration uses target-biome unlock unless all released biomes were already unlocked at Prestige", () => {
+  assert.equal(shouldClearMultiPrestigeCurse({
+    allBiomesUnlockedAtPrestige: false,
+    penaltyBiomeUnlocked: true,
+    encyclopediaComplete: false,
+  }), true);
+  assert.equal(shouldClearMultiPrestigeCurse({
+    allBiomesUnlockedAtPrestige: false,
+    penaltyBiomeUnlocked: false,
+    encyclopediaComplete: true,
+  }), false);
+  assert.equal(shouldClearMultiPrestigeCurse({
+    allBiomesUnlockedAtPrestige: true,
+    penaltyBiomeUnlocked: true,
+    encyclopediaComplete: false,
+  }), false);
+  assert.equal(shouldClearMultiPrestigeCurse({
+    allBiomesUnlockedAtPrestige: true,
+    penaltyBiomeUnlocked: false,
+    encyclopediaComplete: true,
+  }), true);
 });
