@@ -31,6 +31,23 @@ test("Buff panel displays Peaceful and opens the complete Buff detail list", asy
   await overlay.locator("#buff-details-close").click();
   await expect(overlay).toBeHidden();
 
+  // With two Buff tiles, the center of the bar is the gap between them.
+  // Clicking that background area must still open the detail overlay.
+  await page.evaluate(() => window.__TB_E2E_BUFFS__.setState({
+    hotPenaltyPercent: 10,
+    peacefulRemainingMs: 10_000,
+  }));
+  await expect(buffBar.locator(".buff-icon")).toHaveCount(2);
+  const compactBar = await buffBar.boundingBox();
+  await page.mouse.click(
+    compactBar.x + compactBar.width / 2,
+    compactBar.y + compactBar.height / 2,
+  );
+  await expect(overlay).toBeVisible();
+  await expect(overlay.locator(".buff-detail-item")).toHaveCount(2);
+  await overlay.locator("#buff-details-close").click();
+  await expect(overlay).toBeHidden();
+
   await page.evaluate(() => {
     window.__TB_E2E_BUFFS__.setFurnace({
       queue: [{ recipe: { id: "copper_bar" }, count: 1 }],
