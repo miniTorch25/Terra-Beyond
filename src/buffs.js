@@ -55,10 +55,15 @@ export const BUFF_ENCYCLOPEDIA = Object.freeze([
 ]);
 const CURSE_OF_REGRESSIONS_LEVELS = Object.freeze(["I", "II", "III", "IV"]);
 
-export function getCurseOfRegressionsBuff(multiPrestigeCount, penaltyBiome, unlockedBiomeIds = new Set()) {
+export function getCurseOfRegressionsBuff(
+  multiPrestigeCount,
+  penaltyBiome,
+  unlockedBiomeIds = new Set(),
+  persistUntilEncyclopediaComplete = false,
+) {
   if (!Number.isSafeInteger(multiPrestigeCount) || multiPrestigeCount < 2
     || !penaltyBiome || typeof penaltyBiome.id !== "string"
-    || (unlockedBiomeIds instanceof Set && unlockedBiomeIds.has(penaltyBiome.id))) {
+    || (!persistUntilEncyclopediaComplete && unlockedBiomeIds instanceof Set && unlockedBiomeIds.has(penaltyBiome.id))) {
     return null;
   }
   const levelIndex = Math.min(CURSE_OF_REGRESSIONS_LEVELS.length - 1, multiPrestigeCount - 2);
@@ -140,6 +145,53 @@ export function getHotPenaltyPercent(buffState, furnaceState, biomeId = "plains"
   const state = createBuffState(buffState);
   const maxPenalty = isFurnaceWorking(furnaceState) && biomeId !== "tundra" ? 90 : 45;
   return Math.min(maxPenalty, state.hotPenaltyPercent);
+}
+
+export const BUFF_DISPLAY_EXPANDED_DURATION_MS = 5_000;
+
+/** Compact top-left value rendered on each active Buff tile. */
+export function getBuffDisplayMetric(buffId, buffState, furnaceState, biomeId = "plains", curseMultiplier = 1) {
+  const state = createBuffState(buffState);
+  switch (buffId) {
+    case "hot":
+      return "-" + Math.round(getHotPenaltyPercent(state, furnaceState, biomeId)) + "%";
+    case "suffocation":
+      return Math.round(state.suffocationAirPercent ?? 100) + "%";
+    case "curse-of-regressions":
+      return "-25%";
+    case "freezing":
+      return "+0.25s";
+    case "peaceful":
+      return "-25%";
+    case "heat":
+      return "90%";
+    case "warm":
+      return "SAFE";
+    default:
+      return curseMultiplier > 1 ? "×" + curseMultiplier : "";
+  }
+}
+
+/** Milliseconds until the current timed effect ends or its meter reaches safety. */
+export function getBuffDisplayCountdownMs(buffId, buffState, biomeId = "plains") {
+  const state = createBuffState(buffState);
+  switch (buffId) {
+    case "freezing":
+      return state.freezingRemainingMs > 0 ? state.freezingRemainingMs : null;
+    case "hot":
+      if (state.hotPenaltyPercent <= 0) return null;
+      if (biomeId === "desert" || biomeId === "lava_fields") return Infinity;
+      return Math.ceil(state.hotPenaltyPercent * 1_000);
+    case "suffocation":
+      if (state.suffocationAirPercent === null) return null;
+      return biomeId === "ocean"
+        ? Math.ceil(state.suffocationAirPercent / 2.5 * 1_000)
+        : Math.ceil((100 - state.suffocationAirPercent) / 4 * 1_000);
+    case "peaceful":
+      return state.peacefulRemainingMs > 0 ? state.peacefulRemainingMs : null;
+    default:
+      return null;
+  }
 }
 
 /**
