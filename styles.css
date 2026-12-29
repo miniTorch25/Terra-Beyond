@@ -2740,7 +2740,7 @@ body.buff-display-expanded .game-shell{padding-top:148px}
 .buff-detail-meta{color:#e0ebde;font-weight:750}
 @media(max-width:420px){
   .buff-bar{top:calc(env(safe-area-inset-top) + 8px);left:8px;gap:6px;padding:8px}
-  .buff-icon,.buff-more{flex-basis:51px;width:51px;height:51px}
+  .buff-icon,.buff-more{flex-basis:47px;width:47px;height:47px}
   .buff-details-card{padding:13px;max-height:86vh}
 }
 
