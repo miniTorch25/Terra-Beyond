@@ -11,6 +11,9 @@ import {
   getMiningCooldownMs,
   isFurnaceWorking,
   getCurseOfRegressionsBuff,
+  getBuffDisplayMetric,
+  getBuffDisplayCountdownMs,
+  BUFF_DISPLAY_EXPANDED_DURATION_MS,
   BUFF_ENCYCLOPEDIA,
 } from "../src/buffs.js";
 
@@ -176,4 +179,38 @@ test("Curse of Regressions appears in the active Buff list with its batch SP mul
   assert.equal(active[0].level, "I");
   assert.equal(active[0].spMultiplier, 2);
   assert.match(active[0].description, /Block Damage -25%/);
+});
+
+ 
+test("Buff Display metrics show Hot penalty, Air, and each Buff's active effect", () => {
+  const state = createBuffState({
+    hotPenaltyPercent: 27.4,
+    suffocationAirPercent: 62.2,
+    freezingRemainingMs: 8_500,
+    peacefulRemainingMs: 4_000,
+  });
+  assert.equal(getBuffDisplayMetric("hot", state, null, "desert"), "-27%");
+  assert.equal(getBuffDisplayMetric("suffocation", state, null, "ocean"), "62%");
+  assert.equal(getBuffDisplayMetric("curse-of-regressions", state, null, "plains", 4), "-25%");
+  assert.equal(getBuffDisplayMetric("freezing", state, null, "tundra"), "+0.25s");
+  assert.equal(getBuffDisplayMetric("peaceful", state, null, "plains"), "-25%");
+  assert.equal(getBuffDisplayMetric("heat", state, workingFurnace, "desert"), "90%");
+  assert.equal(getBuffDisplayMetric("warm", state, workingFurnace, "plains"), "SAFE");
+});
+
+test("Buff Display countdowns match the remaining effect or the meter's safe return time", () => {
+  const state = createBuffState({
+    hotPenaltyPercent: 12.5,
+    suffocationAirPercent: 50,
+    freezingRemainingMs: 7_250,
+    peacefulRemainingMs: 3_000,
+  });
+  assert.equal(BUFF_DISPLAY_EXPANDED_DURATION_MS, 5_000);
+  assert.equal(getBuffDisplayCountdownMs("freezing", state, "tundra"), 7_250);
+  assert.equal(getBuffDisplayCountdownMs("hot", state, "plains"), 12_500);
+  assert.equal(getBuffDisplayCountdownMs("hot", state, "desert"), Infinity);
+  assert.equal(getBuffDisplayCountdownMs("suffocation", state, "ocean"), 20_000);
+  assert.equal(getBuffDisplayCountdownMs("suffocation", state, "plains"), 12_500);
+  assert.equal(getBuffDisplayCountdownMs("peaceful", state, "plains"), 3_000);
+  assert.equal(getBuffDisplayCountdownMs("curse-of-regressions", state, "plains"), null);
 });

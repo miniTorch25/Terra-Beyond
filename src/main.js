@@ -5,7 +5,7 @@ import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPic
 import { sortArtifactInventoryItems } from "./artifact-inventory.js";
 import { BIOMES, SUBBIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts as getBaseBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, canUnlockSubbiome, getSubbiomeUnlockCosts as getBaseSubbiomeUnlockCosts } from "./biomes.js?v=playful-biome-descriptions-20261223";
 import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
-import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, getMultiPrestigeMaxCount, getPrestigePenaltyBiomeId, getMultiPrestigeDiscoveryMultiplier, MULTI_PRESTIGE_UNLOCK_LEVEL, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=curse-of-regressions-20261224";
+import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, getMultiPrestigeMaxCount, getPrestigePenaltyBiomeId, getMultiPrestigeDiscoveryMultiplier, shouldClearMultiPrestigeCurse, MULTI_PRESTIGE_UNLOCK_LEVEL, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=curse-encyclopedia-expiration-20261229";
 import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, applyMultiPrestigeBlockDamagePenalty, formatDamage, formatHp, getNonZeroDamageStats } from "./damage.js?v=block-hp-precision-20261226";
 import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, resetWorkbenchForPrestige, craftRecipe } from "./workbench.js?v=pick-recipes-20261229";
 import { renderRecipeCard } from "./workbench-ui.js?v=crafting-card-single-cost-row-20261224";
@@ -19,7 +19,7 @@ import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisp
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
 import { loadSettings, saveSettings } from "./settings.js?v=cloud-save-conflict-mode-20261226";
 import { PANEL_NAMES, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=unified-furnace-20261204";
-import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=cloud-save-recovery-20261224";
+import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=curse-encyclopedia-expiration-20261229";
 import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, getSkillNodeResetPreview, refundSkillNodePoints, upgradeSkill } from "./skill-tree.js?v=auto-artifact-crafting-20261223";
 import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown, getSkillPointRecoveryPreview, restoreMissingPrestigeSkillPoints } from "./skill-points.js?v=cloud-save-recovery-20261224";
 import { withTimeout } from "./async-timeout.js?v=cloud-action-timeout-20261224";
@@ -28,7 +28,7 @@ import { hasItemTag, hasAnyItemTag, getInventoryCategoryTag } from "./item-tags.
 import { getBlockTags } from "./block-tags.js?v=block-tags-20261225";
 import { getBiomeTags, getBiomeTagNames } from "./biome-tags.js?v=biome-tags-20261226";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, getVisibleFurnaceRecipes, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=hide-locked-furnace-recipes-20261226";
-import { advanceBuffState, coolHotPenaltyWithColdWater, createBuffState, getActiveBuffs, getArtifactBuffCooldownMultiplier, getCurseOfRegressionsBuff, getHotPenaltyPercent, getMiningCooldownMs, BUFF_ENCYCLOPEDIA } from "./buffs.js?v=cold-water-without-heat-20261229";
+import { advanceBuffState, coolHotPenaltyWithColdWater, createBuffState, getActiveBuffs, getArtifactBuffCooldownMultiplier, getCurseOfRegressionsBuff, getHotPenaltyPercent, getBuffDisplayMetric, getBuffDisplayCountdownMs, BUFF_DISPLAY_EXPANDED_DURATION_MS, getMiningCooldownMs, BUFF_ENCYCLOPEDIA } from "./buffs.js?v=buff-display-top-metrics-20261229";
 
 const ALL_KNOWN_BLOCKS = Object.freeze([
   ...Object.values(BLOCKS_BY_BIOME),
@@ -342,6 +342,7 @@ let catalystBalance = STARTING_IC;
 let prestigeLevel = 0;
 let multiPrestigePenaltyBiomeId = null;
 let multiPrestigeDiscoveryMultiplier = 1;
+let multiPrestigeAllBiomesUnlockedAtPrestige = false;
 let selectedPrestigeCount = 1;
 let skillTreePoints = 0;
 let skillTreeState = createSkillTreeState();
@@ -427,6 +428,7 @@ function applyRestoredGameProgress(restoredGameProgress) {
   prestigeLevel = restoredGameProgress.prestigeLevel;
   multiPrestigePenaltyBiomeId = restoredGameProgress.multiPrestigePenaltyBiomeId || null;
   multiPrestigeDiscoveryMultiplier = restoredGameProgress.multiPrestigeDiscoveryMultiplier || 1;
+  multiPrestigeAllBiomesUnlockedAtPrestige = restoredGameProgress.multiPrestigeAllBiomesUnlockedAtPrestige === true;
   skillTreePoints = restoredGameProgress.skillTreePoints;
   skillTreeState = createSkillTreeState(restoredGameProgress.skillTreeState);
   skillPointSources = createSkillPointSources(restoredGameProgress.skillPointSources, skillTreePoints, skillTreeState, { prestigeLevel, discoveredBlockIds });
@@ -448,6 +450,7 @@ function applyRestoredGameProgress(restoredGameProgress) {
     refreshSkillTreeProductionTimers(restoredGameProgress.skillTreePreviousState, skillTreeState);
   }
   pendingSkillTreeMigration = restoredGameProgress.skillTreeMigrationPending === true;
+  clearMultiPrestigeCurseIfReady();
   lastFurnaceTickAt = Date.now();
   return true;
 }
@@ -479,7 +482,7 @@ setCloudSaveIntervalMinutes(gameSettings.cloudSaveIntervalMinutes);
 let panelLayouts = loadPanelLayouts(localStorage);
 function getCurrentGameSave() {
   const saved = saveGameProgress(gameSaveMemoryStorage, {
-    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, multiPrestigePenaltyBiomeId, multiPrestigeDiscoveryMultiplier, skillTreePoints, skillTreeState, skillPointSources, destroyedBlockCounts, discoveredBlockIds, workbenchState, furnaceState, equipmentState, itemHotbarState, artifactAbilityState,
+    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, multiPrestigePenaltyBiomeId, multiPrestigeDiscoveryMultiplier, multiPrestigeAllBiomesUnlockedAtPrestige, skillTreePoints, skillTreeState, skillPointSources, destroyedBlockCounts, discoveredBlockIds, workbenchState, furnaceState, equipmentState, itemHotbarState, artifactAbilityState,
   });
   if (!saved) return null;
   try { return JSON.parse(gameSaveMemoryStorage.getItem(GAME_SAVE_STORAGE_KEY) || "null"); }
@@ -493,16 +496,35 @@ function getCurrentSkillTreeAct() {
   }
   return Math.min(4, unlockedAct);
 }
-function getCurrentPrestigeEligibility() {
-  const encyclopedia = getPrestigeEncyclopediaProgress(
+function getCurrentBlockEncyclopediaProgress() {
+  return getPrestigeEncyclopediaProgress(
     BIOMES, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, SUBBIOMES,
     discoveredBlockIds, unlockedBiomeIds, prestigeLevel,
   );
+}
+function getCurrentPrestigeEligibility() {
+  const encyclopedia = getCurrentBlockEncyclopediaProgress();
   return getPrestigeEligibility(BIOMES, unlockedBiomeIds, prestigeLevel, { encyclopedia });
+}
+function clearMultiPrestigeCurseIfReady() {
+  if (multiPrestigeDiscoveryMultiplier < 2 || !multiPrestigePenaltyBiomeId) return false;
+  const encyclopedia = multiPrestigeAllBiomesUnlockedAtPrestige
+    ? getCurrentBlockEncyclopediaProgress()
+    : null;
+  const shouldClear = shouldClearMultiPrestigeCurse({
+    allBiomesUnlockedAtPrestige: multiPrestigeAllBiomesUnlockedAtPrestige,
+    penaltyBiomeUnlocked: unlockedBiomeIds.has(multiPrestigePenaltyBiomeId),
+    encyclopediaComplete: Boolean(encyclopedia && encyclopedia.total > 0 && encyclopedia.complete),
+  });
+  if (!shouldClear) return false;
+  multiPrestigePenaltyBiomeId = null;
+  multiPrestigeDiscoveryMultiplier = 1;
+  multiPrestigeAllBiomesUnlockedAtPrestige = false;
+  return true;
 }
 function getActiveMultiPrestigePenaltyBiome() {
   if (multiPrestigeDiscoveryMultiplier < 2 || !multiPrestigePenaltyBiomeId
-    || unlockedBiomeIds.has(multiPrestigePenaltyBiomeId)) return null;
+    || (!multiPrestigeAllBiomesUnlockedAtPrestige && unlockedBiomeIds.has(multiPrestigePenaltyBiomeId))) return null;
   return getBiomeById(multiPrestigePenaltyBiomeId);
 }
 function getActiveCurseOfRegressions() {
@@ -510,6 +532,7 @@ function getActiveCurseOfRegressions() {
     multiPrestigeDiscoveryMultiplier,
     getActiveMultiPrestigePenaltyBiome(),
     unlockedBiomeIds,
+    multiPrestigeAllBiomesUnlockedAtPrestige,
   );
 }
 function awardSkillPoints(source, amount) {
@@ -565,36 +588,91 @@ function openBuffDetails() {
   elements.buffDetailsOverlay.setAttribute("aria-hidden", "false");
   elements.buffDetailsClose.focus();
 }
+let buffDisplayExpandedUntil = 0;
+let buffDisplayExpandedTimeout = null;
+function formatBuffCountdown(milliseconds) {
+  if (milliseconds === Infinity) return "∞";
+  return milliseconds === null ? "" : formatBuffSeconds(milliseconds);
+}
+function expandBuffDisplay() {
+  buffDisplayExpandedUntil = Date.now() + BUFF_DISPLAY_EXPANDED_DURATION_MS;
+  if (buffDisplayExpandedTimeout !== null) clearTimeout(buffDisplayExpandedTimeout);
+  document.body.classList.add("buff-display-expanded");
+  renderBuffUI();
+  buffDisplayExpandedTimeout = setTimeout(() => {
+    buffDisplayExpandedUntil = 0;
+    buffDisplayExpandedTimeout = null;
+    document.body.classList.remove("buff-display-expanded");
+    renderBuffUI();
+  }, BUFF_DISPLAY_EXPANDED_DURATION_MS);
+}
 function closeBuffDetails() {
   elements.buffDetailsOverlay.hidden = true;
   elements.buffDetailsOverlay.setAttribute("aria-hidden", "true");
-  elements.buffBar?.focus();
+  elements.buffBar?.querySelector("[data-buff-id]")?.focus();
 }
 function renderBuffUI() {
   if (!elements.buffBar || !elements.buffDetailsList) return;
   const activeBuffs = getActiveBuffs(
     buffState, furnaceState, currentBiomeId, getActiveCurseOfRegressions(), normalizeEquippedPickIds(equipmentState.tool || []),
   );
+  const showAllBuffs = activeBuffs.length > 3 && Date.now() < buffDisplayExpandedUntil;
   elements.buffBar.hidden = activeBuffs.length === 0;
   elements.buffBar.replaceChildren();
+  elements.buffBar.setAttribute("role", "group");
   elements.buffBar.setAttribute("aria-label", activeBuffs.length
-    ? "Open Buff details. " + activeBuffs.length + " active Buffs."
+    ? activeBuffs.length + " active Buffs."
     : "No active Buffs.");
-  activeBuffs.slice(0, 3).forEach(buff => {
-    const icon = document.createElement("span");
-    icon.className = "buff-icon";
-    icon.dataset.buffId = buff.id;
-    icon.textContent = buff.icon;
-    icon.setAttribute("aria-hidden", "true");
-    elements.buffBar.append(icon);
+  if (!activeBuffs.length) {
+    buffDisplayExpandedUntil = 0;
+    if (buffDisplayExpandedTimeout !== null) clearTimeout(buffDisplayExpandedTimeout);
+    buffDisplayExpandedTimeout = null;
+    document.body.classList.remove("buff-display-expanded");
+    return;
+  }
+  const displayedBuffs = showAllBuffs ? activeBuffs : activeBuffs.slice(0, 3);
+  displayedBuffs.forEach(buff => {
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "buff-icon";
+    tile.dataset.buffId = buff.id;
+    const value = getBuffDisplayMetric(buff.id, buffState, furnaceState, currentBiomeId, buff.spMultiplier || 1);
+    const countdown = formatBuffCountdown(getBuffDisplayCountdownMs(buff.id, buffState, currentBiomeId));
+    tile.setAttribute("aria-label", buff.name + (buff.level ? " " + buff.level : "")
+      + (value ? ". " + value : "") + (countdown ? ". " + countdown + " remaining" : "") + ". Open Buff details.");
+    tile.title = buff.name + (value ? " · " + value : "") + (countdown ? " · " + countdown : "");
+    const symbol = document.createElement("span");
+    symbol.className = "buff-symbol";
+    symbol.textContent = buff.icon;
+    symbol.setAttribute("aria-hidden", "true");
+    tile.append(symbol);
+    if (value) {
+      const metric = document.createElement("span");
+      metric.className = "buff-stat";
+      metric.textContent = value;
+      metric.setAttribute("aria-hidden", "true");
+      tile.append(metric);
+    }
+    if (countdown) {
+      const timer = document.createElement("span");
+      timer.className = "buff-countdown";
+      timer.textContent = countdown;
+      timer.setAttribute("aria-hidden", "true");
+      tile.append(timer);
+    }
+    elements.buffBar.append(tile);
   });
-  if (activeBuffs.length > 3) {
-    const more = document.createElement("span");
+  if (activeBuffs.length > 3 && !showAllBuffs) {
+    const more = document.createElement("button");
+    more.type = "button";
     more.className = "buff-more";
-    more.textContent = "+" + (activeBuffs.length - 3);
-    more.setAttribute("aria-hidden", "true");
+    more.dataset.buffMore = "true";
+    more.textContent = "+";
+    more.setAttribute("aria-label", "Show all " + activeBuffs.length + " active Buffs for 5 seconds.");
+    more.title = "Show all Buffs for 5 seconds";
     elements.buffBar.append(more);
   }
+  if (!showAllBuffs) document.body.classList.remove("buff-display-expanded");
 
   elements.buffDetailsList.replaceChildren();
   for (const buff of activeBuffs) {
@@ -697,7 +775,13 @@ function updateBuffs(now = Date.now()) {
     renderBuffUI();
   }
 }
-elements.buffBar?.addEventListener("click", openBuffDetails);
+elements.buffBar?.addEventListener("click", event => {
+  if (event.target.closest("[data-buff-more]")) {
+    expandBuffDisplay();
+    return;
+  }
+  if (event.target.closest("[data-buff-id]")) openBuffDetails();
+});
 elements.buffDetailsClose?.addEventListener("click", closeBuffDetails);
 elements.buffDetailsOverlay?.addEventListener("click", event => {
   if (event.target === elements.buffDetailsOverlay) closeBuffDetails();
@@ -2493,7 +2577,7 @@ function renderMap() {
           '<div class="prestige-stat"><span>Infinity Catalyst</span><strong>' + formatItemCount(catalystBalance) + '</strong></div>' +
         '</div>' +
         '<p class="prestige-eligibility' + (eligibility.allowed ? ' is-eligible' : '') + '">' + eligibilityText + '</p>' +
-        (penaltyBiome ? '<p class="prestige-penalty-notice">Curse of Regressions: Block Damage -25% and Encyclopedia SP ×' + multiPrestigeDiscoveryMultiplier + ' until ' + penaltyBiome.name + ' is unlocked.</p>' : '') +
+        (penaltyBiome ? '<p class="prestige-penalty-notice">Curse of Regressions: Block Damage -25% and Encyclopedia SP ×' + multiPrestigeDiscoveryMultiplier + (multiPrestigeAllBiomesUnlockedAtPrestige ? ' until all Block Encyclopedia entries are discovered.' : ' until ' + penaltyBiome.name + ' is unlocked.') + '</p>' : '') +
         '<h3>Encyclopedia Requirements</h3>' +
         '<div class="prestige-encyclopedia-list">' + encyclopediaRows + '</div>' +
         '<button class="prestige-action-button" type="button" data-prestige-open' + (eligibility.allowed ? '' : ' disabled') + '>Prestige</button>' +
@@ -2721,11 +2805,7 @@ async function confirmBiomeUnlock() {
   for (const cost of costs) nextCounts[cost.itemId] = (nextCounts[cost.itemId] || 0) - cost.amount;
   inventoryState = { ...inventoryState, counts: nextCounts };
   unlockedBiomeIds.add(biome.id);
-  const clearedMultiPrestigePenalty = multiPrestigePenaltyBiomeId === biome.id;
-  if (clearedMultiPrestigePenalty) {
-    multiPrestigePenaltyBiomeId = null;
-    multiPrestigeDiscoveryMultiplier = 1;
-  }
+  const clearedMultiPrestigePenalty = clearMultiPrestigeCurseIfReady();
   awardBiomeUnlockPoints();
   currentBiomeId = biome.id;
   currentSubbiomeId = null;
@@ -3003,6 +3083,11 @@ async function performPrestige() {
       : 0,
   })).filter(entry => entry.count > 0);
 
+  // Preserve whether every released biome had already been unlocked before
+  // Prestige resets the biome set to Plains. This selects the Curse expiry rule.
+  const allBiomesUnlockedBeforePrestige = BIOMES
+    .filter(biome => !biome.planned)
+    .every(biome => unlockedBiomeIds.has(biome.id));
   // Calculate one reward per completed cycle before applying the Prestige batch.
   const prestigeRewardPerCycle = 5 + getSkillBonuses().extraPrestigeSP;
   prestigeLevel += prestigeCount;
@@ -3012,6 +3097,9 @@ async function performPrestige() {
     ? getPrestigePenaltyBiomeId(BIOMES, prestigeLevel) : null;
   multiPrestigeDiscoveryMultiplier = multiPrestigePenaltyBiomeId
     ? getMultiPrestigeDiscoveryMultiplier(prestigeCount) : 1;
+  multiPrestigeAllBiomesUnlockedAtPrestige = Boolean(
+    multiPrestigePenaltyBiomeId && allBiomesUnlockedBeforePrestige,
+  );
 
   discoveredBlockIds.clear();
   lastFurnaceTickAt = Date.now();
@@ -3085,13 +3173,19 @@ function recordDestroyedBlock(block) {
   destroyedBlockCounts[block.id] = Math.min(Number.MAX_SAFE_INTEGER, current + 1);
 
   if (!discoveredBlockIds.has(block.id)) {
+    // Capture the active multiplier before marking this block discovered. The
+    // final Encyclopedia entry must still receive the full Curse reward before
+    // the all-biomes completion condition clears the Curse.
+    const curseMultiplier = prestigeLevel >= 1
+      ? getActiveCurseOfRegressions()?.spMultiplier || 1
+      : 1;
     discoveredBlockIds.add(block.id);
     enqueueEncyclopediaDiscoveryToast(block);
     if (prestigeLevel >= 1) {
-      const curseMultiplier = getActiveCurseOfRegressions()?.spMultiplier || 1;
       const pointsAwarded = awardSkillPoints("encyclopedia", curseMultiplier * getSkillBonuses().blockDiscoveryMultiplier);
       if (pointsAwarded > 0) showToast("warning", "Upgrade Points +" + pointsAwarded + ".");
     }
+    clearMultiPrestigeCurseIfReady();
   }
 
   if (activeMorePage === "encyclopedia" && encyclopediaView === "blocks") renderBlockEncyclopedia();
@@ -3670,6 +3764,7 @@ async function deleteAllGameProgress() {
     prestigeLevel = 0;
     multiPrestigePenaltyBiomeId = null;
     multiPrestigeDiscoveryMultiplier = 1;
+    multiPrestigeAllBiomesUnlockedAtPrestige = false;
     skillTreePoints = 0;
     skillTreeState = createSkillTreeState();
     skillPointSources = createSkillPointSources(null, 0, skillTreeState);

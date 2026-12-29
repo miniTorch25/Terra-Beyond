@@ -61,6 +61,7 @@ export function createGameSave({
   prestigeLevel = 0,
   multiPrestigePenaltyBiomeId = null,
   multiPrestigeDiscoveryMultiplier = 1,
+  multiPrestigeAllBiomesUnlockedAtPrestige = false,
   skillTreePoints = 0,
   skillTreeState = createSkillTreeState(),
   skillPointSources = null,
@@ -105,14 +106,20 @@ export function createGameSave({
       && multiPrestigeDiscoveryMultiplier >= 2
       && typeof multiPrestigePenaltyBiomeId === "string"
       && biomeIds.has(multiPrestigePenaltyBiomeId)
-      && !unlockedBiomeIds.has(multiPrestigePenaltyBiomeId)
+      && (multiPrestigeAllBiomesUnlockedAtPrestige === true || !unlockedBiomeIds.has(multiPrestigePenaltyBiomeId))
       ? multiPrestigePenaltyBiomeId : null,
     multiPrestigeDiscoveryMultiplier: Number.isSafeInteger(multiPrestigeDiscoveryMultiplier)
       && multiPrestigeDiscoveryMultiplier >= 2
       && typeof multiPrestigePenaltyBiomeId === "string"
       && biomeIds.has(multiPrestigePenaltyBiomeId)
-      && !unlockedBiomeIds.has(multiPrestigePenaltyBiomeId)
+      && (multiPrestigeAllBiomesUnlockedAtPrestige === true || !unlockedBiomeIds.has(multiPrestigePenaltyBiomeId))
       ? Math.max(2, Math.min(5, multiPrestigeDiscoveryMultiplier)) : 1,
+    multiPrestigeAllBiomesUnlockedAtPrestige: Number.isSafeInteger(multiPrestigeDiscoveryMultiplier)
+      && multiPrestigeDiscoveryMultiplier >= 2
+      && typeof multiPrestigePenaltyBiomeId === "string"
+      && biomeIds.has(multiPrestigePenaltyBiomeId)
+      && multiPrestigeAllBiomesUnlockedAtPrestige === true
+      ? true : false,
     skillTreePoints,
     skillTree: normalizedSkillTreeState,
     skillPointSources: normalizedSkillPointSources,
@@ -253,13 +260,17 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
   const rawMultiPrestigeDiscoveryMultiplier = Number.isSafeInteger(saved.multiPrestigeDiscoveryMultiplier)
     ? Math.max(1, Math.min(5, saved.multiPrestigeDiscoveryMultiplier))
     : saved.multiPrestigePenaltyBiomeId ? 5 : 1;
+  const rawAllBiomesUnlockedAtPrestige = saved.multiPrestigeAllBiomesUnlockedAtPrestige === true;
   const savedMultiPrestigePenaltyBiomeId = rawMultiPrestigeDiscoveryMultiplier >= 2
     && typeof saved.multiPrestigePenaltyBiomeId === "string"
     && biomeIds.has(saved.multiPrestigePenaltyBiomeId)
-    && !unlockedBiomeIds.has(saved.multiPrestigePenaltyBiomeId)
+    && (rawAllBiomesUnlockedAtPrestige || !unlockedBiomeIds.has(saved.multiPrestigePenaltyBiomeId))
     ? saved.multiPrestigePenaltyBiomeId : null;
   const savedMultiPrestigeDiscoveryMultiplier = savedMultiPrestigePenaltyBiomeId
     ? rawMultiPrestigeDiscoveryMultiplier : 1;
+  const savedMultiPrestigeAllBiomesUnlockedAtPrestige = Boolean(
+    savedMultiPrestigePenaltyBiomeId && rawAllBiomesUnlockedAtPrestige,
+  );
   const savedSkillTreePoints=validCount(saved.skillTreePoints)?saved.skillTreePoints:0;
   const savedRawSkillTree=isRecord(saved.skillTree)?saved.skillTree:{};
   const hasCurrentUpgradeSave=savedRawSkillTree.version===2 || savedRawSkillTree.version===3 || savedRawSkillTree.version===4;
@@ -362,6 +373,7 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     prestigeLevel: validCount(saved.prestigeLevel) ? saved.prestigeLevel : 0,
     multiPrestigePenaltyBiomeId: savedMultiPrestigePenaltyBiomeId,
     multiPrestigeDiscoveryMultiplier: savedMultiPrestigeDiscoveryMultiplier,
+    multiPrestigeAllBiomesUnlockedAtPrestige: savedMultiPrestigeAllBiomesUnlockedAtPrestige,
     skillTreePoints: restoredSkillTreePoints,
     skillTreeState: restoredSkillTreeState,
     skillTreeRefundedPoints:legacyRefundedPoints+keepArtifactsRefundedPoints,

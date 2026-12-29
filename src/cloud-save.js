@@ -82,6 +82,7 @@ function sameDurableGuestProgress(left, right) {
     "blockId", "blockHp", "waterPuddle", "waterPuddleType", "waterSourcePercent",
     "inventoryCounts", "detachedItems", "nextWorldItemId", "catalystBalance",
     "prestigeLevel", "multiPrestigePenaltyBiomeId", "multiPrestigeDiscoveryMultiplier",
+    "multiPrestigeAllBiomesUnlockedAtPrestige",
     "skillTreePoints", "skillTree", "skillPointSources", "destroyedBlockCounts",
     "discoveredBlockIds", "unlockedStations", "craftedRecipes", "furnaceState",
     "equipment", "itemHotbar",

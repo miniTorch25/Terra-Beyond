@@ -272,8 +272,8 @@ footer { padding: 22px 0 0; color: #718775; font-size: 10px; text-align: center;
 .duplicate-actions button:last-child { background: #526d3b; }
 .duplicate-actions button:disabled { opacity: .45; cursor: not-allowed; }
 
-/* Keep the fixed currency HUD clear of the page heading. */
-.game-shell { padding-top: 58px; }
+/* Reserve a clear top band for the Buff Display and the fixed currency HUD. */
+.game-shell { padding-top: 90px; }
 
 /* Separate Tool and Sword equipment slots */
 .player-info-panel { margin-top: 12px; padding: 15px; border: 1px solid #49634a; border-radius: 12px; background: linear-gradient(150deg, #263b2b, #19291f); }
@@ -2691,21 +2691,27 @@ body[data-biome] .map-biome-row .subbiome-info-toggle:focus-visible {
 .equipment-artifact-grid .equipment-artifact-slot-wrap .equipment-slot-card{width:100%;height:100%}
 
 
-/* Player Buff indicator and details. */
+/* Player Buff Display: enlarged 1.5× tiles pinned to the top edge. */
 .buff-bar{
-  position:fixed;top:calc(env(safe-area-inset-top) + 70px);left:12px;z-index:45;
-  display:flex;flex-direction:column;align-items:center;gap:6px;min-width:46px;max-width:58px;
-  padding:7px;border:1px solid #84968a;border-radius:12px;
+  position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:8px;z-index:45;
+  display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px;
+  width:max-content;max-width:calc(100vw - 16px);padding:8px;
+  border:1px solid #84968a;border-radius:12px;
   background:linear-gradient(155deg,#26372dF2,#18251fF2);color:#f4f7f3;
-  box-shadow:0 5px 18px #0008;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  box-shadow:0 5px 18px #0008;-webkit-tap-highlight-color:transparent;
 }
 .buff-bar[hidden]{display:none}
 .buff-icon,.buff-more{
-  display:grid;place-items:center;width:34px;height:34px;border:1px solid #617466;
-  border-radius:8px;background:#33463a;font-size:20px;line-height:1;
+  position:relative;display:grid;place-items:center;flex:0 0 51px;
+  width:51px;height:51px;padding:0;border:1px solid #617466;border-radius:9px;
+  background:#33463a;color:#f4f7f3;font:inherit;line-height:1;cursor:pointer;
 }
-.buff-more{background:#202b24;color:#e7eee7;font-size:12px;font-weight:900;font-variant-numeric:tabular-nums}
-.buff-bar:focus-visible,.buff-details-close:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.buff-symbol{display:grid;place-items:center;font-size:25px;line-height:1}
+.buff-stat{position:absolute;top:2px;left:3px;max-width:45px;overflow:hidden;color:#fff5c9;font-size:8px;font-weight:950;line-height:1;text-shadow:0 1px 3px #000;text-align:left;white-space:nowrap}
+.buff-countdown{position:absolute;right:2px;bottom:2px;left:2px;color:#fff;font-size:9px;font-weight:900;line-height:1;text-align:center;text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums}
+.buff-more{background:#202b24;color:#e7eee7;font-size:25px;font-weight:900}
+.buff-icon:focus-visible,.buff-more:focus-visible,.buff-details-close:focus-visible{outline:2px solid #fff;outline-offset:3px}
+body.buff-display-expanded .game-shell{padding-top:148px}
 .buff-details-overlay{
   position:fixed;inset:0;z-index:150;display:grid;place-items:center;
   padding:18px;background:#000b;
@@ -2733,8 +2739,8 @@ body[data-biome] .map-biome-row .subbiome-info-toggle:focus-visible {
 .buff-detail-description,.buff-detail-meta{margin:0;color:#cbd8cc;font-size:12px;line-height:1.5}
 .buff-detail-meta{color:#e0ebde;font-weight:750}
 @media(max-width:420px){
-  .buff-bar{top:calc(env(safe-area-inset-top) + 66px);left:8px;min-width:42px;gap:5px;padding:6px}
-  .buff-icon,.buff-more{width:31px;height:31px}
+  .buff-bar{top:calc(env(safe-area-inset-top) + 8px);left:8px;gap:6px;padding:8px}
+  .buff-icon,.buff-more{flex-basis:47px;width:47px;height:47px}
   .buff-details-card{padding:13px;max-height:86vh}
 }
 
