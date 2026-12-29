@@ -217,8 +217,7 @@ export function advanceBuffState(buffState, {
 /** Cold Water consumes five percentage points of the active Hot penalty. */
 export function coolHotPenaltyWithColdWater(buffState, furnaceState, biomeId) {
   const state = createBuffState(buffState);
-  const hasHeat = getActiveBuffs(state, furnaceState, biomeId).some(buff => buff.id === "heat");
-  if (!hasHeat || state.hotPenaltyPercent <= 0) return { success: false, state };
+  if (state.hotPenaltyPercent <= 0) return { success: false, state };
   const nextPenalty = Math.max(0, state.hotPenaltyPercent - 5);
   return {
     success: true,
