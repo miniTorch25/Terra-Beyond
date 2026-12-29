@@ -866,3 +866,40 @@ test("Curse of Regressions x2–x5 persists while its target biome remains locke
   assert.equal(saved.multiPrestigePenaltyBiomeId, null);
   assert.equal(saved.multiPrestigeDiscoveryMultiplier, 1);
 });
+
+ 
+test("all-biomes-unlocked Curse mode survives save/load even after its target biome is unlocked", () => {
+  const storage = createStorage();
+  const progress = createProgress({
+    prestigeLevel: 12,
+    unlockedBiomeIds: new Set(["plains", "tundra", "cave", "deep_caverns", "desert", "jungle", "ocean", "lava_fields"]),
+    multiPrestigePenaltyBiomeId: "lava_fields",
+    multiPrestigeDiscoveryMultiplier: 5,
+    multiPrestigeAllBiomesUnlockedAtPrestige: true,
+  });
+  assert.equal(saveGameProgress(storage, progress), true);
+  const saved = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  assert.equal(saved.multiPrestigePenaltyBiomeId, "lava_fields");
+  assert.equal(saved.multiPrestigeDiscoveryMultiplier, 5);
+  assert.equal(saved.multiPrestigeAllBiomesUnlockedAtPrestige, true);
+
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS);
+  assert.equal(restored.multiPrestigePenaltyBiomeId, "lava_fields");
+  assert.equal(restored.multiPrestigeDiscoveryMultiplier, 5);
+  assert.equal(restored.multiPrestigeAllBiomesUnlockedAtPrestige, true);
+});
+
+test("ordinary target-biome Curse saves keep the original unlock condition", () => {
+  const storage = createStorage();
+  const progress = createProgress({
+    prestigeLevel: 12,
+    multiPrestigePenaltyBiomeId: "lava_fields",
+    multiPrestigeDiscoveryMultiplier: 5,
+    multiPrestigeAllBiomesUnlockedAtPrestige: false,
+  });
+  assert.equal(saveGameProgress(storage, progress), true);
+  const saved = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  assert.equal(saved.multiPrestigeAllBiomesUnlockedAtPrestige, false);
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS);
+  assert.equal(restored.multiPrestigeAllBiomesUnlockedAtPrestige, false);
+});
