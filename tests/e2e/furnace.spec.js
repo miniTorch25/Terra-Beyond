@@ -90,6 +90,25 @@ test("Common recipe can be queued, supplied with actual Fuel, and smelted", asyn
   await expect(page.locator("#furnace-queue .furnace-queue-slot.is-filled")).toHaveCount(0);
 });
 
+test("Warm Buff appears while one-second Grass fuel is burning in the Furnace", async ({ page }) => {
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now() + 1_000));
+  await seedFurnace(page, { inventoryCounts: { item_grass: 1 } });
+  await openFurnace(page);
+
+  await page.locator('[data-furnace-recipe="copper_bar"]').click();
+  await page.locator('[data-furnace-category="fuel"]').click();
+  await page.locator('[data-furnace-fuel="item_grass"]').click();
+
+  const warmBuff = page.locator('#buff-bar [data-buff-id="warm"]');
+  await page.clock.fastForward(500);
+  await expect(warmBuff).toBeVisible();
+  await expect(warmBuff.locator(".buff-stat")).toHaveText("SAFE");
+
+  await page.clock.fastForward(1_000);
+  await expect(warmBuff).toHaveCount(0);
+});
+
 test("Cancel All queue refunds recipes independently from Cancel All Fuel", async ({ page }) => {
   await seedFurnace(page);
   await openFurnace(page);
