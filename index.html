@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="./styles.css?v=buff-display-top-metrics-20261229">
   <link rel="stylesheet" href="./artifact-hotbar.css?v=dynamite-count-position-20261201">
   <link rel="stylesheet" href="./item-hotbar.css?v=item-hotbar-unequip-20261218">
-<link rel="stylesheet" href="./workbench.css?v=recipe-card-polish-20261226">
+<link rel="stylesheet" href="./workbench.css?v=furnace-warm-status-20261230">
   <link rel="stylesheet" href="./loading-screen.css?v=boot-loading-screen-20261202">
 </head>
 <body class="is-game-loading" aria-busy="true">
@@ -218,6 +218,7 @@
       <div class="furnace-fuel-heading"><h3>Fuel</h3><button type="button" class="furnace-cancel-fuel" id="furnace-cancel-fuel" aria-label="Cancel all queued fuel" disabled>×</button></div>
       <div class="furnace-fuel-row"><div class="furnace-fuels" id="furnace-fuels"></div></div>
       <div class="furnace-fuel-area"><div class="furnace-fuel-track" id="furnace-fuel-track" role="progressbar" aria-label="Remaining fuel time" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0"><span id="furnace-fuel-fill"></span></div><span id="furnace-fuel-label">Remaining Fuel: 0s</span></div>
+      <div class="furnace-warm-status" id="furnace-warm-status" role="status" aria-live="polite" hidden>Warm Buff Active · Freezing is prevented.</div>
       <div class="furnace-tabs" id="furnace-tabs" role="tablist" aria-label="Furnace recipe categories">
         <button type="button" class="furnace-tab is-active" data-furnace-category="common" aria-selected="true">Common</button>
         <button type="button" class="furnace-tab" data-furnace-category="alloy" aria-selected="false">Alloy</button>
@@ -679,6 +680,6 @@
     <button class="menu-button" id="map-open" type="button" data-nav-target="map" aria-label="Open Map" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⌖</span><span>Map</span></button>
   </nav>
   </div>
-  <script type="module" src="./src/main.js?v=warm-buff-quarter-second-furnace-20261230"></script>
+  <script type="module" src="./src/main.js?v=warm-buff-visibility-20261230"></script>
 </body>
 </html>
