@@ -662,7 +662,7 @@ function createBuffDetailItem(buff, activeBuff = null) {
 
   let currentStatus = "";
   if (activeBuff?.id === "curse-of-regressions") {
-    currentStatus = "Level: " + activeBuff.level + " · SP multiplier: ×" + activeBuff.spMultiplier
+    currentStatus = "Encyclopedia SP ×" + activeBuff.spMultiplier + " · Level: " + activeBuff.level
       + " · Target: " + (activeBuff.targetBiomeName || "locked biome");
   } else if (activeBuff?.id === "freezing") {
     currentStatus = "Duration: " + formatBuffSeconds(buffState.freezingRemainingMs);
