@@ -56,6 +56,8 @@ test("Unowned crafted gear cannot be equipped from item details",async({page})=>
 test("Gear exposes separate Tool and Sword equipment slots",async({page})=>{await page.goto("/");await page.locator("#gear-open").click();await expect(page.locator(".equipment-group-tool .equipment-slot-card")).toHaveCount(3);await expect(page.locator(".equipment-group-sword .equipment-slot-card")).toHaveCount(3);await expect(page.locator(".equipment-group-artifact .equipment-slot-card")).toHaveCount(6);await expect(page.locator(".equipment-group-tool .equipment-slot-card").nth(1)).toHaveClass(/is-locked/);await expect(page.locator(".equipment-group-sword .equipment-slot-card").nth(2)).toHaveClass(/is-locked/);});
 
 test("Crafting Table and Furnace use the shared Inventory-style navigation",async({page})=>{
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now()+1_000));
   await page.addInitScript(()=>localStorage.setItem("terra-beyond-game-save",JSON.stringify({
     version:1,savedAt:Date.now(),currentBiomeId:"cave",unlockedBiomeIds:["plains","cave"],blockId:"stone_block",blockHp:15,
     inventoryCounts:{wood_scrap:10,cobble_rock:2,stone_item:10,coal:1},detachedItems:[],nextWorldItemId:1,catalystBalance:100,
