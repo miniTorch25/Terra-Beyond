@@ -132,6 +132,8 @@ test("Cancel All queue refunds recipes independently from Cancel All Fuel", asyn
 });
 
 test("clicking a Fuel slot removes one queued item and refunds it to Inventory", async ({ page }) => {
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now() + 1_000));
   await seedFurnace(page);
   await openFurnace(page);
 
