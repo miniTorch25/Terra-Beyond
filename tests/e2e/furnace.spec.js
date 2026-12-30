@@ -101,11 +101,11 @@ test("Warm Buff appears while one-second Grass fuel is burning in the Furnace", 
   await page.locator('[data-furnace-fuel="item_grass"]').click();
 
   const warmBuff = page.locator('#buff-bar [data-buff-id="warm"]');
-  await page.clock.fastForward(500);
+  await page.clock.runFor(500);
   await expect(warmBuff).toBeVisible();
   await expect(warmBuff.locator(".buff-stat")).toHaveText("SAFE");
 
-  await page.clock.fastForward(1_000);
+  await page.clock.runFor(1_000);
   await expect(warmBuff).toHaveCount(0);
 });
 
