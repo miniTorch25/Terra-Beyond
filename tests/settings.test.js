@@ -31,6 +31,7 @@ test("settings load valid saved values and safely default missing options", () =
     hideUpcomingBiomes: true,
     showCraftedRecipe: false,
     hideDuplicateMode: true,
+    sampleBuffs: false,
     autoToolEquip: false,
     autoSwordEquip: false,
     autoToolEquipSlots: [true,true,true],
@@ -48,7 +49,7 @@ test("invalid stored settings fall back to defaults", () => {
 test("saveSettings persists only supported boolean settings", () => {
   const storage = createStorage();
   const saved = saveSettings(storage, { showMiningFeedback: false, unknownOption: true });
-  assert.deepEqual(saved, { showMiningFeedback: false, showDropNotifications: true, showDiscoveryToast: true, showDamageOverlay: true, protectLiquidSources: false, liquidSourceHeight: 48, liquidSourceOffset: 0, magnetizeWorldItems: false, alwaysShowArtifacts: true, hideLockedBiomeItems: true, hideLockedBiomeRecipe: true, hideUpcomingBiomes: true, showCraftedRecipe: false, hideDuplicateMode: true, autoToolEquip: false, autoSwordEquip: false, autoToolEquipSlots: [true,true,true], autoSwordEquipSlots: [true,true,true], autoCraftingArtifact: false, cloudSaveIntervalMinutes: 1, cloudSaveConflictMode: "disable" });
+  assert.deepEqual(saved, { showMiningFeedback: false, showDropNotifications: true, showDiscoveryToast: true, showDamageOverlay: true, protectLiquidSources: false, liquidSourceHeight: 48, liquidSourceOffset: 0, magnetizeWorldItems: false, alwaysShowArtifacts: true, hideLockedBiomeItems: true, hideLockedBiomeRecipe: true, hideUpcomingBiomes: true, showCraftedRecipe: false, hideDuplicateMode: true, sampleBuffs: false, autoToolEquip: false, autoSwordEquip: false, autoToolEquipSlots: [true,true,true], autoSwordEquipSlots: [true,true,true], autoCraftingArtifact: false, cloudSaveIntervalMinutes: 1, cloudSaveConflictMode: "disable" });
   assert.deepEqual(loadSettings(storage), saved);
 });
 
@@ -254,4 +255,14 @@ test("game progress conflict selection defaults to Disable and persists supporte
   for (const invalid of ["", "local", "automatic", null, 1]) {
     assert.equal(normalizeSettings({ cloudSaveConflictMode: invalid }).cloudSaveConflictMode, "disable");
   }
+});
+
+
+test("Sample Buffs is disabled by default and persists as a display-only setting", () => {
+  const storage = createStorage();
+  assert.equal(loadSettings(storage).sampleBuffs, false);
+  const saved = saveSettings(storage, { sampleBuffs: true });
+  assert.equal(saved.sampleBuffs, true);
+  assert.equal(loadSettings(storage).sampleBuffs, true);
+  assert.equal(normalizeSettings({ sampleBuffs: "true" }).sampleBuffs, false);
 });

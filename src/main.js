@@ -17,7 +17,7 @@ import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.j
 import { createItemHotbarState, isItemHotbarItem, setItemHotbarSlot, removeItemHotbarSlot, getNextAutoItemHotbarSlotIndex, renderItemHotbar } from "./item-hotbar.js?v=item-tags-system-20261224";
 import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, getLiquidSourceCoverageBounds, isPointWithinLiquidSourceArea, applyLiquidYieldMultiplier } from "./liquid-system.js?v=liquid-yield-sync-20261202";
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
-import { loadSettings, saveSettings } from "./settings.js?v=cloud-save-conflict-mode-20261226";
+import { loadSettings, saveSettings } from "./settings.js?v=buff-sample-setting-20261230";
 import { PANEL_NAMES, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=unified-furnace-20261204";
 import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=curse-encyclopedia-expiration-20261229";
 import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, getSkillNodeResetPreview, refundSkillNodePoints, upgradeSkill } from "./skill-tree.js?v=auto-artifact-crafting-20261223";
@@ -28,7 +28,7 @@ import { hasItemTag, hasAnyItemTag, getInventoryCategoryTag } from "./item-tags.
 import { getBlockTags } from "./block-tags.js?v=block-tags-20261225";
 import { getBiomeTags, getBiomeTagNames } from "./biome-tags.js?v=biome-tags-20261226";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, getVisibleFurnaceRecipes, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=warm-buff-quarter-second-furnace-20261230";
-import { advanceBuffState, coolHotPenaltyWithColdWater, createBuffState, getActiveBuffs, getArtifactBuffCooldownMultiplier, getCurseOfRegressionsBuff, getHotPenaltyPercent, getBuffDisplayMetric, getBuffDisplayCountdownMs, BUFF_DISPLAY_EXPANDED_DURATION_MS, getMiningCooldownMs, isFurnaceWorking, BUFF_ENCYCLOPEDIA } from "./buffs.js?v=buff-display-top-metrics-20261229";
+import { advanceBuffState, coolHotPenaltyWithColdWater, createBuffState, getActiveBuffs, getArtifactBuffCooldownMultiplier, getCurseOfRegressionsBuff, getHotPenaltyPercent, getBuffDisplayMetric, getBuffDisplayCountdownMs, BUFF_DISPLAY_EXPANDED_DURATION_MS, getMiningCooldownMs, isFurnaceWorking, BUFF_ENCYCLOPEDIA, BUFF_SAMPLE_ITEMS, getBuffDisplayItems } from "./buffs.js?v=buff-encyclopedia-display-samples-20261230";
 
 const ALL_KNOWN_BLOCKS = Object.freeze([
   ...Object.values(BLOCKS_BY_BIOME),
@@ -225,6 +225,7 @@ const elements = {
   buffBar: document.querySelector("#buff-bar"),
   buffDetailsOverlay: document.querySelector("#buff-details-overlay"),
   buffDetailsList: document.querySelector("#buff-details-list"),
+  buffDetailsTitle: document.querySelector("#buff-details-title"),
   buffDetailsClose: document.querySelector("#buff-details-close"),
   duplicateOverlay: document.querySelector("#duplicate-confirm-overlay"),
   duplicateImage: document.querySelector("#duplicate-item-image"),
@@ -583,18 +584,17 @@ function getArtifactCooldownMultiplier(treeState = skillTreeState, activeBuffSta
 function formatBuffSeconds(milliseconds) {
   return Math.max(0, Math.ceil(milliseconds / 1000)) + "s";
 }
-function openBuffDetails() {
-  renderBuffUI();
-  elements.buffDetailsOverlay.hidden = false;
-  elements.buffDetailsOverlay.setAttribute("aria-hidden", "false");
-  elements.buffDetailsClose.focus();
-}
+
 let buffDisplayExpandedUntil = 0;
 let buffDisplayExpandedTimeout = null;
+let buffDetailsSelection = null;
+let buffDetailsReturnFocus = null;
+
 function formatBuffCountdown(milliseconds) {
   if (milliseconds === Infinity) return "∞";
   return milliseconds === null ? "" : formatBuffSeconds(milliseconds);
 }
+
 function expandBuffDisplay() {
   buffDisplayExpandedUntil = Date.now() + BUFF_DISPLAY_EXPANDED_DURATION_MS;
   if (buffDisplayExpandedTimeout !== null) clearTimeout(buffDisplayExpandedTimeout);
@@ -607,133 +607,221 @@ function expandBuffDisplay() {
     renderBuffUI();
   }, BUFF_DISPLAY_EXPANDED_DURATION_MS);
 }
+
+function getBuffCompactEffect(buff) {
+  if (buff.isSample) return "Sample";
+  if (buff.id === "hot") {
+    return getBuffDisplayMetric("hot", buffState, furnaceState, currentBiomeId) + " Block Damage";
+  }
+  if (buff.id === "curse-of-regressions") {
+    return "-25% Block Damage · SP ×" + (buff.spMultiplier || 1);
+  }
+  return BUFF_ENCYCLOPEDIA.find(entry => entry.id === buff.id)?.summary || buff.description || "";
+}
+
+function getBuffCompactMeta(buff, countdown) {
+  if (buff.isSample) return "";
+  if (buff.id === "suffocation" && Number.isFinite(buffState.suffocationAirPercent)) {
+    return "Air: " + Math.round(buffState.suffocationAirPercent) + "%";
+  }
+  if (buff.id === "curse-of-regressions") {
+    return "Level " + (buff.level || "I") + " · SP ×" + (buff.spMultiplier || 1);
+  }
+  if (buff.id === "hot" && countdown !== null) {
+    return countdown === Infinity ? "Duration: ∞" : "Recovery: " + formatBuffCountdown(countdown);
+  }
+  return countdown !== null ? "Duration: " + formatBuffCountdown(countdown) : "";
+}
+
+function createBuffDetailItem(buff, activeBuff = null) {
+  const item = document.createElement("article");
+  item.className = "buff-detail-item";
+  item.dataset.buffDetail = buff.id;
+
+  const heading = document.createElement("div");
+  heading.className = "buff-detail-heading";
+  const icon = document.createElement("span");
+  icon.className = "buff-detail-icon";
+  icon.textContent = buff.icon;
+  icon.setAttribute("aria-hidden", "true");
+  const title = document.createElement("h3");
+  title.textContent = buff.name + (activeBuff?.level ? " " + activeBuff.level : "");
+  heading.append(icon, title);
+
+  const description = document.createElement("p");
+  description.className = "buff-detail-description";
+  if (buff.isSample) {
+    description.textContent = "Sample";
+    item.append(heading, description);
+    return item;
+  }
+
+  const entry = BUFF_ENCYCLOPEDIA.find(candidate => candidate.id === buff.id) || buff;
+  description.textContent = entry.effect || entry.summary || activeBuff?.description || "";
+  item.append(heading, description);
+
+  let currentStatus = "";
+  if (activeBuff?.id === "curse-of-regressions") {
+    currentStatus = "Encyclopedia SP ×" + activeBuff.spMultiplier + " · Level: " + activeBuff.level
+      + " · Target: " + (activeBuff.targetBiomeName || "locked biome");
+  } else if (activeBuff?.id === "freezing") {
+    currentStatus = "Duration: " + formatBuffSeconds(buffState.freezingRemainingMs);
+  } else if (activeBuff?.id === "hot") {
+    currentStatus = "Current penalty: " + Math.round(getHotPenaltyPercent(buffState, furnaceState, currentBiomeId)) + "%";
+  } else if (activeBuff?.id === "suffocation") {
+    currentStatus = "Air: " + Math.round(buffState.suffocationAirPercent ?? 100) + "%";
+  } else if (activeBuff?.id === "peaceful") {
+    currentStatus = "Duration: " + formatBuffSeconds(buffState.peacefulRemainingMs);
+  }
+  if (currentStatus) {
+    const status = document.createElement("p");
+    status.className = "buff-detail-meta";
+    status.textContent = currentStatus;
+    item.append(status);
+  }
+
+  for (const [label, value] of [
+    ["How it works", entry.mechanics],
+    ["How to obtain", activeBuff?.id === "curse-of-regressions" ? activeBuff.condition : entry.condition],
+    ["Biomes", (entry.biomes || []).join(" · ")],
+  ]) {
+    const section = document.createElement("section");
+    section.className = "buff-encyclopedia-detail";
+    const subheading = document.createElement("h4");
+    subheading.textContent = label;
+    const detail = document.createElement("p");
+    detail.textContent = value || "—";
+    section.append(subheading, detail);
+    item.append(section);
+  }
+  return item;
+}
+
+function renderBuffDetails(displayBuffs, activeBuffs) {
+  if (!elements.buffDetailsList) return;
+  elements.buffDetailsList.replaceChildren();
+
+  let selected = displayBuffs;
+  if (buffDetailsSelection) {
+    const active = activeBuffs.find(buff => buff.id === buffDetailsSelection);
+    const sample = BUFF_SAMPLE_ITEMS.find(buff => buff.id === buffDetailsSelection);
+    const encyclopedia = BUFF_ENCYCLOPEDIA.find(buff => buff.id === buffDetailsSelection);
+    selected = active ? [active] : sample ? [sample] : encyclopedia ? [encyclopedia] : [];
+  }
+
+  if (elements.buffDetailsTitle) {
+    const selectedBuff = selected.length === 1 ? selected[0] : null;
+    elements.buffDetailsTitle.textContent = selectedBuff
+      ? selectedBuff.name + (selectedBuff.level ? " " + selectedBuff.level : "")
+      : "Buffs";
+  }
+  for (const buff of selected) {
+    const active = activeBuffs.find(candidate => candidate.id === buff.id) || null;
+    elements.buffDetailsList.append(createBuffDetailItem(buff, active));
+  }
+}
+
+function openBuffDetails(buffId = null) {
+  buffDetailsSelection = buffId;
+  buffDetailsReturnFocus = document.activeElement;
+  renderBuffUI();
+  elements.buffDetailsOverlay.hidden = false;
+  elements.buffDetailsOverlay.setAttribute("aria-hidden", "false");
+  elements.buffDetailsClose.focus();
+}
+
 function closeBuffDetails() {
   elements.buffDetailsOverlay.hidden = true;
   elements.buffDetailsOverlay.setAttribute("aria-hidden", "true");
-  elements.buffBar?.querySelector("[data-buff-id]")?.focus();
+  buffDetailsSelection = null;
+  const returnFocus = buffDetailsReturnFocus;
+  buffDetailsReturnFocus = null;
+  if (returnFocus instanceof HTMLElement && returnFocus.isConnected) returnFocus.focus();
 }
+
 function renderBuffUI() {
   if (!elements.buffBar || !elements.buffDetailsList) return;
   const activeBuffs = getActiveBuffs(
     buffState, furnaceState, currentBiomeId, getActiveCurseOfRegressions(), normalizeEquippedPickIds(equipmentState.tool || []),
   );
-  const showAllBuffs = activeBuffs.length > 3 && Date.now() < buffDisplayExpandedUntil;
-  elements.buffBar.hidden = activeBuffs.length === 0;
+  const displayBuffs = getBuffDisplayItems(activeBuffs, gameSettings.sampleBuffs);
+  const showAllBuffs = displayBuffs.length > 3 && Date.now() < buffDisplayExpandedUntil;
+  const displayedBuffs = showAllBuffs ? displayBuffs : displayBuffs.slice(0, 3);
+  const hasMore = displayBuffs.length > 3 && !showAllBuffs;
+
+  elements.buffBar.hidden = displayBuffs.length === 0;
   elements.buffBar.replaceChildren();
   elements.buffBar.setAttribute("role", "group");
-  elements.buffBar.setAttribute("aria-label", activeBuffs.length
-    ? activeBuffs.length + " active Buffs."
+  elements.buffBar.setAttribute("aria-label", displayBuffs.length
+    ? displayBuffs.length + " Buffs displayed."
     : "No active Buffs.");
-  if (!activeBuffs.length) {
+  if (!displayBuffs.length) {
     buffDisplayExpandedUntil = 0;
     if (buffDisplayExpandedTimeout !== null) clearTimeout(buffDisplayExpandedTimeout);
     buffDisplayExpandedTimeout = null;
     document.body.classList.remove("buff-display-expanded");
+    document.body.style.removeProperty("--buff-display-top-space");
+    renderBuffDetails(displayBuffs, activeBuffs);
     return;
   }
-  const displayedBuffs = showAllBuffs ? activeBuffs : activeBuffs.slice(0, 3);
-  displayedBuffs.forEach(buff => {
-    const tile = document.createElement("button");
-    tile.type = "button";
-    tile.className = "buff-icon";
-    tile.dataset.buffId = buff.id;
-    const value = getBuffDisplayMetric(buff.id, buffState, furnaceState, currentBiomeId, buff.spMultiplier || 1);
-    const countdown = formatBuffCountdown(getBuffDisplayCountdownMs(buff.id, buffState, currentBiomeId));
-    tile.setAttribute("aria-label", buff.name + (buff.level ? " " + buff.level : "")
-      + (value ? ". " + value : "") + (countdown ? ". " + countdown + " remaining" : "") + ". Open Buff details.");
-    tile.title = buff.name + (value ? " · " + value : "") + (countdown ? " · " + countdown : "");
-    const symbol = document.createElement("span");
-    symbol.className = "buff-symbol";
-    symbol.textContent = buff.icon;
-    symbol.setAttribute("aria-hidden", "true");
-    tile.append(symbol);
-    if (value) {
-      const metric = document.createElement("span");
-      metric.className = "buff-stat";
-      metric.textContent = value;
-      metric.setAttribute("aria-hidden", "true");
-      tile.append(metric);
+
+  for (const buff of displayedBuffs) {
+    const row = document.createElement("article");
+    row.className = "buff-display-row" + (buff.isSample ? " is-sample" : "");
+    row.dataset.buffId = buff.id;
+
+    const heading = document.createElement("div");
+    heading.className = "buff-row-heading";
+    const icon = document.createElement("span");
+    icon.className = "buff-row-icon";
+    icon.textContent = buff.icon;
+    icon.setAttribute("aria-hidden", "true");
+    const title = document.createElement("strong");
+    title.className = "buff-row-name";
+    title.textContent = buff.name + (buff.level ? " " + buff.level : "");
+    const info = document.createElement("button");
+    info.type = "button";
+    info.className = "buff-info-button";
+    info.dataset.buffInfo = buff.id;
+    info.textContent = "?";
+    info.setAttribute("aria-label", "Open " + buff.name + " details");
+    heading.append(icon, title, info);
+
+    const effect = document.createElement("p");
+    effect.className = "buff-row-effect";
+    effect.textContent = getBuffCompactEffect(buff);
+    row.append(heading, effect);
+
+    const countdown = buff.isSample ? null
+      : getBuffDisplayCountdownMs(buff.id, buffState, currentBiomeId);
+    const metaText = getBuffCompactMeta(buff, countdown);
+    if (metaText) {
+      const meta = document.createElement("p");
+      meta.className = "buff-row-meta";
+      meta.textContent = metaText;
+      row.append(meta);
     }
-    if (countdown) {
-      const timer = document.createElement("span");
-      timer.className = "buff-countdown";
-      timer.textContent = countdown;
-      timer.setAttribute("aria-hidden", "true");
-      tile.append(timer);
-    }
-    elements.buffBar.append(tile);
-  });
-  if (activeBuffs.length > 3 && !showAllBuffs) {
+    elements.buffBar.append(row);
+  }
+
+  if (hasMore) {
     const more = document.createElement("button");
     more.type = "button";
     more.className = "buff-more";
     more.dataset.buffMore = "true";
     more.textContent = "+";
-    more.setAttribute("aria-label", "Show all " + activeBuffs.length + " active Buffs for 5 seconds.");
+    more.setAttribute("aria-label", "Show all " + displayBuffs.length + " Buffs for 5 seconds.");
     more.title = "Show all Buffs for 5 seconds";
     elements.buffBar.append(more);
   }
   if (!showAllBuffs) document.body.classList.remove("buff-display-expanded");
+  const estimatedHeight = displayedBuffs.length * 70 + (hasMore ? 40 : 0) + 28;
+  document.body.style.setProperty("--buff-display-top-space",
+    Math.min(estimatedHeight, Math.round(window.innerHeight * 0.55)) + "px");
 
-  elements.buffDetailsList.replaceChildren();
-  for (const buff of activeBuffs) {
-    const item = document.createElement("article");
-    item.className = "buff-detail-item";
-    item.dataset.buffDetail = buff.id;
-    const heading = document.createElement("div");
-    heading.className = "buff-detail-heading";
-    const icon = document.createElement("span");
-    icon.className = "buff-detail-icon";
-    icon.textContent = buff.icon;
-    icon.setAttribute("aria-hidden", "true");
-    const title = document.createElement("h3");
-    title.textContent = buff.name + (buff.level ? " " + buff.level : "");
-    heading.append(icon, title);
-    const description = document.createElement("p");
-    description.className = "buff-detail-description";
-    description.textContent = buff.description;
-    item.append(heading, description);
-
-    const duration = document.createElement("p");
-    duration.className = "buff-detail-meta";
-    if (buff.id === "curse-of-regressions") {
-      duration.textContent = "Level: " + buff.level + " · SP multiplier: ×" + buff.spMultiplier;
-    } else if (buff.id === "freezing") {
-      duration.textContent = "Duration: " + formatBuffSeconds(buffState.freezingRemainingMs);
-    } else if (buff.id === "hot" && ["desert", "lava_fields"].includes(currentBiomeId)) {
-      duration.textContent = "Duration: " + formatBuffSeconds(buffState.hotRemainingMs) + " (refreshes while in this biome)";
-    } else if (buff.id === "hot") {
-      duration.textContent = "Condition: Recovering by 1% per second · Current penalty: " + buffState.hotPenaltyPercent.toFixed(1) + "%";
-    } else if (buff.id === "suffocation") {
-      duration.textContent = "Air: " + buffState.suffocationAirPercent.toFixed(1) + "%";
-    } else if (buff.id === "peaceful") {
-      duration.textContent = "Duration: " + formatBuffSeconds(buffState.peacefulRemainingMs);
-    } else if (buff.id === "warm") {
-      duration.textContent = "Condition: Furnace is actively processing with burning fuel.";
-    } else if (buff.id === "heat") {
-      duration.textContent = "Condition: Warm and Hot are active together.";
-    }
-    item.append(duration);
-
-    if (buff.id === "curse-of-regressions") {
-      const condition = document.createElement("p");
-      condition.className = "buff-detail-meta";
-      condition.textContent = "Condition: " + buff.condition;
-      item.append(condition);
-    } else if (buff.id === "freezing") {
-      const condition = document.createElement("p");
-      condition.className = "buff-detail-meta";
-      condition.textContent = "Condition: Refreshed while in Tundra; Warm prevents it.";
-      item.append(condition);
-    } else if (buff.id === "suffocation") {
-      const condition = document.createElement("p");
-      condition.className = "buff-detail-meta";
-      condition.textContent = "Condition: Air drains in Sunken Sea and regenerates outside it.";
-      item.append(condition);
-    }
-    elements.buffDetailsList.append(item);
-  }
+  renderBuffDetails(displayBuffs, activeBuffs);
 }
+
 function updateBuffs(now = Date.now()) {
   const elapsedMs = Math.max(0, now - lastBuffTickAt);
   lastBuffTickAt = now;
@@ -781,11 +869,17 @@ elements.buffBar?.addEventListener("click", event => {
     expandBuffDisplay();
     return;
   }
-  // The whole compact bar remains an entry point to Buff details. A click
-  // between tiles or on the bar padding must not become a dead interaction.
-  if (event.target.closest("[data-buff-id]") || event.target === elements.buffBar) {
-    openBuffDetails();
+  const infoButton = event.target.closest("[data-buff-info]");
+  if (infoButton) {
+    openBuffDetails(infoButton.dataset.buffInfo);
+    return;
   }
+  const row = event.target.closest("[data-buff-id]");
+  if (row) {
+    openBuffDetails(row.dataset.buffId);
+    return;
+  }
+  if (event.target === elements.buffBar) openBuffDetails();
 });
 elements.buffDetailsClose?.addEventListener("click", closeBuffDetails);
 elements.buffDetailsOverlay?.addEventListener("click", event => {
@@ -3252,43 +3346,21 @@ function renderBuffEncyclopedia() {
   if (!list) return;
   list.replaceChildren();
   for (const buff of BUFF_ENCYCLOPEDIA) {
-    const article = document.createElement("article");
-    article.className = "buff-encyclopedia-entry";
-    article.dataset.buffEncyclopedia = buff.id;
-    const heading = document.createElement("div");
-    heading.className = "buff-encyclopedia-heading";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "buff-encyclopedia-card";
+    button.dataset.buffEncyclopedia = buff.id;
+    button.setAttribute("aria-label", "Open " + buff.name + " details");
     const icon = document.createElement("span");
     icon.className = "buff-encyclopedia-icon";
     icon.textContent = buff.icon;
-    icon.setAttribute("aria-hidden","true");
-    const title = document.createElement("h3");
+    icon.setAttribute("aria-hidden", "true");
+    const title = document.createElement("span");
+    title.className = "buff-encyclopedia-name";
     title.textContent = buff.name;
-    heading.append(icon,title);
-    if (buff.status === "coming-soon" || buff.status === "conditional") {
-      const status = document.createElement("span");
-      status.className = "buff-encyclopedia-status" + (buff.status === "conditional" ? " is-conditional" : "");
-      status.textContent = buff.status === "coming-soon" ? "Coming Soon" : "Conditional";
-      heading.append(status);
-    }
-    const effect = document.createElement("p");
-    effect.className = "buff-encyclopedia-effect";
-    effect.textContent = buff.effect;
-    article.append(heading,effect);
-    for (const [label,value] of [
-      ["How it works",buff.mechanics],
-      ["How to obtain",buff.condition],
-      ["Biomes",buff.biomes.join(" · ")],
-    ]) {
-      const section = document.createElement("section");
-      section.className = "buff-encyclopedia-detail";
-      const subheading = document.createElement("h4");
-      subheading.textContent = label;
-      const description = document.createElement("p");
-      description.textContent = value;
-      section.append(subheading,description);
-      article.append(section);
-    }
-    list.append(article);
+    button.append(icon, title);
+    button.addEventListener("click", () => openBuffDetails(buff.id));
+    list.append(button);
   }
 }
 
@@ -4386,6 +4458,7 @@ document.querySelectorAll("[data-game-setting]").forEach(input => {
     if (input.dataset.gameSetting === "showDiscoveryToast" && !gameSettings.showDiscoveryToast) {
       clearEncyclopediaDiscoveryToasts();
     }
+    if (input.dataset.gameSetting === "sampleBuffs") renderBuffUI();
     renderGameSettings();
     render();
     renderMap();
