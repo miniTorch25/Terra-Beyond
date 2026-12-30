@@ -2854,3 +2854,107 @@ body:has(.navigation-panel:not([hidden])) .buff-bar { display: none; }
   .manual-save-slot-actions { width: 100%; }
   .manual-save-slot-actions .more-secondary-button { flex: 1; }
 }
+
+
+/* Buff Encyclopedia icon grid and shared detail presentation. */
+.buff-encyclopedia-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
+  gap: 8px;
+}
+.buff-encyclopedia-card {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 82px;
+  padding: 9px 6px;
+  border: 1px solid #526456;
+  border-radius: 10px;
+  background: linear-gradient(150deg, #26372d, #1c2a21);
+  color: #eaf2e9;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.buff-encyclopedia-card:active { background: #34483a; }
+.buff-encyclopedia-card:focus-visible { outline: 2px solid #e8f3e7; outline-offset: 2px; }
+.buff-encyclopedia-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 9px;
+  background: #33463a;
+  font-size: 25px;
+}
+.buff-encyclopedia-name {
+  max-width: 100%;
+  color: #dce9dc;
+  font-size: 10px;
+  font-weight: 850;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* Buff Display uses concise rows; active gameplay Buff data remains untouched. */
+.buff-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 6px;
+  width: min(360px, calc(100vw - 16px));
+  max-width: calc(100vw - 16px);
+  max-height: min(55vh, 440px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+}
+.buff-display-row {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid #526456;
+  border-radius: 9px;
+  background: linear-gradient(145deg, #26372d, #1c2a21);
+}
+.buff-row-heading { display:flex; align-items:center; gap:7px; min-width:0; }
+.buff-row-icon {
+  display:grid; place-items:center; flex:0 0 25px; width:25px; height:25px;
+  font-size:19px; line-height:1;
+}
+.buff-row-name {
+  flex:1; min-width:0; color:#f1f6ef; font-size:12px; font-weight:900; overflow-wrap:anywhere;
+}
+.buff-info-button {
+  display:grid; place-items:center; flex:0 0 25px; width:25px; height:25px; padding:0;
+  border:1px solid #819083; border-radius:7px; background:#35483a; color:#f4f7f3;
+  font-size:12px; font-weight:950; line-height:1; cursor:pointer;
+}
+.buff-row-effect {
+  margin:0; padding-left:32px; color:#e0eade; font-size:11px; font-weight:750;
+  line-height:1.35; overflow-wrap:anywhere;
+}
+.buff-row-meta {
+  margin:0; padding-left:32px; color:#a9c5ae; font-size:10px; font-weight:750;
+  line-height:1.3; overflow-wrap:anywhere;
+}
+.buff-info-button:focus-visible, .buff-more:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+.buff-more {
+  width:100%; min-height:32px; flex:none; border-radius:8px; font-size:20px;
+}
+body:has(.buff-bar:not([hidden])) .game-shell {
+  padding-top:var(--buff-display-top-space, 245px);
+}
+body.buff-display-expanded .game-shell {
+  padding-top:var(--buff-display-top-space, 380px);
+}
+@media (max-width:420px) {
+  .buff-bar { width:min(360px, calc(100vw - 16px)); }
+  .buff-display-row { padding:6px 8px; }
+  .buff-row-name { font-size:11px; }
+  .buff-row-effect { font-size:10px; }
+  .buff-row-meta { font-size:9px; }
+}

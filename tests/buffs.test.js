@@ -15,6 +15,8 @@ import {
   getBuffDisplayCountdownMs,
   BUFF_DISPLAY_EXPANDED_DURATION_MS,
   BUFF_ENCYCLOPEDIA,
+  BUFF_SAMPLE_ITEMS,
+  getBuffDisplayItems,
 } from "../src/buffs.js";
 
 const workingFurnace = {
@@ -29,7 +31,7 @@ test("Buff Encyclopedia lists every implemented Buff with complete information, 
     "warm","heat","freezing","hot","suffocation","peaceful","curse-of-regressions",
   ]);
   for (const buff of BUFF_ENCYCLOPEDIA) {
-    assert.ok(buff.name && buff.icon && buff.effect && buff.mechanics && buff.condition, buff.id);
+    assert.ok(buff.name && buff.icon && buff.summary && buff.effect && buff.mechanics && buff.condition, buff.id);
     assert.ok(Array.isArray(buff.biomes) && buff.biomes.length > 0, buff.id);
     assert.ok(["available","conditional","coming-soon"].includes(buff.status), buff.id);
   }
@@ -213,4 +215,15 @@ test("Buff Display countdowns match the remaining effect or the meter's safe ret
   assert.equal(getBuffDisplayCountdownMs("suffocation", state, "plains"), 12_500);
   assert.equal(getBuffDisplayCountdownMs("peaceful", state, "plains"), 3_000);
   assert.equal(getBuffDisplayCountdownMs("curse-of-regressions", state, "plains"), null);
+});
+
+
+test("Sample Buff fixtures are four display-only entries, not gameplay Buffs", () => {
+  assert.equal(BUFF_SAMPLE_ITEMS.length, 4);
+  assert.deepEqual(BUFF_SAMPLE_ITEMS.map(buff => buff.id), ["sample-1", "sample-2", "sample-3", "sample-4"]);
+  assert.ok(BUFF_SAMPLE_ITEMS.every(buff => buff.name === "Sample" && buff.isSample === true));
+  assert.deepEqual(getBuffDisplayItems([], false), []);
+  assert.equal(getBuffDisplayItems([], true).length, 4);
+  assert.equal(getBuffDisplayItems([{ id: "peaceful" }], true).length, 5);
+  assert.equal(getActiveBuffs(createBuffState(), null, "plains").some(buff => buff.isSample), false);
 });

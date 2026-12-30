@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#18251f">
   <title>Terra Beyond — Block Mining Prototype</title>
   <link rel="stylesheet" href="./biome-theme.css?v=20261224">
-  <link rel="stylesheet" href="./styles.css?v=buff-display-top-metrics-20261229">
+  <link rel="stylesheet" href="./styles.css?v=buff-encyclopedia-grid-sample-display-20261230">
   <link rel="stylesheet" href="./artifact-hotbar.css?v=dynamite-count-position-20261201">
   <link rel="stylesheet" href="./item-hotbar.css?v=item-hotbar-unequip-20261218">
 <link rel="stylesheet" href="./workbench.css?v=furnace-warm-status-20261230">
@@ -26,7 +26,7 @@
   <section class="buff-details-overlay" id="buff-details-overlay" aria-hidden="true" hidden>
     <article class="buff-details-card" role="dialog" aria-modal="true" aria-labelledby="buff-details-title">
       <div class="buff-details-heading">
-        <div><p class="eyebrow">ACTIVE EFFECTS</p><h2 id="buff-details-title">Buffs</h2></div>
+        <div><p class="eyebrow">BUFF DETAILS</p><h2 id="buff-details-title">Buffs</h2></div>
         <button class="buff-details-close" id="buff-details-close" type="button" aria-label="Close Buff details">×</button>
       </div>
       <div class="buff-details-list" id="buff-details-list"></div>
@@ -417,7 +417,7 @@
         <div class="inventory-coming-soon" role="status"><strong>Coming Soon</strong></div>
       </section>
       <section id="buff-encyclopedia-content" hidden>
-        <p class="more-page-intro">Browse every catalogued Buff, including effects that are not currently active. Each entry explains its effect, operation, trigger conditions, and biome coverage.</p>
+        <p class="more-page-intro">Select a Buff icon to inspect its effect, mechanics, trigger conditions, and biome coverage.</p>
         <div class="buff-encyclopedia-list" id="buff-encyclopedia-list"></div>
       </section>
     </div>
@@ -458,6 +458,10 @@
         <label class="setting-row" for="setting-show-crafted-recipe"><span><strong>Show Crafted Recipe</strong><small>Show tool and artifact recipes you have already crafted on the Crafting Table.</small></span><input id="setting-show-crafted-recipe" type="checkbox" data-game-setting="showCraftedRecipe"></label>
         <label class="setting-row" for="setting-hide-duplicate-mode"><span><strong>Hide Duplicate Mode</strong><small>Hide Duplicate from the Item and Liquid Click Mode cycle. Turn this off to duplicate items directly from Inventory.</small></span><input id="setting-hide-duplicate-mode" type="checkbox" data-game-setting="hideDuplicateMode" checked></label>
         <button class="more-secondary-button" id="reset-panel-layouts" type="button">Restore Default Panel Layouts</button>
+      </section>
+      <section class="more-section" aria-labelledby="special-settings-title">
+        <div class="more-section-heading"><span class="more-section-icon" aria-hidden="true">⚗</span><div><h3 id="special-settings-title">Special Settings</h3><p>Optional tools for interface testing.</p></div></div>
+        <label class="setting-row" for="setting-sample-buffs"><span><strong>Sample Buffs</strong><small>Show four non-functional Sample entries in Buff Display to test its layout and expand control.</small></span><input id="setting-sample-buffs" type="checkbox" data-game-setting="sampleBuffs"></label>
       </section>
       <section class="more-section more-danger-section" aria-labelledby="game-data-management-title">
         <div class="more-section-heading"><span class="more-section-icon" aria-hidden="true">!</span><div><h3 id="game-data-management-title">Data Management</h3><p>Start Terra Beyond again from a completely empty game save.</p></div></div>
