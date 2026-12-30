@@ -1268,11 +1268,11 @@ window.setInterval(() => {
 }, 1000);
 window.setInterval(() => {
   runAutoCraftingArtifacts();
-  const now=Date.now(),elapsed=Math.floor((now-lastFurnaceTickAt)/1000);
-  if(elapsed<1)return;
-  lastFurnaceTickAt+=elapsed*1000;
+  const now=Date.now(),elapsedSeconds=(now-lastFurnaceTickAt)/1000;
+  if(elapsedSeconds<0.25)return;
+  lastFurnaceTickAt=now;
   const bonuses=getSkillBonuses();
-  const result=advanceFurnace(furnaceState,inventoryState,elapsed,{common:bonuses.furnaceCycleReduction,alloy:bonuses.alloyTimeReduction,fuelBonusSeconds:bonuses.extraFuelSeconds});
+  const result=advanceFurnace(furnaceState,inventoryState,elapsedSeconds,{common:bonuses.furnaceCycleReduction,alloy:bonuses.alloyTimeReduction,fuelBonusSeconds:bonuses.extraFuelSeconds});
   if(!result.changed)return;
   furnaceState=result.furnaceState;
   inventoryState=result.inventoryState;
