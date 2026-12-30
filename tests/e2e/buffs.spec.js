@@ -118,7 +118,7 @@ test("Sample Buffs are OFF by default and show all four display-only label combi
   await expect(samples.locator(".buff-stat")).toHaveCount(2);
   await expect(samples.locator(".buff-countdown")).toHaveCount(2);
 
-  await samples.locator('[data-buff-id="sample-1"]').click();
+  await buffBar.locator('[data-buff-id="sample-1"]').click();
   const listOverlay = page.locator("#buff-list-overlay");
   await expect(listOverlay).toBeVisible();
   const sampleItem = listOverlay.locator('[data-buff-list-item="sample-1"]');
