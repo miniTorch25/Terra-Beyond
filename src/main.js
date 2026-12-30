@@ -596,10 +596,6 @@ let buffDetailsReturnView = "encyclopedia";
 let buffDetailsReturnBuffId = null;
 let buffListReturnBuffId = null;
 
-function formatBuffSeconds(milliseconds) {
-  return Math.max(0, Math.ceil(milliseconds / 1000)) + "s";
-}
-
 function formatBuffCountdown(milliseconds) {
   if (milliseconds === Infinity) return "∞";
   return milliseconds === null ? "" : formatBuffSeconds(milliseconds);
