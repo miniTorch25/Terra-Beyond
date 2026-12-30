@@ -100,13 +100,15 @@ test("Warm Buff appears while one-second Grass fuel is burning in the Furnace", 
   await page.locator('[data-furnace-category="fuel"]').click();
   await page.locator('[data-furnace-fuel="item_grass"]').click();
 
-  const warmBuff = page.locator('#buff-bar [data-buff-id="warm"]');
+  const warmStatus = page.locator("#furnace-warm-status");
   await page.clock.runFor(500);
-  await expect(warmBuff).toBeVisible();
-  await expect(warmBuff.locator(".buff-stat")).toHaveText("SAFE");
+  expect(await page.evaluate(() => window.__TB_E2E_BUFFS__.getState().active.includes("warm"))).toBe(true);
+  await expect(warmStatus).toBeVisible();
+  await expect(warmStatus).toContainText("Warm Buff Active");
 
   await page.clock.runFor(1_000);
-  await expect(warmBuff).toHaveCount(0);
+  expect(await page.evaluate(() => window.__TB_E2E_BUFFS__.getState().active.includes("warm"))).toBe(false);
+  await expect(warmStatus).toBeHidden();
 });
 
 test("Cancel All queue refunds recipes independently from Cancel All Fuel", async ({ page }) => {
