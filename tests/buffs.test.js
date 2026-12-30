@@ -222,6 +222,9 @@ test("Sample Buff fixtures are four display-only entries, not gameplay Buffs", (
   assert.equal(BUFF_SAMPLE_ITEMS.length, 4);
   assert.deepEqual(BUFF_SAMPLE_ITEMS.map(buff => buff.id), ["sample-1", "sample-2", "sample-3", "sample-4"]);
   assert.ok(BUFF_SAMPLE_ITEMS.every(buff => buff.name === "Sample" && buff.isSample === true));
+  assert.deepEqual(BUFF_SAMPLE_ITEMS.map(buff => [buff.sampleMetric, buff.sampleTimeLabel]), [
+    ["90%", "12s"], ["SAFE", ""], ["", "8s"], ["", ""],
+  ]);
   assert.deepEqual(getBuffDisplayItems([], false), []);
   assert.equal(getBuffDisplayItems([], true).length, 4);
   assert.equal(getBuffDisplayItems([{ id: "peaceful" }], true).length, 5);

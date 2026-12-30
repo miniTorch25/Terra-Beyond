@@ -56,10 +56,22 @@ export const BUFF_ENCYCLOPEDIA = Object.freeze([
 
 // Display-only fixtures for testing the Buff Display. They never enter gameplay state.
 export const BUFF_SAMPLE_ITEMS = Object.freeze([
-  Object.freeze({ id: "sample-1", name: "Sample", icon: "✧", isSample: true }),
-  Object.freeze({ id: "sample-2", name: "Sample", icon: "◇", isSample: true }),
-  Object.freeze({ id: "sample-3", name: "Sample", icon: "◆", isSample: true }),
-  Object.freeze({ id: "sample-4", name: "Sample", icon: "✦", isSample: true }),
+  Object.freeze({
+    id: "sample-1", name: "Sample", icon: "✧", isSample: true,
+    sampleMetric: "90%", sampleTimeLabel: "12s",
+  }),
+  Object.freeze({
+    id: "sample-2", name: "Sample", icon: "◇", isSample: true,
+    sampleMetric: "SAFE", sampleTimeLabel: "",
+  }),
+  Object.freeze({
+    id: "sample-3", name: "Sample", icon: "◆", isSample: true,
+    sampleMetric: "", sampleTimeLabel: "8s",
+  }),
+  Object.freeze({
+    id: "sample-4", name: "Sample", icon: "✦", isSample: true,
+    sampleMetric: "", sampleTimeLabel: "",
+  }),
 ]);
 
 export function getBuffDisplayItems(activeBuffs, includeSamples = false) {

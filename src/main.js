@@ -28,7 +28,7 @@ import { hasItemTag, hasAnyItemTag, getInventoryCategoryTag } from "./item-tags.
 import { getBlockTags } from "./block-tags.js?v=block-tags-20261225";
 import { getBiomeTags, getBiomeTagNames } from "./biome-tags.js?v=biome-tags-20261226";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, getVisibleFurnaceRecipes, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=warm-buff-quarter-second-furnace-20261230";
-import { advanceBuffState, coolHotPenaltyWithColdWater, createBuffState, getActiveBuffs, getArtifactBuffCooldownMultiplier, getCurseOfRegressionsBuff, getHotPenaltyPercent, getBuffDisplayMetric, getBuffDisplayCountdownMs, BUFF_DISPLAY_EXPANDED_DURATION_MS, getMiningCooldownMs, isFurnaceWorking, BUFF_ENCYCLOPEDIA, BUFF_SAMPLE_ITEMS, getBuffDisplayItems } from "./buffs.js?v=buff-encyclopedia-display-samples-20261230";
+import { advanceBuffState, coolHotPenaltyWithColdWater, createBuffState, getActiveBuffs, getArtifactBuffCooldownMultiplier, getCurseOfRegressionsBuff, getHotPenaltyPercent, getBuffDisplayMetric, getBuffDisplayCountdownMs, BUFF_DISPLAY_EXPANDED_DURATION_MS, getMiningCooldownMs, isFurnaceWorking, BUFF_ENCYCLOPEDIA, BUFF_SAMPLE_ITEMS, getBuffDisplayItems } from "./buffs.js?v=buff-display-list-details-20261230";
 
 const ALL_KNOWN_BLOCKS = Object.freeze([
   ...Object.values(BLOCKS_BY_BIOME),
@@ -223,6 +223,9 @@ const elements = {
   toastEncyclopediaDiscoveries: document.querySelector("#toast-encyclopedia-discoveries"),
   toastDropLog: document.querySelector("#toast-drop-log"),
   buffBar: document.querySelector("#buff-bar"),
+  buffListOverlay: document.querySelector("#buff-list-overlay"),
+  buffListItems: document.querySelector("#buff-list-items"),
+  buffListClose: document.querySelector("#buff-list-close"),
   buffDetailsOverlay: document.querySelector("#buff-details-overlay"),
   buffDetailsList: document.querySelector("#buff-details-list"),
   buffDetailsTitle: document.querySelector("#buff-details-title"),
@@ -589,10 +592,68 @@ let buffDisplayExpandedUntil = 0;
 let buffDisplayExpandedTimeout = null;
 let buffDetailsSelection = null;
 let buffDetailsReturnFocus = null;
+let buffDetailsReturnView = "encyclopedia";
+let buffDetailsReturnBuffId = null;
+let buffListReturnBuffId = null;
+
+function formatBuffSeconds(milliseconds) {
+  return Math.max(0, Math.ceil(milliseconds / 1000)) + "s";
+}
 
 function formatBuffCountdown(milliseconds) {
   if (milliseconds === Infinity) return "∞";
   return milliseconds === null ? "" : formatBuffSeconds(milliseconds);
+}
+
+function getBuffCountdown(buff) {
+  return buff.isSample ? null : getBuffDisplayCountdownMs(buff.id, buffState, currentBiomeId);
+}
+
+function getBuffTileMetric(buff) {
+  if (buff.isSample) return buff.sampleMetric || "";
+  return getBuffDisplayMetric(buff.id, buffState, furnaceState, currentBiomeId, buff.spMultiplier || 1);
+}
+
+function getBuffTileTime(buff, countdown = getBuffCountdown(buff)) {
+  if (buff.isSample) return buff.sampleTimeLabel || "";
+  if (countdown !== null) return formatBuffCountdown(countdown);
+  return ["warm", "heat", "curse-of-regressions"].includes(buff.id) ? "∞" : "";
+}
+
+function getBuffListSpecialValue(buff) {
+  if (buff.isSample) return buff.sampleMetric || "—";
+  const metric = getBuffDisplayMetric(buff.id, buffState, furnaceState, currentBiomeId, buff.spMultiplier || 1);
+  switch (buff.id) {
+    case "warm": return metric + " · Prevents Freezing";
+    case "heat": return metric + " Hot penalty cap";
+    case "freezing": return metric + " Mining Cooldown";
+    case "hot": return metric + " Block Damage penalty";
+    case "suffocation": return metric + " Air · +0.75s Mining Cooldown";
+    case "peaceful": return metric + " Artifact Cooldown";
+    case "curse-of-regressions":
+      return metric + " Block Damage · Encyclopedia SP ×" + (buff.spMultiplier || 1);
+    default: return metric || "—";
+  }
+}
+
+function getBuffListDuration(buff, countdown = getBuffCountdown(buff)) {
+  if (buff.isSample) return buff.sampleTimeLabel ? buff.sampleTimeLabel + " (preview)" : "No timer (preview)";
+  switch (buff.id) {
+    case "warm": return "While the Furnace is processing with fuel";
+    case "heat": return "While Warm and Hot are active";
+    case "curse-of-regressions":
+      return "Until " + (buff.targetBiomeName || "the target biome") + " is unlocked";
+    case "hot":
+      return countdown === Infinity
+        ? "Recovery starts outside Desert and Volcano"
+        : countdown !== null ? "Recovery: " + formatBuffCountdown(countdown) : "—";
+    case "suffocation":
+      return countdown !== null
+        ? (currentBiomeId === "ocean" ? "Air depletion: " : "Air recovery: ") + formatBuffCountdown(countdown)
+        : "—";
+    default:
+      return countdown !== null ? "Remaining: " + formatBuffCountdown(countdown) : "—";
+  }
 }
 
 function expandBuffDisplay() {
@@ -608,29 +669,62 @@ function expandBuffDisplay() {
   }, BUFF_DISPLAY_EXPANDED_DURATION_MS);
 }
 
-function getBuffCompactEffect(buff) {
-  if (buff.isSample) return "Sample";
-  if (buff.id === "hot") {
-    return getBuffDisplayMetric("hot", buffState, furnaceState, currentBiomeId) + " Block Damage";
-  }
-  if (buff.id === "curse-of-regressions") {
-    return "-25% Block Damage · SP ×" + (buff.spMultiplier || 1);
-  }
-  return BUFF_ENCYCLOPEDIA.find(entry => entry.id === buff.id)?.summary || buff.description || "";
+function createBuffListItem(buff, activeBuff = null) {
+  const item = document.createElement("article");
+  item.className = "buff-list-item" + (buff.isSample ? " is-sample" : "");
+  item.dataset.buffListItem = buff.id;
+
+  const heading = document.createElement("div");
+  heading.className = "buff-list-item-heading";
+  const title = document.createElement("h3");
+  title.textContent = buff.name + (activeBuff?.level ? " " + activeBuff.level : "");
+  const info = document.createElement("button");
+  info.type = "button";
+  info.className = "buff-list-info-button";
+  info.dataset.buffInfo = buff.id;
+  info.textContent = "?";
+  info.setAttribute("aria-label", "Open " + buff.name + " Buff Details");
+  heading.append(title, info);
+
+  const entry = BUFF_ENCYCLOPEDIA.find(candidate => candidate.id === buff.id);
+  const summary = document.createElement("p");
+  summary.className = "buff-list-summary";
+  summary.textContent = buff.isSample
+    ? "Display-only preview. This entry has no gameplay effect."
+    : entry?.summary || activeBuff?.description || buff.description || "";
+
+  const metadata = document.createElement("div");
+  metadata.className = "buff-list-metadata";
+  const special = document.createElement("p");
+  special.className = "buff-list-special";
+  special.textContent = "Special: " + getBuffListSpecialValue(activeBuff || buff);
+  const duration = document.createElement("p");
+  duration.className = "buff-list-duration";
+  duration.textContent = "Duration: " + getBuffListDuration(activeBuff || buff);
+  metadata.append(special, duration);
+  item.append(heading, summary, metadata);
+  return item;
 }
 
-function getBuffCompactMeta(buff, countdown) {
-  if (buff.isSample) return "";
-  if (buff.id === "suffocation" && Number.isFinite(buffState.suffocationAirPercent)) {
-    return "Air: " + Math.round(buffState.suffocationAirPercent) + "%";
+function renderBuffList(displayBuffs, activeBuffs) {
+  if (!elements.buffListItems || elements.buffListOverlay?.hidden) return;
+  const focusedBuffId = document.activeElement?.dataset?.buffInfo || null;
+  elements.buffListItems.replaceChildren();
+  for (const buff of displayBuffs) {
+    const active = activeBuffs.find(candidate => candidate.id === buff.id) || null;
+    elements.buffListItems.append(createBuffListItem(buff, active || buff));
   }
-  if (buff.id === "curse-of-regressions") {
-    return "Level " + (buff.level || "I") + " · SP ×" + (buff.spMultiplier || 1);
+  if (!displayBuffs.length) {
+    const empty = document.createElement("p");
+    empty.className = "buff-list-empty";
+    empty.textContent = "No active Buffs.";
+    elements.buffListItems.append(empty);
   }
-  if (buff.id === "hot" && countdown !== null) {
-    return countdown === Infinity ? "Duration: ∞" : "Recovery: " + formatBuffCountdown(countdown);
+  if (focusedBuffId) {
+    const focusTarget = [...elements.buffListItems.querySelectorAll("[data-buff-info]")]
+      .find(button => button.dataset.buffInfo === focusedBuffId);
+    focusTarget?.focus();
   }
-  return countdown !== null ? "Duration: " + formatBuffCountdown(countdown) : "";
 }
 
 function createBuffDetailItem(buff, activeBuff = null) {
@@ -651,7 +745,7 @@ function createBuffDetailItem(buff, activeBuff = null) {
   const description = document.createElement("p");
   description.className = "buff-detail-description";
   if (buff.isSample) {
-    description.textContent = "Sample";
+    description.textContent = "Display-only preview. This entry has no gameplay effect.";
     item.append(heading, description);
     return item;
   }
@@ -713,7 +807,7 @@ function renderBuffDetails(displayBuffs, activeBuffs) {
     const selectedBuff = selected.length === 1 ? selected[0] : null;
     elements.buffDetailsTitle.textContent = selectedBuff
       ? selectedBuff.name + (selectedBuff.level ? " " + selectedBuff.level : "")
-      : "Buffs";
+      : "Buff Details";
   }
   for (const buff of selected) {
     const active = activeBuffs.find(candidate => candidate.id === buff.id) || null;
@@ -721,9 +815,33 @@ function renderBuffDetails(displayBuffs, activeBuffs) {
   }
 }
 
-function openBuffDetails(buffId = null) {
+function openBuffList(buffId = null) {
+  buffListReturnBuffId = buffId;
+  elements.buffListOverlay.hidden = false;
+  elements.buffListOverlay.setAttribute("aria-hidden", "false");
+  renderBuffUI();
+  elements.buffListClose.focus();
+}
+
+function closeBuffList() {
+  elements.buffListOverlay.hidden = true;
+  elements.buffListOverlay.setAttribute("aria-hidden", "true");
+  const returnBuffId = buffListReturnBuffId;
+  buffListReturnBuffId = null;
+  const returnButton = [...elements.buffBar.querySelectorAll("[data-buff-id]")]
+    .find(button => button.dataset.buffId === returnBuffId);
+  (returnButton || elements.buffBar).focus?.();
+}
+
+function openBuffDetails(buffId = null, returnView = "encyclopedia") {
   buffDetailsSelection = buffId;
+  buffDetailsReturnView = returnView;
   buffDetailsReturnFocus = document.activeElement;
+  buffDetailsReturnBuffId = buffId;
+  if (returnView === "list") {
+    elements.buffListOverlay.hidden = true;
+    elements.buffListOverlay.setAttribute("aria-hidden", "true");
+  }
   renderBuffUI();
   elements.buffDetailsOverlay.hidden = false;
   elements.buffDetailsOverlay.setAttribute("aria-hidden", "false");
@@ -734,8 +852,20 @@ function closeBuffDetails() {
   elements.buffDetailsOverlay.hidden = true;
   elements.buffDetailsOverlay.setAttribute("aria-hidden", "true");
   buffDetailsSelection = null;
+  const returnView = buffDetailsReturnView;
   const returnFocus = buffDetailsReturnFocus;
+  const returnBuffId = buffDetailsReturnBuffId;
   buffDetailsReturnFocus = null;
+  buffDetailsReturnBuffId = null;
+  if (returnView === "list") {
+    elements.buffListOverlay.hidden = false;
+    elements.buffListOverlay.setAttribute("aria-hidden", "false");
+    renderBuffUI();
+    const focusTarget = [...elements.buffListItems.querySelectorAll("[data-buff-info]")]
+      .find(button => button.dataset.buffInfo === returnBuffId);
+    (focusTarget || elements.buffListClose).focus();
+    return;
+  }
   if (returnFocus instanceof HTMLElement && returnFocus.isConnected) returnFocus.focus();
 }
 
@@ -761,47 +891,47 @@ function renderBuffUI() {
     buffDisplayExpandedTimeout = null;
     document.body.classList.remove("buff-display-expanded");
     document.body.style.removeProperty("--buff-display-top-space");
+    renderBuffList(displayBuffs, activeBuffs);
     renderBuffDetails(displayBuffs, activeBuffs);
     return;
   }
 
   for (const buff of displayedBuffs) {
-    const row = document.createElement("article");
-    row.className = "buff-display-row" + (buff.isSample ? " is-sample" : "");
-    row.dataset.buffId = buff.id;
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "buff-icon" + (buff.isSample ? " is-sample" : "");
+    tile.dataset.buffId = buff.id;
+    const metric = getBuffTileMetric(buff);
+    const countdown = getBuffCountdown(buff);
+    const timeLabel = getBuffTileTime(buff, countdown);
+    tile.setAttribute("aria-label", [
+      buff.name + (buff.level ? " " + buff.level : ""),
+      metric ? "Special value " + metric : "",
+      timeLabel ? "Time " + timeLabel : "",
+      "Open Buff List",
+    ].filter(Boolean).join(". "));
+    tile.title = buff.name;
 
-    const heading = document.createElement("div");
-    heading.className = "buff-row-heading";
     const icon = document.createElement("span");
-    icon.className = "buff-row-icon";
+    icon.className = "buff-symbol";
     icon.textContent = buff.icon;
     icon.setAttribute("aria-hidden", "true");
-    const title = document.createElement("strong");
-    title.className = "buff-row-name";
-    title.textContent = buff.name + (buff.level ? " " + buff.level : "");
-    const info = document.createElement("button");
-    info.type = "button";
-    info.className = "buff-info-button";
-    info.dataset.buffInfo = buff.id;
-    info.textContent = "?";
-    info.setAttribute("aria-label", "Open " + buff.name + " details");
-    heading.append(icon, title, info);
-
-    const effect = document.createElement("p");
-    effect.className = "buff-row-effect";
-    effect.textContent = getBuffCompactEffect(buff);
-    row.append(heading, effect);
-
-    const countdown = buff.isSample ? null
-      : getBuffDisplayCountdownMs(buff.id, buffState, currentBiomeId);
-    const metaText = getBuffCompactMeta(buff, countdown);
-    if (metaText) {
-      const meta = document.createElement("p");
-      meta.className = "buff-row-meta";
-      meta.textContent = metaText;
-      row.append(meta);
+    tile.append(icon);
+    if (metric) {
+      const stat = document.createElement("span");
+      stat.className = "buff-stat";
+      stat.textContent = metric;
+      stat.setAttribute("aria-hidden", "true");
+      tile.append(stat);
     }
-    elements.buffBar.append(row);
+    if (timeLabel) {
+      const time = document.createElement("span");
+      time.className = "buff-countdown";
+      time.textContent = timeLabel;
+      time.setAttribute("aria-hidden", "true");
+      tile.append(time);
+    }
+    elements.buffBar.append(tile);
   }
 
   if (hasMore) {
@@ -815,10 +945,14 @@ function renderBuffUI() {
     elements.buffBar.append(more);
   }
   if (!showAllBuffs) document.body.classList.remove("buff-display-expanded");
-  const estimatedHeight = displayedBuffs.length * 70 + (hasMore ? 40 : 0) + 28;
+  const availableWidth = Math.min(360, window.innerWidth - 16);
+  const columns = Math.max(1, Math.min(5, Math.floor((availableWidth - 16 + 7) / 61)));
+  const tileCount = displayedBuffs.length + (hasMore ? 1 : 0);
+  const estimatedHeight = Math.ceil(tileCount / columns) * 61 + 16;
   document.body.style.setProperty("--buff-display-top-space",
-    Math.min(estimatedHeight, Math.round(window.innerHeight * 0.55)) + "px");
+    Math.min(estimatedHeight + 12, Math.round(window.innerHeight * 0.55)) + "px");
 
+  renderBuffList(displayBuffs, activeBuffs);
   renderBuffDetails(displayBuffs, activeBuffs);
 }
 
@@ -864,33 +998,38 @@ function updateBuffs(now = Date.now()) {
     renderBuffUI();
   }
 }
+
 elements.buffBar?.addEventListener("click", event => {
   if (event.target.closest("[data-buff-more]")) {
     expandBuffDisplay();
     return;
   }
+  const tile = event.target.closest("[data-buff-id]");
+  if (tile) openBuffList(tile.dataset.buffId);
+});
+elements.buffListItems?.addEventListener("click", event => {
   const infoButton = event.target.closest("[data-buff-info]");
-  if (infoButton) {
-    openBuffDetails(infoButton.dataset.buffInfo);
-    return;
-  }
-  const row = event.target.closest("[data-buff-id]");
-  if (row) {
-    openBuffDetails(row.dataset.buffId);
-    return;
-  }
-  if (event.target === elements.buffBar) openBuffDetails();
+  if (infoButton) openBuffDetails(infoButton.dataset.buffInfo, "list");
+});
+elements.buffListClose?.addEventListener("click", closeBuffList);
+elements.buffListOverlay?.addEventListener("click", event => {
+  if (event.target === elements.buffListOverlay) closeBuffList();
 });
 elements.buffDetailsClose?.addEventListener("click", closeBuffDetails);
 elements.buffDetailsOverlay?.addEventListener("click", event => {
   if (event.target === elements.buffDetailsOverlay) closeBuffDetails();
 });
 document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && elements.buffDetailsOverlay && !elements.buffDetailsOverlay.hidden) {
+  if (event.key !== "Escape") return;
+  if (elements.buffDetailsOverlay && !elements.buffDetailsOverlay.hidden) {
     event.preventDefault();
     closeBuffDetails();
+  } else if (elements.buffListOverlay && !elements.buffListOverlay.hidden) {
+    event.preventDefault();
+    closeBuffList();
   }
 });
+
 function refreshSkillTreeEffects(previousSkillTreeState = skillTreeState) {
   const currentBonuses = getSkillBonuses();
   artifactAbilityState = refreshArtifactAbilityCooldowns(
