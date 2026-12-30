@@ -28,7 +28,7 @@ import { hasItemTag, hasAnyItemTag, getInventoryCategoryTag } from "./item-tags.
 import { getBlockTags } from "./block-tags.js?v=block-tags-20261225";
 import { getBiomeTags, getBiomeTagNames } from "./biome-tags.js?v=biome-tags-20261226";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, getVisibleFurnaceRecipes, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=warm-buff-quarter-second-furnace-20261230";
-import { advanceBuffState, coolHotPenaltyWithColdWater, createBuffState, getActiveBuffs, getArtifactBuffCooldownMultiplier, getCurseOfRegressionsBuff, getHotPenaltyPercent, getBuffDisplayMetric, getBuffDisplayCountdownMs, BUFF_DISPLAY_EXPANDED_DURATION_MS, getMiningCooldownMs, BUFF_ENCYCLOPEDIA } from "./buffs.js?v=buff-display-top-metrics-20261229";
+import { advanceBuffState, coolHotPenaltyWithColdWater, createBuffState, getActiveBuffs, getArtifactBuffCooldownMultiplier, getCurseOfRegressionsBuff, getHotPenaltyPercent, getBuffDisplayMetric, getBuffDisplayCountdownMs, BUFF_DISPLAY_EXPANDED_DURATION_MS, getMiningCooldownMs, isFurnaceWorking, BUFF_ENCYCLOPEDIA } from "./buffs.js?v=buff-display-top-metrics-20261229";
 
 const ALL_KNOWN_BLOCKS = Object.freeze([
   ...Object.values(BLOCKS_BY_BIOME),
@@ -259,6 +259,7 @@ const elements = {
   furnaceProgressFill: document.querySelector("#furnace-progress-fill"), furnaceProgressTrack: document.querySelector("#furnace-progress-track"),
   furnaceProgressLabel: document.querySelector("#furnace-progress-label"), furnaceFuelFill: document.querySelector("#furnace-fuel-fill"),
   furnaceFuelTrack: document.querySelector("#furnace-fuel-track"), furnaceFuelLabel: document.querySelector("#furnace-fuel-label"),
+  furnaceWarmStatus: document.querySelector("#furnace-warm-status"),
   furnaceCancelAll: document.querySelector("#furnace-cancel-all"), furnaceCancelFuel: document.querySelector("#furnace-cancel-fuel"),
   furnaceSelectionHint: document.querySelector("#furnace-selection-hint"),
 };
@@ -2079,6 +2080,7 @@ function renderFurnace() {
   elements.furnaceFuelTrack.setAttribute("aria-valuemax",String(fuelMaximum||1));
   elements.furnaceFuelTrack.setAttribute("aria-valuenow",String(fuelRemaining));
   elements.furnaceFuelLabel.textContent="Remaining Fuel: "+fuelRemaining+"s"+(burningItem?" · "+burningItem.name:"");
+  if(elements.furnaceWarmStatus)elements.furnaceWarmStatus.hidden=!isFurnaceWorking(furnaceState);
   elements.furnaceTabs.forEach(tab=>{const selected=tab.dataset.furnaceCategory===activeFurnaceCategory;tab.classList.toggle("is-active",selected);tab.setAttribute("aria-selected",String(selected));});
   if(activeFurnaceCategory==="fuel"){
     elements.furnaceRecipes.innerHTML=INVENTORY_ITEMS.filter(item=>hasItemTag(item,"Fuel")).map(item=>{
