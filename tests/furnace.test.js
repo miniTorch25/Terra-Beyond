@@ -12,6 +12,7 @@ import { ALLOY_SMELTER_RECIPES } from "../src/legacy-alloy-smelter.js";
 import { createInventoryState, addInventoryItem } from "../src/inventory-state.js";
 import { INVENTORY_ITEMS } from "../src/inventory.js";
 import { hasItemTag } from "../src/item-tags.js";
+import { isFurnaceWorking } from "../src/buffs.js";
 
 const inventory = items => Object.entries(items).reduce(
   (state,[id,count])=>addInventoryItem(state,id,count),
@@ -185,6 +186,23 @@ test("Furnace stops without fuel and resumes when actual fuel is loaded",()=>{
   assert.equal(smelt.furnaceState.queue[0],null);
   assert.equal(smelt.furnaceState.progressSeconds,0);
   assert.equal(smelt.furnaceState.fuels[0],null);
+});
+
+test("one-second Grass fuel remains observable during quarter-second Furnace updates",()=>{
+  let inv=inventory({raw_copper:1,item_grass:1});
+  const queued=enqueueFurnaceRecipe(createFurnaceState(),inv,"copper_bar");
+  const loaded=insertFurnaceFuel(queued.furnaceState,queued.inventoryState,"item_grass",1);
+
+  const firstQuarter=advanceFurnace(loaded.furnaceState,loaded.inventoryState,0.25);
+  assert.equal(firstQuarter.furnaceState.burningFuelItemId,"item_grass");
+  assert.equal(firstQuarter.furnaceState.fuelRemainingSeconds,0.75);
+  assert.equal(firstQuarter.furnaceState.progressSeconds,0.25);
+  assert.equal(isFurnaceWorking(firstQuarter.furnaceState),true);
+
+  const remainingBurn=advanceFurnace(firstQuarter.furnaceState,firstQuarter.inventoryState,0.75);
+  assert.equal(remainingBurn.furnaceState.burningFuelItemId,null);
+  assert.equal(remainingBurn.furnaceState.fuelRemainingSeconds,0);
+  assert.equal(isFurnaceWorking(remainingBurn.furnaceState),false);
 });
 
 test("fuel exhaustion drains idle progress as the previous Furnace did",()=>{
