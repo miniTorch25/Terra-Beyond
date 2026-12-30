@@ -196,7 +196,7 @@ function compactFuelSlots(fuels){
 }
 
 export function advanceFurnace(state,inventoryState,elapsedSeconds=1,timeReductions={}){
-  if(!Number.isSafeInteger(elapsedSeconds)||elapsedSeconds<1)throw new RangeError("Elapsed Furnace time must be a positive integer.");
+  if(!Number.isFinite(elapsedSeconds)||elapsedSeconds<=0)throw new RangeError("Elapsed Furnace time must be a positive number.");
   const next={...state,queue:state.queue.map(entry=>entry?cloneQueueEntry(entry):null),fuels:cloneSlots(state.fuels,FURNACE_FUEL_SLOTS.length)};
   let nextInventory=inventoryState,changed=false;
   const completed=[];
