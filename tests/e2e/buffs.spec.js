@@ -1,6 +1,6 @@
 import { test, expect } from "./fixtures.js";
 
-test("Buff Encyclopedia lists every Buff in a single icon grid and opens detailed information", async ({ page }) => {
+test("Buff Encyclopedia opens shared Buff Details and returns focus to its icon grid", async ({ page }) => {
   await page.goto("/");
   await page.locator("#more-open").click();
   await page.locator('[data-more-page="encyclopedia"]').click();
@@ -26,25 +26,42 @@ test("Buff Encyclopedia lists every Buff in a single icon grid and opens detaile
   await expect(peaceful).toBeFocused();
 });
 
-test("Buff Display shows concise summaries and opens Encyclopedia-backed details", async ({ page }) => {
+test("Buff Display contains only icon, special value and time; tapping opens Buff List and then Details", async ({ page }) => {
   await page.goto("/");
   const buffBar = page.locator("#buff-bar");
   await expect(buffBar).toBeVisible();
 
   const peaceful = buffBar.locator('[data-buff-id="peaceful"]');
   await expect(peaceful).toBeVisible();
-  await expect(peaceful.locator(".buff-row-name")).toHaveText("Peaceful");
-  await expect(peaceful.locator(".buff-row-effect")).toHaveText("-25% Artifact Cooldown");
-  await expect(peaceful.locator(".buff-row-meta")).toHaveText(/Duration: \d+s/);
+  await expect(peaceful.locator(".buff-symbol")).toHaveText("🕊️");
+  await expect(peaceful.locator(".buff-stat")).toHaveText("-25%");
+  await expect(peaceful.locator(".buff-countdown")).toHaveText(/\d+s/);
+  await expect(peaceful.locator(".buff-row-name, .buff-row-effect, [data-buff-info]")).toHaveCount(0);
 
-  await peaceful.locator("[data-buff-info]").click();
-  const overlay = page.locator("#buff-details-overlay");
-  await expect(overlay).toBeVisible();
-  await expect(overlay.locator("#buff-details-title")).toHaveText("Peaceful");
-  await expect(overlay.locator('[data-buff-detail="peaceful"] .buff-detail-description')).toContainText("Increases Artifact cooldown speed");
-  await expect(overlay.locator(".buff-encyclopedia-detail")).toHaveCount(3);
-  await overlay.locator("#buff-details-close").click();
-  await expect(overlay).toBeHidden();
+  await peaceful.click();
+  const listOverlay = page.locator("#buff-list-overlay");
+  await expect(listOverlay).toBeVisible();
+  const peacefulItem = listOverlay.locator('[data-buff-list-item="peaceful"]');
+  await expect(peacefulItem).toBeVisible();
+  await expect(peacefulItem.locator("h3")).toHaveText("Peaceful");
+  await expect(peacefulItem.locator(".buff-list-summary")).toHaveText("-25% Artifact Cooldown");
+  await expect(peacefulItem.locator(".buff-list-special")).toContainText("-25%");
+  await expect(peacefulItem.locator(".buff-list-duration")).toHaveText(/Duration: Remaining: \d+s/);
+
+  await peacefulItem.locator("[data-buff-info]").click();
+  const detailsOverlay = page.locator("#buff-details-overlay");
+  await expect(detailsOverlay).toBeVisible();
+  await expect(listOverlay).toBeHidden();
+  await expect(detailsOverlay.locator("#buff-details-title")).toHaveText("Peaceful");
+  await expect(detailsOverlay.locator('[data-buff-detail="peaceful"] .buff-detail-description')).toContainText("Increases Artifact cooldown speed");
+  await expect(detailsOverlay.locator(".buff-encyclopedia-detail")).toHaveCount(3);
+  await detailsOverlay.locator("#buff-details-close").click();
+  await expect(detailsOverlay).toBeHidden();
+  await expect(listOverlay).toBeVisible();
+  await expect(peacefulItem.locator("[data-buff-info]")).toBeFocused();
+  await listOverlay.locator("#buff-list-close").click();
+  await expect(listOverlay).toBeHidden();
+  await expect(buffBar.locator('[data-buff-id="peaceful"]')).toBeFocused();
 
   await page.evaluate(() => {
     window.__TB_E2E_BUFFS__.setFurnace({
@@ -61,28 +78,29 @@ test("Buff Display shows concise summaries and opens Encyclopedia-backed details
     });
   });
 
-  await expect(buffBar.locator(".buff-display-row")).toHaveCount(3);
+  await expect(buffBar.locator(".buff-icon")).toHaveCount(3);
   await expect(buffBar.locator(".buff-more")).toHaveText("+");
-  await expect(buffBar.locator('[data-buff-id="hot"] .buff-row-effect')).toHaveText("-15% Block Damage");
+  await expect(buffBar.locator('[data-buff-id="hot"] .buff-stat')).toHaveText("-15%");
   await buffBar.locator(".buff-more").click();
-  await expect(overlay).toBeHidden();
-  await expect(buffBar.locator(".buff-display-row")).toHaveCount(5);
+  await expect(buffBar.locator(".buff-icon")).toHaveCount(5);
   await expect(buffBar.locator(".buff-more")).toHaveCount(0);
-  await expect(buffBar.locator('[data-buff-id="suffocation"] .buff-row-meta')).toHaveText("Air: 50%");
+  await expect(buffBar.locator('[data-buff-id="suffocation"] .buff-stat')).toHaveText("50%");
 
-  await buffBar.locator('[data-buff-id="suffocation"] [data-buff-info]').click();
-  await expect(overlay).toBeVisible();
-  await expect(overlay.locator(".buff-detail-item")).toHaveCount(1);
-  await expect(overlay.locator('[data-buff-detail="suffocation"]')).toContainText("Air: 50%");
-  await overlay.locator("#buff-details-close").click();
-  await expect(overlay).toBeHidden();
+  await buffBar.locator('[data-buff-id="suffocation"]').click();
+  await expect(listOverlay).toBeVisible();
+  await expect(listOverlay.locator(".buff-list-item")).toHaveCount(5);
+  const suffocationItem = listOverlay.locator('[data-buff-list-item="suffocation"]');
+  await expect(suffocationItem.locator(".buff-list-special")).toContainText("50% Air");
+  await expect(suffocationItem.locator(".buff-list-special")).toContainText("+0.75s Mining Cooldown");
+  await expect(suffocationItem.locator(".buff-list-duration")).toHaveText(/Air recovery: \d+s/);
+  await listOverlay.locator("#buff-list-close").click();
 
   await page.waitForTimeout(5_200);
-  await expect(buffBar.locator(".buff-display-row")).toHaveCount(3);
+  await expect(buffBar.locator(".buff-icon")).toHaveCount(3);
   await expect(buffBar.locator(".buff-more")).toHaveText("+");
 });
 
-test("Sample Buffs are OFF by default and add four non-functional unlimited entries", async ({ page }) => {
+test("Sample Buffs are OFF by default and show all four display-only label combinations", async ({ page }) => {
   await page.goto("/");
   await page.locator("#more-open").click();
   await page.locator("#more-option-settings").click();
@@ -94,18 +112,31 @@ test("Sample Buffs are OFF by default and add four non-functional unlimited entr
   const buffBar = page.locator("#buff-bar");
   await expect(buffBar.locator(".buff-more")).toHaveText("+");
   await buffBar.locator(".buff-more").click();
-  await expect(buffBar.locator('[data-buff-id^="sample-"]')).toHaveCount(4);
-  await expect(buffBar.locator('[data-buff-id^="sample-"] .buff-row-name')).toHaveText(["Sample", "Sample", "Sample", "Sample"]);
-  await expect(buffBar.locator('[data-buff-id^="sample-"] .buff-row-meta')).toHaveCount(0);
+  const samples = buffBar.locator('[data-buff-id^="sample-"]');
+  await expect(samples).toHaveCount(4);
+  await expect(samples.locator(".buff-symbol")).toHaveText(["✧", "◇", "◆", "✦"]);
+  await expect(samples.locator(".buff-stat")).toHaveCount(2);
+  await expect(samples.locator(".buff-countdown")).toHaveCount(2);
 
-  await buffBar.locator('[data-buff-id="sample-1"] [data-buff-info]').click();
-  const overlay = page.locator("#buff-details-overlay");
-  await expect(overlay).toBeVisible();
-  await expect(overlay.locator("#buff-details-title")).toHaveText("Sample");
-  await expect(overlay.locator(".buff-detail-item")).toHaveCount(1);
-  await expect(overlay.locator(".buff-detail-description")).toHaveText("Sample");
-  await expect(overlay.locator(".buff-encyclopedia-detail")).toHaveCount(0);
-  await overlay.locator("#buff-details-close").click();
+  await buffBar.locator('[data-buff-id="sample-1"]').click();
+  const listOverlay = page.locator("#buff-list-overlay");
+  await expect(listOverlay).toBeVisible();
+  const sampleItem = listOverlay.locator('[data-buff-list-item="sample-1"]');
+  await expect(sampleItem.locator("h3")).toHaveText("Sample");
+  await expect(sampleItem.locator(".buff-list-summary")).toContainText("Display-only preview");
+  await expect(sampleItem.locator(".buff-list-special")).toHaveText("Special: 90%");
+  await expect(sampleItem.locator(".buff-list-duration")).toHaveText("Duration: 12s (preview)");
+
+  await sampleItem.locator("[data-buff-info]").click();
+  const detailsOverlay = page.locator("#buff-details-overlay");
+  await expect(detailsOverlay).toBeVisible();
+  await expect(detailsOverlay.locator("#buff-details-title")).toHaveText("Sample");
+  await expect(detailsOverlay.locator(".buff-detail-item")).toHaveCount(1);
+  await expect(detailsOverlay.locator(".buff-detail-description")).toContainText("no gameplay effect");
+  await expect(detailsOverlay.locator(".buff-encyclopedia-detail")).toHaveCount(0);
+  await detailsOverlay.locator("#buff-details-close").click();
+  await expect(listOverlay).toBeVisible();
+  await listOverlay.locator("#buff-list-close").click();
 
   await page.reload();
   await page.locator("#more-open").click();

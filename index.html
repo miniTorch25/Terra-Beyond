@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#18251f">
   <title>Terra Beyond — Block Mining Prototype</title>
   <link rel="stylesheet" href="./biome-theme.css?v=20261224">
-  <link rel="stylesheet" href="./styles.css?v=buff-encyclopedia-grid-sample-display-20261230">
+  <link rel="stylesheet" href="./styles.css?v=buff-display-list-details-20261230">
   <link rel="stylesheet" href="./artifact-hotbar.css?v=dynamite-count-position-20261201">
   <link rel="stylesheet" href="./item-hotbar.css?v=item-hotbar-unequip-20261218">
 <link rel="stylesheet" href="./workbench.css?v=furnace-warm-status-20261230">
@@ -23,6 +23,15 @@
   <div id="game-app-content" inert aria-hidden="true">
   <button class="ic-balance" type="button" aria-label="Infinity Catalyst balance. Tap to show the full amount" aria-pressed="false"><span class="ic-symbol">✧</span><span id="ic-balance">100M</span><small>IC</small></button>
   <div class="buff-bar" id="buff-bar" role="group" aria-label="Active Buffs" hidden></div>
+  <section class="buff-list-overlay" id="buff-list-overlay" aria-hidden="true" hidden>
+    <article class="buff-list-card" role="dialog" aria-modal="true" aria-labelledby="buff-list-title">
+      <div class="buff-list-heading">
+        <div><p class="eyebrow">ACTIVE BUFFS</p><h2 id="buff-list-title">Buff List</h2></div>
+        <button class="buff-details-close" id="buff-list-close" type="button" aria-label="Close Buff List">×</button>
+      </div>
+      <div class="buff-list-items" id="buff-list-items"></div>
+    </article>
+  </section>
   <section class="buff-details-overlay" id="buff-details-overlay" aria-hidden="true" hidden>
     <article class="buff-details-card" role="dialog" aria-modal="true" aria-labelledby="buff-details-title">
       <div class="buff-details-heading">
@@ -684,6 +693,6 @@
     <button class="menu-button" id="map-open" type="button" data-nav-target="map" aria-label="Open Map" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⌖</span><span>Map</span></button>
   </nav>
   </div>
-  <script type="module" src="./src/main.js?v=buff-encyclopedia-display-samples-20261230"></script>
+  <script type="module" src="./src/main.js?v=buff-display-list-details-20261230"></script>
 </body>
 </html>
