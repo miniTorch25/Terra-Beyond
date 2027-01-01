@@ -3930,6 +3930,7 @@ initializeCloudSave({
   onRestore: save => {
     applyCloudSaveToGame(save);
     useCloudSave(save);
+    const generatedDailyQuests = ensureDailyQuestState();
     ensureCloudRecoverySave(save).catch(error => {
       if (String(error?.code || "").endsWith("permission-denied")) return;
       setCloudStatus(
@@ -3941,6 +3942,7 @@ initializeCloudSave({
     backupCloudSaveLocally(save);
     clearGuestCloudBackup();
     persistPendingSkillTreeMigration();
+    if (generatedDailyQuests) persistGameProgress({ flush: true });
     if (window.__TB_E2E_CLOUD__ !== true) localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
     pendingCloudSave = null;
     pendingLegacySave = null;
