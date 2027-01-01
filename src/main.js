@@ -3539,25 +3539,27 @@ function getDestroyedBlockCount(blockId) {
   return Number.isSafeInteger(count) && count > 0 ? count : 0;
 }
 
-function recordDestroyedBlock(block) {
+function recordDestroyedBlock(block, { countForDailyQuest = false } = {}) {
   if (!block?.id || !ALL_KNOWN_BLOCKS.some(entry => entry.id === block.id)) return;
-  ensureDailyQuestState();
   const current = getDestroyedBlockCount(block.id);
   destroyedBlockCounts[block.id] = Math.min(Number.MAX_SAFE_INTEGER, current + 1);
 
-  const questProgress = progressDailyQuestState(dailyQuestState, block);
-  if (questProgress.state) {
-    dailyQuestState = questProgress.state;
-    if (questProgress.rewardIC > 0) {
-      const previousBalance = catalystBalance;
-      catalystBalance = Math.min(Number.MAX_SAFE_INTEGER, catalystBalance + questProgress.rewardIC);
-      const awardedIC = catalystBalance - previousBalance;
-      if (awardedIC > 0) {
-        renderCurrency();
-        showToast("notice", "Daily Quest completed: +" + awardedIC + " IC.");
+  if (countForDailyQuest) {
+    ensureDailyQuestState();
+    const questProgress = progressDailyQuestState(dailyQuestState, block);
+    if (questProgress.state) {
+      dailyQuestState = questProgress.state;
+      if (questProgress.rewardIC > 0) {
+        const previousBalance = catalystBalance;
+        catalystBalance = Math.min(Number.MAX_SAFE_INTEGER, catalystBalance + questProgress.rewardIC);
+        const awardedIC = catalystBalance - previousBalance;
+        if (awardedIC > 0) {
+          renderCurrency();
+          showToast("notice", "Daily Quest completed: +" + awardedIC + " IC.");
+        }
       }
+      if (activeMorePage === "quest") renderDailyQuests();
     }
-    if (activeMorePage === "quest") renderDailyQuests();
   }
 
   if (!discoveredBlockIds.has(block.id)) {
@@ -4137,6 +4139,7 @@ async function deleteAllGameProgress() {
     skillPointSources = createSkillPointSources(null, 0, skillTreeState);
     pendingSkillTreeMigration = false;
     destroyedBlockCounts = {};
+    dailyQuestState = null;
     discoveredBlockIds.clear();
     workbenchState = createWorkbenchState();
     furnaceState = createFurnaceState();
@@ -4574,7 +4577,7 @@ function mineCurrentBlock() {
   }
   if (result.tungstenTriggered) nextTungstenPickReadyAt = result.tungstenReadyAt;
   nextMiningAllowedAt = now + getMiningCooldownMs(buffState, furnaceState, equippedPickIds);
-  if (result.broken) recordDestroyedBlock(state.block);
+  if (result.broken) recordDestroyedBlock(state.block, { countForDailyQuest: true });
   state = result.state;
   for (const drop of applySkillDropBonus(result.drops)) {
     inventoryState = addInventoryItem(inventoryState, drop.itemId, drop.amount);
