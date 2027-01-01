@@ -167,9 +167,11 @@ test("full reset requires three confirmations, deletes only the active account, 
       localStorage.getItem("terra-beyond-manual-save:" + uid + ":" + slotId)
     ),
   }), ACTIVE_UID);
-  expect(resetSlotState.manualCloud).toEqual([null, null, null]);
-  expect(resetSlotState.manualLocal).toEqual([null, null, null]);
-  // Auto Save and Recovery Save are recreated from the clean post-reset game.
+  expect(resetSlotState.manualCloud.map(slot => slot && slot.gameProgress?.currentBiomeId)).toEqual(["cave", "cave", "cave"]);
+  expect(resetSlotState.manualCloud.map(slot => slot && slot.gameProgress?.catalystBalance)).toEqual([200, 200, 200]);
+  expect(resetSlotState.manualLocal.map(slot => slot && slot.gameProgress?.currentBiomeId)).toEqual(["cave", "cave", "cave"]);
+  expect(resetSlotState.manualLocal.map(slot => slot && slot.gameProgress?.catalystBalance)).toEqual([200, 200, 200]);
+  // Player-managed Manual Saves remain intact while Auto Save and Recovery Save are recreated from clean progress.
   expect(resetSlotState.recoveryCloud.gameProgress.currentBiomeId).toBe("plains");
   expect(resetSlotState.recoveryCloud.gameProgress.prestigeLevel).toBe(0);
 });
