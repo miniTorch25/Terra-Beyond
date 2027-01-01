@@ -22,6 +22,7 @@ test("Infinity Catalyst starts at 150 and normalizes legacy balances above 80 mi
   assert.equal(normalizeCatalystBalance(80_000_000), 80_000_000);
   assert.equal(normalizeCatalystBalance(80_000_001), 9_999);
   assert.equal(normalizeCatalystBalance(100_000_000), 9_999);
+  assert.equal(normalizeCatalystBalance(Number.MAX_SAFE_INTEGER + 10), 9_999);
   assert.equal(normalizeCatalystBalance(-1), 150);
 });
 
@@ -31,6 +32,7 @@ test("Duplicate IC cost increases by source biome and unknown biomes use the hig
     [1, 2, 3, 4, 5, 6, 7, 8],
   );
   assert.equal(getDuplicateCost("future_biome"), 8);
+  assert.equal(getDuplicateCost("__proto__"), 8);
   assert.equal(getDuplicateCost(), 1);
 });
 

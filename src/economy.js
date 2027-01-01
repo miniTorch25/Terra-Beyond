@@ -16,11 +16,11 @@ const DUPLICATE_COST_BY_BIOME = Object.freeze({
 });
 
 export function getDuplicateCost(biomeId = "plains") {
-  return DUPLICATE_COST_BY_BIOME[biomeId] ?? 8;
+  return Object.hasOwn(DUPLICATE_COST_BY_BIOME, biomeId) ? DUPLICATE_COST_BY_BIOME[biomeId] : 8;
 }
 
 export function normalizeCatalystBalance(balance) {
-  const validBalance = Number.isSafeInteger(balance) && balance >= 0
+  const validBalance = Number.isFinite(balance) && Number.isInteger(balance) && balance >= 0
     ? balance
     : STARTING_IC;
   return validBalance > IC_BALANCE_NORMALIZATION_THRESHOLD
