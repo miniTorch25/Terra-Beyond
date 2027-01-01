@@ -873,6 +873,8 @@ test("Crafting Table item detail shows compact material quantities and optional 
   await expect(firstRow.locator("b")).toHaveCount(0);
 
   await page.locator("#recipe-detail-close").click();
+  await page.locator('[data-craft-category="item"]').click();
+  await expect(page.locator("#craft-quantity-menu-toggle")).toBeVisible({ timeout: 10000 });
   await page.locator("#craft-quantity-menu-toggle").click({ timeout: 10000 });
   await page.locator('#craft-quantity-controls [data-craft-quantity="5"]').click({ timeout: 10000 });
   await recipe.locator(".recipe-info-button").click({ timeout: 10000 });
