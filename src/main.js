@@ -12,7 +12,7 @@ import { renderRecipeCard } from "./workbench-ui.js?v=crafting-card-single-cost-
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, setAutoEquipment } from "./equipment.js?v=item-tags-system-20261224";
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState } from "./artifact-abilities.js?v=skill-upgrade-system-restored-20261220";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js?v=artifact-pin-ui-20261223";
-import { getPickAbilityDamage, getPickSpawnRates, normalizeEquippedPickIds } from "./pick-abilities.js?v=pick-special-abilities-20261225";
+import { getPickAbilityDamage, getPickHotDamageMultiplier, getPickSpawnRates, normalizeEquippedPickIds } from "./pick-abilities.js?v=topaz-pick-hot-overdrive-20270101";
 import { generateDailyQuestState, getDailyQuestDayKey, normalizeDailyQuestState, progressDailyQuestState, rerollDailyQuest, claimDailyQuestRewards, DAILY_QUEST_COUNT, DAILY_QUEST_REROLL_LIMIT } from "./daily-quests.js?v=daily-quests-20270101";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=cloud-save-recovery-20261224";
 import { createItemHotbarState, isItemHotbarItem, setItemHotbarSlot, removeItemHotbarSlot, getNextAutoItemHotbarSlotIndex, renderItemHotbar } from "./item-hotbar.js?v=item-tags-system-20261224";
@@ -4604,7 +4604,7 @@ function mineCurrentBlock() {
   const hit = applyCriticalDamage(baseDamage, getSkillBonuses());
   let damage = applyMultiPrestigeBlockDamagePenalty(hit.damage, Boolean(getActiveCurseOfRegressions()));
   const hotPenaltyPercent = getHotPenaltyPercent(buffState, furnaceState, currentBiomeId);
-  damage *= Math.max(0.1, 1 - hotPenaltyPercent / 100);
+  damage *= getPickHotDamageMultiplier(hotPenaltyPercent, equippedPickIds);
   const result = mineBlock(state, damage, Math.random, currentBiomeId, equippedToolId, {
     protectLiquidSources: gameSettings.protectLiquidSources,
     subBiomeId: currentSubbiomeId,
