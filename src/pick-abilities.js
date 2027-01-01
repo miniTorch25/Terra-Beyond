@@ -11,6 +11,7 @@ export const PICK_ABILITY_DESCRIPTIONS = Object.freeze({
   tungsten_pick: "1% chance to instantly break a block; successful activations have a 5-second cooldown.",
   diamond_pick: "Multiplies every item drop by ×4.",
   cactus_pick: "35% chance to deal 50% extra damage.",
+  topaz_pick: "While Hot is active, ignores its Block Damage penalty and increases Block Damage by 175% (×2.75).",
   nickel_alloy_pick: "Instantly breaks Metal-tagged blocks from Plains through Jungle, including sub-biomes.",
   prismarine_pick: "Prevents Suffocation.",
   chromarine_pick: "Converts Budding Prismarine Crystal to Pearl, Cobalt Ore to Cobalt Ingot, Chromium Ore to Chromium Plate, Sodium Ore to Chromarine Ingot, and Aquamarine Ore to Abyssalite Plate.",
@@ -23,6 +24,12 @@ export const TUNGSTEN_PICK_COOLDOWN_MS = 5000;
 export function normalizeEquippedPickIds(value) {
   const ids = Array.isArray(value) ? value : [value];
   return [...new Set(ids.filter(id => PICK_ABILITY_IDS.includes(id)))];
+}
+
+export function getPickHotDamageMultiplier(hotPenaltyPercent, equippedPickIds = []) {
+  const penalty = Number.isFinite(hotPenaltyPercent) ? Math.max(0, hotPenaltyPercent) : 0;
+  if (penalty > 0 && normalizeEquippedPickIds(equippedPickIds).includes("topaz_pick")) return 2.75;
+  return Math.max(0.1, 1 - penalty / 100);
 }
 
 export function getPickAbilityDamage(baseDamage, block, equippedPickIds = [], random = Math.random) {
