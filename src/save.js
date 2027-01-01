@@ -4,7 +4,7 @@ import { EQUIPMENT_SLOT_COUNTS, createEquipmentState, getEquipmentSlot, isEquipm
 import { RECIPES, createWorkbenchState } from "./workbench.js?v=cloud-save-recovery-20261224";
 import { createFurnaceState, migrateLegacyFurnaceState, serializeFurnaceState } from "./furnace.js?v=cloud-save-recovery-20261224";
 import "./legacy-alloy-smelter.js?v=cloud-save-recovery-20261224";
-import { STARTING_IC, normalizeCatalystBalance } from "./economy.js?v=ic-biome-duplicate-rebalance-20270101";
+import { normalizeCatalystBalance } from "./economy.js?v=ic-biome-duplicate-rebalance-20270101";
 import { createArtifactAbilityState, restoreArtifactAbilityState } from "./artifact-abilities.js?v=skill-upgrade-system-restored-20261220";
 import { getLiquidSourcePercent, getLiquidSourceType } from "./liquid-system.js?v=liquid-yield-sync-20261202";
 import { createSkillTreeState, getLegacySkillTreePointsSpent, getSkillTreeBonuses } from "./skill-tree.js?v=auto-artifact-crafting-20261223";

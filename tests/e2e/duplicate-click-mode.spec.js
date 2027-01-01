@@ -1,7 +1,7 @@
 import { test, expect, navigateToCategory } from "./fixtures.js";
 
 async function openInventory(page, { counts = { item_grass: 1, water: 2 }, catalystBalance = 100, category = "item", biomeId = "plains" } = {}) {
-  await page.addInitScript(({ counts, catalystBalance }) => {
+  await page.addInitScript(({ counts, catalystBalance, biomeId }) => {
     localStorage.setItem("terra-beyond-settings", JSON.stringify({ hideDuplicateMode: false }));
     localStorage.setItem("terra-beyond-game-save", JSON.stringify({
       version: 1,
@@ -19,7 +19,7 @@ async function openInventory(page, { counts = { item_grass: 1, water: 2 }, catal
       craftedRecipes: [],
       equipment: {},
     }));
-  }, { counts, catalystBalance });
+  }, { counts, catalystBalance, biomeId });
   await page.goto("/");
   await page.locator("#inventory-open").click();
   if (category === "tool") await navigateToCategory(page, "tool");

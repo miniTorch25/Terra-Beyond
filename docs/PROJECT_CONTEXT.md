@@ -200,7 +200,7 @@ The Furnace replaced the former separate Alloy Smelter station.
 ## Infinity Catalyst economy
 
 - New games start with 150 Infinity Catalyst (IC).
-- A loaded balance greater than 80,000,000 is normalized to 9,999 IC and the corrected value is written back to the save; a balance of exactly 80,000,000 is preserved. Apply the same rule to local, Recovery, Manual, and Cloud save restoration.
+- A loaded balance greater than 80,000,000 is normalized to 9,999 IC and the corrected value is written back to the save; a balance of exactly 80,000,000 is preserved. Apply the same rule to local, Recovery, and Cloud save restoration.
 - Each Duplicate action adds 10 items. Price uses the copied item's source main biome: Plains 1 IC, Tundra 2, Cave 3, Deep Caverns 4, Desert 5, Jungle 6, Sunken Sea 7, and Volcano 8. Sub-biome items use the parent biome's price. Unknown/future biome IDs use the highest current price (8 IC).
 - Confirmation Duplicate and Duplicate Click Mode must call the shared `duplicateItem` economy function so they cannot diverge in cost or quantity.
 
