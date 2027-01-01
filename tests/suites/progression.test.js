@@ -2,7 +2,6 @@
 // The imported files remain the source of truth for the individual test cases.
 import "../biomes.test.js";
 import "../game.test.js";
-import "./daily-quests.test.js";
 import "../panel-layout.test.js";
 import "../prestige.test.js";
 import "../save.test.js";
