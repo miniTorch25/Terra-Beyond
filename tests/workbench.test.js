@@ -20,7 +20,7 @@ test("Plains Crafting Table recipes make Oak Planks and Paper",()=>{
  assert.equal(paperCraft.success,true);
  assert.equal(paperCraft.inventoryState.counts.paper,1);
 });
-test("Tool recipes and categories are defined",()=>{assert.deepEqual(Object.keys(RECIPES),["item","tool","artifact"]);assert.deepEqual(RECIPES.tool.map(r=>r.name),["Sharp Stone","Wood Pick","Rock Pick","Emerald Pick","Ice Pick","Sapphire Pick","Stone Pick","Copper Pick","Iron Pick","Gold Pick","Tungsten Pick","Diamond Pick","Cactus Pick","Sand Pick","Topaz Pick","Nickel Alloy Pick","Jade Pick","Titanium Pick","Prismarine Pick","Sodium Pick","Aquamarine Pick","Chromarine Pick","Tuff Pick","Rose Quartz Pick","Cinnabar Pick","Obsidian Pick"]);});
+test("Tool recipes and categories are defined",()=>{assert.deepEqual(Object.keys(RECIPES),["item","tool","artifact"]);assert.deepEqual(RECIPES.tool.map(r=>r.name),["Sharp Stone","Wood Pick","Rock Pick","Emerald Pick","Reinforced Emerald Pick","Ice Pick","Sapphire Pick","Shovel","Permafrost Pick","Stone Pick","Copper Pick","Iron Pick","Lead Pick","Steel Pick","Gold Pick","Tungsten Pick","Diamond Pick","Cactus Pick","Sand Pick","Topaz Pick","Nickel Alloy Pick","Jade Pick","Titanium Pick","Prismarine Pick","Sodium Pick","Aquamarine Pick","Chromarine Pick","Tuff Pick","Rose Quartz Pick","Cinnabar Pick","Obsidian Pick"]);});
 test("Sharp Stone consumes two Cobble Rock",()=>{const r=craftRecipe(unlocked(),invWith({cobble_rock:2}),"sharp_stone");assert.equal(r.success,true);assert.equal(r.inventoryState.counts.cobble_rock,0);});
 test("Wood Pick crafts without Sharp Stone and consumes only its recipe materials",()=>{const r=craftRecipe(unlocked(),invWith({oak_planks:2,item_grass:3}),"wood_pick");assert.equal(r.success,true);assert.equal(r.inventoryState.counts.oak_planks,0);assert.equal(r.inventoryState.counts.item_grass,0);assert.equal(r.inventoryState.counts.sharp_stone??0,0);});
 test("Every Pick recipe has an empty prerequisite list",()=>{for(const recipe of RECIPES.tool.filter(entry=>entry.id.endsWith("_pick")))assert.deepEqual(recipe.requirements,{},recipe.id);});
@@ -126,7 +126,7 @@ test("Tool recipe list hides crafted tools immediately and never restores them a
  assert.equal(craftRecipe(crafted.workbenchState,dropped,"ice_pick").reason,"already-owned");
 });
 
-test("Crafting recipes stay hidden until their biome is unlocked",()=>{const wb=unlocked();const plains=getVisibleRecipes("tool",new Set(["plains"]),wb);assert.deepEqual(plains.map(r=>r.id),["sharp_stone","wood_pick","rock_pick","emerald_pick"]);const tundra=getVisibleRecipes("tool",new Set(["plains","tundra"]),wb);assert.deepEqual(tundra.map(r=>r.id),["sharp_stone","wood_pick","rock_pick","emerald_pick","ice_pick","sapphire_pick"]);});
+test("Crafting recipes stay hidden until their biome is unlocked",()=>{const wb=unlocked();const plains=getVisibleRecipes("tool",new Set(["plains"]),wb);assert.deepEqual(plains.map(r=>r.id),["sharp_stone","wood_pick","rock_pick","emerald_pick","reinforced_emerald_pick"]);const tundra=getVisibleRecipes("tool",new Set(["plains","tundra"]),wb);assert.deepEqual(tundra.map(r=>r.id),["sharp_stone","wood_pick","rock_pick","emerald_pick","reinforced_emerald_pick","ice_pick","sapphire_pick","shovel","permafrost_pick"]);});
 test("Crafted tools remain hidden after their biome becomes available",()=>{const wb=unlocked();wb.craftedRecipes.add("ice_pick");const recipes=getVisibleRecipes("tool",new Set(["plains","tundra"]),wb);assert.ok(!recipes.some(r=>r.id==="ice_pick"));assert.ok(recipes.some(r=>r.id==="sapphire_pick"));});
 test("Show Crafted Recipe includes completed tools after all uncrafted tools",()=>{const wb=unlocked();wb.craftedRecipes.add("ice_pick");wb.craftedRecipes.add("sharp_stone");const recipes=getVisibleRecipes("tool",new Set(["plains","tundra"]),wb,true);const crafted=recipes.filter(r=>wb.craftedRecipes.has(r.id));const uncrafted=recipes.filter(r=>!wb.craftedRecipes.has(r.id));assert.deepEqual(crafted.map(r=>r.id),["sharp_stone","ice_pick"]);assert.deepEqual(recipes.slice(-crafted.length).map(r=>r.id),crafted.map(r=>r.id));assert.ok(uncrafted.every(r=>!wb.craftedRecipes.has(r.id)));});
 
@@ -276,6 +276,7 @@ test("Crafting Table item recipes match the requested order and material costs",
  const expected=[
   ["oak_planks",{wood_scrap:5}],
   ["paper",{wood_scrap:5,sugar_cane:10}],
+  ["spruce_planks",{spruce_wood:6}],
   ["copper_bar",{raw_copper:4,coal:5}],
   ["iron_bar",{raw_iron:4,coal:6}],
   ["lead_bar",{raw_lead:4,coal:7}],
@@ -286,7 +287,7 @@ test("Crafting Table item recipes match the requested order and material costs",
   ["titanium_bar",{raw_titanium:4,peat:4}],
   ["cupronickel_ingot",{raw_copper:2,nickel_rod:2,petrol_can:2}],
   ["invar_plate",{raw_iron:2,nickel_ingot:2,petrol_can:2}],
-  ["pearl",{sea_sand:1,prismarine_crystal:1}],
+  ["pearl",{sea_sand:4,prismarine_crystal:4}],
   ["sulfer_dust",{brimstone:3,tuff_rock:1}],
  ];
  assert.deepEqual(RECIPES.item.map(recipe=>recipe.id),expected.map(([id])=>id));
@@ -348,6 +349,22 @@ test("repeatable Nickel Rod can be crafted multiple times",()=>{
  assert.equal(result.workbenchState.craftedRecipes.has("nickel_rod"),false);
 });
 
+test("New biome recipes use the approved materials",()=>{
+ const recipes=Object.fromEntries(RECIPES.tool.map(recipe=>[recipe.id,recipe]));
+ const items=Object.fromEntries(RECIPES.item.map(recipe=>[recipe.id,recipe]));
+ assert.deepEqual(recipes.reinforced_emerald_pick.materials,{oak_planks:2,emerald:8,brick:6});
+ assert.deepEqual(recipes.shovel.materials,{spruce_wood:4,brick:4});
+ assert.deepEqual(recipes.permafrost_pick.materials,{frozen_cobble_rock:6,permafrost_shards:12,permafrost_core:4,cthonic_ice_shards:1});
+ assert.deepEqual(recipes.lead_pick.materials,{spruce_planks:2,lead_bar:6});
+ assert.deepEqual(recipes.steel_pick.materials,{spruce_planks:4,steel_bar:6});
+ assert.deepEqual(items.spruce_planks.materials,{spruce_wood:6});
+ const artifacts=Object.fromEntries(RECIPES.artifact.map(recipe=>[recipe.id,recipe]));
+ assert.deepEqual(artifacts.emerald_pendant.materials,{emerald:10,wood_scrap:20});
+ assert.deepEqual(artifacts.permafrost_pendant.materials,{spruce_wood:12,sapphire:6,cold_water:16});
+ assert.deepEqual(artifacts.permafrost_shield.materials,{cobble_rock:24,permafrost_core:8,cthonic_ice_shards:1});
+ assert.deepEqual(artifacts.flint_and_steel.materials,{flint:1,steel_bar:1});
+});
+
 test("invalid craft quantities are rejected",()=>{
  for(const quantity of [0,-1,1.5,NaN,Infinity]){
   assert.equal(craftRecipe(unlocked(),invWith({cobble_rock:20}),"nickel_rod",null,quantity).reason,"invalid-quantity");
@@ -357,7 +374,7 @@ test("invalid craft quantities are rejected",()=>{
 test("Sunken Sea registers Pearl and all four Pick recipes with the revised materials",()=>{
  const pearl=RECIPES.item.find(entry=>entry.id==="pearl");
  assert.ok(pearl);
- assert.deepEqual(pearl.materials,{sea_sand:1,prismarine_crystal:1});
+ assert.deepEqual(pearl.materials,{sea_sand:4,prismarine_crystal:4});
  const picks=Object.fromEntries(RECIPES.tool.filter(entry=>entry.biomeId==="ocean").map(entry=>[entry.id,entry]));
  assert.deepEqual(picks.prismarine_pick.materials,{sea_rock:6,prismarine_crystal:6,cobalt_ingot:2,pearl:6});
  assert.deepEqual(picks.sodium_pick.materials,{sea_rock:8,chromium_plate:2,sodium:8});
@@ -365,7 +382,7 @@ test("Sunken Sea registers Pearl and all four Pick recipes with the revised mate
  assert.deepEqual(picks.chromarine_pick.materials,{sea_rock:10,aquamarine:4,chromarine_ingot:8,abyssalite_plate:6});
  for(const recipe of Object.values(picks))assert.deepEqual(recipe.requirements,{});
  const oceanUnlocked=new Set(["plains","ocean"]);
- const pearlCraft=craftRecipe(unlocked(),invWith({sea_sand:1,prismarine_crystal:1}),"pearl",oceanUnlocked);
+ const pearlCraft=craftRecipe(unlocked(),invWith({sea_sand:4,prismarine_crystal:4}),"pearl",oceanUnlocked);
  assert.equal(pearlCraft.success,true);
  assert.equal(pearlCraft.inventoryState.counts.pearl,1);
  assert.equal(RECIPES.tool.filter(entry=>entry.biomeId==="ocean").length,4);
@@ -398,7 +415,7 @@ test("Picking Gloves is a unique Plains Artifact recipe with the requested mater
 
 test("Picking Gloves crafts once in the Artifact category and consumes all four materials", () => {
  const recipeList = getVisibleRecipes("artifact", new Set(["plains"]), unlocked());
- assert.deepEqual(recipeList.map(recipe => recipe.id), ["wood_bucket", "rock_hopper", "picking_gloves"]);
+ assert.deepEqual(recipeList.map(recipe => recipe.id), ["wood_bucket", "rock_hopper", "picking_gloves", "emerald_pendant"]);
 
  const materials = { item_grass:128,oak_planks:4,cobble_rock:4,emerald:8 };
  const input = invWith(materials);
@@ -439,9 +456,10 @@ test("Plains Artifact recipes are presented from easier to harder and craft corr
  const materialsByRecipe = {
   wood_bucket: { oak_planks:13,item_grass:16 },
   rock_hopper: { oak_planks:7,cobble_rock:70 },
+  emerald_pendant: { emerald:10,wood_scrap:20 },
  };
  const available = getVisibleRecipes("artifact", new Set(["plains"]), unlocked());
- assert.deepEqual(available.map(recipe => recipe.id), ["wood_bucket","rock_hopper","picking_gloves"]);
+ assert.deepEqual(available.map(recipe => recipe.id), ["wood_bucket","rock_hopper","picking_gloves","emerald_pendant"]);
  for (const [id, materials] of Object.entries(materialsByRecipe)) {
   const input = invWith(materials);
   const result = craftRecipe(unlocked(), input, id, new Set(["plains"]));
@@ -455,7 +473,7 @@ test("Plains Artifact recipes are presented from easier to harder and craft corr
 
 test("Artifact recipes preserve the requested order and exact ingredients", () => {
  assert.deepEqual(RECIPES.artifact.map(recipe => recipe.id), [
-  "wood_bucket", "rock_hopper", "picking_gloves", "omnidraw_syringe", "dynamite",
+  "wood_bucket", "rock_hopper", "picking_gloves", "omnidraw_syringe", "dynamite", "emerald_pendant", "permafrost_pendant", "permafrost_shield", "flint_and_steel",
  ]);
  const materials = Object.fromEntries(RECIPES.artifact.map(recipe => [recipe.id, recipe.materials]));
  assert.deepEqual(materials.wood_bucket, { oak_planks:13,item_grass:16 });
@@ -467,6 +485,10 @@ test("Artifact recipes preserve the requested order and exact ingredients", () =
  assert.deepEqual(materials.dynamite, {
   iron_bar: 10, tuff_rock: 50, cinnabar_crystal: 40, sulfer_dust: 16,
  });
+ assert.deepEqual(materials.emerald_pendant,{emerald:10,wood_scrap:20});
+ assert.deepEqual(materials.permafrost_pendant,{spruce_wood:12,sapphire:6,cold_water:16});
+ assert.deepEqual(materials.permafrost_shield,{cobble_rock:24,permafrost_core:8,cthonic_ice_shards:1});
+ assert.deepEqual(materials.flint_and_steel,{flint:1,steel_bar:1});
 });
 
 test("Dynamite is a unique Volcano Artifact recipe with the requested ordered materials", () => {

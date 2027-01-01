@@ -1,3 +1,5 @@
+import { getBlockTags, BLOCK_TAGS } from "./block-tags.js?v=block-tags-20261225";
+
 export const BASE_DAMAGE = 1;
 
 // Damage bonuses belong to individual equipment. When multiple Tools or Swords
@@ -7,11 +9,16 @@ const BONUS = Object.freeze({
   oak_pick: { blockDamage: 1 },
   rock_pick: { blockDamage: 2 },
   emerald_pick: { blockDamage: 2 },
+  reinforced_emerald_pick: { blockDamage: 2 },
   ice_pick: { blockDamage: 4 },
+  shovel: { blockDamage: 4 },
   sapphire_pick: { blockDamage: 8 },
+  permafrost_pick: { blockDamage: 8 },
   stone_pick: { blockDamage: 8 },
   copper_pick: { blockDamage: 9 },
   iron_pick: { blockDamage: 11 },
+  lead_pick: { blockDamage: 11.25 },
+  steel_pick: { blockDamage: 11.5 },
   gold_pick: { blockDamage: 12 },
   tungsten_pick: { blockDamage: 14 },
   diamond_pick: { blockDamage: 17 },
@@ -65,6 +72,7 @@ export function getBlockDamage(id, block, skillBonuses = {}) {
     return total + itemDamage;
   }, 0);
   damage += (skillBonuses.baseDamage || 0) + (skillBonuses.blockDamage || 0);
+  if (ids.includes("reinforced_emerald_pick") && !getBlockTags(block).includes(BLOCK_TAGS.GEM)) damage += 15;
   damage *= 1 + (skillBonuses.baseDamagePercent || 0) + (skillBonuses.blockDamagePercent || 0);
   return Math.max(0.1, damage);
 }

@@ -1,7 +1,7 @@
-import { INVENTORY_ITEMS } from "./inventory.js?v=cloud-save-recovery-20261224";
+import { INVENTORY_ITEMS } from "./inventory.js?v=texture-content-update-20270101";
 import { hasItemTag } from "./item-tags.js?v=item-tags-system-20261224";
 import { addInventoryItem, getInventoryCount } from "./inventory-state.js?v=world-item-lifetime-30s-20261219";
-import { ALLOY_SMELTER_RECIPES, restoreAlloySmelterState } from "./legacy-alloy-smelter.js?v=cloud-save-recovery-20261224";
+import { ALLOY_SMELTER_RECIPES, restoreAlloySmelterState } from "./legacy-alloy-smelter.js?v=texture-content-update-20270101";
 
 export const FURNACE_QUEUE_SLOTS = Object.freeze(["A","B","C","D","E","F","G","H","I","J"]);
 export const FURNACE_FUEL_SLOTS = Object.freeze(["Fuel 1","Fuel 2","Fuel 3"]);
@@ -45,20 +45,25 @@ const BRICK_RECIPE = Object.freeze({
   id:"brick",name:"Bricks",itemId:"brick",biomeId:"plains",category:"common",
   materials:Object.freeze({clay_ball:3,wood_scrap:5}),fuel:Object.freeze({}),durationSeconds:10,
 });
-export const FURNACE_COMMON_RECIPES = Object.freeze([...COMMON_RECIPES,BRICK_RECIPE]);
+const PETROL_CAN_RECIPE = Object.freeze({id:"petrol_can",name:"Petrol Can",itemId:"petrol_can",biomeId:"jungle",image:"./sprites/liquid/petrol_can.png",category:"common",materials:Object.freeze({coal:1,peat:3}),fuel:Object.freeze({}),durationSeconds:12});
+export const FURNACE_COMMON_RECIPES = Object.freeze([BRICK_RECIPE,...COMMON_RECIPES,PETROL_CAN_RECIPE]);
 export const FURNACE_ALL_RECIPES = Object.freeze([
   ...FURNACE_COMMON_RECIPES,
-  ...ALLOY_SMELTER_RECIPES.map(recipe=>Object.freeze({...recipe,category:"alloy"})),
+  ...ALLOY_SMELTER_RECIPES.filter(recipe=>recipe.id!=="petrol_can").map(recipe=>Object.freeze({...recipe,category:"alloy"})),
 ]);
 
+const FURNACE_BIOME_ORDER=Object.freeze(["plains","tundra","cave","deep_caverns","desert","jungle","ocean","lava_fields"]);
 export function getVisibleFurnaceRecipes(category, unlockedBiomeIds = [], hideLockedBiomeRecipe = true) {
   const unlocked = unlockedBiomeIds instanceof Set
     ? unlockedBiomeIds
     : new Set(unlockedBiomeIds || []);
-  return FURNACE_ALL_RECIPES.filter(recipe =>
+  const visible = FURNACE_ALL_RECIPES.filter(recipe =>
     recipe.category === category
     && (!hideLockedBiomeRecipe || !recipe.biomeId || unlocked.has(recipe.biomeId))
   );
+  visible.sort((a,b)=>FURNACE_BIOME_ORDER.indexOf(a.biomeId||"plains")-FURNACE_BIOME_ORDER.indexOf(b.biomeId||"plains"));
+  if (category === "common") visible.sort((a,b)=>Number(b.id==="brick")-Number(a.id==="brick"));
+  return visible;
 }
 const recipeById = new Map(FURNACE_ALL_RECIPES.map(recipe=>[recipe.id,recipe]));
 const normalizeRecipe = recipe => {

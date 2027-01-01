@@ -296,7 +296,7 @@ test("Tool combines Picks and Swords under one equipment Click Mode", async ({ p
   await expect(page.locator('.inventory-slot[data-item-id="sapphire_dagger"]')).toBeVisible();
   const tundraDrawer = page.locator('[data-biome-drawer="tundra"]');
   await expect(tundraDrawer.locator(".tool-inventory-side")).toHaveCount(2);
-  await expect(tundraDrawer.locator(".tool-inventory-side").nth(0).locator(".inventory-slot")).toHaveCount(2);
+  await expect(tundraDrawer.locator(".tool-inventory-side").nth(0).locator(".inventory-slot")).toHaveCount(4);
   await expect(tundraDrawer.locator(".tool-inventory-side").nth(1).locator(".inventory-slot")).toHaveCount(1);
   await expect(tundraDrawer.locator(".tool-inventory-center-gap")).toHaveCount(1);
   const mode = page.locator("#inventory-click-mode");

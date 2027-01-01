@@ -200,9 +200,9 @@ test("requested Tundra, Cave, Deep Caverns, Desert, Jungle, Sunken Sea, and Volc
   for (const [biomeId, names] of Object.entries(expected)) {
     const subbiomes = getSubbiomes(biomeId, false);
     assert.deepEqual(subbiomes.map(entry => entry.name), names, biomeId);
-    assert.ok(subbiomes.every(entry => entry.planned === true), biomeId);
-    assert.ok(subbiomes.every(entry => entry.unlockCost === undefined), biomeId);
-    assert.deepEqual(getSubbiomes(biomeId), [], `${biomeId} hides upcoming sub-biomes by default`);
+    assert.ok(subbiomes.every(entry => biomeId === "tundra" && entry.id === "tundra_frozen_cave" ? entry.planned === false : entry.planned === true), biomeId);
+    assert.ok(subbiomes.every(entry => entry.unlockCost === undefined || entry.unlockCost === null), biomeId);
+    assert.deepEqual(getSubbiomes(biomeId).map(entry => entry.id), biomeId === "tundra" ? ["tundra_frozen_cave"] : [], biomeId + " only exposes active sub-biomes");
   }
 
   const oceanSubbiome = getSubbiomeById("sunken_sea_ocean");

@@ -1,11 +1,11 @@
-import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=cloud-save-recovery-20261224";
-import { BIOMES, SUBBIOMES } from "./biomes.js?v=playful-biome-descriptions-20261223";
+import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=texture-content-update-20270101";
+import { BIOMES, SUBBIOMES } from "./biomes.js?v=texture-content-update-20270101";
 import { EQUIPMENT_SLOT_COUNTS, createEquipmentState, getEquipmentSlot, isEquipmentSlotUnlocked } from "./equipment.js?v=item-tags-system-20261224";
-import { RECIPES, createWorkbenchState } from "./workbench.js?v=cloud-save-recovery-20261224";
-import { createFurnaceState, migrateLegacyFurnaceState, serializeFurnaceState } from "./furnace.js?v=cloud-save-recovery-20261224";
-import "./legacy-alloy-smelter.js?v=cloud-save-recovery-20261224";
+import { RECIPES, createWorkbenchState } from "./workbench.js?v=texture-content-update-20270101";
+import { createFurnaceState, migrateLegacyFurnaceState, serializeFurnaceState } from "./furnace.js?v=texture-content-update-20270101";
+import "./legacy-alloy-smelter.js?v=texture-content-update-20270101";
 import { normalizeCatalystBalance } from "./economy.js?v=ic-biome-duplicate-rebalance-20270101";
-import { createArtifactAbilityState, restoreArtifactAbilityState } from "./artifact-abilities.js?v=skill-upgrade-system-restored-20261220";
+import { createArtifactAbilityState, restoreArtifactAbilityState } from "./artifact-abilities.js?v=texture-content-update-20270101";
 import { getLiquidSourcePercent, getLiquidSourceType } from "./liquid-system.js?v=liquid-yield-sync-20261202";
 import { createSkillTreeState, getLegacySkillTreePointsSpent, getSkillTreeBonuses } from "./skill-tree.js?v=auto-artifact-crafting-20261223";
 import { createSkillPointSources } from "./skill-points.js?v=cloud-save-recovery-20261224";
@@ -70,6 +70,7 @@ export function createGameSave({
   destroyedBlockCounts = {},
   dailyQuestState = null,
   discoveredBlockIds = null,
+  burningBlockId = null,
   savedAt = Date.now(),
 }) {
   const normalizedSkillTreeState=createSkillTreeState(skillTreeState);
@@ -94,6 +95,7 @@ export function createGameSave({
     unlockedSubbiomeIds: [...unlockedSubbiomeIds],
     blockId: state.block.id,
     blockHp: state.hp,
+    burningBlockId: burningBlockId === state.block.id ? state.block.id : null,
     waterPuddle: state.waterPuddle === true,
     waterPuddleType: state.waterPuddle === true
       ? (["water", "cold_water", "seawater", "slag"].includes(state.waterPuddleType) ? state.waterPuddleType : "water")
@@ -398,6 +400,7 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     destroyedBlockCounts,
     dailyQuestState: normalizeDailyQuestState(saved.dailyQuestState),
     discoveredBlockIds,
+    burningBlockId: hasValidSavedBlock && saved.burningBlockId === selectedBlock.id ? selectedBlock.id : null,
     artifactAbilityState:restoreArtifactAbilityState(saved.artifactAbilityState,now,upgradeBonuses.artifactUseLimit),
     workbenchState,
     furnaceState: furnaceMigration.state,

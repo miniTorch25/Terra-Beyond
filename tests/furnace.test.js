@@ -29,8 +29,15 @@ test("Unified Furnace has ten queue slots with three unlocked and seven locked",
 test("Common and Alloy recipes are combined in one recipe catalogue",()=>{
   const common=FURNACE_ALL_RECIPES.filter(recipe=>recipe.category==="common");
   const alloy=FURNACE_ALL_RECIPES.filter(recipe=>recipe.category==="alloy");
-  assert.equal(common.length,11);
-  assert.equal(alloy.length,ALLOY_SMELTER_RECIPES.length);
+  assert.equal(common.length,12);
+  assert.equal(common[0].id,"brick");
+  assert.equal(alloy.length,ALLOY_SMELTER_RECIPES.length-1);
+  assert.ok(common.some(recipe=>recipe.id==="petrol_can"));
+  assert.equal(alloy.some(recipe=>recipe.id==="petrol_can"),false);
+  const steel=alloy.find(recipe=>recipe.id==="steel_bar");
+  assert.deepEqual(steel.materials,{iron_bar:2,coal:4});
+  assert.deepEqual(steel.fuel,{});
+  assert.equal(steel.durationSeconds,20);
   assert.ok(alloy.some(recipe=>recipe.id==="cupronickel_ingot"));
   assert.ok(alloy.some(recipe=>recipe.id==="abyssalite_plate"));
 });
@@ -284,7 +291,7 @@ test("legacy jobs exceeding ten combined queue slots are refunded instead of los
   const migrated=migrateLegacyFurnaceState(oldFurnace,{queue:legacyQueue,activeSlotIndex:0,progressSeconds:3});
   const occupied=migrated.state.queue.filter(Boolean).length;
   assert.equal(occupied,10);
-  assert.deepEqual(migrated.refunds,{tungsten_bar:1,chromarine_ingot:1,pearl:1,petrol_can:5});
+  assert.deepEqual(migrated.refunds,{tungsten_bar:1,chromarine_ingot:1,pearl:1,petrol_can:5,iron_bar:2,coal:4});
 });
 
 test("legacy Alloy Smelter station is not represented in newly restored station state",()=>{
@@ -388,7 +395,7 @@ test("legacy jobs exceeding ten combined queue slots are refunded instead of los
   const migrated=migrateLegacyFurnaceState(oldFurnace,{queue:legacyQueue,activeSlotIndex:0,progressSeconds:3});
   const occupied=migrated.state.queue.filter(Boolean).length;
   assert.equal(occupied,10);
-  assert.deepEqual(migrated.refunds,{tungsten_bar:1,chromarine_ingot:1,pearl:1,petrol_can:5});
+  assert.deepEqual(migrated.refunds,{tungsten_bar:1,chromarine_ingot:1,pearl:1,petrol_can:5,iron_bar:2,coal:4});
 });
 
 test("legacy Alloy Smelter station is not represented in newly restored station state",()=>{

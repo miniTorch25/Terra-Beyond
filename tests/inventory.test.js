@@ -38,12 +38,12 @@ test("Topaz Pick displays its Special Ability in the Inventory", () => {
 });
 
 test("Tundra contains Sapphire with its other biome items and tools", () => {
-  assert.deepEqual(TUNDRA_INVENTORY.item.Natural.map(({ id }) => id), ["sweet_berry", "snowball", "spruce_wood", "ice_shard", "sapphire"]);
-  assert.deepEqual(TUNDRA_INVENTORY.tool.Crafted.map(({ id }) => id), ["ice_pick", "sapphire_pick"]);
+  assert.deepEqual(TUNDRA_INVENTORY.item.Natural.map(({ id }) => id), ["sweet_berry", "snowball", "spruce_wood", "ice_shard", "sapphire", "frozen_cobble_rock", "permafrost_shards", "permafrost_core", "cthonic_ice_shards"]);
+  assert.deepEqual(TUNDRA_INVENTORY.tool.Crafted.map(({ id }) => id), ["ice_pick", "sapphire_pick", "shovel", "permafrost_pick"]);
   assert.deepEqual(TUNDRA_INVENTORY.sword.Crafted.map(({ id }) => id), ["sapphire_dagger"]);
   assert.ok([...TUNDRA_INVENTORY.item.Natural, ...TUNDRA_INVENTORY.tool.Crafted, ...TUNDRA_INVENTORY.sword.Crafted]
     .every((entry) => entry.count === 0 && entry.image.includes("/tundra/")));
-  assert.equal(TUNDRA_INVENTORY.item.Natural.at(-1).image, "./sprites/item/tundra/sapphire.png");
+  assert.equal(TUNDRA_INVENTORY.item.Natural.find(({id})=>id==="sapphire").image, "./sprites/item/tundra/sapphire.png");
 });
 
 test("liquids are shared globally instead of being biome-specific", () => {
@@ -116,18 +116,19 @@ test("crafted mining tools store their special abilities in Inventory metadata",
     sharp_stone: ["Deals bonus damage equal to 10% of a Wood block's maximum HP per hit."],
     oak_pick: ["Deals 2× Block Damage to blocks tagged Plant."],
     emerald_pick: ["Doubles Emerald drops."],
+    reinforced_emerald_pick: ["Doubles all block drops and adds 15 Block Damage except against Gem-tagged blocks."],
   };
   for (const [id, abilities] of Object.entries(expected)) assert.deepEqual(getItemDetails(id, "Crafted").abilities, abilities);
 });
 
 test("Cave natural ores and crafted bars are correctly categorized",()=>{
- assert.deepEqual(CAVE_INVENTORY.item.Natural.map(({id,name})=>[id,name]),[["stone_item","Stone"],["coal","Coal"],["raw_copper","Raw Copper"],["raw_iron","Raw Iron"],["raw_lead","Raw Lead"]]);
- assert.deepEqual(CAVE_INVENTORY.item.Crafted.map(({id})=>id),["copper_bar","iron_bar","lead_bar"]);
+ assert.deepEqual(CAVE_INVENTORY.item.Natural.map(({id,name})=>[id,name]),[["flint","Flint"],["stone_item","Stone"],["coal","Coal"],["raw_copper","Raw Copper"],["raw_iron","Raw Iron"],["raw_lead","Raw Lead"]]);
+ assert.deepEqual(CAVE_INVENTORY.item.Crafted.map(({id})=>id),["copper_bar","iron_bar","lead_bar","steel_bar"]);
  assert.ok(CAVE_INVENTORY.item.Natural.every(item=>item.image.startsWith("./sprites/item/cave/")));
  assert.ok(CAVE_INVENTORY.item.Crafted.every(item=>item.image.startsWith("./sprites/item/cave/")));
 });
 test("Cave weapons and picks use biome-specific folders",()=>{
- assert.deepEqual(CAVE_INVENTORY.tool.Crafted.map(({id})=>id),["stone_pick","copper_pick","iron_pick"]);
+ assert.deepEqual(CAVE_INVENTORY.tool.Crafted.map(({id})=>id),["stone_pick","copper_pick","iron_pick","lead_pick","steel_pick"]);
  assert.deepEqual(CAVE_INVENTORY.sword.Crafted.map(({id})=>id),["copper_dagger","iron_sword","lead_sword"]);
  assert.ok(CAVE_INVENTORY.tool.Crafted.every(item=>item.image.startsWith("./sprites/tool/cave/")));
  assert.ok(CAVE_INVENTORY.sword.Crafted.every(item=>item.image.startsWith("./sprites/tool/cave/")));
@@ -135,6 +136,7 @@ test("Cave weapons and picks use biome-specific folders",()=>{
 test("Cave raw resources show Natural origin and bars show Crafted tag",()=>{
  for(const id of ["stone_item","coal","raw_copper","raw_iron","raw_lead"]){const detail=getItemDetails(id);assert.ok(hasItemTag(detail,ITEM_TAGS.NATURAL));assert.ok(detail.origin?.image.includes("/block/cave/"));}
  for(const id of ["copper_bar","iron_bar","lead_bar"])assert.ok(hasItemTag(getItemDetails(id),ITEM_TAGS.CRAFTED));
+ assert.ok(hasItemTag(getItemDetails("steel_bar"),ITEM_TAGS.SMELTED));
 });
 
 
@@ -148,7 +150,9 @@ test("Pick damage values are not listed as special abilities", () => {
 test("Only the redesigned Pick abilities are listed", () => {
   const expected = {
     ice_pick: ["Instantly breaks Ice Blocks."],
-    sapphire_pick: ["Prevents Freezing and shifts 10 spawn-rate points from Sweet Berry to Sapphire Ore."],
+    sapphire_pick: ["Freezing remains visible but adds no Mining Cooldown; shifts 10 spawn-rate points from Sweet Berry to Sapphire Ore."],
+    shovel: ["Instantly breaks Berry Bushes and Snow."],
+    permafrost_pick: ["Instantly breaks all Tundra and sub-biome blocks; Freezing remains visible but adds no Mining Cooldown."],
     stone_pick: ["20% chance for ×3 drops in Cave and Deep Caverns, including their sub-biomes."],
     iron_pick: ["5% chance for Copper, Iron, or Lead Ore to drop its refined metal instead of raw ore."],
     tungsten_pick: ["1% chance to instantly break a block; successful activations have a 5-second cooldown."],
@@ -163,7 +167,7 @@ test("Only the redesigned Pick abilities are listed", () => {
   for (const id of ["copper_pick", "gold_pick"]) assert.deepEqual(getItemDetails(id, "Crafted").abilities, []);
 });
 
-test("Inventory resource origins include the matching block spawn chance",()=>{assert.equal(getItemDetails("emerald").origin.spawnChance,5);assert.equal(getItemDetails("sweet_berry").origin.spawnChance,40);assert.equal(getItemDetails("sapphire").origin.spawnChance,5);assert.equal(getItemDetails("raw_iron").origin.spawnChance,12);});
+test("Inventory resource origins include the matching block spawn chance",()=>{assert.equal(getItemDetails("emerald").origin.spawnChance,5);assert.equal(getItemDetails("sweet_berry").origin.spawnChance,40);assert.equal(getItemDetails("sapphire").origin.spawnChance,5);assert.equal(getItemDetails("raw_iron").origin.spawnChance,7);});
 test("liquid items are assigned to their source biome for visibility filtering",()=>{assert.equal(LIQUID_INVENTORY.find(x=>x.id==="water").biomeId,"plains");assert.equal(LIQUID_INVENTORY.find(x=>x.id==="cold_water").biomeId,"tundra");});
 
 test("Deep Caverns natural resources and refined bars use their biome folder",()=>{
@@ -292,7 +296,18 @@ test("Artifacts are registered together with explicit biome origins and shared s
   assert.equal(syringe.image, "./sprites/artifact/omnidraw_syringe.png");
   assert.equal(getItemDetails("omnidraw_syringe", "Crafted").origin.name, "Deep Caverns");
   assert.deepEqual(INVENTORY_ITEMS.filter(item => item.category === "artifact").map(item => item.id),
-    ["wood_bucket", "rock_hopper", "picking_gloves", "dynamite", "omnidraw_syringe"]);
+    ["wood_bucket", "rock_hopper", "picking_gloves", "emerald_pendant", "permafrost_pendant", "permafrost_shield", "flint_and_steel", "dynamite", "omnidraw_syringe"]);
+});
+
+test("new Cave and Frozen Cave materials are registered with their correct inventory sources",()=>{
+ for(const id of ["flint","frozen_cobble_rock","permafrost_shards","permafrost_core","cthonic_ice_shards"]) {
+  const item=getItemDetails(id);
+  assert.ok(item, id);
+  assert.ok(hasItemTag(item,ITEM_TAGS.NATURAL), id);
+  assert.ok(item.origin?.image.includes("/block/"), id);
+ }
+ assert.ok(hasItemTag(getItemDetails("steel_bar"),ITEM_TAGS.SMELTED));
+ assert.equal(getItemDetails("steel_bar").image,"./sprites/item/cave/steel_bar.png");
 });
 
 test("every inventory item uses a multi-value tags array with exactly one primary type tag",()=>{
@@ -336,7 +351,7 @@ test("Smelted tag is assigned to every Furnace and Alloy output",()=>{
 test("Smelting and Fuel tags can coexist with Item or Liquid and are assigned to processing inputs",()=>{
  for(const id of ["item_grass","wood_scrap","spruce_wood","coal","peat"])
   assert.ok(hasItemTag(getItemDetails(id),ITEM_TAGS.FUEL),id);
- for(const id of ["raw_copper","raw_iron","raw_lead","raw_gold","raw_tungsten","raw_nickel","raw_titanium","raw_cobalt","raw_chromium","clay_ball","nickel_rod","seawater","petrol_can"])
+ for(const id of ["raw_copper","raw_iron","raw_lead","raw_gold","raw_tungsten","raw_nickel","raw_titanium","raw_cobalt","raw_chromium","clay_ball","iron_bar","nickel_rod","seawater","petrol_can"])
   assert.ok(hasItemTag(getItemDetails(id),ITEM_TAGS.SMELTING),id);
  assert.ok(hasItemTag(getItemDetails("petrol_can"),ITEM_TAGS.LIQUID));
  assert.ok(hasItemTag(getItemDetails("petrol_can"),ITEM_TAGS.FUEL));

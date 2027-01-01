@@ -20,8 +20,8 @@ test("existing starter tools retain their special damage", () => {
 
 test("pick progression has the agreed total Block Damage", () => {
   const values = {
-    ice_pick: 5, sapphire_pick: 9, stone_pick: 9, copper_pick: 10,
-    iron_pick: 12, gold_pick: 13, tungsten_pick: 15, diamond_pick: 18,
+    ice_pick: 5, shovel: 5, sapphire_pick: 9, permafrost_pick: 9, stone_pick: 9, copper_pick: 10,
+    iron_pick: 12, lead_pick: 12.25, steel_pick: 12.5, gold_pick: 13, tungsten_pick: 15, diamond_pick: 18,
     cactus_pick: 20, sand_pick: 23, topaz_pick: 25,
     nickel_alloy_pick: 38, jade_pick: 50, titanium_pick: 63,
     prismarine_pick: 75, sodium_pick: 88, aquamarine_pick: 100, chromarine_pick: 125,
@@ -30,6 +30,11 @@ test("pick progression has the agreed total Block Damage", () => {
   for (const [id, expected] of Object.entries(values)) {
     assert.equal(getBlockDamage(id, { id: "stone_block" }), expected, id);
   }
+});
+
+test("Reinforced Emerald Pick adds 15 flat damage except against Gem-tagged blocks", () => {
+  assert.equal(getBlockDamage("reinforced_emerald_pick", {id:"stone_block"}), 18);
+  assert.equal(getBlockDamage("reinforced_emerald_pick", {id:"sapphire_ore",tags:["Gem"]}), 3);
 });
 
 test("Diamond Pick retains its base Block Damage; drop multiplication is handled separately", () => {

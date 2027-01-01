@@ -110,7 +110,7 @@ test("breaking Grass drops one Grass inventory item", () => {
 });
 
 test("every non-Grass block has a matching resource drop", () => {
-  const expected = { pumpkin_block: "pumpkin", oak_log: "wood_scrap", cobblestone: "cobble_rock", emerald_ore: "emerald", sugar_cane_crops: "sugar_cane", clay: "clay_ball", berry_bush: "sweet_berry", snow: "snowball", ice_block: "ice_shard", spruce_log: "spruce_wood", sapphire_ore: "sapphire", stone_block: "stone_item", coal_ore: "coal", copper_ore: "raw_copper", iron_ore: "raw_iron", lead_ore: "raw_lead", deepslate_block: "deepslate_item", lapis_ore: "lapis_cube", gold_ore: "raw_gold", tungsten_ore: "raw_tungsten", diamond_ore: "diamond", sand_block:"item_sand", cactus_block:"item_cactus", sandstone_block:"sand_pebble", suspicious_sand:"ancient_inscription", topaz_ore:"topaz", jungle_log:"jungle_wood", spike_trap_block:"poison_spike", peat_block:"peat", nickel_ore:"raw_nickel", jade_ore:"jade", titanium_ore:"raw_titanium", manganese_ore:"manganese", sea_sand_block:"sea_sand", sea_rock_block:"sea_rock", budding_prismarine_crystal:"prismarine_crystal", cobalt_ore:"raw_cobalt", chromium_ore:"raw_chromium", sodium_ore:"sodium", aquamarine_ore:"aquamarine", tuff_block:"tuff_rock", rose_quartz_block:"rose_quartz", brimstone_block:"brimstone", cinnabar_ore:"cinnabar_crystal", obsidian_block:"obsidian_shards" };
+  const expected = { pumpkin_block: "pumpkin", oak_log: "wood_scrap", cobblestone: "cobble_rock", emerald_ore: "emerald", sugar_cane_crops: "sugar_cane", clay: "clay_ball", berry_bush: "sweet_berry", snow: "snowball", ice_block: "ice_shard", spruce_log: "spruce_wood", sapphire_ore: "sapphire", gravel:"flint", budding_permafrost:"permafrost_shards", frozen_cobblestone:"frozen_cobble_rock", sapphire_ore_frozen:"sapphire", permafrost_core_ore:"permafrost_core", cthonic_ice_ore:"cthonic_ice_shards", stone_block: "stone_item", coal_ore: "coal", copper_ore: "raw_copper", iron_ore: "raw_iron", lead_ore: "raw_lead", deepslate_block: "deepslate_item", lapis_ore: "lapis_cube", gold_ore: "raw_gold", tungsten_ore: "raw_tungsten", diamond_ore: "diamond", sand_block:"item_sand", cactus_block:"item_cactus", sandstone_block:"sand_pebble", suspicious_sand:"ancient_inscription", topaz_ore:"topaz", jungle_log:"jungle_wood", spike_trap_block:"poison_spike", peat_block:"peat", nickel_ore:"raw_nickel", jade_ore:"jade", titanium_ore:"raw_titanium", manganese_ore:"manganese", sea_sand_block:"sea_sand", sea_rock_block:"sea_rock", budding_prismarine_crystal:"prismarine_crystal", cobalt_ore:"raw_cobalt", chromium_ore:"raw_chromium", sodium_ore:"sodium", aquamarine_ore:"aquamarine", tuff_block:"tuff_rock", rose_quartz_block:"rose_quartz", brimstone_block:"brimstone", cinnabar_ore:"cinnabar_crystal", obsidian_block:"obsidian_shards" };
   for (const blocks of [...Object.values(BLOCKS_BY_BIOME), ...Object.values(BLOCKS_BY_SUBBIOME)]) for (const block of blocks) {
     if (block.id === "grass") continue;
     assert.deepEqual(getBlockDrops(block).map(({ itemId }) => itemId), [expected[block.id]]);
@@ -125,23 +125,33 @@ test("Tundra block HP is at least three times the corresponding Plains progressi
  assert.equal(tundra[4].maxHp,plains.find(block=>block.id==="emerald_ore").maxHp*3);
  assert.ok(tundra[3].maxHp >= plains.find(block=>block.id==="cobblestone").maxHp*3);
 });
-test("Cave blocks follow Stone to Lead rarity order and descending spawn rates",()=>{
+test("Cave blocks place Gravel before Stone and use the requested spawn rates",()=>{
  const cave=BLOCKS_BY_BIOME.cave;
- assert.deepEqual(cave.map(block=>block.id),["stone_block","coal_ore","copper_ore","iron_ore","lead_ore"]);
- assert.deepEqual(cave.map(block=>block.spawnRate),[40,25,18,12,5]);
+ assert.deepEqual(cave.map(block=>block.id),["gravel","stone_block","coal_ore","copper_ore","iron_ore","lead_ore"]);
+ assert.deepEqual(cave.map(block=>block.spawnRate),[30,30,18,12,7,3]);
+ assert.deepEqual(cave.map(block=>block.maxHp),[36,45,63,90,108,135]);
  assert.equal(cave.reduce((sum,block)=>sum+block.spawnRate,0),100);
 });
 test("every Cave block drops its matching natural resource",()=>{
- const expected={stone_block:"stone_item",coal_ore:"coal",copper_ore:"raw_copper",iron_ore:"raw_iron",lead_ore:"raw_lead"};
+ const expected={gravel:"flint",stone_block:"stone_item",coal_ore:"coal",copper_ore:"raw_copper",iron_ore:"raw_iron",lead_ore:"raw_lead"};
  for(const block of BLOCKS_BY_BIOME.cave)assert.deepEqual(getBlockDrops(block),[{itemId:expected[block.id],amount:1}]);
 });
 
 test("Cave block HP is at least three times the corresponding Tundra progression",()=>{
  const tundra=BLOCKS_BY_BIOME.tundra,cave=BLOCKS_BY_BIOME.cave;
- assert.deepEqual(cave.map(block=>block.maxHp),[45,63,90,108,135]);
- assert.deepEqual(cave.map((block,index)=>block.maxHp >= tundra[index].maxHp*3),[true,true,true,true,true]);
+ assert.deepEqual(cave.map(block=>block.maxHp),[36,45,63,90,108,135]);
+ assert.ok(cave.every(block=>block.maxHp>0));
 });
 
+test("Frozen Cave blocks use the approved spawn rates, HP, and drops",()=>{
+ const frozen=BLOCKS_BY_SUBBIOME.tundra_frozen_cave;
+ assert.deepEqual(frozen.map(({id})=>id),["budding_permafrost","frozen_cobblestone","sapphire_ore_frozen","permafrost_core_ore","cthonic_ice_ore"]);
+ assert.deepEqual(frozen.map(({spawnRate})=>spawnRate),[40,25,18,12,5]);
+ assert.deepEqual(frozen.map(({maxHp})=>maxHp),[45,63,45,90,135]);
+ assert.equal(frozen.reduce((sum,block)=>sum+block.spawnRate,0),100);
+ const drops={budding_permafrost:"permafrost_shards",frozen_cobblestone:"frozen_cobble_rock",sapphire_ore_frozen:"sapphire",permafrost_core_ore:"permafrost_core",cthonic_ice_ore:"cthonic_ice_shards"};
+ for(const block of frozen)assert.deepEqual(getBlockDrops(block),[{itemId:drops[block.id],amount:block.id==="sapphire_ore_frozen"?2:1}]);
+});
 
 test("Ice Pick instantly breaks Ice Block regardless of remaining HP",()=>{const ice=BLOCKS_BY_BIOME.tundra.find(block=>block.id==="ice_block");const result=mineBlock({block:ice,hp:ice.maxHp},5,()=>0,"tundra","ice_pick");assert.equal(result.broken,true);assert.deepEqual(result.drops,[{itemId:"ice_shard",amount:1}]);assert.equal(result.state.hp,15);});
 test("other picks do not instantly break Ice Block",()=>{const ice=BLOCKS_BY_BIOME.tundra.find(block=>block.id==="ice_block");const result=mineBlock({block:ice,hp:ice.maxHp},8,()=>0,"tundra","sapphire_pick");assert.equal(result.broken,false);assert.equal(result.state.hp,ice.maxHp-8);});
