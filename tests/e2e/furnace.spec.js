@@ -112,6 +112,8 @@ test("Warm Buff appears while one-second Grass fuel is burning in the Furnace", 
 });
 
 test("Cancel All queue refunds recipes independently from Cancel All Fuel", async ({ page }) => {
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now() + 1_000));
   await seedFurnace(page);
   await openFurnace(page);
 
