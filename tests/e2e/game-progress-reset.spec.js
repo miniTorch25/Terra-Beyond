@@ -197,13 +197,15 @@ test("full reset requires three confirmations, deletes only the active account, 
   expect(preferences.otherAccount.gameProgress.catalystBalance).toBe(777);
   expect(preferences.deleteCount).toBe(1);
   const resetSlotState = await page.evaluate(uid => ({
-    manualCloud: ["manual-1", "manual-2", "manual-3"].map(slotId =>
-      localStorage.getItem("__tb_e2e_firestore_user_save:" + uid + ":" + slotId)
-    ),
+    manualCloud: ["manual-1", "manual-2", "manual-3"].map(slotId => {
+      const raw = localStorage.getItem("__tb_e2e_firestore_user_save:" + uid + ":" + slotId);
+      return raw ? JSON.parse(raw) : null;
+    }),
     recoveryCloud: JSON.parse(localStorage.getItem("__tb_e2e_firestore_user_save:" + uid + ":recovery")),
-    manualLocal: ["manual-1", "manual-2", "manual-3"].map(slotId =>
-      localStorage.getItem("terra-beyond-manual-save:" + uid + ":" + slotId)
-    ),
+    manualLocal: ["manual-1", "manual-2", "manual-3"].map(slotId => {
+      const raw = localStorage.getItem("terra-beyond-manual-save:" + uid + ":" + slotId);
+      return raw ? JSON.parse(raw) : null;
+    }),
   }), ACTIVE_UID);
   expect(resetSlotState.manualCloud.map(slot => slot && slot.gameProgress?.currentBiomeId)).toEqual(["cave", "cave", "cave"]);
   expect(resetSlotState.manualCloud.map(slot => slot && slot.gameProgress?.catalystBalance)).toEqual([200, 200, 200]);
