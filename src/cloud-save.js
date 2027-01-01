@@ -83,7 +83,7 @@ function sameDurableGuestProgress(left, right) {
     "inventoryCounts", "detachedItems", "nextWorldItemId", "catalystBalance",
     "prestigeLevel", "multiPrestigePenaltyBiomeId", "multiPrestigeDiscoveryMultiplier",
     "multiPrestigeAllBiomesUnlockedAtPrestige",
-    "skillTreePoints", "skillTree", "skillPointSources", "destroyedBlockCounts",
+    "skillTreePoints", "skillTree", "skillPointSources", "destroyedBlockCounts", "dailyQuestState",
     "discoveredBlockIds", "unlockedStations", "craftedRecipes", "furnaceState",
     "equipment", "itemHotbar",
   ];
