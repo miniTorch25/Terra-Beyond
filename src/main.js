@@ -8,7 +8,7 @@ import { STARTING_IC, DUPLICATE_AMOUNT, getDuplicateCost, normalizeCatalystBalan
 import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, getMultiPrestigeMaxCount, getPrestigePenaltyBiomeId, getMultiPrestigeDiscoveryMultiplier, shouldClearMultiPrestigeCurse, MULTI_PRESTIGE_UNLOCK_LEVEL, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=curse-encyclopedia-expiration-20261229";
 import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, applyMultiPrestigeBlockDamagePenalty, formatDamage, formatHp, getNonZeroDamageStats } from "./damage.js?v=block-hp-precision-20261226";
 import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, resetWorkbenchForPrestige, craftRecipe } from "./workbench.js?v=pick-recipes-20261229";
-import { renderRecipeCard } from "./workbench-ui.js?v=crafting-card-single-cost-row-20261224";
+import { renderRecipeCard, formatRecipeDetailQuantity } from "./workbench-ui.js?v=crafting-detail-quantity-format-20270101";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, setAutoEquipment } from "./equipment.js?v=item-tags-system-20261224";
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState } from "./artifact-abilities.js?v=skill-upgrade-system-restored-20261220";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js?v=artifact-pin-ui-20261223";
@@ -2418,10 +2418,7 @@ function renderRecipeDetailCosts(costs, quantity, discount = 0, isMaterial = fal
     const total = isMaterial && quantity > 0 ? perCraft * quantity : perCraft;
     const owned = getInventoryCount(inventoryState, id);
     const enough = owned >= total;
-    const showMultiplier = isMaterial && selectedCraftQuantity !== "1";
-    const detail = showMultiplier
-      ? perCraft + ' (× ' + quantity + ' = ' + total + ') / ' + owned
-      : perCraft + ' / ' + owned;
+    const detail = formatRecipeDetailQuantity(perCraft, quantity, total, owned, isMaterial && selectedCraftQuantity !== "1");
     return '<div class="recipe-detail-cost-row' + (enough ? '' : ' is-insufficient') + '">' +
       '<img src="' + (item?.image || '') + '" alt="">' +
       '<span class="recipe-detail-cost-copy"><strong>' + (item?.name || id) + '</strong><small>' + detail + '</small></span>' +
