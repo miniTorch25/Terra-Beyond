@@ -11,6 +11,7 @@ import { createSkillTreeState, getLegacySkillTreePointsSpent, getSkillTreeBonuse
 import { createSkillPointSources } from "./skill-points.js?v=cloud-save-recovery-20261224";
 import { createItemHotbarState, normalizeItemHotbarState, ITEM_HOTBAR_SLOT_COUNT } from "./item-hotbar.js?v=item-tags-system-20261224";
 import { WORLD_ITEM_LIFETIME } from "./inventory-state.js?v=world-item-lifetime-30s-20261219";
+import { normalizeDailyQuestState } from "./daily-quests.js?v=daily-quests-20270101";
 
 export const GAME_SAVE_VERSION = 1;
 export const GAME_SAVE_STORAGE_KEY = "terra-beyond-game-save";
@@ -67,6 +68,7 @@ export function createGameSave({
   skillPointSources = null,
   artifactAbilityState = createArtifactAbilityState(),
   destroyedBlockCounts = {},
+  dailyQuestState = null,
   discoveredBlockIds = null,
   savedAt = Date.now(),
 }) {
@@ -124,6 +126,7 @@ export function createGameSave({
     skillTree: normalizedSkillTreeState,
     skillPointSources: normalizedSkillPointSources,
     destroyedBlockCounts: normalizedDestroyedBlockCounts,
+    dailyQuestState: normalizeDailyQuestState(dailyQuestState),
     discoveredBlockIds: normalizedDiscoveredBlockIds,
     artifactAbilityState:restoreArtifactAbilityState(artifactAbilityState,0,upgradeBonuses.artifactUseLimit),
     unlockedStations: [...workbenchState.unlockedStations],
@@ -381,6 +384,7 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     skillTreeMigrationPending:!hasCurrentUpgradeSave || keepArtifactsRefundedPoints > 0,
     skillPointSources: restoredSkillPointSources,
     destroyedBlockCounts,
+    dailyQuestState: normalizeDailyQuestState(saved.dailyQuestState),
     discoveredBlockIds,
     artifactAbilityState:restoreArtifactAbilityState(saved.artifactAbilityState,now,upgradeBonuses.artifactUseLimit),
     workbenchState,
