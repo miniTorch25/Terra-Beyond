@@ -4807,12 +4807,11 @@ document.querySelector("#drawer-quest")?.addEventListener("toggle", event => {
   if (event.currentTarget.open) renderDailyQuests();
 });
 document.addEventListener("keydown", event => {
-  if (event.defaultPrevented) return;
-  if (event.key === "Escape" && gameDrawerOverlay && !gameDrawerOverlay.hidden) {
-    event.preventDefault();
-    closeGameDrawer();
-  }
-});
+  if (event.key !== "Escape" || !gameDrawerOverlay || gameDrawerOverlay.hidden) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  closeGameDrawer();
+}, true);
 
 function updateFullscreenToggle() {
   const button = elements.fullscreenToggle;
