@@ -2418,13 +2418,13 @@ function renderRecipeDetailCosts(costs, quantity, discount = 0, isMaterial = fal
     const total = isMaterial && quantity > 0 ? perCraft * quantity : perCraft;
     const owned = getInventoryCount(inventoryState, id);
     const enough = owned >= total;
-    const detail = isMaterial
-      ? 'Per craft ×' + perCraft + ' · Total ×' + total + ' · Owned ×' + owned
-      : 'Required ×' + perCraft + ' · Owned ×' + owned;
+    const showMultiplier = isMaterial && selectedCraftQuantity !== "1";
+    const detail = showMultiplier
+      ? perCraft + ' (× ' + quantity + ' = ' + total + ') / ' + owned
+      : perCraft + ' / ' + owned;
     return '<div class="recipe-detail-cost-row' + (enough ? '' : ' is-insufficient') + '">' +
       '<img src="' + (item?.image || '') + '" alt="">' +
       '<span class="recipe-detail-cost-copy"><strong>' + (item?.name || id) + '</strong><small>' + detail + '</small></span>' +
-      '<b>×' + (isMaterial ? total : perCraft) + '</b>' +
     '</div>';
   }).join("");
 }
