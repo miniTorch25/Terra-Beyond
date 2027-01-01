@@ -1,8 +1,8 @@
 import { BLOCK_TAGS, getBlockTags } from "./block-tags.js?v=block-tags-20261225";
 
-export const DAILY_QUEST_COUNT = 5;
-export const DAILY_QUEST_REROLL_LIMIT = 5;
-export const DAILY_QUEST_STATE_VERSION = 1;
+export const DAILY_QUEST_COUNT = 8;
+export const DAILY_QUEST_REROLL_LIMIT = 8;
+export const DAILY_QUEST_STATE_VERSION = 2;
 export const DAILY_QUEST_TAGS = Object.freeze([
   BLOCK_TAGS.PLANT,
   BLOCK_TAGS.GROUND,
@@ -184,6 +184,7 @@ export function normalizeDailyQuestState(value) {
     version: DAILY_QUEST_STATE_VERSION,
     dayKey: value.dayKey,
     rerollsUsed: clampInteger(value.rerollsUsed, 0, DAILY_QUEST_REROLL_LIMIT, 0),
+    pendingRewardIC: clampInteger(value.pendingRewardIC, 0, Number.MAX_SAFE_INTEGER, 0),
     quests,
   };
 }
@@ -202,6 +203,7 @@ export function generateDailyQuestState({
     version: DAILY_QUEST_STATE_VERSION,
     dayKey: DAY_KEY_PATTERN.test(dayKey) ? dayKey : getDailyQuestDayKey(),
     rerollsUsed: 0,
+    pendingRewardIC: 0,
     quests: shuffle(candidates, random).slice(0, DAILY_QUEST_COUNT).map(candidate => ({
       ...candidate,
       progress: 0,
@@ -236,7 +238,7 @@ export function progressDailyQuestState(value, block) {
     return { ...quest, progress, completed };
   });
   return {
-    state: { ...state, quests },
+    state: { ...state, pendingRewardIC: Math.min(Number.MAX_SAFE_INTEGER, state.pendingRewardIC + rewardIC), quests },
     completedQuests,
     rewardIC,
   };
@@ -251,7 +253,7 @@ export function rerollDailyQuest(value, questId, {
   if (!state || state.rerollsUsed >= DAILY_QUEST_REROLL_LIMIT) {
     return { state, success: false };
   }
-  const index = state.quests.findIndex(quest => quest.id === questId && !quest.completed);
+  const index = state.quests.findIndex(quest => quest.id === questId);
   if (index < 0) return { state, success: false };
   const excluded = new Set(state.quests.map(quest => quest.id));
   const replacement = shuffle(
@@ -269,4 +271,10 @@ export function rerollDailyQuest(value, questId, {
     },
     success: true,
   };
+}
+
+export function claimDailyQuestRewards(value) {
+  const state = normalizeDailyQuestState(value);
+  if (!state || state.pendingRewardIC < 1) return { state, rewardIC: 0 };
+  return { state: { ...state, pendingRewardIC: 0 }, rewardIC: state.pendingRewardIC };
 }
