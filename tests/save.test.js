@@ -6,7 +6,7 @@ import { createInventoryState } from "../src/inventory-state.js";
 import { createEquipmentState } from "../src/equipment.js";
 import { createWorkbenchState } from "../src/workbench.js";
 import { createFurnaceState, FURNACE_ALL_RECIPES } from "../src/furnace.js";
-import { STARTING_IC } from "../src/economy.js";
+import { STARTING_IC, NORMALIZED_IC_BALANCE } from "../src/economy.js";
 import { GAME_SAVE_STORAGE_KEY, GAME_SAVE_VERSION, loadGameProgress, saveGameProgress } from "../src/save.js";
 import { createSkillTreeState } from "../src/skill-tree.js";
 import { getSkillPointBreakdown } from "../src/skill-points.js";
@@ -279,6 +279,33 @@ test("invalid currency data falls back to the normal starting balance", () => {
   const storage = createStorage();
   saveGameProgress(storage, createProgress({ catalystBalance: -1 }));
   assert.equal(loadGameProgress(storage, INVENTORY_ITEMS).catalystBalance, STARTING_IC);
+});
+
+test("IC balances above 80 million normalize to 9,999 and are persisted in the save", () => {
+  const storage = createStorage();
+  saveGameProgress(storage, createProgress({ catalystBalance: 80_000_001 }));
+  const saved = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  assert.equal(saved.catalystBalance, NORMALIZED_IC_BALANCE);
+  assert.equal(loadGameProgress(storage, INVENTORY_ITEMS).catalystBalance, NORMALIZED_IC_BALANCE);
+  assert.equal(JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY)).catalystBalance, NORMALIZED_IC_BALANCE);
+});
+
+test("loading a legacy save above the IC threshold rewrites its stored balance", () => {
+  const storage = createStorage();
+  saveGameProgress(storage, createProgress({ catalystBalance: 150 }));
+  const legacy = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  legacy.catalystBalance = 100_000_000;
+  storage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(legacy));
+
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS);
+  assert.equal(restored.catalystBalance, NORMALIZED_IC_BALANCE);
+  assert.equal(JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY)).catalystBalance, NORMALIZED_IC_BALANCE);
+});
+
+test("an IC balance of exactly 80 million is preserved", () => {
+  const storage = createStorage();
+  saveGameProgress(storage, createProgress({ catalystBalance: 80_000_000 }));
+  assert.equal(loadGameProgress(storage, INVENTORY_ITEMS).catalystBalance, 80_000_000);
 });
 
 test("unsupported save versions and corrupt JSON are ignored", () => {

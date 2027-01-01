@@ -4,7 +4,7 @@ import { createInventoryState, getInventoryCount, addInventoryItem, takeInventor
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPickupIds } from "./world-item-physics.js?v=wood-bucket-rock-hopper-20261130";
 import { sortArtifactInventoryItems } from "./artifact-inventory.js";
 import { BIOMES, SUBBIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts as getBaseBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, canUnlockSubbiome, getSubbiomeUnlockCosts as getBaseSubbiomeUnlockCosts } from "./biomes.js?v=playful-biome-descriptions-20261223";
-import { STARTING_IC, DUPLICATE_COST, DUPLICATE_AMOUNT, duplicateItem } from "./economy.js?v=duplicate-20-20261129";
+import { STARTING_IC, DUPLICATE_AMOUNT, getDuplicateCost, normalizeCatalystBalance, duplicateItem } from "./economy.js?v=ic-biome-duplicate-rebalance-20270101";
 import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, getMultiPrestigeMaxCount, getPrestigePenaltyBiomeId, getMultiPrestigeDiscoveryMultiplier, shouldClearMultiPrestigeCurse, MULTI_PRESTIGE_UNLOCK_LEVEL, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=curse-encyclopedia-expiration-20261229";
 import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, applyMultiPrestigeBlockDamagePenalty, formatDamage, formatHp, getNonZeroDamageStats } from "./damage.js?v=block-hp-precision-20261226";
 import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, resetWorkbenchForPrestige, craftRecipe } from "./workbench.js?v=pick-recipes-20261229";
@@ -81,7 +81,8 @@ const legacyLocalSave = (() => {
     const parsed = JSON.parse(raw);
     if (!parsed || parsed.version !== 1) return null;
     const testStorage = { getItem: () => raw, setItem() {} };
-    return loadGameProgress(testStorage, INVENTORY_ITEMS) ? parsed : null;
+    const restored = loadGameProgress(testStorage, INVENTORY_ITEMS);
+    return restored ? { ...parsed, catalystBalance: restored.catalystBalance } : null;
   } catch { return null; }
 })();
 setGameLoadingStage("Checking your saved progress...", "Checking your Google Account and available saved data.");
@@ -101,6 +102,10 @@ const cloudBootSession = await Promise.race([
     });
   }, 5000)),
 ]);
+const initialCatalystBalanceNeedsNormalization = Boolean(
+  cloudBootSession.gameSave
+  && normalizeCatalystBalance(cloudBootSession.gameSave.catalystBalance) !== cloudBootSession.gameSave.catalystBalance
+);
 setGameLoadingStage(
   "Restoring your world...",
   cloudBootSession.source === "cloud"
@@ -470,6 +475,7 @@ function applyCloudSaveToGame(save) {
   const saveStorage = { getItem: key => key === GAME_SAVE_STORAGE_KEY ? JSON.stringify(save) : null, setItem() {} };
   const restored = loadGameProgress(saveStorage, inventoryItems);
   if (!restored) throw new Error("The Cloud Save could not be restored by this version of Terra Beyond.");
+  save.catalystBalance = restored.catalystBalance;
   gameSaveMemoryStorage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(save));
   applyRestoredGameProgress(restored);
   elements.worldItems.replaceChildren();
@@ -488,6 +494,10 @@ function applyCloudSaveToGame(save) {
 }
 let gameSettings = initialGameSettings;
 setCloudSaveIntervalMinutes(gameSettings.cloudSaveIntervalMinutes);
+if (initialCatalystBalanceNeedsNormalization) {
+  // Also rewrite the device Recovery/Auto Save copies during startup.
+  persistGameProgress({ flush: isCloudSyncReady() });
+}
 if (ensureDailyQuestState()) persistGameProgress();
 window.setInterval(() => {
   if (!ensureDailyQuestState()) return;
@@ -3171,14 +3181,17 @@ function openDuplicateConfirmation(itemId) {
   elements.duplicateImage.alt = item.name;
   elements.duplicateName.textContent = item.name;
   const owned = getInventoryCount(inventoryState, itemId);
-  const canDuplicate = owned >= 1 && catalystBalance >= DUPLICATE_COST;
+  const duplicateCost = getDuplicateCost(item.biomeId);
+  const canDuplicate = owned >= 1 && catalystBalance >= duplicateCost;
   elements.duplicateMessage.textContent = owned < 1
     ? "You must own at least 1 copy of this item before duplicating it."
-    : catalystBalance < DUPLICATE_COST
+    : catalystBalance < duplicateCost
       ? "Not enough Infinity Catalyst."
-      : "Spend 1 IC to receive " + DUPLICATE_AMOUNT + " additional " + item.name + "?";
+      : "Spend " + duplicateCost + " IC to receive " + DUPLICATE_AMOUNT + " additional " + item.name + "?";
+  elements.duplicateOverlay.querySelector("#duplicate-cost-value").textContent = duplicateCost + " IC";
+  elements.duplicateOverlay.querySelector("#duplicate-amount-value").textContent = String(DUPLICATE_AMOUNT);
   if (owned < 1) showToast("warning", "You need at least 1 item before duplicating it.");
-  else if (catalystBalance < DUPLICATE_COST) showToast("warning", "Not enough Infinity Catalyst.");
+  else if (catalystBalance < duplicateCost) showToast("warning", "Not enough Infinity Catalyst.");
   elements.duplicateConfirm.disabled = !canDuplicate;
   elements.duplicateOverlay.hidden = false;
   elements.duplicateOverlay.setAttribute("aria-hidden", "false");
@@ -3193,7 +3206,8 @@ function closeDuplicateConfirmation() {
 
 function confirmDuplicate() {
   if (!pendingDuplicateItemId) return;
-  const result = duplicateItem(catalystBalance, inventoryState, pendingDuplicateItemId);
+  const duplicateItemData = inventoryItems.find(item => item.id === pendingDuplicateItemId);
+  const result = duplicateItem(catalystBalance, inventoryState, pendingDuplicateItemId, duplicateItemData?.biomeId);
   if (!result.success) {
     elements.duplicateMessage.textContent = result.reason === "missing-prototype"
       ? "You must own at least 1 copy of this item before duplicating it."
@@ -3215,7 +3229,7 @@ function confirmDuplicate() {
 function performClickDuplicate(itemId) {
   const item = inventoryItems.find(entry => entry.id === itemId);
   if (!item || !hasAnyItemTag(item,["Item","Liquid"])) return;
-  const result = duplicateItem(catalystBalance, inventoryState, itemId);
+  const result = duplicateItem(catalystBalance, inventoryState, itemId, item.biomeId);
   if (!result.success) {
     const message = result.reason === "missing-prototype"
       ? "You need at least 1 " + item.name + " as a prototype before duplicating it."
@@ -3929,10 +3943,12 @@ initializeCloudSave({
   onStatus: setCloudStatus,
   getCurrentSave: getCurrentGameSave,
   onRestore: save => {
+    const balanceNeedsNormalization = normalizeCatalystBalance(save.catalystBalance) !== save.catalystBalance;
     applyCloudSaveToGame(save);
     useCloudSave(save);
     const generatedDailyQuests = ensureDailyQuestState();
-    const restoredSave = generatedDailyQuests ? getCurrentGameSave() : save;
+    const shouldPersistRestoredSave = generatedDailyQuests || balanceNeedsNormalization;
+    const restoredSave = shouldPersistRestoredSave ? getCurrentGameSave() : save;
     ensureCloudRecoverySave(restoredSave).catch(error => {
       if (String(error?.code || "").endsWith("permission-denied")) return;
       setCloudStatus(
@@ -3944,7 +3960,7 @@ initializeCloudSave({
     backupCloudSaveLocally(restoredSave);
     clearGuestCloudBackup();
     persistPendingSkillTreeMigration();
-    if (generatedDailyQuests) persistGameProgress({ flush: true });
+    if (shouldPersistRestoredSave) persistGameProgress({ flush: true });
     if (window.__TB_E2E_CLOUD__ !== true) localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
     pendingCloudSave = null;
     pendingLegacySave = null;
@@ -4018,18 +4034,20 @@ document.querySelector("#cloud-keep-local").addEventListener("click", async () =
 document.querySelector("#cloud-use-remote").addEventListener("click", () => {
   if (!pendingCloudSave) return;
   try {
+    const balanceNeedsNormalization = normalizeCatalystBalance(pendingCloudSave.catalystBalance) !== pendingCloudSave.catalystBalance;
     applyCloudSaveToGame(pendingCloudSave);
     useCloudSave(pendingCloudSave);
     const generatedDailyQuests = ensureDailyQuestState();
-    backupAutoSaveLocally(pendingCloudSave);
-    backupCloudSaveLocally(pendingCloudSave);
+    const restoredSave = balanceNeedsNormalization ? getCurrentGameSave() : pendingCloudSave;
+    backupAutoSaveLocally(restoredSave);
+    backupCloudSaveLocally(restoredSave);
     clearGuestCloudBackup();
     persistPendingSkillTreeMigration();
     localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
     pendingCloudSave = null;
     pendingLegacySave = null;
     cloudConflict.hidden = true;
-    if (generatedDailyQuests) persistGameProgress({ flush: true });
+    if (generatedDailyQuests || balanceNeedsNormalization) persistGameProgress({ flush: true });
     setCloudStatus("Cloud Save loaded into the current game session.", "saved");
   } catch (error) {
     setCloudStatus(error instanceof Error ? error.message : "Could not load the Cloud Save.", "error");
@@ -4040,6 +4058,7 @@ document.querySelector("#cloud-import-legacy").addEventListener("click", async (
   if (!pendingLegacySave) return;
   button.disabled = true;
   try {
+    pendingLegacySave.catalystBalance = normalizeCatalystBalance(pendingLegacySave.catalystBalance);
     await withTimeout(uploadCloudSave(pendingLegacySave), CLOUD_ACTION_TIMEOUT_MS, "Device save is taking too long. Check your connection and try again.");
     applyCloudSaveToGame(pendingLegacySave);
     localStorage.removeItem(GAME_SAVE_STORAGE_KEY);

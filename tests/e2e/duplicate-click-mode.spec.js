@@ -1,13 +1,13 @@
 import { test, expect, navigateToCategory } from "./fixtures.js";
 
-async function openInventory(page, { counts = { item_grass: 1, water: 2 }, catalystBalance = 100, category = "item" } = {}) {
+async function openInventory(page, { counts = { item_grass: 1, water: 2 }, catalystBalance = 100, category = "item", biomeId = "plains" } = {})
   await page.addInitScript(({ counts, catalystBalance }) => {
     localStorage.setItem("terra-beyond-settings", JSON.stringify({ hideDuplicateMode: false }));
     localStorage.setItem("terra-beyond-game-save", JSON.stringify({
       version: 1,
       savedAt: Date.now(),
-      currentBiomeId: "plains",
-      unlockedBiomeIds: ["plains"],
+      currentBiomeId: biomeId,
+      unlockedBiomeIds: biomeId === "plains" ? ["plains"] : ["plains", biomeId],
       blockId: "grass",
       blockHp: 5,
       waterPuddle: false,
@@ -30,24 +30,38 @@ async function openInventory(page, { counts = { item_grass: 1, water: 2 }, catal
   await expect(page.locator("#inventory-click-mode")).toHaveText("Click Mode: Duplicate");
 }
 
-test("Duplicate Click Mode immediately spends 1 IC and adds 20 Item copies", async ({ page }) => {
+test("Duplicate Click Mode immediately spends 1 Plains IC and adds 10 Item copies", async ({ page }) => {
   await openInventory(page);
   await page.locator('.inventory-slot[data-item-id="item_grass"] .inventory-item-button').click();
   await expect(page.locator("#item-detail-overlay")).toBeHidden();
   await expect(page.locator("#ic-balance")).toHaveText("99");
-  await expect(page.locator('.inventory-slot[data-item-id="item_grass"] .item-count')).toHaveText("21");
+  await expect(page.locator('.inventory-slot[data-item-id="item_grass"] .item-count')).toHaveText("11");
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
   expect(saved.catalystBalance).toBe(99);
-  expect(saved.inventoryCounts.item_grass).toBe(21);
+  expect(saved.inventoryCounts.item_grass).toBe(11);
 });
 
 test("Duplicate Click Mode duplicates Liquid prototypes through the same click action", async ({ page }) => {
   await openInventory(page);
   await page.locator('.inventory-slot[data-item-id="water"] .inventory-item-button').click();
-  await expect(page.locator('.inventory-slot[data-item-id="water"] .item-count')).toHaveText("22");
+  await expect(page.locator('.inventory-slot[data-item-id="water"] .item-count')).toHaveText("12");
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
   expect(saved.catalystBalance).toBe(99);
-  expect(saved.inventoryCounts.water).toBe(22);
+  expect(saved.inventoryCounts.water).toBe(12);
+});
+
+test("Tundra Duplicate Click Mode spends 2 IC and still grants 10 items", async ({ page }) => {
+  await openInventory(page, {
+    counts: { sweet_berry: 1 },
+    catalystBalance: 2,
+    biomeId: "tundra",
+  });
+  await page.locator('.inventory-slot[data-item-id="sweet_berry"] .inventory-item-button').click();
+  await expect(page.locator("#ic-balance")).toHaveText("0");
+  await expect(page.locator('.inventory-slot[data-item-id="sweet_berry"] .item-count')).toHaveText("11");
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
+  expect(saved.catalystBalance).toBe(0);
+  expect(saved.inventoryCounts.sweet_berry).toBe(11);
 });
 
 test("Duplicate Click Mode shows a red warning and makes no changes without a prototype", async ({ page }) => {

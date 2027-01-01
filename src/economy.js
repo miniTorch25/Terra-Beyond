@@ -1,8 +1,34 @@
-export const STARTING_IC = 100_000_000;
+export const STARTING_IC = 150;
 export const DUPLICATE_COST = 1;
-export const DUPLICATE_AMOUNT = 20;
+export const DUPLICATE_AMOUNT = 10;
+export const IC_BALANCE_NORMALIZATION_THRESHOLD = 80_000_000;
+export const NORMALIZED_IC_BALANCE = 9_999;
 
-export function duplicateItem(balance, inventoryState, itemId) {
+const DUPLICATE_COST_BY_BIOME = Object.freeze({
+  plains: 1,
+  tundra: 2,
+  cave: 3,
+  deep_caverns: 4,
+  desert: 5,
+  jungle: 6,
+  ocean: 7,
+  lava_fields: 8,
+});
+
+export function getDuplicateCost(biomeId = "plains") {
+  return DUPLICATE_COST_BY_BIOME[biomeId] ?? 8;
+}
+
+export function normalizeCatalystBalance(balance) {
+  const validBalance = Number.isSafeInteger(balance) && balance >= 0
+    ? balance
+    : STARTING_IC;
+  return validBalance > IC_BALANCE_NORMALIZATION_THRESHOLD
+    ? NORMALIZED_IC_BALANCE
+    : validBalance;
+}
+
+export function duplicateItem(balance, inventoryState, itemId, biomeId = "plains") {
   if (!Object.hasOwn(inventoryState.counts, itemId)) {
     return { success: false, reason: "unknown-item", balance, inventoryState };
   }
@@ -10,12 +36,13 @@ export function duplicateItem(balance, inventoryState, itemId) {
   if (owned < 1) {
     return { success: false, reason: "missing-prototype", balance, inventoryState };
   }
-  if (!Number.isSafeInteger(balance) || balance < DUPLICATE_COST) {
-    return { success: false, reason: "insufficient-ic", balance, inventoryState };
+  const cost = getDuplicateCost(biomeId);
+  if (!Number.isSafeInteger(balance) || balance < cost) {
+    return { success: false, reason: "insufficient-ic", balance, inventoryState, cost };
   }
   return {
     success: true,
-    balance: balance - DUPLICATE_COST,
+    balance: balance - cost,
     inventoryState: {
       ...inventoryState,
       counts: {
@@ -24,6 +51,6 @@ export function duplicateItem(balance, inventoryState, itemId) {
       },
     },
     amount: DUPLICATE_AMOUNT,
-    cost: DUPLICATE_COST,
+    cost,
   };
 }

@@ -4,7 +4,7 @@ import { EQUIPMENT_SLOT_COUNTS, createEquipmentState, getEquipmentSlot, isEquipm
 import { RECIPES, createWorkbenchState } from "./workbench.js?v=cloud-save-recovery-20261224";
 import { createFurnaceState, migrateLegacyFurnaceState, serializeFurnaceState } from "./furnace.js?v=cloud-save-recovery-20261224";
 import "./legacy-alloy-smelter.js?v=cloud-save-recovery-20261224";
-import { STARTING_IC } from "./economy.js?v=duplicate-20-20261129";
+import { STARTING_IC, normalizeCatalystBalance } from "./economy.js?v=ic-biome-duplicate-rebalance-20270101";
 import { createArtifactAbilityState, restoreArtifactAbilityState } from "./artifact-abilities.js?v=skill-upgrade-system-restored-20261220";
 import { getLiquidSourcePercent, getLiquidSourceType } from "./liquid-system.js?v=liquid-yield-sync-20261202";
 import { createSkillTreeState, getLegacySkillTreePointsSpent, getSkillTreeBonuses } from "./skill-tree.js?v=auto-artifact-crafting-20261223";
@@ -102,7 +102,7 @@ export function createGameSave({
     inventoryCounts: { ...inventoryState.counts },
     detachedItems: inventoryState.detached.map((entry) => ({ ...entry })),
     nextWorldItemId: inventoryState.nextId,
-    catalystBalance,
+    catalystBalance: normalizeCatalystBalance(catalystBalance),
     prestigeLevel,
     multiPrestigePenaltyBiomeId: Number.isSafeInteger(multiPrestigeDiscoveryMultiplier)
       && multiPrestigeDiscoveryMultiplier >= 2
@@ -157,6 +157,18 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     return null;
   }
   if (!isRecord(saved) || saved.version !== GAME_SAVE_VERSION) return null;
+
+  const normalizedCatalystBalance = normalizeCatalystBalance(saved.catalystBalance);
+  if (normalizedCatalystBalance !== saved.catalystBalance) {
+    try {
+      storage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify({
+        ...saved,
+        catalystBalance: normalizedCatalystBalance,
+      }));
+    } catch {
+      // A read-only or unavailable storage must not prevent save restoration.
+    }
+  }
 
   const knownItems = new Map(inventoryItems.map((item) => [item.id, item]));
   const unlockedBiomeIds = new Set(
@@ -372,7 +384,7 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     unlockedBiomeIds,
     unlockedSubbiomeIds,
     inventoryState,
-    catalystBalance: validCount(saved.catalystBalance) ? saved.catalystBalance : STARTING_IC,
+    catalystBalance: normalizedCatalystBalance,
     prestigeLevel: validCount(saved.prestigeLevel) ? saved.prestigeLevel : 0,
     multiPrestigePenaltyBiomeId: savedMultiPrestigePenaltyBiomeId,
     multiPrestigeDiscoveryMultiplier: savedMultiPrestigeDiscoveryMultiplier,

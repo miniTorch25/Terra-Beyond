@@ -11,7 +11,7 @@ async function openGrassDetails(page, withPrototype = true) {
 
 test("IC balance stays above the bottom navigation and clear of panel header controls", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("#ic-balance")).toHaveText("100M");
+  await expect(page.locator("#ic-balance")).toHaveText("150");
   await expect(page.locator(".ic-balance")).toBeVisible();
   await expect(page.locator(".ic-balance")).toHaveCSS("position", "fixed");
   const balance = await page.locator(".ic-balance").boundingBox();
@@ -19,18 +19,18 @@ test("IC balance stays above the bottom navigation and clear of panel header con
   expect(balance.y + balance.height).toBeLessThanOrEqual(nav.y);
 });
 
-test("duplicate confirmation charges 1 IC and grants 20 copies", async ({ page }) => {
+test("duplicate confirmation charges 1 Plains IC and grants 10 copies", async ({ page }) => {
   await openGrassDetails(page);
   await expect(page.locator("#detail-duplicate-button")).toBeVisible();
   await page.locator("#detail-duplicate-button").click();
   await expect(page.locator("#duplicate-confirm-overlay")).toBeVisible();
   await expect(page.locator("#duplicate-message")).toContainText("Spend 1 IC");
   await page.locator("#duplicate-confirm-button").click();
-  await expect(page.locator("#ic-balance")).toHaveText("99M");
+  await expect(page.locator("#ic-balance")).toHaveText("149");
   await expect(page.locator("#duplicate-confirm-overlay")).toBeHidden();
   await expect(page.locator("#item-detail-overlay")).toBeHidden();
   await page.locator('[data-item-id="item_grass"] .inventory-item-button').click();
-  await expect(page.locator("#detail-item-count")).toHaveText("21");
+  await expect(page.locator("#detail-item-count")).toHaveText("11");
 });
 
 test("duplicate cannot be confirmed without an item prototype", async ({ page }) => {

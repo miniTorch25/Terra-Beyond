@@ -197,6 +197,13 @@ The Furnace replaced the former separate Alloy Smelter station.
 - `dailyQuestState` is part of the normal game save and therefore persists through local, Recovery, manual, and Cloud saves. A new set is generated when the saved Bangkok day key differs from the current day key.
 - Daily Quest logic and calculation live in `src/daily-quests.js`; UI/orchestration and IC rewards live in `src/main.js`. Keep unit tests in `tests/suites/daily-quests.test.js` and Browser Tests in `tests/e2e/daily-quests.spec.js`, imported by `ui-interaction.spec.js`.
 
+## Infinity Catalyst economy
+
+- New games start with 150 Infinity Catalyst (IC).
+- A loaded balance greater than 80,000,000 is normalized to 9,999 IC and the corrected value is written back to the save; a balance of exactly 80,000,000 is preserved. Apply the same rule to local, Recovery, Manual, and Cloud save restoration.
+- Each Duplicate action adds 10 items. Price uses the copied item's source main biome: Plains 1 IC, Tundra 2, Cave 3, Deep Caverns 4, Desert 5, Jungle 6, Sunken Sea 7, and Volcano 8. Sub-biome items use the parent biome's price. Unknown/future biome IDs use the highest current price (8 IC).
+- Confirmation Duplicate and Duplicate Click Mode must call the shared `duplicateItem` economy function so they cannot diverge in cost or quantity.
+
 ## Cloud Save and local preferences
 
 - Gameplay progress is stored in Cloud Firestore for the signed-in Google Account. The cloud save includes biome/block state, unlocks, inventory, world drops (30-second lifetime) and remaining lifetime, IC, Daily Quest tasks/progress/reward and reroll count, Workbench station/recipe state, equipment, six Item Hotbar item-ID assignments (including slots whose inventory count is zero), Furnace state, Prestige, Skill Tree levels/points, and Artifact charges/cooldowns.
@@ -209,7 +216,8 @@ The Furnace replaced the former separate Alloy Smelter station.
 
 ## Reviewed follow-up items and platform constraints
 
-- `STARTING_IC` is currently 100,000,000 and the Prestige Browser Tests assert that baseline. Do not treat it as a temporary test-only value or rebalance it without an explicit economy decision.
+- `STARTING_IC` is 150. Legacy save balances strictly above 80,000,000 are normalized to 9,999 IC; exactly 80,000,000 remains unchanged. Normalization applies when creating and loading saves and the corrected value must be persisted to local/recovery/cloud progress.
+- Duplicate grants exactly 10 additional items per action. The IC cost is determined by the source item's main biome (not the player's active biome): Plains 1, Tundra 2, Cave 3, Deep Caverns 4, Desert 5, Jungle 6, Sunken Sea 7, and Volcano 8. Items sourced from Sub-biomes use their parent main-biome price. Unknown or future biome IDs default to 8 IC so they cannot bypass the progression pricing. Confirmation Duplicate and Duplicate Click Mode must share the same economy function.
 - World drops expire after 30 seconds of elapsed time. `loadGameProgress` filters drops whose `expiresAt` has passed, including while the game is closed. This matches the current world-item lifetime rule; changing it would be a gameplay-design change, not a persistence bug fix.
 - Cupronickel Ingot and Invar Plate currently have both Crafting Table and Furnace production paths with different input costs. Preserve both paths until their intended balance is explicitly reviewed; do not silently remove or merge either recipe.
 - Gameplay state is client-authoritative. A player can modify their own browser save or Firestore document while authenticated. This is acceptable for the current non-competitive progression game, but ranked leaderboards, player trading, or transferable value require server-authoritative validation (for example, trusted Cloud Functions) before launch.
