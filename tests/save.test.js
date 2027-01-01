@@ -72,9 +72,10 @@ test("save and load restore mining, inventory, biome, economy, workbench and equ
 test("Daily Quest state round-trips through Local and Cloud-compatible game saves", () => {
   const storage = createStorage();
   const dailyQuestState = {
-    version: 1,
+    version: 2,
     dayKey: "2027-01-01",
     rerollsUsed: 2,
+    pendingRewardIC: 4,
     quests: [{
       id: "block:plains:grass",
       type: "block",
