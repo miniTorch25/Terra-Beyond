@@ -3444,7 +3444,11 @@ function getDailyQuestBlockDamage(block) {
 
 function ensureDailyQuestState() {
   const today = getDailyQuestDayKey();
-  if (dailyQuestState?.dayKey === today && normalizeDailyQuestState(dailyQuestState)) return false;
+  const normalized = normalizeDailyQuestState(dailyQuestState);
+  if (normalized?.dayKey === today && normalized.quests.length === 5) {
+    dailyQuestState = normalized;
+    return false;
+  }
   dailyQuestState = generateDailyQuestState({
     dayKey: today,
     sources: getDailyQuestSources(),
