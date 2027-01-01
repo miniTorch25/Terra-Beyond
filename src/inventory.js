@@ -11,7 +11,7 @@ export const INVENTORY_CATEGORIES = Object.freeze([
 ]);
 const NATURAL_ITEM_IDS = new Set([
   "item_grass","pumpkin","wood_scrap","sugar_cane","clay_ball","cobble_rock","emerald","yarn_ball",
-  "sweet_berry","snowball","spruce_wood","ice_shard","sapphire",
+  "sweet_berry","snowball","spruce_wood","ice_shard","sapphire","frozen_cobble_rock","permafrost_shards","permafrost_core","cthonic_ice_shards","flint",
   "stone_item","coal","raw_copper","raw_iron","raw_lead",
   "deepslate_item","lapis_cube","raw_gold","raw_tungsten","diamond",
   "item_sand","item_cactus","sand_pebble","ancient_inscription","topaz",
@@ -21,7 +21,7 @@ const NATURAL_ITEM_IDS = new Set([
   "water","cold_water","liquid_poison","seawater","slag",
 ]);
 export const CRAFTED_TABLE_ITEM_IDS = new Set([
-  "oak_planks","paper","copper_bar","iron_bar","lead_bar","gold_bar","tungsten_bar",
+  "oak_planks","paper","spruce_planks","copper_bar","iron_bar","lead_bar","gold_bar","tungsten_bar",
   "nickel_ingot","nickel_rod","titanium_bar","cupronickel_ingot","invar_plate","pearl","sulfer_dust",
 ]);
 const FUEL_ITEM_IDS = new Set(["item_grass","wood_scrap","spruce_wood","coal","peat","petrol_can"]);
@@ -33,7 +33,7 @@ const SMELTING_ITEM_IDS = new Set([
   "sodium","seawater","tungsten_bar","chromarine_ingot","pearl",
 ]);
 export const SMELTED_ITEM_IDS = new Set([
-  "copper_bar","iron_bar","lead_bar","gold_bar","tungsten_bar","glass_shard",
+  "copper_bar","iron_bar","lead_bar","steel_bar","gold_bar","tungsten_bar","glass_shard",
   "nickel_ingot","titanium_bar","cobalt_ingot","chromium_plate","brick",
   "petrol_can","cupronickel_ingot","invar_plate","inconel_plate",
   "chromarine_ingot","salt","abyssalite_plate",
@@ -79,7 +79,7 @@ export const PLAINS_INVENTORY = Object.freeze({
       item("brick","Bricks","plains"),
     ]
   ),
-  tool: craftedOnly([tool("sharp_stone","Sharp Stone","plains",["Deals bonus damage equal to 10% of a Wood block's maximum HP per hit."]),tool("oak_pick","Wood Pick","plains",["Deals 2× Block Damage to blocks tagged Plant."]),tool("rock_pick","Rock Pick","plains"),tool("emerald_pick","Emerald Pick","plains",["Doubles Emerald drops."])]),
+  tool: craftedOnly([tool("sharp_stone","Sharp Stone","plains",["Deals bonus damage equal to 10% of a Wood block's maximum HP per hit."]),tool("oak_pick","Wood Pick","plains",["Deals 2× Block Damage to blocks tagged Plant."]),tool("rock_pick","Rock Pick","plains"),tool("emerald_pick","Emerald Pick","plains",["Doubles Emerald drops."]),tool("reinforced_emerald_pick","Reinforced Emerald Pick","plains")]),
   sword: craftedOnly([sword("stone_dagger","Stone Dagger","plains")]),
   artifact: craftedOnly([
     Object.freeze({
@@ -97,21 +97,22 @@ export const PLAINS_INVENTORY = Object.freeze({
       image:"./sprites/artifact/picking_gloves.png",count:0,unique:true,disabled:false,
       abilities:Object.freeze(["Drag onto a block to break it instantly. Five uses per charge cycle, followed by a 30-second recharge. Gloves, not miracles."]),
     }),
+    Object.freeze({id:"emerald_pendant",tags:[ITEM_TAGS.ARTIFACT],name:"Emerald Pendant",biomeId:"plains",origin:"Plains",category:"artifact",image:"./sprites/artifact/emerald_pendant.png",count:0,unique:true,disabled:false,abilities:Object.freeze(["Adds 15 Block Damage while equipped."])}),
   ]),
 });
 export const TUNDRA_INVENTORY = Object.freeze({
-  item: sections([item("sweet_berry","Sweet Berry","tundra"),item("snowball","Snowball","tundra"),item("spruce_wood","Spruce Wood","tundra"),item("ice_shard","Ice Shard","tundra"),item("sapphire","Sapphire","tundra")]),
-  tool: craftedOnly([tool("ice_pick","Ice Pick","tundra",["Instantly breaks Ice Blocks."]),tool("sapphire_pick","Sapphire Pick","tundra",["Prevents Freezing and shifts 10 spawn-rate points from Sweet Berry to Sapphire Ore."])]),
-  sword: craftedOnly([sword("sapphire_dagger","Sapphire Dagger","tundra")]), artifact: craftedOnly(),
+  item: sections([item("sweet_berry","Sweet Berry","tundra"),item("snowball","Snowball","tundra"),item("spruce_wood","Spruce Wood","tundra"),item("ice_shard","Ice Shard","tundra"),item("sapphire","Sapphire","tundra"),item("frozen_cobble_rock","Frozen Cobble Rock","tundra",["tundra_frozen_cave"]),item("permafrost_shards","Permafrost Shards","tundra",["tundra_frozen_cave"]),item("permafrost_core","Permafrost Core","tundra",["tundra_frozen_cave"]),item("cthonic_ice_shards","Cthonic Ice Shards","tundra",["tundra_frozen_cave"])],[item("spruce_planks","Spruce Planks","tundra")]),
+  tool: craftedOnly([tool("ice_pick","Ice Pick","tundra",["Instantly breaks Ice Blocks."]),tool("sapphire_pick","Sapphire Pick","tundra",["Freezing remains visible but adds no Mining Cooldown; shifts 10 spawn-rate points from Sweet Berry to Sapphire Ore."]),tool("shovel","Shovel","tundra"),tool("permafrost_pick","Permafrost Pick","tundra")]),
+  sword: craftedOnly([sword("sapphire_dagger","Sapphire Dagger","tundra")]), artifact: craftedOnly([Object.freeze({id:"permafrost_pendant",tags:[ITEM_TAGS.ARTIFACT],name:"Permafrost Pendant",biomeId:"tundra",origin:"Tundra",category:"artifact",image:"./sprites/artifact/permafrost_pendant.png",count:0,unique:true,disabled:false,abilities:Object.freeze(["Keeps Freezing active in every biome and overrides Furnace Warm."])}),Object.freeze({id:"permafrost_shield",tags:[ITEM_TAGS.ARTIFACT],name:"Permafrost Shield",biomeId:"tundra",origin:"Tundra",category:"artifact",image:"./sprites/artifact/permafrost_shield.png",count:0,unique:true,disabled:false,abilities:Object.freeze(["Adds 25% Block Damage while Freezing, or 50% in Tundra and its sub-biomes."])})]),
 });
 export const CAVE_INVENTORY = Object.freeze({
   item: sections(
     [item("stone_item","Stone","cave"),item("coal","Coal","cave"),item("raw_copper","Raw Copper","cave"),item("raw_iron","Raw Iron","cave"),item("raw_lead","Raw Lead","cave")],
     [item("copper_bar","Copper Bar","cave"),item("iron_bar","Iron Bar","cave"),item("lead_bar","Lead Bar","cave")]
   ),
-  tool: craftedOnly([tool("stone_pick","Stone Pick","cave",["20% chance for ×3 drops in Cave and Deep Caverns, including their sub-biomes."]),tool("copper_pick","Copper Pick","cave"),tool("iron_pick","Iron Pick","cave",["5% chance for Copper, Iron, or Lead Ore to drop its refined metal instead of raw ore."])]),
+  tool: craftedOnly([tool("stone_pick","Stone Pick","cave",["20% chance for ×3 drops in Cave and Deep Caverns, including their sub-biomes."]),tool("copper_pick","Copper Pick","cave"),tool("iron_pick","Iron Pick","cave",["5% chance for Copper, Iron, or Lead Ore to drop its refined metal instead of raw ore."]),tool("lead_pick","Lead Pick","cave"),tool("steel_pick","Steel Pick","cave")]),
   sword: craftedOnly([sword("copper_dagger","Copper Dagger","cave"),sword("iron_sword","Iron Sword","cave"),sword("lead_sword","Lead Sword","cave")]),
-  artifact: craftedOnly(),
+  artifact: craftedOnly([Object.freeze({id:"flint_and_steel",tags:[ITEM_TAGS.ARTIFACT],name:"Flint and Steel",biomeId:"cave",origin:"Cave",category:"artifact",image:"./sprites/artifact/flint_and_steel.png",count:0,unique:true,disabled:false,abilities:Object.freeze(["Use on a block to remove 35% of its maximum HP, or instantly destroy Plant blocks. A block can only be ignited once; cooldown 10 seconds."])})]),
 });
 export const DESERT_INVENTORY = Object.freeze({
   item: sections([item("item_sand","Sand","desert"),item("item_cactus","Cactus","desert"),item("sand_pebble","Sand Pebble","desert"),item("ancient_inscription","Ancient Inscription","desert"),item("topaz","Topaz","desert")],[item("glass_shard","Glass Shard","desert")]),
@@ -335,6 +336,22 @@ const ITEM_DESCRIPTIONS = Object.freeze({
   "jade_sword": "A green gemstone blade. It is beautiful, but please do not use it as jewelry.",
   "titanium_sword": "A strong titanium blade built for people who prefer their problems solved decisively.",
   "petrol_can": "A portable can of petrol used as fuel in the Furnace. Useful fuel, terrible picnic companion.",
+  "flint": "Flint from Cave Gravel, ready to spark against Steel.",
+  "frozen_cobble_rock": "A chunk of cobblestone held together by ancient ice.",
+  "permafrost_shards": "Sharp fragments shed from Budding Permafrost.",
+  "permafrost_core": "A dense frozen core mined from Permafrost Core Ore.",
+  "cthonic_ice_shards": "Fragments of deep-earth ice from Cthonic Ice Ore.",
+  "spruce_planks": "Spruce Wood cut into sturdy planks for cold-climate tools.",
+  "steel_bar": "Iron refined with Coal into a strong Steel Bar.",
+  "reinforced_emerald_pick": "An Emerald Pick strengthened for extra damage and doubled mining drops.",
+  "shovel": "A Tundra Shovel that instantly clears Berry Bushes and Snow.",
+  "permafrost_pick": "An ancient ice Pick that breaks Tundra blocks instantly and resists the Freezing cooldown penalty.",
+  "lead_pick": "A heavy Lead Pick with more Block Damage than Iron.",
+  "steel_pick": "A Steel Pick stronger than Lead and slightly below Gold.",
+  "emerald_pendant": "Adds 15 Block Damage while equipped.",
+  "permafrost_pendant": "Keeps Freezing active in every biome and overrides Furnace Warm.",
+  "permafrost_shield": "Adds Block Damage while Freezing is active: 25%, or 50% in Tundra.",
+  "flint_and_steel": "Ignites a block for 35% of its maximum HP, or instantly destroys Plants. Cooldown: 10 seconds.",
   "liquid_poison": "A Jungle liquid that looks like it should come with a warning label and a lawyer.",
   "sand_pebble": "A tiny sandstone fragment. It is small, but it has big desert energy.",
   "ancient_inscription": "A mysterious old message. The translation is either important history or someone's shopping list.",
@@ -394,6 +411,9 @@ const ORIGIN_BLOCKS = Object.freeze({
   sweet_berry: ["tundra", "berry_bush"], snowball: ["tundra", "snow"],
   spruce_wood: ["tundra", "spruce_log"], ice_shard: ["tundra", "ice_block"],
   sapphire: ["tundra", "sapphire_ore"],
+  frozen_cobble_rock: ["tundra", "frozen_cobblestone"], permafrost_shards: ["tundra", "budding_permafrost"],
+  permafrost_core: ["tundra", "permafrost_core_ore"], cthonic_ice_shards: ["tundra", "cthonic_ice_ore"],
+  flint: ["cave", "gravel"],
   stone_item: ["cave", "stone_block"], coal: ["cave", "coal_ore"],
   raw_copper: ["cave", "copper_ore"], raw_iron: ["cave", "iron_ore"], raw_lead: ["cave", "lead_ore"],
   deepslate_item:["deep_caverns","deepslate_block"],lapis_cube:["deep_caverns","lapis_ore"],raw_gold:["deep_caverns","gold_ore"],raw_tungsten:["deep_caverns","tungsten_ore"],diamond:["deep_caverns","diamond_ore"],item_sand:["desert","sand_block"],item_cactus:["desert","cactus_block"],sand_pebble:["desert","sandstone_block"],ancient_inscription:["desert","suspicious_sand"],topaz:["desert","topaz_ore"],

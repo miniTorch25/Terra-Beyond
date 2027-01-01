@@ -10,7 +10,7 @@ import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, applyMultiPr
 import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, resetWorkbenchForPrestige, craftRecipe } from "./workbench.js?v=pick-recipes-20261229";
 import { renderRecipeCard, formatRecipeDetailQuantity } from "./workbench-ui.js?v=crafting-detail-quantity-format-20270101";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, setAutoEquipment } from "./equipment.js?v=item-tags-system-20261224";
-import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState } from "./artifact-abilities.js?v=skill-upgrade-system-restored-20261220";
+import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, getFlintAndSteelStatus, consumeFlintAndSteelUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState } from "./artifact-abilities.js?v=artifact-flint-and-steel-20270101";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js?v=artifact-pin-ui-20261223";
 import { getPickAbilityDamage, getPickHotDamageMultiplier, getPickSpawnRates, normalizeEquippedPickIds } from "./pick-abilities.js?v=topaz-pick-hot-overdrive-20270101";
 import { generateDailyQuestState, getDailyQuestDayKey, normalizeDailyQuestState, progressDailyQuestState, rerollDailyQuest, claimDailyQuestRewards, DAILY_QUEST_COUNT, DAILY_QUEST_REROLL_LIMIT } from "./daily-quests.js?v=daily-quests-20270101";
@@ -26,7 +26,7 @@ import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown
 import { withTimeout } from "./async-timeout.js?v=cloud-action-timeout-20261224";
 import { prepareCloudSession, getLocalCloudBackup, backupAutoSaveLocally, backupCloudSaveLocally, clearGuestCloudBackup, listManualSaveSlots, saveManualSaveSlot, loadManualSaveSlot, ensureCloudRecoverySave, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, getAutoSaveCountdownMs, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=game-drawer-preserve-manual-20270101";
 import { hasItemTag, hasAnyItemTag, getInventoryCategoryTag } from "./item-tags.js?v=item-tags-system-20261224";
-import { getBlockTags } from "./block-tags.js?v=block-tags-20261225";
+import { getBlockTags, BLOCK_TAGS } from "./block-tags.js?v=block-tags-20261225";
 import { getBiomeTags, getBiomeTagNames } from "./biome-tags.js?v=biome-tags-20261226";
 import { createFurnaceState, FURNACE_CYCLE_SECONDS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, getVisibleFurnaceRecipes, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=warm-buff-quarter-second-furnace-20261230";
 import { advanceBuffState, coolHotPenaltyWithColdWater, createBuffState, getActiveBuffs, getArtifactBuffCooldownMultiplier, getCurseOfRegressionsBuff, getHotPenaltyPercent, getBuffDisplayMetric, getBuffDisplayCountdownMs, BUFF_DISPLAY_EXPANDED_DURATION_MS, getMiningCooldownMs, isFurnaceWorking, BUFF_ENCYCLOPEDIA, BUFF_SAMPLE_ITEMS, getBuffDisplayItems } from "./buffs.js?v=buff-display-list-details-20261230";
@@ -403,6 +403,7 @@ let activeRecipeDetailId=null;
 let equipmentState=createEquipmentState();
 let itemHotbarState=createItemHotbarState();
 let artifactAbilityState=createArtifactAbilityState();
+let burningBlockId = null;
 let buffState = createBuffState();
 let lastBuffTickAt = Date.now();
 let nextMiningAllowedAt = 0;
@@ -429,6 +430,7 @@ function refreshSkillTreeProductionTimers(previousTreeState, nextTreeState) {
 function applyRestoredGameProgress(restoredGameProgress) {
   if (!restoredGameProgress) return false;
   state = restoredGameProgress.state;
+  burningBlockId = restoredGameProgress.burningBlockId || null;
   currentBiomeId = restoredGameProgress.currentBiomeId;
   currentSubbiomeId = restoredGameProgress.currentSubbiomeId;
   unlockedBiomeIds.clear();
@@ -509,7 +511,7 @@ window.setInterval(() => {
 let panelLayouts = loadPanelLayouts(localStorage);
 function getCurrentGameSave() {
   const saved = saveGameProgress(gameSaveMemoryStorage, {
-    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, multiPrestigePenaltyBiomeId, multiPrestigeDiscoveryMultiplier, multiPrestigeAllBiomesUnlockedAtPrestige, skillTreePoints, skillTreeState, skillPointSources, destroyedBlockCounts, dailyQuestState, discoveredBlockIds, workbenchState, furnaceState, equipmentState, itemHotbarState, artifactAbilityState,
+    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, multiPrestigePenaltyBiomeId, multiPrestigeDiscoveryMultiplier, multiPrestigeAllBiomesUnlockedAtPrestige, skillTreePoints, skillTreeState, skillPointSources, destroyedBlockCounts, dailyQuestState, discoveredBlockIds, workbenchState, furnaceState, equipmentState, itemHotbarState, artifactAbilityState, burningBlockId,
   });
   if (!saved) return null;
   try { return JSON.parse(gameSaveMemoryStorage.getItem(GAME_SAVE_STORAGE_KEY) || "null"); }
@@ -906,7 +908,7 @@ function updateBuffHudLayout() {
 function renderBuffUI() {
   if (!elements.buffBar || !elements.buffDetailsList) return;
   const activeBuffs = getActiveBuffs(
-    buffState, furnaceState, currentBiomeId, getActiveCurseOfRegressions(), normalizeEquippedPickIds(equipmentState.tool || []),
+    buffState, furnaceState, currentBiomeId, getActiveCurseOfRegressions(), normalizeEquippedPickIds(equipmentState.tool || []), equipmentState.artifact || [],
   );
   const displayBuffs = getBuffDisplayItems(activeBuffs, gameSettings.sampleBuffs);
   const showAllBuffs = displayBuffs.length > 3 && Date.now() < buffDisplayExpandedUntil;
@@ -997,6 +999,7 @@ function updateBuffs(now = Date.now()) {
     furnaceState,
     elapsedMs,
     equippedPickIds,
+    equippedArtifactIds: equipmentState.artifact || [],
   });
   buffState = result.state;
   const nextCooldownMultiplier = getArtifactCooldownMultiplier(skillTreeState, buffState);
@@ -1765,6 +1768,8 @@ function render() {
   if (themeColor) themeColor.content = currentBiomeId === "tundra" ? "#172b3a" : ["cave", "lava_fields"].includes(currentBiomeId) ? "#292929" : currentBiomeId === "deep_caverns" ? "#252c33" : currentBiomeId === "desert" ? "#d58a4f" : currentBiomeId === "ocean" ? "#104b56" : currentBiomeId === "jungle" ? "#163b30" : "#18251f";
   const damageTaken = block.maxHp - hp;
   const stage = Math.min(9, Math.floor((damageTaken / block.maxHp) * 10));
+  if (burningBlockId && burningBlockId !== block.id) burningBlockId = null;
+  document.querySelector(".block-stage")?.classList.toggle("is-burning", burningBlockId === block.id);
   elements.image.src = block.image;
   elements.image.alt = block.name;
   elements.name.textContent = block.name;
@@ -3458,10 +3463,23 @@ function getDailyQuestSources() {
   return sources;
 }
 
+function getEquipmentBlockDamageBonuses(block) {
+  const bonuses = { ...getSkillBonuses() };
+  const artifacts = equipmentState.artifact || [];
+  if (artifacts.includes("emerald_pendant")) bonuses.blockDamage = (bonuses.blockDamage || 0) + 15;
+  const freezingActive = getActiveBuffs(
+    buffState, furnaceState, currentBiomeId, getActiveCurseOfRegressions(),
+    normalizeEquippedPickIds(equipmentState.tool || []), artifacts,
+  ).some(buff => buff.id === "freezing");
+  if (artifacts.includes("permafrost_shield") && freezingActive) {
+    bonuses.blockDamagePercent = (bonuses.blockDamagePercent || 0) + (currentBiomeId === "tundra" ? 0.5 : 0.25);
+  }
+  return bonuses;
+}
 function getDailyQuestBlockDamage(block) {
   const equippedPickIds = normalizeEquippedPickIds(equipmentState.tool || []);
   const equippedDamageIds = [...(equipmentState.tool || []), ...(equipmentState.sword || [])].filter(Boolean);
-  const baseDamage = getBlockDamage(equippedDamageIds, block, getSkillBonuses());
+  const baseDamage = getBlockDamage(equippedDamageIds, block, getEquipmentBlockDamageBonuses(block));
   const consistentPickDamage = getPickAbilityDamage(baseDamage, block, equippedPickIds, () => 1);
   return applyMultiPrestigeBlockDamagePenalty(consistentPickDamage, Boolean(getActiveCurseOfRegressions()));
 }
@@ -4404,6 +4422,63 @@ function finishArtifactDrag(event, cancelled = false, forceUse = false) {
     && event.clientY >= blockRect.top && event.clientY <= blockRect.bottom);
   const overSpikeTrap = state.block?.id === "spike_trap_block" && overBlock;
 
+  if (drag.itemId === "flint_and_steel") {
+    if (!overBlock) {
+      showToast("warning", "Drop Flint and Steel onto the block to ignite it.");
+      elements.helper.textContent = "Use Flint and Steel on the displayed block.";
+      return;
+    }
+    if (burningBlockId === state.block.id) {
+      showToast("notice", "This block has already been ignited. Break it before using Flint and Steel again.");
+      elements.helper.textContent = "This block is already burning; using Flint and Steel again has no effect.";
+      return;
+    }
+    const now = Date.now();
+    const status = getFlintAndSteelStatus(artifactAbilityState, now);
+    if (status.onCooldown) {
+      showToast("warning", "Flint and Steel recharges in " + status.cooldownSeconds + " seconds.");
+      renderArtifactHotbarSlots();
+      return;
+    }
+    const targetBlock = state.block;
+    const isPlant = getBlockTags(targetBlock).includes(BLOCK_TAGS.PLANT);
+    const damage = isPlant ? Math.max(1, state.hp) : Math.max(0.1, targetBlock.maxHp * 0.35);
+    const result = mineBlock(state, damage, Math.random, currentBiomeId, equippedToolId, {
+      protectLiquidSources: gameSettings.protectLiquidSources,
+      subBiomeId: currentSubbiomeId,
+      equippedPickIds: normalizeEquippedPickIds(equipmentState.tool || []),
+      now,
+      tungstenReadyAt: nextTungstenPickReadyAt,
+    });
+    if (result.blockedByLiquid) {
+      showToast("warning", "This block contains a protected liquid source. No cooldown was consumed.");
+      return;
+    }
+    const use = consumeFlintAndSteelUse(artifactAbilityState, now, getArtifactCooldownMultiplier());
+    if (!use.success) return;
+    artifactAbilityState = use.state;
+    if (result.broken) {
+      recordDestroyedBlock(targetBlock, { countForDailyQuest: true });
+      burningBlockId = null;
+    } else {
+      burningBlockId = targetBlock.id;
+    }
+    state = result.state;
+    for (const drop of applySkillDropBonus(result.drops)) {
+      inventoryState = addInventoryItem(inventoryState, drop.itemId, drop.amount);
+      if (gameSettings.showDropNotifications) showDropLog(drop);
+    }
+    elements.helper.textContent = isPlant
+      ? "Flint and Steel instantly destroyed " + targetBlock.name + "."
+      : "Flint and Steel ignited " + targetBlock.name + ", removing 35% of its maximum HP.";
+    render();
+    renderArtifactHotbarSlots();
+    renderInventoryCounts();
+    if (!elements.inventory.hidden) renderInventory();
+    persistGameProgress();
+    return;
+  }
+
   if (drag.itemId === "picking_gloves") {
     if (!overBlock) {
       showToast("warning", "Drop Picking Gloves onto the block to break it instantly.");
@@ -4438,6 +4513,7 @@ function finishArtifactDrag(event, cancelled = false, forceUse = false) {
     }
     artifactAbilityState = use.state;
     recordDestroyedBlock(state.block);
+    burningBlockId = null;
     state = result.state;
     for (const drop of applySkillDropBonus(result.drops)) {
       inventoryState = addInventoryItem(inventoryState, drop.itemId, drop.amount);
@@ -4474,6 +4550,7 @@ function finishArtifactDrag(event, cancelled = false, forceUse = false) {
     artifactAbilityState = use.state;
     const blast = detonateDynamite(state, 10, Math.random, currentBiomeId, equippedToolId, { subBiomeId: currentSubbiomeId });
     for (const block of blast.destroyedBlocks) recordDestroyedBlock(block, { countForDailyQuest: true });
+    if (blast.destroyedCount > 0) burningBlockId = null;
     state = blast.state;
     for (const drop of blast.drops) inventoryState = addInventoryItem(inventoryState, drop.itemId, drop.amount);
     const dynamiteStatus = getDynamiteStatus(artifactAbilityState,Date.now(),getSkillBonuses().artifactUseLimit);
@@ -4517,6 +4594,7 @@ function finishArtifactDrag(event, cancelled = false, forceUse = false) {
     artifactAbilityState = cooldown.state;
     if (result.blockConsumed) {
       recordDestroyedBlock(state.block);
+      burningBlockId = null;
       state = createInitialState(Math.random, currentBiomeId, currentSubbiomeId, normalizeEquippedPickIds(equipmentState.tool || []));
       const collectedDrops = result.drops.map(drop => drop.itemId === "liquid_poison"
         ? { ...drop, amount: applyLiquidYieldMultiplier(drop.amount, getSkillBonuses().liquidYieldMultiplier) }
@@ -4590,9 +4668,10 @@ elements.artifactHotbarSlots.addEventListener("pointerdown", event => {
   const button = event.target.closest("[data-artifact-use]");
   if (!button || button.disabled) return;
   const itemId = button.dataset.artifactUse;
-  if (!["omnidraw_syringe", "picking_gloves", "wood_bucket", "dynamite"].includes(itemId)) return;
+  if (!["omnidraw_syringe", "picking_gloves", "wood_bucket", "dynamite", "flint_and_steel"].includes(itemId)) return;
   if (getInventoryCount(inventoryState, itemId) < 1) return;
   if (itemId === "picking_gloves" && getPickingGlovesStatus(artifactAbilityState,Date.now(),getSkillBonuses().artifactUseLimit).onCooldown) return;
+   if (itemId === "flint_and_steel" && getFlintAndSteelStatus(artifactAbilityState,Date.now()).onCooldown) return;
   if (itemId === "wood_bucket" && getWoodBucketStatus(artifactAbilityState,Date.now(),getSkillBonuses().artifactUseLimit).onCooldown) return;
   if (itemId === "dynamite" && getDynamiteStatus(artifactAbilityState,Date.now(),getSkillBonuses().artifactUseLimit).onCooldown) return;
   event.preventDefault();
@@ -4611,7 +4690,7 @@ function mineCurrentBlock() {
   if (now < nextMiningAllowedAt) return;
   const equippedPickIds = normalizeEquippedPickIds(equipmentState.tool || []);
   const equippedDamageIds = [...(equipmentState.tool || []), ...(equipmentState.sword || [])].filter(Boolean);
-  const baseDamage = getPickAbilityDamage(getBlockDamage(equippedDamageIds, state.block, getSkillBonuses()), state.block, equippedPickIds);
+  const baseDamage = getPickAbilityDamage(getBlockDamage(equippedDamageIds, state.block, getEquipmentBlockDamageBonuses(state.block)), state.block, equippedPickIds);
   const hit = applyCriticalDamage(baseDamage, getSkillBonuses());
   let damage = applyMultiPrestigeBlockDamagePenalty(hit.damage, Boolean(getActiveCurseOfRegressions()));
   const hotPenaltyPercent = getHotPenaltyPercent(buffState, furnaceState, currentBiomeId);
@@ -4628,8 +4707,8 @@ function mineCurrentBlock() {
     return;
   }
   if (result.tungstenTriggered) nextTungstenPickReadyAt = result.tungstenReadyAt;
-  nextMiningAllowedAt = now + getMiningCooldownMs(buffState, furnaceState, equippedPickIds);
-  if (result.broken) recordDestroyedBlock(state.block, { countForDailyQuest: true });
+  nextMiningAllowedAt = now + getMiningCooldownMs(buffState, furnaceState, equippedPickIds, equipmentState.artifact || []);
+  if (result.broken) { recordDestroyedBlock(state.block, { countForDailyQuest: true }); burningBlockId = null; }
   state = result.state;
   for (const drop of applySkillDropBonus(result.drops)) {
     inventoryState = addInventoryItem(inventoryState, drop.itemId, drop.amount);

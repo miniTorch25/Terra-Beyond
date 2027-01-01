@@ -5,6 +5,7 @@ export const WOOD_BUCKET_COOLDOWN_MS = 10_000;
 export const DYNAMITE_MAX_USES = 10;
 export const DYNAMITE_USE_COOLDOWN_MS = 5_000;
 export const DYNAMITE_COOLDOWN_MS = 70_000;
+export const FLINT_AND_STEEL_COOLDOWN_MS = 10_000;
 
 function isRecord(value) { return value !== null && typeof value === "object" && !Array.isArray(value); }
 
@@ -13,6 +14,7 @@ export function createArtifactAbilityState(maxUsesBonus = 0) {
     picking_gloves: { usesRemaining: PICKING_GLOVES_MAX_USES + maxUsesBonus, cooldownEndsAt: null },
     wood_bucket: { usesRemaining: WOOD_BUCKET_MAX_USES + maxUsesBonus, cooldownEndsAt: null },
     dynamite: { usesRemaining: DYNAMITE_MAX_USES + maxUsesBonus, cooldownEndsAt: null },
+    flint_and_steel: { cooldownEndsAt: null },
   };
 }
 
@@ -65,7 +67,11 @@ export function restoreArtifactAbilityState(saved, now = Date.now(), maxUsesBonu
     };
   }
 
-  return { picking_gloves: restoredGloves, wood_bucket: restoredBucket, dynamite: restoredDynamite };
+  const flint = isRecord(saved) && isRecord(saved.flint_and_steel) ? saved.flint_and_steel : null;
+  const restoredFlint = flint && Number.isFinite(flint.cooldownEndsAt) && flint.cooldownEndsAt > now
+    ? { cooldownEndsAt: Math.floor(flint.cooldownEndsAt) }
+    : fallback.flint_and_steel;
+  return { picking_gloves: restoredGloves, wood_bucket: restoredBucket, dynamite: restoredDynamite, flint_and_steel: restoredFlint };
 }
 
 export function getPickingGlovesStatus(state, now = Date.now(), maxUsesBonus = 0) {
@@ -147,6 +153,17 @@ export function consumeDynamiteUse(state, now = Date.now(), cooldownMultiplier =
   };
 }
 
+export function getFlintAndSteelStatus(state, now = Date.now()) {
+  const flint = restoreArtifactAbilityState(state, now).flint_and_steel;
+  const cooldownRemainingMs = flint.cooldownEndsAt === null ? 0 : Math.max(0, flint.cooldownEndsAt - now);
+  return { onCooldown: cooldownRemainingMs > 0, cooldownRemainingMs, cooldownSeconds: Math.ceil(cooldownRemainingMs / 1000) };
+}
+export function consumeFlintAndSteelUse(state, now = Date.now(), cooldownMultiplier = 1) {
+  const currentState = restoreArtifactAbilityState(state, now);
+  if (getFlintAndSteelStatus(currentState, now).onCooldown) return { success: false, state: currentState };
+  const multiplier = Number.isFinite(cooldownMultiplier) && cooldownMultiplier > 0 ? cooldownMultiplier : 1;
+  return { success: true, state: { ...currentState, flint_and_steel: { cooldownEndsAt: now + FLINT_AND_STEEL_COOLDOWN_MS * multiplier } } };
+}
 export function refreshArtifactAbilityCooldowns(state, previousMultiplier = 1, nextMultiplier = 1, now = Date.now(), maxUsesBonus = 0) {
   const normalized = restoreArtifactAbilityState(state, now, maxUsesBonus);
   const from = Number.isFinite(previousMultiplier) && previousMultiplier > 0 ? Math.min(1, previousMultiplier) : 1;
@@ -170,6 +187,7 @@ export function refreshArtifactAbilityCooldowns(state, previousMultiplier = 1, n
       normalized.dynamite,
       normalized.dynamite.usesRemaining === 0 ? DYNAMITE_COOLDOWN_MS : DYNAMITE_USE_COOLDOWN_MS,
     ),
+    flint_and_steel: rescale(normalized.flint_and_steel, FLINT_AND_STEEL_COOLDOWN_MS),
   };
   return refreshArtifactAbilityState(refreshed, now, maxUsesBonus);
 }
@@ -179,6 +197,7 @@ export function refreshArtifactAbilityState(state, now = Date.now(), maxUsesBonu
   const currentGloves = state?.picking_gloves;
   const currentBucket = state?.wood_bucket;
   const currentDynamite = state?.dynamite;
+  const currentFlint = state?.flint_and_steel;
   const glovesMatch = currentGloves
     && currentGloves.usesRemaining === normalized.picking_gloves.usesRemaining
     && currentGloves.cooldownEndsAt === normalized.picking_gloves.cooldownEndsAt;
@@ -188,5 +207,6 @@ export function refreshArtifactAbilityState(state, now = Date.now(), maxUsesBonu
   const dynamiteMatch = currentDynamite
     && currentDynamite.usesRemaining === normalized.dynamite.usesRemaining
     && currentDynamite.cooldownEndsAt === normalized.dynamite.cooldownEndsAt;
-  return glovesMatch && bucketMatch && dynamiteMatch ? state : normalized;
+  const flintMatch = currentFlint && currentFlint.cooldownEndsAt === normalized.flint_and_steel.cooldownEndsAt;
+  return glovesMatch && bucketMatch && dynamiteMatch && flintMatch ? state : normalized;
 }

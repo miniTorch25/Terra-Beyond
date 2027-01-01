@@ -242,7 +242,7 @@ export const SUBBIOMES = Object.freeze([
   Object.freeze({ id: "plains_forest", biomeId: "plains", name: "Forest", description: "Planned for a future update. The Forest is growing its trees and deciding whether squirrels get a union.", planned: true }),
   Object.freeze({ id: "plains_flower_field", biomeId: "plains", name: "Flower Field", description: "Planned for a future update. The Flower Field is choosing its palette; bees have submitted several thousand suggestions.", planned: true }),
 
-  Object.freeze({ id: "tundra_frozen_cave", biomeId: "tundra", name: "Frozen Cave", description: "Planned for a future update. Frozen tunnels are being prepared, one very cold stalactite at a time.", planned: true }),
+  Object.freeze({ id: "tundra_frozen_cave", biomeId: "tundra", name: "Frozen Cave", description: "A deep frozen tunnel system with rare Sapphire and ancient Permafrost deposits.", planned: false, unlocked: false, unlockCost: null }),
   Object.freeze({ id: "tundra_spruce_forest", biomeId: "tundra", name: "Spruce Forest", description: "Planned for a future update. Dense Spruce trees are gathering snow and practicing their dramatic winter poses.", planned: true }),
   Object.freeze({ id: "cave_stronghold", biomeId: "cave", name: "Stronghold", description: "Planned for a future update. The Stronghold is hiding underground and taking the phrase 'fortified position' literally.", planned: true }),
   Object.freeze({ id: "deep_caverns_trial_chamber", biomeId: "deep_caverns", name: "Trial Chamber", description: "Planned for a future update. The Trial Chamber is designing challenges and refusing to share the answer key.", planned: true }),

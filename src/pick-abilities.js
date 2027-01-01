@@ -5,7 +5,10 @@ export const PICK_ABILITY_DESCRIPTIONS = Object.freeze({
   oak_pick: "Deals 2× Block Damage to blocks tagged Plant.",
   emerald_pick: "Doubles Emerald drops.",
   ice_pick: "Instantly breaks Ice Blocks.",
-  sapphire_pick: "Prevents Freezing and shifts 10 spawn-rate points from Sweet Berry to Sapphire Ore.",
+  shovel: "Instantly breaks Berry Bushes and Snow.",
+  sapphire_pick: "Freezing remains visible but adds no Mining Cooldown; shifts 10 spawn-rate points from Sweet Berry to Sapphire Ore.",
+  permafrost_pick: "Instantly breaks all Tundra and sub-biome blocks; Freezing remains visible but adds no Mining Cooldown.",
+  reinforced_emerald_pick: "Doubles all block drops and adds 15 Block Damage except against Gem-tagged blocks.",
   stone_pick: "20% chance for ×3 drops in Cave and Deep Caverns, including their sub-biomes.",
   iron_pick: "5% chance for Copper, Iron, or Lead Ore to drop its refined metal instead of raw ore.",
   tungsten_pick: "1% chance to instantly break a block; successful activations have a 5-second cooldown.",
@@ -78,6 +81,7 @@ export function applyPickDropAbilities(drops, block, biomeId, equippedPickIds = 
   if (picks.includes("emerald_pick")) {
     result = result.map(drop => drop.itemId === "emerald" ? { ...drop, amount: drop.amount * 2 } : drop);
   }
+  if (picks.includes("reinforced_emerald_pick")) result = result.map(drop => ({ ...drop, amount: drop.amount * 2 }));
   if (picks.includes("stone_pick") && ["cave", "deep_caverns"].includes(biomeId) && random() < 0.2) {
     result = result.map(drop => ({ ...drop, amount: drop.amount * 3 }));
   }
@@ -95,12 +99,14 @@ export function canPickInstantlyBreak(block, biomeId, equippedPickIds = []) {
   const picks = normalizeEquippedPickIds(equippedPickIds);
   const tags = getBlockTags(block);
   return (picks.includes("ice_pick") && block?.id === "ice_block")
+    || (picks.includes("shovel") && ["berry_bush", "snow"].includes(block?.id))
+    || (picks.includes("permafrost_pick") && biomeId === "tundra")
     || (picks.includes("nickel_alloy_pick") && EARLY_METAL_BIOMES.has(biomeId) && tags.includes(BLOCK_TAGS.METAL))
     || (picks.includes("obsidian_pick") && block?.id === "obsidian_block");
 }
 
 export function hasPickBuffResistance(buffId, equippedPickIds = []) {
   const picks = normalizeEquippedPickIds(equippedPickIds);
-  return (buffId === "freezing" && picks.includes("sapphire_pick"))
+  return (buffId === "freezing" && (picks.includes("sapphire_pick") || picks.includes("permafrost_pick")))
     || (buffId === "suffocation" && picks.includes("prismarine_pick"));
 }

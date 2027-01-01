@@ -27,7 +27,7 @@ export const BUFF_DETAILS = Object.freeze({
   }),
   freezing: Object.freeze({
     id: "freezing", name: "Freezing", icon: BUFF_ICONS.freezing,
-    description: "Increases Mining Cooldown by 0.25 seconds. Warm removes and prevents this effect.",
+    description: "Increases Mining Cooldown by 0.25 seconds. Sapphire Pick and Permafrost Pick suppress only the cooldown penalty; Permafrost Pendant overrides Warm.",
   }),
   hot: Object.freeze({
     id: "hot", name: "Hot", icon: BUFF_ICONS.hot,
@@ -47,7 +47,7 @@ export const BUFF_DETAILS = Object.freeze({
 export const BUFF_ENCYCLOPEDIA = Object.freeze([
   Object.freeze({id:"warm",name:"Warm",icon:BUFF_ICONS.warm,summary:"Prevents Freezing",status:"available",effect:"Protects the player from Freezing.",mechanics:"Warm is active only while the Furnace is processing a queued recipe and has burning fuel with remaining burn time. While active, it removes existing Freezing and prevents Freezing from being applied. Warm also contributes to Heat when Hot is active outside Tundra.",condition:"Keep the Furnace actively processing a recipe while fuel is burning.",biomes:Object.freeze(["All biomes"])}),
   Object.freeze({id:"heat",name:"Heat",icon:BUFF_ICONS.heat,summary:"Raises Hot penalty cap to 90%",status:"available",effect:"Raises the maximum Hot Block Damage penalty from 45% to 90%. Cold Water can reduce the active Hot penalty by 5 percentage points.",mechanics:"Heat exists only when Warm and Hot are active together, and is disabled in Tundra. Cold Water reduction is available only while Heat is active; it subtracts up to 5 percentage points from the current Hot penalty.",condition:"Operate a fueled Furnace while Hot is active, outside Tundra.",biomes:Object.freeze(["All biomes except Tundra"])}),
-  Object.freeze({id:"freezing",name:"Freezing",icon:BUFF_ICONS.freezing,summary:"+0.25s Mining Cooldown",status:"available",effect:"Adds 0.25 seconds to Mining Cooldown.",mechanics:"Freezing is refreshed while the player remains in Tundra. After leaving, its remaining duration decreases with elapsed time. Warm immediately removes it and prevents it from being active. Equipping Sapphire Pick also prevents the effect from applying.",condition:"Enter or remain in Tundra without Warm or Sapphire Pick.",biomes:Object.freeze(["Tundra"])}),
+  Object.freeze({id:"freezing",name:"Freezing",icon:BUFF_ICONS.freezing,summary:"+0.25s Mining Cooldown",status:"available",effect:"Adds 0.25 seconds to Mining Cooldown unless a resistant Pick is equipped.",mechanics:"Freezing remains visible while Sapphire Pick or Permafrost Pick is equipped, but its Mining Cooldown penalty is suppressed. Permafrost Pendant refreshes Freezing in every biome and overrides Furnace Warm.",condition:"Enter or remain in Tundra, or equip Permafrost Pendant.",biomes:Object.freeze(["All biomes while Permafrost Pendant is equipped"])}),
   Object.freeze({id:"hot",name:"Hot",icon:BUFF_ICONS.hot,summary:"Block Damage penalty",status:"available",effect:"Reduces Block Damage by 1 percentage point per second, up to 45%; the cap becomes 90% while Heat is active.",mechanics:"Hot penalty builds in Desert and Volcano. Outside those hot biomes it recovers by 1 percentage point per second. The penalty affects Block Damage, while Warm and Heat can raise its cap. Cold Water only reduces it when Heat is active.",condition:"Remain in Desert or Volcano to build the penalty. Leave those biomes to recover.",biomes:Object.freeze(["Desert","Volcano; recovery occurs outside both"])}),
   Object.freeze({id:"suffocation",name:"Suffocation",icon:BUFF_ICONS.suffocation,summary:"+0.75s Mining Cooldown",status:"available",effect:"Adds 0.75 seconds to Mining Cooldown while the Air meter is active.",mechanics:"Entering Sunken Sea without Prismarine Pick activates the Air meter at 100% and drains it by 2.5 percentage points per second. Outside Sunken Sea it regenerates by 1 percentage point every 0.25 seconds; the Suffocation state clears when Air returns to 100%. At 0% Air the player is moved to a random unlocked biome. Equipping Prismarine Pick prevents Air loss and this effect.",condition:"Enter Sunken Sea without Prismarine Pick. The effect begins when the Air meter activates and ends after Air fully recovers outside Sunken Sea.",biomes:Object.freeze(["Sunken Sea; Air recovers outside it"])}),
   Object.freeze({id:"peaceful",name:"Peaceful",icon:BUFF_ICONS.peaceful,summary:"-25% Artifact Cooldown",status:"available",effect:"Increases Artifact cooldown speed by 25% for 10 seconds.",mechanics:"Peaceful is a separate multiplier from Skill Tree bonuses. Its 10-second duration is not refreshed while already active. While the player remains in Plains, a new 10-second duration starts immediately after the previous one expires.",condition:"Remain in Plains; the effect starts again after each completed duration.",biomes:Object.freeze(["Plains"])}),
@@ -140,14 +140,15 @@ export function isFurnaceWorking(furnaceState) {
     && furnaceState.fuelRemainingSeconds > 0;
 }
 
-export function getActiveBuffs(buffState, furnaceState, biomeId, curseOfRegressions = null, equippedPickIds = []) {
+export function getActiveBuffs(buffState, furnaceState, biomeId, curseOfRegressions = null, equippedPickIds = [], equippedArtifactIds = []) {
   const state = createBuffState(buffState);
   const warm = isFurnaceWorking(furnaceState);
   const hot = state.hotPenaltyPercent > 0;
+  const permafrostPendantEquipped = equippedArtifactIds.includes("permafrost_pendant");
   const active = [];
-  if (warm) active.push(BUFF_DETAILS.warm);
-  if (warm && hot && biomeId !== "tundra") active.push(BUFF_DETAILS.heat);
-  if (state.freezingRemainingMs > 0 && !warm && !equippedPickIds.includes("sapphire_pick")) active.push(BUFF_DETAILS.freezing);
+  if (warm && !permafrostPendantEquipped) active.push(BUFF_DETAILS.warm);
+  if (warm && hot && biomeId !== "tundra" && !permafrostPendantEquipped) active.push(BUFF_DETAILS.heat);
+  if (state.freezingRemainingMs > 0 && (!warm || permafrostPendantEquipped)) active.push(BUFF_DETAILS.freezing);
   if (hot) active.push(BUFF_DETAILS.hot);
   if (state.suffocationAirPercent !== null && !equippedPickIds.includes("prismarine_pick")) active.push(BUFF_DETAILS.suffocation);
   if (state.peacefulRemainingMs > 0) active.push(BUFF_DETAILS.peaceful);
@@ -159,10 +160,10 @@ export function getArtifactBuffCooldownMultiplier(buffState, furnaceState, biome
   return getActiveBuffs(buffState, furnaceState, biomeId).some(buff => buff.id === "peaceful") ? 0.75 : 1;
 }
 
-export function getMiningCooldownMs(buffState, furnaceState, equippedPickIds = []) {
-  const active = getActiveBuffs(buffState, furnaceState, "plains", null, equippedPickIds);
+export function getMiningCooldownMs(buffState, furnaceState, equippedPickIds = [], equippedArtifactIds = []) {
+  const active = getActiveBuffs(buffState, furnaceState, "plains", null, equippedPickIds, equippedArtifactIds);
   let cooldown = 0;
-  if (active.some(buff => buff.id === "freezing")) cooldown += 250;
+  if (active.some(buff => buff.id === "freezing") && !equippedPickIds.includes("sapphire_pick") && !equippedPickIds.includes("permafrost_pick")) cooldown += 250;
   if (active.some(buff => buff.id === "suffocation")) cooldown += 750;
   return cooldown;
 }
@@ -229,6 +230,7 @@ export function advanceBuffState(buffState, {
   furnaceState = null,
   elapsedMs = 0,
   equippedPickIds = [],
+  equippedArtifactIds = [],
 } = {}) {
   if (!Number.isFinite(elapsedMs) || elapsedMs < 0) {
     throw new RangeError("Elapsed Buff time must be a non-negative number.");
@@ -239,8 +241,8 @@ export function advanceBuffState(buffState, {
   const isHotBiome = biomeId === "desert" || biomeId === "lava_fields";
   const next = { ...state };
 
-  if (equippedPickIds.includes("sapphire_pick")) {
-    next.freezingRemainingMs = state.freezingRemainingMs;
+  if (equippedArtifactIds.includes("permafrost_pendant")) {
+    next.freezingRemainingMs = BUFF_DURATION_MS.freezing;
   } else if (warm) {
     next.freezingRemainingMs = 0;
   } else if (biomeId === "tundra") {

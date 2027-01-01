@@ -112,9 +112,33 @@ test("Sapphire Pick prevents Freezing effects without clearing an existing Buff"
   const existing = { freezingRemainingMs: 12000 };
   const protectedState = advanceBuffState(existing, { biomeId: "tundra", elapsedMs: 1000, equippedPickIds: ["sapphire_pick"] });
   assert.equal(protectedState.state.freezingRemainingMs, 12000);
-  assert.equal(getActiveBuffs(protectedState.state, null, "tundra", null, ["sapphire_pick"]).some(buff => buff.id === "freezing"), false);
+  assert.equal(getActiveBuffs(protectedState.state, null, "tundra", null, ["sapphire_pick"]).some(buff => buff.id === "freezing"), true);
   assert.equal(getMiningCooldownMs(protectedState.state, null, ["sapphire_pick"]), 0);
   assert.equal(getMiningCooldownMs(protectedState.state, null, []), 250);
+});
+
+test("Shovel and Permafrost Pick instantly break their intended Tundra blocks", () => {
+  const berry = BLOCKS_BY_BIOME.tundra.find(block => block.id === "berry_bush");
+  const snow = BLOCKS_BY_BIOME.tundra.find(block => block.id === "snow");
+  assert.equal(canPickInstantlyBreak("shovel", berry, "tundra"), true);
+  assert.equal(canPickInstantlyBreak("shovel", snow, "tundra"), true);
+  const frozenBlock = BLOCKS_BY_SUBBIOME.tundra_frozen_cave[0];
+  assert.equal(canPickInstantlyBreak("permafrost_pick", frozenBlock, "tundra"), true);
+});
+
+test("Reinforced Emerald Pick doubles all drops and Sapphire Pick only shifts main Tundra spawn rates", () => {
+  assert.deepEqual(applyPickDropAbilities([{itemId:"stone_item",amount:2},{itemId:"emerald",amount:1}], ["reinforced_emerald_pick"]), [{itemId:"stone_item",amount:4},{itemId:"emerald",amount:2}]);
+  const shifted = getPickSpawnRates(BLOCKS_BY_BIOME.tundra, ["sapphire_pick"]);
+  assert.equal(shifted.find(block => block.id === "berry_bush").spawnRate, 30);
+  assert.equal(shifted.find(block => block.id === "sapphire_ore").spawnRate, 15);
+  const frozen = getPickSpawnRates(BLOCKS_BY_SUBBIOME.tundra_frozen_cave, ["sapphire_pick"]);
+  assert.equal(frozen.find(block => block.id === "sapphire_ore_frozen").spawnRate, 22);
+});
+
+test("Permafrost Pick keeps Freezing visible but suppresses its Mining Cooldown penalty", () => {
+  const state = { freezingRemainingMs: 12000 };
+  assert.equal(getActiveBuffs(state, null, "tundra", null, ["permafrost_pick"]).some(buff => buff.id === "freezing"), true);
+  assert.equal(getMiningCooldownMs(state, null, ["permafrost_pick"]), 0);
 });
 
 test("Prismarine Pick prevents Suffocation effects without clearing existing air state", () => {

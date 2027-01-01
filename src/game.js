@@ -17,6 +17,12 @@ export const BLOCK_DROPS = Object.freeze({
   ice_block: Object.freeze([{ itemId: "ice_shard", amount: 1 }]),
   spruce_log: Object.freeze([{ itemId: "spruce_wood", amount: 2 }]),
   sapphire_ore: Object.freeze([{ itemId: "sapphire", amount: 1 }]),
+  sapphire_ore_frozen: Object.freeze([{ itemId: "sapphire", amount: 2 }]),
+  budding_permafrost: Object.freeze([{ itemId: "permafrost_shards", amount: 1 }]),
+  frozen_cobblestone: Object.freeze([{ itemId: "frozen_cobble_rock", amount: 1 }]),
+  permafrost_core_ore: Object.freeze([{ itemId: "permafrost_core", amount: 1 }]),
+  cthonic_ice_ore: Object.freeze([{ itemId: "cthonic_ice_shards", amount: 1 }]),
+  gravel: Object.freeze([{ itemId: "flint", amount: 1 }]),
   stone_block: Object.freeze([{ itemId: "stone_item", amount: 1 }]),
   coal_ore: Object.freeze([{ itemId: "coal", amount: 1 }]),
   copper_ore: Object.freeze([{ itemId: "raw_copper", amount: 1 }]),
@@ -75,11 +81,12 @@ const RAW_BLOCKS_BY_BIOME = Object.freeze({
     Object.freeze({ id: "sapphire_ore", name: "Sapphire Ore", tags: [BLOCK_TAGS.GEM], maxHp: 45, spawnRate: 5, image: "./sprites/block/tundra/sapphire_ore.png" }),
   ]),
   cave: Object.freeze([
-    Object.freeze({ id: "stone_block", name: "Stone", tags: [BLOCK_TAGS.ROCK], maxHp: 45, spawnRate: 40, image: "./sprites/block/cave/stone_block.png" }),
-    Object.freeze({ id: "coal_ore", name: "Coal Ore", tags: [BLOCK_TAGS.ROCK], maxHp: 63, spawnRate: 25, image: "./sprites/block/cave/coal_ore.png" }),
-    Object.freeze({ id: "copper_ore", name: "Copper Ore", tags: [BLOCK_TAGS.METAL], maxHp: 90, spawnRate: 18, image: "./sprites/block/cave/copper_ore.png" }),
-    Object.freeze({ id: "iron_ore", name: "Iron Ore", tags: [BLOCK_TAGS.METAL], maxHp: 108, spawnRate: 12, image: "./sprites/block/cave/iron_ore.png" }),
-    Object.freeze({ id: "lead_ore", name: "Lead Ore", tags: [BLOCK_TAGS.METAL], maxHp: 135, spawnRate: 5, image: "./sprites/block/cave/lead_ore.png" }),
+    Object.freeze({ id: "gravel", name: "Gravel", tags: [BLOCK_TAGS.GROUND], maxHp: 36, spawnRate: 30, image: "./sprites/block/cave/gravel.png" }),
+    Object.freeze({ id: "stone_block", name: "Stone", tags: [BLOCK_TAGS.ROCK], maxHp: 45, spawnRate: 30, image: "./sprites/block/cave/stone_block.png" }),
+    Object.freeze({ id: "coal_ore", name: "Coal Ore", tags: [BLOCK_TAGS.ROCK], maxHp: 63, spawnRate: 18, image: "./sprites/block/cave/coal_ore.png" }),
+    Object.freeze({ id: "copper_ore", name: "Copper Ore", tags: [BLOCK_TAGS.METAL], maxHp: 90, spawnRate: 12, image: "./sprites/block/cave/copper_ore.png" }),
+    Object.freeze({ id: "iron_ore", name: "Iron Ore", tags: [BLOCK_TAGS.METAL], maxHp: 108, spawnRate: 7, image: "./sprites/block/cave/iron_ore.png" }),
+    Object.freeze({ id: "lead_ore", name: "Lead Ore", tags: [BLOCK_TAGS.METAL], maxHp: 135, spawnRate: 3, image: "./sprites/block/cave/lead_ore.png" }),
   ]),
   deep_caverns: Object.freeze([
     Object.freeze({ id: "deepslate_block", name: "Deepslate", tags: [BLOCK_TAGS.ROCK], maxHp: 135, spawnRate: 40, image: "./sprites/block/deep_caverns/deepslate_block.png" }),
@@ -142,6 +149,13 @@ export const BLOCKS_BY_SUBBIOME = Object.freeze({
     Object.freeze({ id: "clay", name: "Clay", tags: [BLOCK_TAGS.GROUND], biomeTags:["plains_river"], maxHp: 8, spawnRate: 20, image: "./sprites/block/plains/clay.png" }),
     Object.freeze({ ...PLAINS_BLOCKS_BY_ID.get("cobblestone"), name: "Cobble Rock", biomeTags:["plains","plains_river"], spawnRate: 10 }),
   ]),
+  tundra_frozen_cave: Object.freeze([
+    Object.freeze({ id:"budding_permafrost", name:"Budding Permafrost", tags:[BLOCK_TAGS.ROCK], biomeTags:["tundra_frozen_cave"], maxHp:45, spawnRate:40, image:"./sprites/block/tundra/budding_permafrost.png" }),
+    Object.freeze({ id:"frozen_cobblestone", name:"Frozen Cobblestone", tags:[BLOCK_TAGS.ROCK], biomeTags:["tundra_frozen_cave"], maxHp:63, spawnRate:25, image:"./sprites/block/tundra/frozen_cobblestone.png" }),
+    Object.freeze({ id:"sapphire_ore_frozen", name:"Sapphire Ore", tags:[BLOCK_TAGS.GEM], biomeTags:["tundra_frozen_cave"], maxHp:45, spawnRate:22, image:"./sprites/block/tundra/sapphire_ore_frozen.png" }),
+    Object.freeze({ id:"permafrost_core_ore", name:"Permafrost Core Ore", tags:[BLOCK_TAGS.ROCK], biomeTags:["tundra_frozen_cave"], maxHp:90, spawnRate:12, image:"./sprites/block/tundra/permafrost_core_ore.png" }),
+    Object.freeze({ id:"cthonic_ice_ore", name:"Cthonic Ice Ore", tags:[BLOCK_TAGS.ROCK], biomeTags:["tundra_frozen_cave"], maxHp:135, spawnRate:1, image:"./sprites/block/tundra/cthonic_ice_ore.png" }),
+  ]),
 });
 export const BLOCK_DESCRIPTIONS = Object.freeze({
   "grass": "The classic starter block. It looks harmless because it knows you have not got a decent Pick yet.",
@@ -154,6 +168,12 @@ export const BLOCK_DESCRIPTIONS = Object.freeze({
   "ice_block": "A frozen wall that believes it is invincible. One particular Pick disagrees.",
   "spruce_log": "A cold-weather tree trunk with excellent posture and a very thick winter coat.",
   "sapphire_ore": "Blue treasure buried under the snow. It is playing hard to get.",
+  "sapphire_ore_frozen": "Sapphire Ore preserved in the deepest frozen tunnels. This deposit yields extra Sapphire.",
+  "budding_permafrost": "A growing formation of ancient permafrost, packed with frozen mineral shards.",
+  "frozen_cobblestone": "Cobblestone locked in layers of ancient ice.",
+  "permafrost_core_ore": "A dense ore holding a concentrated Permafrost Core.",
+  "cthonic_ice_ore": "A rare deposit of deep-earth ice, colder than the tunnels around it.",
+  "gravel": "Loose Cave stone with small flint fragments hidden inside.",
   "stone_block": "Cave stone: the dependable background character of underground life.",
   "coal_ore": "A dark little fuel deposit. It is about to become everybody's favourite Furnace snack.",
   "copper_ore": "Copper hiding in stone. It has not decided what shape it wants to be yet.",
@@ -192,7 +212,7 @@ export const BLOCK_DESCRIPTIONS = Object.freeze({
   "clay": "A soft River deposit with big crafting dreams and absolutely no shape yet."
 });
 
-const SUBBIOME_PARENT_BIOME_IDS = Object.freeze({ plains_river: "plains" });
+const SUBBIOME_PARENT_BIOME_IDS = Object.freeze({ plains_river: "plains", tundra_frozen_cave: "tundra" });
 
 export function randomBlock(random = Math.random, biomeId = "plains", subBiomeId = null, equippedPickIds = []) {
   if (typeof random !== "function") throw new TypeError("Random source must be a function.");

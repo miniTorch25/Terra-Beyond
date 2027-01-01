@@ -1,6 +1,6 @@
 import { isEquipmentSlotUnlocked } from "./equipment.js?v=item-tags-system-20261224";
 
-import { getPickingGlovesStatus, getWoodBucketStatus, getDynamiteStatus } from "./artifact-abilities.js?v=skill-upgrade-system-restored-20261220";
+import { getPickingGlovesStatus, getWoodBucketStatus, getDynamiteStatus, getFlintAndSteelStatus } from "./artifact-abilities.js?v=artifact-flint-and-steel-20270101";
 
 const SLOT_COUNT = 6;
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({
@@ -40,7 +40,8 @@ export function renderArtifactHotbar(equipmentState, inventoryItems, artifactAbi
     const uses = item.id === "picking_gloves" ? getPickingGlovesStatus(artifactAbilityState, now, maxUsesBonus) : null;
     const bucket = item.id === "wood_bucket" ? getWoodBucketStatus(artifactAbilityState, now, maxUsesBonus) : null;
     const dynamite = item.id === "dynamite" ? getDynamiteStatus(artifactAbilityState, now, maxUsesBonus) : null;
-    const cooldown = uses || bucket || dynamite;
+    const flint = item.id === "flint_and_steel" ? getFlintAndSteelStatus(artifactAbilityState, now) : null;
+    const cooldown = uses || bucket || dynamite || flint;
     const chargeStatus = uses || bucket || dynamite;
     const cooling = Boolean(cooldown?.onCooldown);
     const owned = (inventoryCounts?.[item.id] ?? 0) > 0;

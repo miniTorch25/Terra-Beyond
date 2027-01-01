@@ -9,6 +9,7 @@ export const ALLOY_SMELTER_RECIPES = Object.freeze([
   Object.freeze({id:"chromarine_ingot",name:"Chromarine Ingot",itemId:"chromarine_ingot",biomeId:"ocean",image:"./sprites/item/ocean/chromarine_ingot.png",materials:Object.freeze({cobalt_ingot:1,chromium_plate:1,aquamarine:1}),fuel:Object.freeze({petrol_can:3}),durationSeconds:20}),
   Object.freeze({id:"salt",name:"Salt",itemId:"salt",biomeId:"ocean",image:"./sprites/item/ocean/salt_powder.png",materials:Object.freeze({sodium:1,seawater:1,coal:1}),fuel:Object.freeze({}),durationSeconds:12}),
   Object.freeze({id:"abyssalite_plate",name:"Abyssalite Plate",itemId:"abyssalite_plate",biomeId:"ocean",image:"./sprites/item/ocean/abyssalite_plate.png",materials:Object.freeze({tungsten_bar:1,chromarine_ingot:1,pearl:1}),fuel:Object.freeze({petrol_can:5}),durationSeconds:30}),
+  Object.freeze({id:"steel_bar",name:"Steel Bar",itemId:"steel_bar",biomeId:"cave",image:"./sprites/item/cave/steel_bar.png",materials:Object.freeze({iron_bar:2,coal:4}),fuel:Object.freeze({}),durationSeconds:20}),
 ]);
 
 const LEGACY_QUEUE_LENGTH = 10;
