@@ -1,7 +1,7 @@
-import { INVENTORY_ITEMS } from "./inventory.js?v=cloud-save-recovery-20261224";
+import { INVENTORY_ITEMS } from "./inventory.js?v=texture-content-update-20270101";
 import { hasItemTag } from "./item-tags.js?v=item-tags-system-20261224";
 import { addInventoryItem, getInventoryCount } from "./inventory-state.js?v=world-item-lifetime-30s-20261219";
-import { ALLOY_SMELTER_RECIPES, restoreAlloySmelterState } from "./legacy-alloy-smelter.js?v=cloud-save-recovery-20261224";
+import { ALLOY_SMELTER_RECIPES, restoreAlloySmelterState } from "./legacy-alloy-smelter.js?v=texture-content-update-20270101";
 
 export const FURNACE_QUEUE_SLOTS = Object.freeze(["A","B","C","D","E","F","G","H","I","J"]);
 export const FURNACE_FUEL_SLOTS = Object.freeze(["Fuel 1","Fuel 2","Fuel 3"]);
@@ -46,8 +46,7 @@ const BRICK_RECIPE = Object.freeze({
   materials:Object.freeze({clay_ball:3,wood_scrap:5}),fuel:Object.freeze({}),durationSeconds:10,
 });
 const PETROL_CAN_RECIPE = Object.freeze({id:"petrol_can",name:"Petrol Can",itemId:"petrol_can",biomeId:"jungle",image:"./sprites/liquid/petrol_can.png",category:"common",materials:Object.freeze({coal:1,peat:3}),fuel:Object.freeze({}),durationSeconds:12});
-const PEARL_RECIPE = Object.freeze({id:"pearl",name:"Pearl",itemId:"pearl",biomeId:"ocean",image:"./sprites/item/ocean/sea_pearl.png",category:"common",materials:Object.freeze({sea_sand:1,prismarine_crystal:1}),fuel:Object.freeze({}),durationSeconds:20});
-export const FURNACE_COMMON_RECIPES = Object.freeze([BRICK_RECIPE,...COMMON_RECIPES,PETROL_CAN_RECIPE,PEARL_RECIPE]);
+export const FURNACE_COMMON_RECIPES = Object.freeze([BRICK_RECIPE,...COMMON_RECIPES,PETROL_CAN_RECIPE]);
 export const FURNACE_ALL_RECIPES = Object.freeze([
   ...FURNACE_COMMON_RECIPES,
   ...ALLOY_SMELTER_RECIPES.filter(recipe=>recipe.id!=="petrol_can").map(recipe=>Object.freeze({...recipe,category:"alloy"})),

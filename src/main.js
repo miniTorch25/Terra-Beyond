@@ -1,35 +1,35 @@
-import { createInitialState, mineBlock, detonateDynamite, canDropDynamiteAtTarget, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, BLOCK_DESCRIPTIONS, getBlockDrops, reactWaterWithSlag } from "./game.js?v=biome-tags-20261226";
-import { INVENTORY_CATEGORIES, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=inventory-biome-tags-20261226";
+import { createInitialState, mineBlock, detonateDynamite, canDropDynamiteAtTarget, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, BLOCK_DESCRIPTIONS, getBlockDrops, reactWaterWithSlag } from "./game.js?v=texture-content-update-20270101";
+import { INVENTORY_CATEGORIES, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=texture-content-update-20270101";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget, loadInventoryUiState, saveInventoryUiState } from "./inventory-state.js?v=inventory-page-migration-20261226";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPickupIds } from "./world-item-physics.js?v=wood-bucket-rock-hopper-20261130";
 import { sortArtifactInventoryItems } from "./artifact-inventory.js";
-import { BIOMES, SUBBIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts as getBaseBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, canUnlockSubbiome, getSubbiomeUnlockCosts as getBaseSubbiomeUnlockCosts } from "./biomes.js?v=playful-biome-descriptions-20261223";
+import { BIOMES, SUBBIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts as getBaseBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, canUnlockSubbiome, getSubbiomeUnlockCosts as getBaseSubbiomeUnlockCosts } from "./biomes.js?v=texture-content-update-20270101";
 import { STARTING_IC, DUPLICATE_AMOUNT, getDuplicateCost, normalizeCatalystBalance, duplicateItem } from "./economy.js?v=ic-biome-duplicate-rebalance-20270101";
 import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, getMultiPrestigeMaxCount, getPrestigePenaltyBiomeId, getMultiPrestigeDiscoveryMultiplier, shouldClearMultiPrestigeCurse, MULTI_PRESTIGE_UNLOCK_LEVEL, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=curse-encyclopedia-expiration-20261229";
-import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, applyMultiPrestigeBlockDamagePenalty, formatDamage, formatHp, getNonZeroDamageStats } from "./damage.js?v=block-hp-precision-20261226";
-import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, resetWorkbenchForPrestige, craftRecipe } from "./workbench.js?v=pick-recipes-20261229";
+import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, applyMultiPrestigeBlockDamagePenalty, formatDamage, formatHp, getNonZeroDamageStats } from "./damage.js?v=texture-content-update-20270101";
+import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, resetWorkbenchForPrestige, craftRecipe } from "./workbench.js?v=texture-content-update-20270101";
 import { renderRecipeCard, formatRecipeDetailQuantity } from "./workbench-ui.js?v=crafting-detail-quantity-format-20270101";
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, setAutoEquipment } from "./equipment.js?v=item-tags-system-20261224";
-import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, getFlintAndSteelStatus, consumeFlintAndSteelUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState } from "./artifact-abilities.js?v=artifact-flint-and-steel-20270101";
+import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, getFlintAndSteelStatus, consumeFlintAndSteelUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState } from "./artifact-abilities.js?v=texture-content-update-20270101";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js?v=artifact-pin-ui-20261223";
-import { getPickAbilityDamage, getPickHotDamageMultiplier, getPickSpawnRates, normalizeEquippedPickIds } from "./pick-abilities.js?v=topaz-pick-hot-overdrive-20270101";
+import { getPickAbilityDamage, getPickHotDamageMultiplier, getPickSpawnRates, normalizeEquippedPickIds } from "./pick-abilities.js?v=texture-content-update-20270101";
 import { generateDailyQuestState, getDailyQuestDayKey, normalizeDailyQuestState, progressDailyQuestState, rerollDailyQuest, claimDailyQuestRewards, DAILY_QUEST_COUNT, DAILY_QUEST_REROLL_LIMIT } from "./daily-quests.js?v=daily-quests-20270101";
-import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=cloud-save-recovery-20261224";
+import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=texture-content-update-20270101";
 import { createItemHotbarState, isItemHotbarItem, setItemHotbarSlot, removeItemHotbarSlot, getNextAutoItemHotbarSlotIndex, renderItemHotbar } from "./item-hotbar.js?v=item-tags-system-20261224";
 import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, getLiquidSourceCoverageBounds, isPointWithinLiquidSourceArea, applyLiquidYieldMultiplier } from "./liquid-system.js?v=liquid-yield-sync-20261202";
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
 import { loadSettings, saveSettings } from "./settings.js?v=buff-sample-setting-20261230";
 import { PANEL_NAMES, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=unified-furnace-20261204";
-import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=daily-quests-20270101";
+import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=texture-content-update-20270101";
 import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, getSkillNodeResetPreview, refundSkillNodePoints, upgradeSkill } from "./skill-tree.js?v=auto-artifact-crafting-20261223";
 import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown, getSkillPointRecoveryPreview, restoreMissingPrestigeSkillPoints } from "./skill-points.js?v=cloud-save-recovery-20261224";
 import { withTimeout } from "./async-timeout.js?v=cloud-action-timeout-20261224";
 import { prepareCloudSession, getLocalCloudBackup, backupAutoSaveLocally, backupCloudSaveLocally, clearGuestCloudBackup, listManualSaveSlots, saveManualSaveSlot, loadManualSaveSlot, ensureCloudRecoverySave, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, getAutoSaveCountdownMs, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=game-drawer-preserve-manual-20270101";
 import { hasItemTag, hasAnyItemTag, getInventoryCategoryTag } from "./item-tags.js?v=item-tags-system-20261224";
-import { getBlockTags, BLOCK_TAGS } from "./block-tags.js?v=block-tags-20261225";
+import { getBlockTags, BLOCK_TAGS } from "./block-tags.js?v=texture-content-update-20270101";
 import { getBiomeTags, getBiomeTagNames } from "./biome-tags.js?v=biome-tags-20261226";
-import { createFurnaceState, FURNACE_CYCLE_SECONDS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, getVisibleFurnaceRecipes, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=warm-buff-quarter-second-furnace-20261230";
-import { advanceBuffState, coolHotPenaltyWithColdWater, createBuffState, getActiveBuffs, getArtifactBuffCooldownMultiplier, getCurseOfRegressionsBuff, getHotPenaltyPercent, getBuffDisplayMetric, getBuffDisplayCountdownMs, BUFF_DISPLAY_EXPANDED_DURATION_MS, getMiningCooldownMs, isFurnaceWorking, BUFF_ENCYCLOPEDIA, BUFF_SAMPLE_ITEMS, getBuffDisplayItems } from "./buffs.js?v=buff-display-list-details-20261230";
+import { createFurnaceState, FURNACE_CYCLE_SECONDS, getFurnaceFuelDuration, FURNACE_QUEUE_SLOTS, FURNACE_UNLOCKED_QUEUE_COUNT, getVisibleFurnaceRecipes, getFurnaceEffectiveDuration, getFurnaceRecipeStatus, enqueueFurnaceRecipe, cancelFurnaceQueueItem, cancelAllFurnaceQueue, insertFurnaceFuel, cancelFurnaceFuelItem, cancelAllFurnaceFuel, advanceFurnace } from "./furnace.js?v=texture-content-update-20270101";
+import { advanceBuffState, coolHotPenaltyWithColdWater, createBuffState, getActiveBuffs, getArtifactBuffCooldownMultiplier, getCurseOfRegressionsBuff, getHotPenaltyPercent, getBuffDisplayMetric, getBuffDisplayCountdownMs, BUFF_DISPLAY_EXPANDED_DURATION_MS, getMiningCooldownMs, isFurnaceWorking, BUFF_ENCYCLOPEDIA, BUFF_SAMPLE_ITEMS, getBuffDisplayItems } from "./buffs.js?v=texture-content-update-20270101";
 
 const ALL_KNOWN_BLOCKS = Object.freeze([
   ...Object.values(BLOCKS_BY_BIOME),
@@ -437,6 +437,7 @@ function applyRestoredGameProgress(restoredGameProgress) {
   restoredGameProgress.unlockedBiomeIds.forEach(id => unlockedBiomeIds.add(id));
   unlockedSubbiomeIds.clear();
   restoredGameProgress.unlockedSubbiomeIds.forEach(id => unlockedSubbiomeIds.add(id));
+  if (unlockedBiomeIds.has("tundra")) unlockedSubbiomeIds.add("tundra_frozen_cave");
   inventoryState = restoredGameProgress.inventoryState;
   destroyedBlockCounts = restoredGameProgress.destroyedBlockCounts || {};
   dailyQuestState = restoredGameProgress.dailyQuestState || null;
@@ -1021,6 +1022,7 @@ function updateBuffs(now = Date.now()) {
       : "plains";
     currentBiomeId = destination;
     currentSubbiomeId = null;
+    burningBlockId = null;
     state = createInitialState(Math.random, currentBiomeId, null, normalizeEquippedPickIds(equipmentState.tool || []));
     elements.helper.textContent = "Air depleted. You were moved to " + (getBiomeById(destination)?.name || destination) + ".";
     showToast("warning", "Air depleted. You were moved to another unlocked biome.");
@@ -2250,7 +2252,7 @@ function handleArtifactHotbarUse(slotIndex, itemId) {
     return;
   }
 
-  if (["picking_gloves", "wood_bucket", "dynamite", "omnidraw_syringe"].includes(itemId)) {
+  if (["picking_gloves", "wood_bucket", "dynamite", "omnidraw_syringe", "flint_and_steel"].includes(itemId)) {
     const target = getArtifactHotbarAutoTarget(itemId);
     if (!target) {
       showToast("warning", "The current block or Liquid Source is not available as a target.");
@@ -3076,10 +3078,12 @@ async function confirmBiomeUnlock() {
   for (const cost of costs) nextCounts[cost.itemId] = (nextCounts[cost.itemId] || 0) - cost.amount;
   inventoryState = { ...inventoryState, counts: nextCounts };
   unlockedBiomeIds.add(biome.id);
+  if (biome.id === "tundra") unlockedSubbiomeIds.add("tundra_frozen_cave");
   const clearedMultiPrestigePenalty = clearMultiPrestigeCurseIfReady();
   awardBiomeUnlockPoints();
   currentBiomeId = biome.id;
   currentSubbiomeId = null;
+  burningBlockId = null;
   state = createInitialState(Math.random, currentBiomeId, null, normalizeEquippedPickIds(equipmentState.tool || []));
   closeBiomeUnlockConfirmation();
   closeActivePanel();
@@ -5477,6 +5481,7 @@ elements.biomeList.addEventListener("click", (event) => {
     if (unlockedSubbiomeIds.has(subbiome.id)) {
       currentBiomeId = subbiome.biomeId;
       currentSubbiomeId = subbiome.id;
+      burningBlockId = null;
       state = createInitialState(Math.random, currentBiomeId, currentSubbiomeId, normalizeEquippedPickIds(equipmentState.tool || []));
       elements.helper.textContent = "Entered " + subbiome.name + " sub-biome.";
       closeActivePanel();
@@ -5525,6 +5530,7 @@ elements.biomeList.addEventListener("click", (event) => {
         awardBiomeUnlockPoints();
         currentBiomeId = biome.id;
         currentSubbiomeId = null;
+        burningBlockId = null;
         state = createInitialState(Math.random, currentBiomeId, null, normalizeEquippedPickIds(equipmentState.tool || []));
         elements.helper.textContent = "Entered " + biome.name + ". The biome was unlocked for free.";
         closeActivePanel();
@@ -5539,6 +5545,7 @@ elements.biomeList.addEventListener("click", (event) => {
     if (action === "Visit") {
       currentBiomeId = biome.id;
       currentSubbiomeId = null;
+      burningBlockId = null;
       state = createInitialState(Math.random, currentBiomeId, currentSubbiomeId, normalizeEquippedPickIds(equipmentState.tool || []));
       elements.helper.textContent = "Entered " + biome.name + ". A new block appeared!";
       closeActivePanel();
@@ -5594,7 +5601,7 @@ setGameLoadingStage("Finishing setup...", "Preparing the world view and game con
 if (window.__TB_E2E_CLOUD__ === true) {
   window.__TB_E2E_BUFFS__ = {
     setState(nextState) { buffState = createBuffState(nextState); renderBuffUI(); },
-    setBiome(biomeId) { currentBiomeId = biomeId; currentSubbiomeId = null; lastBuffTickAt = Date.now(); updateBuffs(lastBuffTickAt); render(); },
+    setBiome(biomeId) { currentBiomeId = biomeId; currentSubbiomeId = null; burningBlockId = null; lastBuffTickAt = Date.now(); updateBuffs(lastBuffTickAt); render(); },
     setFurnace(nextState) { furnaceState = nextState; lastBuffTickAt = Date.now(); updateBuffs(lastBuffTickAt); },
     getState() { return { ...buffState, active: getActiveBuffs(buffState, furnaceState, currentBiomeId, getActiveCurseOfRegressions(), normalizeEquippedPickIds(equipmentState.tool || [])).map(buff => buff.id) }; },
     tick(elapsedMs) { const now = lastBuffTickAt + elapsedMs; updateBuffs(now); },

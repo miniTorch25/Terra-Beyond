@@ -152,9 +152,9 @@ export const BLOCKS_BY_SUBBIOME = Object.freeze({
   tundra_frozen_cave: Object.freeze([
     Object.freeze({ id:"budding_permafrost", name:"Budding Permafrost", tags:[BLOCK_TAGS.ROCK], biomeTags:["tundra_frozen_cave"], maxHp:45, spawnRate:40, image:"./sprites/block/tundra/budding_permafrost.png" }),
     Object.freeze({ id:"frozen_cobblestone", name:"Frozen Cobblestone", tags:[BLOCK_TAGS.ROCK], biomeTags:["tundra_frozen_cave"], maxHp:63, spawnRate:25, image:"./sprites/block/tundra/frozen_cobblestone.png" }),
-    Object.freeze({ id:"sapphire_ore_frozen", name:"Sapphire Ore", tags:[BLOCK_TAGS.GEM], biomeTags:["tundra_frozen_cave"], maxHp:45, spawnRate:22, image:"./sprites/block/tundra/sapphire_ore_frozen.png" }),
+    Object.freeze({ id:"sapphire_ore_frozen", name:"Sapphire Ore", tags:[BLOCK_TAGS.GEM], biomeTags:["tundra_frozen_cave"], maxHp:45, spawnRate:18, image:"./sprites/block/tundra/sapphire_ore_frozen.png" }),
     Object.freeze({ id:"permafrost_core_ore", name:"Permafrost Core Ore", tags:[BLOCK_TAGS.ROCK], biomeTags:["tundra_frozen_cave"], maxHp:90, spawnRate:12, image:"./sprites/block/tundra/permafrost_core_ore.png" }),
-    Object.freeze({ id:"cthonic_ice_ore", name:"Cthonic Ice Ore", tags:[BLOCK_TAGS.ROCK], biomeTags:["tundra_frozen_cave"], maxHp:135, spawnRate:1, image:"./sprites/block/tundra/cthonic_ice_ore.png" }),
+    Object.freeze({ id:"cthonic_ice_ore", name:"Cthonic Ice Ore", tags:[BLOCK_TAGS.ROCK], biomeTags:["tundra_frozen_cave"], maxHp:135, spawnRate:5, image:"./sprites/block/tundra/cthonic_ice_ore.png" }),
   ]),
 });
 export const BLOCK_DESCRIPTIONS = Object.freeze({

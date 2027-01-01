@@ -585,13 +585,26 @@ test("Picking Gloves uses and cooldown survive saving and loading", () => {
     picking_gloves: { usesRemaining: 0, cooldownEndsAt: 61_000 },
     wood_bucket: { usesRemaining: 5, cooldownEndsAt: null },
     dynamite: { usesRemaining: 10, cooldownEndsAt: null },
+    flint_and_steel: { cooldownEndsAt: null },
   });
   const recharged = loadGameProgress(storage, INVENTORY_ITEMS, 61_000);
   assert.deepEqual(recharged.artifactAbilityState, {
     picking_gloves: { usesRemaining: 5, cooldownEndsAt: null },
     wood_bucket: { usesRemaining: 5, cooldownEndsAt: null },
     dynamite: { usesRemaining: 10, cooldownEndsAt: null },
+    flint_and_steel: { cooldownEndsAt: null },
   });
+});
+
+test("Flint and Steel's burning block marker survives a save but is cleared for another block",()=>{
+ const storage=createStorage();
+ assert.equal(saveGameProgress(storage,createProgress({burningBlockId:"ice_block"})),true);
+ const restored=loadGameProgress(storage,INVENTORY_ITEMS,1_000);
+ assert.equal(restored.burningBlockId,"ice_block");
+ const raw=JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+ raw.blockId="snow";
+ storage.setItem(GAME_SAVE_STORAGE_KEY,JSON.stringify(raw));
+ assert.equal(loadGameProgress(storage,INVENTORY_ITEMS,1_000).burningBlockId,null);
 });
 
 test("legacy saves without Artifact ability state receive five Picking Gloves uses", () => {
@@ -605,6 +618,7 @@ test("legacy saves without Artifact ability state receive five Picking Gloves us
     picking_gloves: { usesRemaining: 5, cooldownEndsAt: null },
     wood_bucket: { usesRemaining: 5, cooldownEndsAt: null },
     dynamite: { usesRemaining: 10, cooldownEndsAt: null },
+    flint_and_steel: { cooldownEndsAt: null },
   });
 });
 

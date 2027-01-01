@@ -120,14 +120,14 @@ test("Sapphire Pick prevents Freezing effects without clearing an existing Buff"
 test("Shovel and Permafrost Pick instantly break their intended Tundra blocks", () => {
   const berry = BLOCKS_BY_BIOME.tundra.find(block => block.id === "berry_bush");
   const snow = BLOCKS_BY_BIOME.tundra.find(block => block.id === "snow");
-  assert.equal(canPickInstantlyBreak("shovel", berry, "tundra"), true);
-  assert.equal(canPickInstantlyBreak("shovel", snow, "tundra"), true);
+  assert.equal(canPickInstantlyBreak(berry, "tundra", ["shovel"]), true);
+  assert.equal(canPickInstantlyBreak(snow, "tundra", ["shovel"]), true);
   const frozenBlock = BLOCKS_BY_SUBBIOME.tundra_frozen_cave[0];
-  assert.equal(canPickInstantlyBreak("permafrost_pick", frozenBlock, "tundra"), true);
+  assert.equal(canPickInstantlyBreak(frozenBlock, "tundra", ["permafrost_pick"]), true);
 });
 
 test("Reinforced Emerald Pick doubles all drops and Sapphire Pick only shifts main Tundra spawn rates", () => {
-  assert.deepEqual(applyPickDropAbilities([{itemId:"stone_item",amount:2},{itemId:"emerald",amount:1}], ["reinforced_emerald_pick"]), [{itemId:"stone_item",amount:4},{itemId:"emerald",amount:2}]);
+  assert.deepEqual(applyPickDropAbilities([{itemId:"stone_item",amount:2},{itemId:"emerald",amount:1}], {id:"stone_block"}, "tundra", ["reinforced_emerald_pick"]), [{itemId:"stone_item",amount:4},{itemId:"emerald",amount:2}]);
   const shifted = getPickSpawnRates(BLOCKS_BY_BIOME.tundra, ["sapphire_pick"]);
   assert.equal(shifted.find(block => block.id === "berry_bush").spawnRate, 30);
   assert.equal(shifted.find(block => block.id === "sapphire_ore").spawnRate, 15);

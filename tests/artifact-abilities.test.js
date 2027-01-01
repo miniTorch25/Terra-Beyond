@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   DYNAMITE_COOLDOWN_MS, DYNAMITE_MAX_USES, DYNAMITE_USE_COOLDOWN_MS, PICKING_GLOVES_COOLDOWN_MS, PICKING_GLOVES_MAX_USES, WOOD_BUCKET_COOLDOWN_MS, WOOD_BUCKET_MAX_USES,
   consumePickingGlovesUse, consumeWoodBucketUse, createArtifactAbilityState,
-  getDynamiteStatus, consumeDynamiteUse, getPickingGlovesStatus, getWoodBucketStatus, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState,
+  getDynamiteStatus, consumeDynamiteUse, getPickingGlovesStatus, getWoodBucketStatus, getFlintAndSteelStatus, consumeFlintAndSteelUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState,
 } from "../src/artifact-abilities.js";
 
 test("Picking Gloves start with five uses and no cooldown", () => {
@@ -25,11 +25,23 @@ test("the fifth Picking Gloves use starts a thirty-second cooldown", () => {
 
 test("cooldowns restore and Picking Gloves refill after thirty seconds", () => {
   const restored = restoreArtifactAbilityState({ picking_gloves: { usesRemaining: 0, cooldownEndsAt: 80_000 } }, 50_000);
-  assert.deepEqual(restored, { picking_gloves: { usesRemaining: 0, cooldownEndsAt: 80_000 }, wood_bucket: { usesRemaining: 5, cooldownEndsAt: null }, dynamite: { usesRemaining: DYNAMITE_MAX_USES, cooldownEndsAt: null } });
+  assert.deepEqual(restored, { picking_gloves: { usesRemaining: 0, cooldownEndsAt: 80_000 }, wood_bucket: { usesRemaining: 5, cooldownEndsAt: null }, dynamite: { usesRemaining: DYNAMITE_MAX_USES, cooldownEndsAt: null }, flint_and_steel: { cooldownEndsAt: null } });
   assert.equal(getPickingGlovesStatus(restored, 50_500).cooldownSeconds, 30);
   const refreshed = refreshArtifactAbilityState(restored, 80_000);
   assert.equal(getPickingGlovesStatus(refreshed, 80_000).usesRemaining, 5);
   assert.equal(getPickingGlovesStatus(refreshed, 80_000).onCooldown, false);
+});
+
+test("Flint and Steel stores a ten-second cooldown and restores it after reload",()=>{
+ const state=createArtifactAbilityState();
+ const used=consumeFlintAndSteelUse(state,5_000);
+ assert.equal(used.success,true);
+ assert.deepEqual(used.state.flint_and_steel,{cooldownEndsAt:15_000});
+ assert.equal(getFlintAndSteelStatus(used.state,6_000).cooldownSeconds,9);
+ assert.equal(consumeFlintAndSteelUse(used.state,6_000).success,false);
+ const restored=restoreArtifactAbilityState(used.state,6_000);
+ assert.deepEqual(restored.flint_and_steel,{cooldownEndsAt:15_000});
+ assert.deepEqual(refreshArtifactAbilityState(restored,15_000).flint_and_steel,{cooldownEndsAt:null});
 });
 
 test("invalid or expired saved ability state safely resets to full uses", () => {

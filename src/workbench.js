@@ -1,4 +1,4 @@
-import { INVENTORY_ITEMS } from "./inventory.js?v=cloud-save-recovery-20261224";
+import { INVENTORY_ITEMS } from "./inventory.js?v=texture-content-update-20270101";
 import { hasItemTag } from "./item-tags.js?v=item-tags-system-20261224";
 
 const freezeRecipe = (recipe) => Object.freeze({ ...recipe, materials: Object.freeze({ ...recipe.materials }), requirements: Object.freeze({ ...recipe.requirements }) });
@@ -16,7 +16,7 @@ const items = [
 {id:"titanium_bar",biomeId:"jungle",itemId:"titanium_bar",name:"Titanium Bar",category:"item",image:"./sprites/item/jungle/titanium_bar.png",materials:{raw_titanium:4,peat:4},requirements:{},unique:false,flavorText:"Raw Titanium meets Peat and leaves the Furnace with a new level of confidence."},
 {id:"cupronickel_ingot",biomeId:"jungle",itemId:"cupronickel_ingot",name:"Cupronickel Ingot",category:"item",image:"./sprites/item/jungle/cupronickel_ingot.png",materials:{raw_copper:2,nickel_rod:2,petrol_can:2},requirements:{},unique:false,flavorText:"Copper and Nickel combine into an alloy. Their group project actually received a passing grade."},
 {id:"invar_plate",biomeId:"jungle",itemId:"invar_plate",name:"Invar Plate",category:"item",image:"./sprites/item/jungle/invar_plate.png",materials:{raw_iron:2,nickel_ingot:2,petrol_can:2},requirements:{},unique:false,flavorText:"Iron and Nickel become a plate tough enough to survive the Jungle's workplace culture."},
-{id:"pearl",biomeId:"ocean",itemId:"pearl",name:"Pearl",category:"item",image:"./sprites/item/ocean/sea_pearl.png",materials:{sea_sand:4,prismarine_crystal:4},requirements:{},unique:false,flavorText:"Sea Sand and Prismarine Crystal collaborate to produce an ocean-approved shiny thing."},
+{id:"pearl",biomeId:"ocean",itemId:"pearl",name:"Pearl",category:"item",image:"./sprites/item/ocean/sea_pearl.png",materials:{sea_sand:1,prismarine_crystal:1},requirements:{},unique:false,flavorText:"Sea Sand and Prismarine Crystal collaborate to produce an ocean-approved shiny thing."},
 {id:"sulfer_dust",biomeId:"lava_fields",itemId:"sulfer_dust",name:"Sulfer Dust",category:"item",image:"./sprites/item/lava_fields/sulfer_dust.png",materials:{brimstone:3,tuff_rock:1},requirements:{},unique:false,flavorText:"Brimstone and Tuff Rock are ground together. The result smells like the Volcano's kitchen."}
 ].map(freezeRecipe);
 const tools = [

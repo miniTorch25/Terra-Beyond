@@ -245,6 +245,8 @@ export function advanceBuffState(buffState, {
     next.freezingRemainingMs = BUFF_DURATION_MS.freezing;
   } else if (warm) {
     next.freezingRemainingMs = 0;
+  } else if (equippedPickIds.includes("sapphire_pick") || equippedPickIds.includes("permafrost_pick")) {
+    next.freezingRemainingMs = state.freezingRemainingMs;
   } else if (biomeId === "tundra") {
     next.freezingRemainingMs = BUFF_DURATION_MS.freezing;
   } else {

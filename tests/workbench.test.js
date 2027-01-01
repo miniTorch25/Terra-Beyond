@@ -276,6 +276,7 @@ test("Crafting Table item recipes match the requested order and material costs",
  const expected=[
   ["oak_planks",{wood_scrap:5}],
   ["paper",{wood_scrap:5,sugar_cane:10}],
+  ["spruce_planks",{spruce_wood:6}],
   ["copper_bar",{raw_copper:4,coal:5}],
   ["iron_bar",{raw_iron:4,coal:6}],
   ["lead_bar",{raw_lead:4,coal:7}],
@@ -414,7 +415,7 @@ test("Picking Gloves is a unique Plains Artifact recipe with the requested mater
 
 test("Picking Gloves crafts once in the Artifact category and consumes all four materials", () => {
  const recipeList = getVisibleRecipes("artifact", new Set(["plains"]), unlocked());
- assert.deepEqual(recipeList.map(recipe => recipe.id), ["wood_bucket", "rock_hopper", "picking_gloves"]);
+ assert.deepEqual(recipeList.map(recipe => recipe.id), ["wood_bucket", "rock_hopper", "picking_gloves", "emerald_pendant"]);
 
  const materials = { item_grass:128,oak_planks:4,cobble_rock:4,emerald:8 };
  const input = invWith(materials);
@@ -455,9 +456,10 @@ test("Plains Artifact recipes are presented from easier to harder and craft corr
  const materialsByRecipe = {
   wood_bucket: { oak_planks:13,item_grass:16 },
   rock_hopper: { oak_planks:7,cobble_rock:70 },
+  emerald_pendant: { emerald:10,wood_scrap:20 },
  };
  const available = getVisibleRecipes("artifact", new Set(["plains"]), unlocked());
- assert.deepEqual(available.map(recipe => recipe.id), ["wood_bucket","rock_hopper","picking_gloves"]);
+ assert.deepEqual(available.map(recipe => recipe.id), ["wood_bucket","rock_hopper","picking_gloves","emerald_pendant"]);
  for (const [id, materials] of Object.entries(materialsByRecipe)) {
   const input = invWith(materials);
   const result = craftRecipe(unlocked(), input, id, new Set(["plains"]));
@@ -471,7 +473,7 @@ test("Plains Artifact recipes are presented from easier to harder and craft corr
 
 test("Artifact recipes preserve the requested order and exact ingredients", () => {
  assert.deepEqual(RECIPES.artifact.map(recipe => recipe.id), [
-  "wood_bucket", "rock_hopper", "picking_gloves", "omnidraw_syringe", "dynamite",
+  "wood_bucket", "rock_hopper", "picking_gloves", "omnidraw_syringe", "dynamite", "emerald_pendant", "permafrost_pendant", "permafrost_shield", "flint_and_steel",
  ]);
  const materials = Object.fromEntries(RECIPES.artifact.map(recipe => [recipe.id, recipe.materials]));
  assert.deepEqual(materials.wood_bucket, { oak_planks:13,item_grass:16 });
@@ -483,6 +485,10 @@ test("Artifact recipes preserve the requested order and exact ingredients", () =
  assert.deepEqual(materials.dynamite, {
   iron_bar: 10, tuff_rock: 50, cinnabar_crystal: 40, sulfer_dust: 16,
  });
+ assert.deepEqual(materials.emerald_pendant,{emerald:10,wood_scrap:20});
+ assert.deepEqual(materials.permafrost_pendant,{spruce_wood:12,sapphire:6,cold_water:16});
+ assert.deepEqual(materials.permafrost_shield,{cobble_rock:24,permafrost_core:8,cthonic_ice_shards:1});
+ assert.deepEqual(materials.flint_and_steel,{flint:1,steel_bar:1});
 });
 
 test("Dynamite is a unique Volcano Artifact recipe with the requested ordered materials", () => {

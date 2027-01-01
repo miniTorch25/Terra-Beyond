@@ -1,5 +1,5 @@
-import { PICK_ABILITY_DESCRIPTIONS } from "./pick-abilities.js?v=topaz-pick-hot-overdrive-20270101";
-import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=biome-tags-20261226";
+import { PICK_ABILITY_DESCRIPTIONS } from "./pick-abilities.js?v=texture-content-update-20270101";
+import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=texture-content-update-20270101";
 import { ITEM_TAGS, getItemTags, hasItemTag } from "./item-tags.js?v=item-tags-system-20261224";
 import { normalizeBiomeTags } from "./biome-tags.js?v=biome-tags-20261226";
 
@@ -28,7 +28,7 @@ const FUEL_ITEM_IDS = new Set(["item_grass","wood_scrap","spruce_wood","coal","p
 const SMELTING_ITEM_IDS = new Set([
   ...FUEL_ITEM_IDS,
   "raw_copper","raw_iron","raw_lead","raw_gold","raw_tungsten","item_sand",
-  "raw_nickel","raw_titanium","raw_cobalt","raw_chromium","clay_ball",
+  "raw_nickel","raw_titanium","raw_cobalt","raw_chromium","clay_ball","iron_bar",
   "nickel_rod","nickel_ingot","chromium_plate","cobalt_ingot","aquamarine",
   "sodium","seawater","tungsten_bar","chromarine_ingot","pearl",
 ]);
@@ -107,8 +107,8 @@ export const TUNDRA_INVENTORY = Object.freeze({
 });
 export const CAVE_INVENTORY = Object.freeze({
   item: sections(
-    [item("stone_item","Stone","cave"),item("coal","Coal","cave"),item("raw_copper","Raw Copper","cave"),item("raw_iron","Raw Iron","cave"),item("raw_lead","Raw Lead","cave")],
-    [item("copper_bar","Copper Bar","cave"),item("iron_bar","Iron Bar","cave"),item("lead_bar","Lead Bar","cave")]
+    [item("flint","Flint","cave"),item("stone_item","Stone","cave"),item("coal","Coal","cave"),item("raw_copper","Raw Copper","cave"),item("raw_iron","Raw Iron","cave"),item("raw_lead","Raw Lead","cave")],
+    [item("copper_bar","Copper Bar","cave"),item("iron_bar","Iron Bar","cave"),item("lead_bar","Lead Bar","cave"),item("steel_bar","Steel Bar","cave")]
   ),
   tool: craftedOnly([tool("stone_pick","Stone Pick","cave",["20% chance for ×3 drops in Cave and Deep Caverns, including their sub-biomes."]),tool("copper_pick","Copper Pick","cave"),tool("iron_pick","Iron Pick","cave",["5% chance for Copper, Iron, or Lead Ore to drop its refined metal instead of raw ore."]),tool("lead_pick","Lead Pick","cave"),tool("steel_pick","Steel Pick","cave")]),
   sword: craftedOnly([sword("copper_dagger","Copper Dagger","cave"),sword("iron_sword","Iron Sword","cave"),sword("lead_sword","Lead Sword","cave")]),
