@@ -2,6 +2,7 @@ import { test, expect } from "./fixtures.js";
 
 test("Daily Quest page shows five tasks and persists rerolls", async ({ page }) => {
   await page.goto("/");
+  await expect(page.locator("#game-loading-screen")).toBeHidden();
   await expect(page.locator("#mine-button")).toBeEnabled();
 
   await page.locator("#more-open").click();
@@ -16,6 +17,7 @@ test("Daily Quest page shows five tasks and persists rerolls", async ({ page }) 
   await expect(page.locator("#daily-quest-reroll-count")).toContainText("4");
 
   await page.reload();
+  await expect(page.locator("#game-loading-screen")).toBeHidden();
   await expect(page.locator("#mine-button")).toBeEnabled();
   await page.locator("#more-open").click();
   await page.locator("#more-option-quest").click();
