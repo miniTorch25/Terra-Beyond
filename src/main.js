@@ -13,7 +13,7 @@ import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, get
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState } from "./artifact-abilities.js?v=skill-upgrade-system-restored-20261220";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js?v=artifact-pin-ui-20261223";
 import { getPickAbilityDamage, getPickSpawnRates, normalizeEquippedPickIds } from "./pick-abilities.js?v=pick-special-abilities-20261225";
-import { generateDailyQuestState, getDailyQuestDayKey, normalizeDailyQuestState, progressDailyQuestState, rerollDailyQuest, DAILY_QUEST_REROLL_LIMIT } from "./daily-quests.js?v=daily-quests-20270101";
+import { generateDailyQuestState, getDailyQuestDayKey, normalizeDailyQuestState, progressDailyQuestState, rerollDailyQuest, claimDailyQuestRewards, DAILY_QUEST_COUNT, DAILY_QUEST_REROLL_LIMIT } from "./daily-quests.js?v=daily-quests-20270101";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=cloud-save-recovery-20261224";
 import { createItemHotbarState, isItemHotbarItem, setItemHotbarSlot, removeItemHotbarSlot, getNextAutoItemHotbarSlotIndex, renderItemHotbar } from "./item-hotbar.js?v=item-tags-system-20261224";
 import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, getLiquidSourceCoverageBounds, isPointWithinLiquidSourceArea, applyLiquidYieldMultiplier } from "./liquid-system.js?v=liquid-yield-sync-20261202";
@@ -3459,7 +3459,7 @@ function getDailyQuestBlockDamage(block) {
 function ensureDailyQuestState() {
   const today = getDailyQuestDayKey();
   const normalized = normalizeDailyQuestState(dailyQuestState);
-  if (normalized?.dayKey === today && normalized.quests.length === 5) {
+  if (normalized?.dayKey === today && normalized.quests.length === DAILY_QUEST_COUNT) {
     dailyQuestState = normalized;
     return false;
   }
@@ -3474,11 +3474,15 @@ function ensureDailyQuestState() {
 function renderDailyQuests() {
   const list = document.querySelector("#daily-quest-list");
   const rerollCount = document.querySelector("#daily-quest-reroll-count");
-  if (!list || !rerollCount) return;
+  const claimButton = document.querySelector("#daily-quest-claim");
+  if (!list || !rerollCount || !claimButton) return;
   ensureDailyQuestState();
   rerollCount.textContent = "Rerolls remaining: "
     + Math.max(0, DAILY_QUEST_REROLL_LIMIT - (dailyQuestState?.rerollsUsed || 0))
     + "/" + DAILY_QUEST_REROLL_LIMIT;
+  const pendingRewardIC = dailyQuestState?.pendingRewardIC || 0;
+  claimButton.textContent = pendingRewardIC > 0 ? "Claim +" + pendingRewardIC + " IC" : "No rewards to claim";
+  claimButton.disabled = pendingRewardIC < 1;
   list.replaceChildren();
   const fragment = document.createDocumentFragment();
   for (const quest of dailyQuestState?.quests || []) {
@@ -3525,8 +3529,7 @@ function renderDailyQuests() {
     reroll.className = "more-secondary-button daily-quest-reroll";
     reroll.dataset.dailyQuestReroll = quest.id;
     reroll.textContent = "Reroll";
-    reroll.disabled = quest.completed
-      || (dailyQuestState?.rerollsUsed || 0) >= DAILY_QUEST_REROLL_LIMIT;
+    reroll.disabled = (dailyQuestState?.rerollsUsed || 0) >= DAILY_QUEST_REROLL_LIMIT;
     footer.append(type, reroll);
     card.append(heading, description, progressLine, progressTrack, footer);
     fragment.append(card);
@@ -3552,6 +3555,17 @@ function handleDailyQuestReroll(event) {
   persistGameProgress();
 }
 
+function handleDailyQuestClaim() {
+  const result = claimDailyQuestRewards(dailyQuestState);
+  if (!result.rewardIC) return;
+  dailyQuestState = result.state;
+  catalystBalance = Math.min(Number.MAX_SAFE_INTEGER, catalystBalance + result.rewardIC);
+  renderCurrency();
+  renderDailyQuests();
+  showToast("notice", "Daily Quest rewards claimed: +" + result.rewardIC + " IC.");
+  persistGameProgress();
+}
+
 function getDestroyedBlockCount(blockId) {
   const count = destroyedBlockCounts?.[blockId];
   return Number.isSafeInteger(count) && count > 0 ? count : 0;
@@ -3567,14 +3581,9 @@ function recordDestroyedBlock(block, { countForDailyQuest = false } = {}) {
     const questProgress = progressDailyQuestState(dailyQuestState, block);
     if (questProgress.state) {
       dailyQuestState = questProgress.state;
-      if (questProgress.rewardIC > 0) {
-        const previousBalance = catalystBalance;
-        catalystBalance = Math.min(Number.MAX_SAFE_INTEGER, catalystBalance + questProgress.rewardIC);
-        const awardedIC = catalystBalance - previousBalance;
-        if (awardedIC > 0) {
-          renderCurrency();
-          showToast("notice", "Daily Quest completed: +" + awardedIC + " IC.");
-        }
+      if (questProgress.completedQuests.length > 0) {
+        const completedNames = questProgress.completedQuests.map(quest => quest.type === "block" ? quest.blockName : quest.tagName + " Blocks");
+        showToast("notice", "Daily Quest completed: " + completedNames.join(", ") + ". Claim your reward in Daily Quest.");
       }
       if (activeMorePage === "quest") renderDailyQuests();
     }
@@ -4453,7 +4462,7 @@ function finishArtifactDrag(event, cancelled = false, forceUse = false) {
     }
     artifactAbilityState = use.state;
     const blast = detonateDynamite(state, 10, Math.random, currentBiomeId, equippedToolId, { subBiomeId: currentSubbiomeId });
-    for (const block of blast.destroyedBlocks) recordDestroyedBlock(block);
+    for (const block of blast.destroyedBlocks) recordDestroyedBlock(block, { countForDailyQuest: true });
     state = blast.state;
     for (const drop of blast.drops) inventoryState = addInventoryItem(inventoryState, drop.itemId, drop.amount);
     const dynamiteStatus = getDynamiteStatus(artifactAbilityState,Date.now(),getSkillBonuses().artifactUseLimit);
@@ -4791,6 +4800,7 @@ elements.moreMenu.addEventListener("click", event => {
   setMorePage(option.dataset.morePage);
 });
 document.querySelector("#daily-quest-list")?.addEventListener("click", handleDailyQuestReroll);
+document.querySelector("#daily-quest-claim")?.addEventListener("click", handleDailyQuestClaim);
 document.querySelector("#encyclopedia-options")?.addEventListener("click", event => {
   const option = event.target.closest("[data-encyclopedia-view]");
   if (!option || option.disabled) return;
