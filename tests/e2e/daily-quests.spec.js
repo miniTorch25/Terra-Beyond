@@ -30,6 +30,6 @@ test("Daily Quest page shows eight tasks and persists rerolls", async ({ page })
   await expect(page.locator("#mine-button")).toBeEnabled();
   await page.locator("#more-open").click();
   await page.locator("#more-option-quest").click();
-  await expect(page.locator("#daily-quest-list .daily-quest-card")).toHaveCount(5);
-  await expect(page.locator("#daily-quest-reroll-count")).toContainText("4");
+  await expect(page.locator("#daily-quest-list .daily-quest-card")).toHaveCount(8);
+  await expect(page.locator("#daily-quest-reroll-count")).toContainText("7");
 });
