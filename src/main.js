@@ -3932,15 +3932,16 @@ initializeCloudSave({
     applyCloudSaveToGame(save);
     useCloudSave(save);
     const generatedDailyQuests = ensureDailyQuestState();
-    ensureCloudRecoverySave(save).catch(error => {
+    const restoredSave = generatedDailyQuests ? getCurrentGameSave() : save;
+    ensureCloudRecoverySave(restoredSave).catch(error => {
       if (String(error?.code || "").endsWith("permission-denied")) return;
       setCloudStatus(
         error instanceof Error ? "Recovery Save could not be synchronized: " + error.message : "Recovery Save could not be synchronized.",
         "error",
       );
     });
-    backupAutoSaveLocally(save);
-    backupCloudSaveLocally(save);
+    backupAutoSaveLocally(restoredSave);
+    backupCloudSaveLocally(restoredSave);
     clearGuestCloudBackup();
     persistPendingSkillTreeMigration();
     if (generatedDailyQuests) persistGameProgress({ flush: true });
