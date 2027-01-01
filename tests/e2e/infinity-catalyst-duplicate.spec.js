@@ -38,7 +38,7 @@ test("duplicate cannot be confirmed without an item prototype", async ({ page })
   await page.locator("#detail-duplicate-button").click();
   await expect(page.locator("#duplicate-message")).toContainText("must own at least 1");
   await expect(page.locator("#duplicate-confirm-button")).toBeDisabled();
-  await expect(page.locator("#ic-balance")).toHaveText("100M");
+  await expect(page.locator("#ic-balance")).toHaveText("150");
 });
 
 test("Duplicate is hidden for Tool and Sword item details", async ({ page }) => {

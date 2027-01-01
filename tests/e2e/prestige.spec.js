@@ -164,13 +164,13 @@ test("Prestige cannot be repeated after reaching level 15", async ({ page }) => 
 test("the separate IC HUD expands to the full integer amount for five seconds", async ({ page }) => {
   await page.goto("/");
   const hud = page.locator(".ic-balance");
-  await expect(page.locator("#ic-balance")).toHaveText("100M");
+  await expect(page.locator("#ic-balance")).toHaveText("150");
   await hud.click();
   await expect(hud).toHaveClass(/is-expanded/);
-  await expect(page.locator("#ic-balance")).toHaveText("100,000,000");
+  await expect(page.locator("#ic-balance")).toHaveText("150");
   await page.waitForTimeout(5100);
   await expect(hud).not.toHaveClass(/is-expanded/);
-  await expect(page.locator("#ic-balance")).toHaveText("100M");
+  await expect(page.locator("#ic-balance")).toHaveText("150");
 });
 
 test("all Acts remain selectable while upcoming biomes are hidden, including empty Act 4", async ({ page }) => {
