@@ -106,6 +106,44 @@ test("full reset requires three confirmations, deletes only the active account, 
   const originalSave = await page.evaluate(uid => JSON.parse(localStorage.getItem("__tb_e2e_firestore_user_save:" + uid)), ACTIVE_UID);
   expect(originalSave.gameProgress.prestigeLevel).toBe(4);
 
+  const manualBackupSeed = await page.evaluate(uid => {
+    const manualSnapshot = {
+      version: 1,
+      savedAt: Date.now(),
+      currentBiomeId: "cave",
+      unlockedBiomeIds: ["plains", "cave"],
+      blockId: "stone_block",
+      blockHp: 10,
+      inventoryCounts: {},
+      detachedItems: [],
+      nextWorldItemId: 1,
+      catalystBalance: 200,
+    };
+    for (const slotId of ["manual-1", "manual-2", "manual-3"]) {
+      localStorage.setItem("__tb_e2e_firestore_user_save:" + uid + ":" + slotId, JSON.stringify({
+        schemaVersion: 1,
+        revision: 1,
+        gameProgress: manualSnapshot,
+        updatedAt: null,
+      }));
+      localStorage.setItem("terra-beyond-manual-save:" + uid + ":" + slotId, JSON.stringify({
+        schemaVersion: 1,
+        savedAt: manualSnapshot.savedAt,
+        gameProgress: manualSnapshot,
+      }));
+    }
+    return {
+      cloud: ["manual-1", "manual-2", "manual-3"].map(slotId =>
+        Boolean(localStorage.getItem("__tb_e2e_firestore_user_save:" + uid + ":" + slotId))
+      ),
+      local: ["manual-1", "manual-2", "manual-3"].map(slotId =>
+        Boolean(localStorage.getItem("terra-beyond-manual-save:" + uid + ":" + slotId))
+      ),
+    };
+  }, ACTIVE_UID);
+  expect(manualBackupSeed.cloud).toEqual([true, true, true]);
+  expect(manualBackupSeed.local).toEqual([true, true, true]);
+
   await openSettings(page);
   const warning = page.locator("#game-reset-warning-overlay");
   await page.locator("#reset-all-game-progress").click();
