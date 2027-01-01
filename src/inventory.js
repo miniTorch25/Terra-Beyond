@@ -1,4 +1,4 @@
-import { PICK_ABILITY_DESCRIPTIONS } from "./pick-abilities.js?v=pick-special-abilities-20261225";
+import { PICK_ABILITY_DESCRIPTIONS } from "./pick-abilities.js?v=topaz-pick-hot-overdrive-20270101";
 import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=biome-tags-20261226";
 import { ITEM_TAGS, getItemTags, hasItemTag } from "./item-tags.js?v=item-tags-system-20261224";
 import { normalizeBiomeTags } from "./biome-tags.js?v=biome-tags-20261226";
