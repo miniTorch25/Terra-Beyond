@@ -3541,6 +3541,7 @@ function getDestroyedBlockCount(blockId) {
 
 function recordDestroyedBlock(block) {
   if (!block?.id || !ALL_KNOWN_BLOCKS.some(entry => entry.id === block.id)) return;
+  ensureDailyQuestState();
   const current = getDestroyedBlockCount(block.id);
   destroyedBlockCounts[block.id] = Math.min(Number.MAX_SAFE_INTEGER, current + 1);
 
