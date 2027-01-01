@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   DAILY_QUEST_COUNT,
   DAILY_QUEST_REROLL_LIMIT,
+  claimDailyQuestRewards,
   calculateDailyQuestTargetCount,
   createDailyQuestCandidates,
   generateDailyQuestState,
@@ -59,8 +60,10 @@ test("candidate generation creates block and tag quests from available blocks", 
   assert.equal(new Set(candidates.map(quest => quest.id)).size, candidates.length);
 });
 
-test("Daily Quest generation creates five unique quests with five rerolls available", () => {
+test("Daily Quest generation creates eight unique quests with eight rerolls available", () => {
   const state = generateDailyQuestState({ dayKey: "2027-01-01", sources: [source], random: () => 0 });
+  assert.equal(DAILY_QUEST_COUNT, 8);
+  assert.equal(DAILY_QUEST_REROLL_LIMIT, 8);
   assert.equal(state.quests.length, DAILY_QUEST_COUNT);
   assert.equal(state.rerollsUsed, 0);
   assert.equal(new Set(state.quests.map(quest => quest.id)).size, DAILY_QUEST_COUNT);
@@ -74,6 +77,7 @@ test("block and tag progress count destroyed blocks only in the relevant biome s
   const state = normalizeDailyQuestState({ dayKey: "2027-01-01", rerollsUsed: 0, quests });
   const first = progressDailyQuestState(state, { id: "grass", tags: ["Ground"], biomeTags: ["plains"] });
   assert.equal(first.rewardIC, 1);
+  assert.equal(first.state.pendingRewardIC, 1);
   assert.equal(first.completedQuests.length, 1);
   assert.equal(first.state.quests[0].completed, true);
   assert.equal(first.state.quests[1].progress, 1);
@@ -95,10 +99,11 @@ test("completed quests cannot grant the reward twice", () => {
   assert.equal(result.completedQuests.length, 0);
 });
 
-test("reroll replaces only one unfinished quest and enforces the daily shared limit", () => {
+test("reroll can replace completed quests and enforces the daily shared limit", () => {
   let state = generateDailyQuestState({ dayKey: "2027-01-01", sources: [source], random: () => 0 });
   const originalIds = state.quests.map(quest => quest.id);
   const target = state.quests[0];
+  state.quests[0] = { ...target, completed: true, progress: target.targetCount };
   const rerolled = rerollDailyQuest(state, target.id, { sources: [source], random: () => 0.99 });
   assert.equal(rerolled.success, true);
   assert.equal(rerolled.state.rerollsUsed, 1);
@@ -116,6 +121,14 @@ test("reroll replaces only one unfinished quest and enforces the daily shared li
   assert.equal(rerollDailyQuest(state, finalQuest.id, { sources: [source] }).success, false);
 });
 
+test("claiming quest rewards is manual and can be done once", () => {
+  const state = generateDailyQuestState({ dayKey: "2027-01-01", sources: [source], random: () => 0 });
+  const claimed = claimDailyQuestRewards({ ...state, pendingRewardIC: 7 });
+  assert.equal(claimed.rewardIC, 7);
+  assert.equal(claimed.state.pendingRewardIC, 0);
+  assert.equal(claimDailyQuestRewards(claimed.state).rewardIC, 0);
+});
+
 test("normalization rejects incomplete state and clamps saved progress", () => {
   assert.equal(normalizeDailyQuestState(null), null);
   const normalized = normalizeDailyQuestState({
@@ -124,6 +137,7 @@ test("normalization rejects incomplete state and clamps saved progress", () => {
     quests: [{ id: "block:plains:grass", type: "block", sourceId: "plains", blockId: "grass", targetCount: 10, progress: 50, rewardIC: 999 }],
   });
   assert.equal(normalized.rerollsUsed, DAILY_QUEST_REROLL_LIMIT);
+  assert.equal(normalized.pendingRewardIC, 0);
   assert.equal(normalized.quests[0].progress, 10);
   assert.equal(normalized.quests[0].completed, true);
 });
