@@ -1,6 +1,6 @@
 import { test, expect, navigateToCategory } from "./fixtures.js";
 
-async function openInventory(page, { counts = { item_grass: 1, water: 2 }, catalystBalance = 100, category = "item", biomeId = "plains" } = {})
+async function openInventory(page, { counts = { item_grass: 1, water: 2 }, catalystBalance = 100, category = "item", biomeId = "plains" } = {}) {
   await page.addInitScript(({ counts, catalystBalance }) => {
     localStorage.setItem("terra-beyond-settings", JSON.stringify({ hideDuplicateMode: false }));
     localStorage.setItem("terra-beyond-game-save", JSON.stringify({
