@@ -4807,7 +4807,9 @@ document.querySelector("#drawer-quest")?.addEventListener("toggle", event => {
   if (event.currentTarget.open) renderDailyQuests();
 });
 document.addEventListener("keydown", event => {
+  if (event.defaultPrevented) return;
   if (event.key === "Escape" && gameDrawerOverlay && !gameDrawerOverlay.hidden) {
+    event.preventDefault();
     closeGameDrawer();
   }
 });
