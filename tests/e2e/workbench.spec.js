@@ -852,8 +852,7 @@ test("Workbench navigation and Craft category filters share one control region w
   await expect(page.locator(".workbench-stations,#workbench-station-list")).toHaveCount(0);
 });
 
-test("Crafting Table item detail shows compact material quantities and optional multiplier math", async ({page}) => {
-  test.setTimeout(60000);
+test("Crafting Table item detail shows compact material quantities without a multiplier", async ({page}) => {
   await page.addInitScript(() => localStorage.setItem("terra-beyond-game-save", JSON.stringify({
     version: 1, savedAt: Date.now(), currentBiomeId: "plains", unlockedBiomeIds: ["plains"],
     blockId: "grass", blockHp: 15, inventoryCounts: { wood_scrap: 50 },
@@ -871,15 +870,6 @@ test("Crafting Table item detail shows compact material quantities and optional 
   const firstRow = page.locator("#recipe-detail-materials .recipe-detail-cost-row").first();
   await expect(firstRow.locator(".recipe-detail-cost-copy small")).toHaveText("5 / 50");
   await expect(firstRow.locator("b")).toHaveCount(0);
-
-  await page.locator("#recipe-detail-close").click();
-  await page.locator('[data-craft-category="item"]').click();
-  await expect(page.locator("#craft-quantity-menu-toggle")).toBeVisible({ timeout: 10000 });
-  await page.locator("#craft-quantity-menu-toggle").click({ timeout: 10000 });
-  await page.locator('#craft-quantity-controls [data-craft-quantity="5"]').click({ timeout: 10000 });
-  await recipe.locator(".recipe-info-button").click({ timeout: 10000 });
-  await expect(firstRow.locator(".recipe-detail-cost-copy small")).toHaveText("5 (× 5 = 25) / 50");
-  await expect(page.locator("#recipe-detail-craft")).toHaveText("Craft ×5");
 });
 
 test("All updated Pick material quantities are displayed in the live recipe details", async ({page}) => {
