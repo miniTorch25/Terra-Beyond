@@ -1,4 +1,4 @@
-import { BLOCK_TAGS, getBlockTags } from "./block-tags.js";
+import { BLOCK_TAGS, getBlockTags } from "./block-tags.js?v=block-tags-20261225";
 
 export const DAILY_QUEST_COUNT = 5;
 export const DAILY_QUEST_REROLL_LIMIT = 5;
