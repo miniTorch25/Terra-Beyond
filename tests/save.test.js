@@ -68,6 +68,42 @@ test("save and load restore mining, inventory, biome, economy, workbench and equ
 });
 
 
+
+test("Daily Quest state round-trips through Local and Cloud-compatible game saves", () => {
+  const storage = createStorage();
+  const dailyQuestState = {
+    version: 1,
+    dayKey: "2027-01-01",
+    rerollsUsed: 2,
+    quests: [{
+      id: "block:plains:grass",
+      type: "block",
+      sourceId: "plains",
+      sourceName: "Plains",
+      blockId: "grass",
+      blockName: "Grass",
+      targetCount: 30,
+      progress: 12,
+      rewardIC: 3,
+      completed: false,
+    }],
+  };
+  saveGameProgress(storage, createProgress({ dailyQuestState }));
+  const raw = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  assert.deepEqual(raw.dailyQuestState, dailyQuestState);
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS, 1000);
+  assert.deepEqual(restored.dailyQuestState, dailyQuestState);
+});
+
+test("legacy saves without Daily Quest data remain compatible", () => {
+  const storage = createStorage();
+  saveGameProgress(storage, createProgress());
+  const raw = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  delete raw.dailyQuestState;
+  storage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(raw));
+  assert.equal(loadGameProgress(storage, INVENTORY_ITEMS, 1000).dailyQuestState, null);
+});
+
 test("legacy saves revoke the Furnace unlock previously granted automatically", () => {
   const storage = createStorage();
   saveGameProgress(storage, createProgress());
