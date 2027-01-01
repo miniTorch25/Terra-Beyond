@@ -9,9 +9,10 @@ test("Daily Quest page shows eight tasks and persists rerolls", async ({ page })
   const cloudSaveKey = "__tb_e2e_firestore_user_save:" + uid;
   await expect.poll(() => page.evaluate(key => Boolean(localStorage.getItem(key)), cloudSaveKey)).toBe(true);
 
-  await page.locator("#more-open").click();
-  await page.locator("#more-option-quest").click();
-  await expect(page.locator("#more-title")).toHaveText("Daily Quest");
+  await page.locator("#menu-drawer-toggle").click();
+  const drawer = page.locator("#game-drawer");
+  await expect(drawer).toBeVisible();
+  await drawer.locator("#drawer-quest > summary").click();
   await expect(page.locator("#daily-quest-list .daily-quest-card")).toHaveCount(8);
   await expect(page.locator("#main-quest-coming-soon")).toBeVisible();
   await expect(page.locator("#daily-quest-reroll-count")).toContainText("8");
@@ -28,8 +29,8 @@ test("Daily Quest page shows eight tasks and persists rerolls", async ({ page })
   await page.reload();
   await expect(page.locator("#game-loading-screen")).toBeHidden();
   await expect(page.locator("#mine-button")).toBeEnabled();
-  await page.locator("#more-open").click();
-  await page.locator("#more-option-quest").click();
+  await page.locator("#menu-drawer-toggle").click();
+  await page.locator("#game-drawer #drawer-quest > summary").click();
   await expect(page.locator("#daily-quest-list .daily-quest-card")).toHaveCount(8);
   await expect(page.locator("#daily-quest-reroll-count")).toContainText("7");
 });
