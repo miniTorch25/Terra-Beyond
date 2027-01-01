@@ -223,6 +223,7 @@ const elements = {
   toastEncyclopediaDiscoveries: document.querySelector("#toast-encyclopedia-discoveries"),
   toastDropLog: document.querySelector("#toast-drop-log"),
   buffBar: document.querySelector("#buff-bar"),
+  fullscreenToggle: document.querySelector("#fullscreen-toggle"),
   buffListOverlay: document.querySelector("#buff-list-overlay"),
   buffListItems: document.querySelector("#buff-list-items"),
   buffListClose: document.querySelector("#buff-list-close"),
@@ -4551,6 +4552,42 @@ document.querySelector("#auto-crafting-artifact-toggle")?.addEventListener("clic
   persistGameProgress();
   if(gameSettings.autoCraftingArtifact)runAutoCraftingArtifacts();
 });
+function updateFullscreenToggle() {
+  const button = elements.fullscreenToggle;
+  if (!button) return;
+  const isFullscreen = document.fullscreenElement === document.documentElement;
+  button.setAttribute("aria-pressed", String(isFullscreen));
+  button.setAttribute("aria-label", isFullscreen ? "Exit full screen" : "Enter full screen");
+  button.title = isFullscreen ? "Exit full screen" : "Enter full screen";
+  button.innerHTML = isFullscreen
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3v5H3M16 3v5h5M3 16h5v5M21 16h-5v5"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>';
+}
+
+const fullscreenIsSupported = typeof document.documentElement.requestFullscreen === "function"
+  && typeof document.exitFullscreen === "function"
+  && document.fullscreenEnabled !== false;
+if (elements.fullscreenToggle && !fullscreenIsSupported) {
+  elements.fullscreenToggle.disabled = true;
+  elements.fullscreenToggle.title = "Full Screen is not supported by this browser";
+}
+document.addEventListener("fullscreenchange", updateFullscreenToggle);
+elements.fullscreenToggle?.addEventListener("click", async () => {
+  if (!fullscreenIsSupported) return;
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else {
+      await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+    }
+  } catch {
+    showToast("warning", "Full Screen could not be started. Check whether this browser supports Full Screen mode.");
+  } finally {
+    updateFullscreenToggle();
+  }
+});
+updateFullscreenToggle();
+
 elements.navButtons.forEach((button) => {
   button.addEventListener("click", () => {
     if (button.dataset.navTarget === "craft") {
