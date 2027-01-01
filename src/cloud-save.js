@@ -28,7 +28,6 @@ const LOCAL_AUTO_SAVE_PREFIX = "terra-beyond-auto-save:";
 const LOCAL_MANUAL_SAVE_PREFIX = "terra-beyond-manual-save:";
 const LOCAL_BACKUP_LAST_OWNER_KEY = LOCAL_BACKUP_PREFIX + "last-owner";
 const MANUAL_SAVE_SLOT_IDS = Object.freeze(["manual-1", "manual-2", "manual-3"]);
-const CLOUD_SAVE_SLOT_IDS = Object.freeze([...MANUAL_SAVE_SLOT_IDS, "recovery"]);
 let cloudResetInProgress = false;
 let cloudResetUserId = null;
 let statusHandler = () => {};
@@ -428,11 +427,10 @@ export async function loadManualSaveSlot(slotId) {
 export function clearLocalSaveSlots(uid = currentUser?.uid || null) {
   const owner = uid || "guest";
   try {
+    // A full progress reset clears managed Auto/Recovery snapshots only.
+    // Manual Save slots are player-owned backups and must survive unchanged.
     localStorage.removeItem(LOCAL_BACKUP_PREFIX + owner);
     localStorage.removeItem(LOCAL_AUTO_SAVE_PREFIX + owner);
-    for (const slotId of MANUAL_SAVE_SLOT_IDS) {
-      localStorage.removeItem(LOCAL_MANUAL_SAVE_PREFIX + owner + ":" + slotId);
-    }
     localStorage.setItem(LOCAL_BACKUP_LAST_OWNER_KEY, currentUser?.uid || "guest");
   } catch {}
 }
@@ -812,7 +810,9 @@ export async function beginCloudSaveReset() {
           || (auth?.currentUser?.uid || null) !== userId) {
           throw new Error("The active Google Account changed before Cloud Save could be deleted.");
         }
-        const references = [saveRef(userId), ...CLOUD_SAVE_SLOT_IDS.map(slotId => slotSaveRef(userId, slotId))];
+        // Delete the live Auto Save document and Recovery Save only.
+        // Manual Save documents are player-owned backups and remain untouched.
+        const references = [saveRef(userId), slotSaveRef(userId, "recovery")];
         await sdk.runTransaction(db, async transaction => {
           const snapshots = await Promise.all(references.map(reference => transaction.get(reference)));
           for (let index = 0; index < references.length; index += 1) {
