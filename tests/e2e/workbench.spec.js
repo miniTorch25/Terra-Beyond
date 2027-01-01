@@ -852,6 +852,32 @@ test("Workbench navigation and Craft category filters share one control region w
   await expect(page.locator(".workbench-stations,#workbench-station-list")).toHaveCount(0);
 });
 
+test("Crafting Table item detail shows compact material quantities and optional multiplier math", async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem("terra-beyond-game-save", JSON.stringify({
+    version: 1, savedAt: Date.now(), currentBiomeId: "plains", unlockedBiomeIds: ["plains"],
+    blockId: "grass", blockHp: 15, inventoryCounts: { wood_scrap: 50 },
+    detachedItems: [], nextWorldItemId: 1, catalystBalance: 100,
+    unlockedStations: ["crafting_table"], craftedRecipes: [], equipment: {},
+    furnaceState: { inputs: [], fuels: [], progressSeconds: 0, fuelRemainingSeconds: 0 }
+  })));
+  await page.goto("/");
+  await page.locator("#craft-open").click();
+  await selectWorkbenchPage(page, "crafting_table");
+  const firstRecipe = page.locator("#workbench-recipes .recipe-card").first();
+  await firstRecipe.locator(".recipe-info-button").click();
+  const materials = page.locator("#recipe-detail-materials");
+  const firstRow = materials.locator(".recipe-detail-cost-row").first();
+  await expect(firstRow.locator(".recipe-detail-cost-copy small")).toHaveText("5 / 50");
+  await expect(firstRow.locator("b")).toHaveCount(0);
+
+  await page.locator("#recipe-detail-close").click();
+  await page.locator("#craft-quantity-menu-toggle").click();
+  await page.locator('[data-craft-quantity="5"]').click();
+  await firstRecipe.locator(".recipe-info-button").click();
+  await expect(firstRow.locator(".recipe-detail-cost-copy small")).toHaveText("5 (× 5 = 25) / 50");
+  await expect(page.locator("#recipe-detail-craft")).toHaveText("Craft ×5");
+});
+
 test("All updated Pick material quantities are displayed in the live recipe details", async ({page}) => {
   await page.addInitScript(() => localStorage.setItem("terra-beyond-game-save", JSON.stringify({
     version: 1,
@@ -909,8 +935,8 @@ test("All updated Pick material quantities are displayed in the live recipe deta
     await expect(rows, recipeId + " should show every material").toHaveCount(expected.length);
     const actual = await rows.evaluateAll(elements => elements.map(element => {
       const description = element.querySelector(".recipe-detail-cost-copy small")?.textContent || "";
-      const match = description.match(/Per craft ×(\d+) · Total ×(\d+)/);
-      return match ? [Number(match[1]), Number(match[2])] : null;
+      const match = description.match(/^(\d+) \/ (\d+)$/);
+      return match ? [Number(match[1]), Number(match[1])] : null;
     }));
     expect(actual, recipeId + " material quantities").toEqual(expected.map(amount => [amount, amount]));
 
