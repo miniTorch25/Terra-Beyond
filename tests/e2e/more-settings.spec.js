@@ -113,7 +113,9 @@ test("More menu keeps Google Account save and removes Backup and Delete actions"
   await expect(page.locator("#more-menu .more-option")).toHaveCount(7);
   await expect(page.locator("#more-option-account")).toBeVisible();
   await expect(page.locator("#more-option-backup")).toHaveCount(0);
-  for (const id of ["quest", "achievement", "code-entry", "language"]) {
+  await expect(page.locator("#more-option-quest")).toBeEnabled();
+  await expect(page.locator("#more-option-quest")).not.toContainText("Coming Soon");
+  for (const id of ["achievement", "code-entry", "language"]) {
     await expect(page.locator("#more-option-" + id)).toBeDisabled();
     await expect(page.locator("#more-option-" + id)).toContainText("Coming Soon");
   }
