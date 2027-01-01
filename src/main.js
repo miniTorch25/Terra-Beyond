@@ -24,7 +24,7 @@ import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./sav
 import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, getSkillNodeResetPreview, refundSkillNodePoints, upgradeSkill } from "./skill-tree.js?v=auto-artifact-crafting-20261223";
 import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown, getSkillPointRecoveryPreview, restoreMissingPrestigeSkillPoints } from "./skill-points.js?v=cloud-save-recovery-20261224";
 import { withTimeout } from "./async-timeout.js?v=cloud-action-timeout-20261224";
-import { prepareCloudSession, getLocalCloudBackup, backupAutoSaveLocally, backupCloudSaveLocally, clearGuestCloudBackup, listManualSaveSlots, saveManualSaveSlot, loadManualSaveSlot, ensureCloudRecoverySave, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, getAutoSaveCountdownMs, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=daily-quest-guest-save-20270101";
+import { prepareCloudSession, getLocalCloudBackup, backupAutoSaveLocally, backupCloudSaveLocally, clearGuestCloudBackup, listManualSaveSlots, saveManualSaveSlot, loadManualSaveSlot, ensureCloudRecoverySave, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, getAutoSaveCountdownMs, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=game-drawer-preserve-manual-20270101";
 import { hasItemTag, hasAnyItemTag, getInventoryCategoryTag } from "./item-tags.js?v=item-tags-system-20261224";
 import { getBlockTags } from "./block-tags.js?v=block-tags-20261225";
 import { getBiomeTags, getBiomeTagNames } from "./biome-tags.js?v=biome-tags-20261226";
@@ -230,6 +230,7 @@ const elements = {
   toastDropLog: document.querySelector("#toast-drop-log"),
   buffBar: document.querySelector("#buff-bar"),
   fullscreenToggle: document.querySelector("#fullscreen-toggle"),
+  menuDrawerToggle: document.querySelector("#menu-drawer-toggle"),
   buffListOverlay: document.querySelector("#buff-list-overlay"),
   buffListItems: document.querySelector("#buff-list-items"),
   buffListClose: document.querySelector("#buff-list-close"),
@@ -886,6 +887,22 @@ function closeBuffDetails() {
   if (returnFocus instanceof HTMLElement && returnFocus.isConnected) returnFocus.focus();
 }
 
+function updateBuffHudLayout() {
+  const button = elements.fullscreenToggle;
+  const bar = elements.buffBar;
+  if (!button || !bar || bar.hidden || bar.getClientRects().length === 0) {
+    if (button) button.style.removeProperty("top");
+    document.body.style.removeProperty("--buff-display-top-space");
+    return;
+  }
+  const bottom = bar.getBoundingClientRect().bottom;
+  button.style.top = Math.ceil(bottom + 8) + "px";
+  const buttonHeight = Math.ceil(button.getBoundingClientRect().height || 51);
+  const reservedSpace = Math.ceil(bottom + 8 + buttonHeight + 12);
+  document.body.style.setProperty("--buff-display-top-space",
+    Math.min(reservedSpace, Math.round(window.innerHeight * 0.55)) + "px");
+}
+
 function renderBuffUI() {
   if (!elements.buffBar || !elements.buffDetailsList) return;
   const activeBuffs = getActiveBuffs(
@@ -908,6 +925,7 @@ function renderBuffUI() {
     buffDisplayExpandedTimeout = null;
     document.body.classList.remove("buff-display-expanded");
     document.body.style.removeProperty("--buff-display-top-space");
+    updateBuffHudLayout();
     renderBuffList(displayBuffs, activeBuffs);
     renderBuffDetails(displayBuffs, activeBuffs);
     return;
@@ -962,12 +980,7 @@ function renderBuffUI() {
     elements.buffBar.append(more);
   }
   if (!showAllBuffs) document.body.classList.remove("buff-display-expanded");
-  const availableWidth = Math.min(360, window.innerWidth - 16);
-  const columns = Math.max(1, Math.min(5, Math.floor((availableWidth - 16 + 7) / 61)));
-  const tileCount = displayedBuffs.length + (hasMore ? 1 : 0);
-  const estimatedHeight = Math.ceil(tileCount / columns) * 61 + 16;
-  document.body.style.setProperty("--buff-display-top-space",
-    Math.min(estimatedHeight + 12, Math.round(window.innerHeight * 0.55)) + "px");
+  updateBuffHudLayout();
 
   renderBuffList(displayBuffs, activeBuffs);
   renderBuffDetails(displayBuffs, activeBuffs);
@@ -3582,7 +3595,7 @@ function recordDestroyedBlock(block, { countForDailyQuest = false } = {}) {
         const completedNames = questProgress.completedQuests.map(quest => quest.type === "block" ? quest.blockName : quest.tagName + " Blocks");
         showToast("notice", "Daily Quest completed: " + completedNames.join(", ") + ". Claim your reward in Daily Quest.");
       }
-      if (activeMorePage === "quest") renderDailyQuests();
+      if (document.querySelector("#drawer-quest")?.open) renderDailyQuests();
     }
   }
 
@@ -3699,9 +3712,9 @@ function setEncyclopediaView(view = "menu") {
 }
 
 function setMorePage(page = "menu") {
-  const pages = ["menu", "settings", "encyclopedia", "account", "quest"];
+  const pages = ["menu", "settings", "encyclopedia", "account"];
   activeMorePage = pages.includes(page) ? page : "menu";
-  const titles = { menu: "More", settings: "Setting", encyclopedia: "Encyclopedia", account: "Google Account", quest: "Daily Quest" };
+  const titles = { menu: "More", settings: "Setting", encyclopedia: "Encyclopedia", account: "Google Account" };
   elements.moreTitle.textContent = titles[activeMorePage];
   elements.moreBack.hidden = activeMorePage === "menu";
   elements.moreMenu.hidden = activeMorePage !== "menu";
@@ -3711,7 +3724,6 @@ function setMorePage(page = "menu") {
   if (activeMorePage === "settings") renderGameSettings();
   if (activeMorePage === "account") refreshManualSaveSlots();
   if (activeMorePage === "encyclopedia") setEncyclopediaView("menu");
-  if (activeMorePage === "quest") renderDailyQuests();
   elements.morePanel.scrollTop = 0;
 }
 
@@ -4306,6 +4318,7 @@ function setActivePanel(panelName) {
     button.setAttribute("aria-expanded", String(isOpen));
   });
   applyAllPanelLayouts();
+  updateBuffHudLayout();
   if (activePanels.has("inventory")) renderInventory();
   if (activePanels.has("map")) renderMap();
   if (activePanels.has("gear")) renderGear();
@@ -4323,6 +4336,7 @@ function closeActivePanel() {
   localStorage.setItem(WORKBENCH_OPEN_KEY, "false");
   elements.navPanels.forEach(panel => { panel.hidden = true; panel.setAttribute("aria-hidden", "true"); });
   elements.navButtons.forEach(button => { button.classList.remove("is-selected"); button.setAttribute("aria-expanded", "false"); });
+  updateBuffHudLayout();
 }
 
 elements.itemHotbarSlots?.addEventListener("click", event => {
@@ -4746,6 +4760,65 @@ document.querySelector("#auto-crafting-artifact-toggle")?.addEventListener("clic
   persistGameProgress();
   if(gameSettings.autoCraftingArtifact)runAutoCraftingArtifacts();
 });
+const gameDrawerOverlay = document.querySelector("#game-drawer-overlay");
+const gameDrawer = document.querySelector("#game-drawer");
+const gameDrawerToggle = elements.menuDrawerToggle;
+let gameDrawerCloseTimer = null;
+
+function openGameDrawer() {
+  if (!gameDrawerOverlay || !gameDrawer) return;
+  if (gameDrawerCloseTimer !== null) window.clearTimeout(gameDrawerCloseTimer);
+  gameDrawerCloseTimer = null;
+  gameDrawerOverlay.hidden = false;
+  gameDrawerOverlay.setAttribute("aria-hidden", "false");
+  gameDrawerToggle?.setAttribute("aria-expanded", "true");
+  gameDrawerToggle?.setAttribute("aria-label", "Close game menu");
+  gameDrawerToggle?.setAttribute("title", "Close game menu");
+  document.body.classList.add("game-drawer-open");
+  window.requestAnimationFrame(() => {
+    // The Drawer may have been closed before this animation frame runs.
+    // Never let a stale opening frame restore the visible backdrop.
+    if (!gameDrawerOverlay.hidden && gameDrawerOverlay.getAttribute("aria-hidden") === "false") {
+      gameDrawerOverlay.classList.add("is-open");
+    }
+  });
+  gameDrawer.focus({ preventScroll: true });
+}
+
+function closeGameDrawer(restoreFocus = true) {
+  if (!gameDrawerOverlay || gameDrawerOverlay.hidden) return;
+  gameDrawerOverlay.classList.remove("is-open");
+  gameDrawerOverlay.setAttribute("aria-hidden", "true");
+  gameDrawerToggle?.setAttribute("aria-expanded", "false");
+  gameDrawerToggle?.setAttribute("aria-label", "Open game menu");
+  gameDrawerToggle?.setAttribute("title", "Open game menu");
+  document.body.classList.remove("game-drawer-open");
+  if (gameDrawerCloseTimer !== null) window.clearTimeout(gameDrawerCloseTimer);
+  gameDrawerCloseTimer = window.setTimeout(() => {
+    if (!gameDrawerOverlay.classList.contains("is-open")) gameDrawerOverlay.hidden = true;
+    gameDrawerCloseTimer = null;
+  }, 240);
+  if (restoreFocus) gameDrawerToggle?.focus({ preventScroll: true });
+}
+
+gameDrawerToggle?.addEventListener("click", () => {
+  if (gameDrawerOverlay?.hidden) openGameDrawer();
+  else closeGameDrawer();
+});
+document.querySelector("#game-drawer-close")?.addEventListener("click", () => closeGameDrawer());
+gameDrawerOverlay?.addEventListener("click", event => {
+  if (event.target === gameDrawerOverlay) closeGameDrawer();
+});
+document.querySelector("#drawer-quest")?.addEventListener("toggle", event => {
+  if (event.currentTarget.open) renderDailyQuests();
+});
+document.addEventListener("keydown", event => {
+  if (event.key !== "Escape" || !gameDrawerOverlay || gameDrawerOverlay.hidden) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  closeGameDrawer();
+}, true);
+
 function updateFullscreenToggle() {
   const button = elements.fullscreenToggle;
   if (!button) return;
@@ -4766,6 +4839,11 @@ if (elements.fullscreenToggle && !fullscreenIsSupported) {
   elements.fullscreenToggle.title = "Full Screen is not supported by this browser";
 }
 document.addEventListener("fullscreenchange", updateFullscreenToggle);
+const buffBarPositionObserver = typeof ResizeObserver === "function" && elements.buffBar
+  ? new ResizeObserver(updateBuffHudLayout)
+  : null;
+buffBarPositionObserver?.observe(elements.buffBar);
+window.addEventListener("resize", updateBuffHudLayout);
 elements.fullscreenToggle?.addEventListener("click", async () => {
   if (!fullscreenIsSupported) return;
   try {

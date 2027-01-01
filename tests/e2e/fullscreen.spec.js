@@ -48,15 +48,29 @@ test("Full Screen toggle is hidden while any main navigation panel is open", asy
   }
 });
 
-test("Full Screen control is positioned at the top-right opposite Buff Display", async ({ page }) => {
+test("Full Screen control sits below the compact Buff Display while the menu stays top-right", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
-  const position = await page.locator("#fullscreen-toggle").evaluate(button => {
-    const style = getComputedStyle(button);
-    const rect = button.getBoundingClientRect();
-    return { position: style.position, right: Math.round(window.innerWidth - rect.right), top: Math.round(rect.top) };
+  await page.addInitScript(() => {
+    localStorage.setItem("terra-beyond-settings", JSON.stringify({ sampleBuffs: true }));
   });
-  expect(position.position).toBe("fixed");
-  expect(position.right).toBe(8);
-  expect(position.top).toBeGreaterThanOrEqual(0);
+  await page.goto("/");
+  await expect(page.locator("#buff-bar")).toBeVisible();
+  const position = await page.evaluate(() => {
+    const full = document.querySelector("#fullscreen-toggle").getBoundingClientRect();
+    const buff = document.querySelector("#buff-bar").getBoundingClientRect();
+    const menu = document.querySelector("#menu-drawer-toggle").getBoundingClientRect();
+    return {
+      fullPosition: getComputedStyle(document.querySelector("#fullscreen-toggle")).position,
+      fullLeft: Math.round(full.left),
+      fullTop: Math.round(full.top),
+      buffBottom: Math.round(buff.bottom),
+      buffHeight: Math.round(buff.height),
+      menuRight: Math.round(window.innerWidth - menu.right),
+    };
+  });
+  expect(position.fullPosition).toBe("fixed");
+  expect(position.fullLeft).toBe(8);
+  expect(position.fullTop).toBeGreaterThanOrEqual(position.buffBottom + 7);
+  expect(position.buffHeight).toBeLessThanOrEqual(52);
+  expect(position.menuRight).toBe(8);
 });

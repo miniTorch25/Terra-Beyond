@@ -110,15 +110,21 @@ test("More menu keeps Google Account save and removes Backup and Delete actions"
   const optionColumns = await page.locator("#more-menu .more-option-list").evaluate(element => getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length);
   expect(optionColumns).toBe(2);
   await expect(page.locator("#more-menu .more-option-copy small")).toHaveCount(0);
-  await expect(page.locator("#more-menu .more-option")).toHaveCount(7);
+  await expect(page.locator("#more-menu .more-option")).toHaveCount(5);
   await expect(page.locator("#more-option-account")).toBeVisible();
   await expect(page.locator("#more-option-backup")).toHaveCount(0);
-  await expect(page.locator("#more-option-quest")).toBeEnabled();
-  await expect(page.locator("#more-option-quest")).not.toContainText("Coming Soon");
-  for (const id of ["achievement", "code-entry", "language"]) {
+  await expect(page.locator("#more-option-quest")).toHaveCount(0);
+  await expect(page.locator("#more-option-achievement")).toHaveCount(0);
+  for (const id of ["code-entry", "language"]) {
     await expect(page.locator("#more-option-" + id)).toBeDisabled();
     await expect(page.locator("#more-option-" + id)).toContainText("Coming Soon");
   }
+
+  await page.locator("#menu-drawer-toggle").click();
+  await expect(page.locator("#drawer-quest > summary")).toContainText("Quest");
+  await expect(page.locator("#drawer-achievement > summary")).toContainText("Achievement");
+  await expect(page.locator("#drawer-achievement .inventory-coming-soon")).toContainText("Coming Soon");
+  await page.locator("#menu-drawer-toggle").click();
 
   await page.locator("#more-option-settings").click();
   await expect(page.locator("#more-title")).toHaveText("Setting");

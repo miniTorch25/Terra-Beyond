@@ -3,6 +3,7 @@
 import "../artifact-hotbar.spec.js";
 import "../buffs.spec.js";
 import "../fullscreen.spec.js";
+import "../game-drawer.spec.js";
 import "../biome-navigation-colors.spec.js";
 import "../block-encyclopedia.spec.js";
 import "../damage-overlay.spec.js";
