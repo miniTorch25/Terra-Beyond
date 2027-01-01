@@ -31,6 +31,12 @@ test("Plains Natural and Crafted items use the requested order and shared folder
   assert.match(items.at(-1).origin, /Cotton Plant.*Sheep.*Coming Soon/);
 });
 
+test("Topaz Pick displays its Special Ability in the Inventory", () => {
+  const pick = getItemDetails("topaz_pick");
+  assert.equal(pick.name, "Topaz Pick");
+  assert.ok(pick.abilities.some(ability => /Hot.*175%/.test(ability)));
+});
+
 test("Tundra contains Sapphire with its other biome items and tools", () => {
   assert.deepEqual(TUNDRA_INVENTORY.item.Natural.map(({ id }) => id), ["sweet_berry", "snowball", "spruce_wood", "ice_shard", "sapphire"]);
   assert.deepEqual(TUNDRA_INVENTORY.tool.Crafted.map(({ id }) => id), ["ice_pick", "sapphire_pick"]);
