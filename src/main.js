@@ -4775,7 +4775,13 @@ function openGameDrawer() {
   gameDrawerToggle?.setAttribute("aria-label", "Close game menu");
   gameDrawerToggle?.setAttribute("title", "Close game menu");
   document.body.classList.add("game-drawer-open");
-  window.requestAnimationFrame(() => gameDrawerOverlay.classList.add("is-open"));
+  window.requestAnimationFrame(() => {
+    // The Drawer may have been closed before this animation frame runs.
+    // Never let a stale opening frame restore the visible backdrop.
+    if (!gameDrawerOverlay.hidden && gameDrawerOverlay.getAttribute("aria-hidden") === "false") {
+      gameDrawerOverlay.classList.add("is-open");
+    }
+  });
   gameDrawer.focus({ preventScroll: true });
 }
 
