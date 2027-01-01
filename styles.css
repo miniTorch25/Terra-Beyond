@@ -3050,3 +3050,68 @@ body.buff-display-expanded .game-shell {
   .buff-list-card, .buff-details-card { padding: 13px; max-height: 86vh; }
   .buff-list-item { padding: 9px; }
 }
+
+
+/* Full Screen toggle: opposite the floating Buff Display. */
+.fullscreen-toggle {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 8px);
+  right: 8px;
+  z-index: 46;
+  display: grid;
+  place-items: center;
+  width: 51px;
+  height: 51px;
+  padding: 0;
+  border: 1px solid #84968a;
+  border-radius: 12px;
+  background: linear-gradient(155deg, #26372df2, #18251ff2);
+  color: #f4f7f3;
+  box-shadow: 0 5px 18px #0008;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.fullscreen-toggle svg {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fullscreen-toggle:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.fullscreen-toggle:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+html:fullscreen {
+  min-height: 100%;
+  background: #101711;
+}
+html:fullscreen body {
+  min-height: 100%;
+  overscroll-behavior: none;
+}
+/* Keep both floating controls clear of every open navigation panel. */
+body:has(.navigation-panel:not([hidden])) .fullscreen-toggle {
+  display: none !important;
+}
+@media (max-width: 420px) {
+  .fullscreen-toggle {
+    width: 47px;
+    height: 47px;
+  }
+  .fullscreen-toggle svg {
+    width: 23px;
+    height: 23px;
+  }
+  /* Reserve the top-right corner for the Full Screen control. */
+  .buff-bar {
+    max-width: calc(100vw - 72px);
+  }
+}
