@@ -58,10 +58,10 @@ test("each Google Account keeps its own progress and sign out clears the current
     const key = "__tb_e2e_firestore_user_save:" + accountId;
     const accountSave = JSON.parse(localStorage.getItem(key));
     const startingBalance = accountSave.gameProgress.catalystBalance;
-    const accountBalance = startingBalance + 987654321;
-    accountSave.gameProgress.catalystBalance = accountBalance;
+    const legacyBalance = startingBalance + 987654321;
+    accountSave.gameProgress.catalystBalance = legacyBalance;
     localStorage.setItem(key, JSON.stringify(accountSave));
-    return { startingBalance, accountBalance };
+    return { startingBalance, accountBalance: 9_999 };
   }, firstUid);
 
   await emitAuthUser(page, {
@@ -69,7 +69,7 @@ test("each Google Account keeps its own progress and sign out clears the current
     displayName: "Test Player",
     email: "test@example.com",
   });
-  await expect(page.locator("#cloud-account-status")).toContainText("loaded");
+  await expect(page.locator("#cloud-account-status")).toContainText("up to date");
   await expect(page.locator("#ic-balance")).toHaveAttribute(
     "title",
     balances.accountBalance.toLocaleString("en-US") + " Infinity Catalyst",
@@ -160,10 +160,10 @@ test("switching to an account without a save never copies the previous account's
     const key = "__tb_e2e_firestore_user_save:" + accountId;
     const accountSave = JSON.parse(localStorage.getItem(key));
     const startingBalance = accountSave.gameProgress.catalystBalance;
-    const accountBalance = startingBalance + 987654321;
-    accountSave.gameProgress.catalystBalance = accountBalance;
+    const legacyBalance = startingBalance + 987654321;
+    accountSave.gameProgress.catalystBalance = legacyBalance;
     localStorage.setItem(key, JSON.stringify(accountSave));
-    return { startingBalance, accountBalance };
+    return { startingBalance, accountBalance: 9_999 };
   }, firstUid);
 
   await emitAuthUser(page, {
@@ -171,7 +171,7 @@ test("switching to an account without a save never copies the previous account's
     displayName: "Test Player",
     email: "test@example.com",
   });
-  await expect(page.locator("#cloud-account-status")).toContainText("loaded");
+  await expect(page.locator("#cloud-account-status")).toContainText("up to date");
   await expect(page.locator("#ic-balance")).toHaveAttribute(
     "title",
     balances.accountBalance.toLocaleString("en-US") + " Infinity Catalyst",

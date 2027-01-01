@@ -21,7 +21,7 @@
     </div>
   </section>
   <div id="game-app-content" inert aria-hidden="true">
-  <button class="ic-balance" type="button" aria-label="Infinity Catalyst balance. Tap to show the full amount" aria-pressed="false"><span class="ic-symbol">✧</span><span id="ic-balance">100M</span><small>IC</small></button>
+  <button class="ic-balance" type="button" aria-label="Infinity Catalyst balance. Tap to show the full amount" aria-pressed="false"><span class="ic-symbol">✧</span><span id="ic-balance">150</span><small>IC</small></button>
   <div class="buff-bar" id="buff-bar" role="group" aria-label="Active Buffs" hidden></div>
   <button class="fullscreen-toggle" id="fullscreen-toggle" type="button" aria-label="Enter full screen" aria-pressed="false" title="Enter full screen">
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
@@ -694,8 +694,8 @@
     <article class="duplicate-confirm-card" role="dialog" aria-modal="true" aria-labelledby="duplicate-title">
       <h2 id="duplicate-title">Confirm Duplicate</h2>
       <div class="duplicate-item-preview"><img id="duplicate-item-image" src="" alt=""><strong id="duplicate-item-name"></strong></div>
-      <p id="duplicate-message">Spend 1 IC to receive 20 additional items?</p>
-      <p class="duplicate-cost">Cost: <strong>1 IC</strong> · Receive: <strong>20</strong></p>
+      <p id="duplicate-message">Spend 1 IC to receive 10 additional items?</p>
+      <p class="duplicate-cost">Cost: <strong id="duplicate-cost-value">1 IC</strong> · Receive: <strong id="duplicate-amount-value">10</strong></p>
       <div class="duplicate-actions">
         <button id="duplicate-cancel-button" type="button">Cancel</button>
         <button id="duplicate-confirm-button" type="button">Confirm</button>
@@ -712,6 +712,6 @@
     <button class="menu-button" id="map-open" type="button" data-nav-target="map" aria-label="Open Map" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⌖</span><span>Map</span></button>
   </nav>
   </div>
-  <script type="module" src="./src/main.js?v=daily-quests-20270101"></script>
+  <script type="module" src="./src/main.js?v=ic-biome-duplicate-rebalance-20270101"></script>
 </body>
 </html>
