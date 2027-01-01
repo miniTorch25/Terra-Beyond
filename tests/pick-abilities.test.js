@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, mineBlock, randomBlock, detonateDynamite } from "../src/game.js";
-import { getPickAbilityDamage, getPickSpawnRates, applyPickDropAbilities, canPickInstantlyBreak, hasPickBuffResistance } from "../src/pick-abilities.js";
+import { getPickAbilityDamage, getPickHotDamageMultiplier, getPickSpawnRates, applyPickDropAbilities, canPickInstantlyBreak, hasPickBuffResistance, normalizeEquippedPickIds, PICK_ABILITY_DESCRIPTIONS } from "../src/pick-abilities.js";
 import { advanceBuffState, getActiveBuffs, getMiningCooldownMs } from "../src/buffs.js";
 
 test("Pick abilities can be combined across all equipped Pick slots", () => {
@@ -18,6 +18,16 @@ test("Sharp Stone applies to every Wood-tagged block, including non-Plains wood"
   const jungle = BLOCKS_BY_BIOME.jungle.find(block => block.id === "jungle_log");
   assert.equal(getPickAbilityDamage(2, spruce, ["sharp_stone"], () => 1), 2 + spruce.maxHp * 0.1);
   assert.equal(getPickAbilityDamage(2, jungle, ["sharp_stone"], () => 1), 2 + jungle.maxHp * 0.1);
+});
+
+test("Topaz Pick neutralizes Hot penalty and adds 175% Block Damage only while Hot is active", () => {
+  assert.ok(normalizeEquippedPickIds(["topaz_pick"]).includes("topaz_pick"));
+  assert.match(PICK_ABILITY_DESCRIPTIONS.topaz_pick, /Hot.*175%/);
+  assert.equal(getPickHotDamageMultiplier(35, ["topaz_pick"]), 2.75);
+  assert.equal(getPickHotDamageMultiplier(90, ["topaz_pick"]), 2.75);
+  assert.equal(getPickHotDamageMultiplier(0, ["topaz_pick"]), 1);
+  assert.equal(getPickHotDamageMultiplier(35, []), 0.65);
+  assert.equal(getPickHotDamageMultiplier(90, []), 0.1);
 });
 
 test("Sapphire Pick shifts exactly ten spawn-rate points without changing total probability", () => {
