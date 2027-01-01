@@ -13,6 +13,7 @@ test("Menu button opens a right-side Drawer and the left-side backdrop closes it
   await toggle.click();
   await expect(drawer).toBeVisible();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(drawer).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
 
   const leftGap = await drawer.evaluate(element => Math.round(element.getBoundingClientRect().left));
   expect(leftGap).toBeGreaterThan(0);
