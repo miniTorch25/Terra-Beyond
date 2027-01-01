@@ -1,3 +1,9 @@
+export function formatRecipeDetailQuantity(perCraft, multiplier, total, owned, showMultiplier = false) {
+  return showMultiplier
+    ? String(perCraft) + ' (× ' + String(multiplier) + ' = ' + String(total) + ') / ' + String(owned)
+    : String(perCraft) + ' / ' + String(owned);
+}
+
 export function renderRecipeCard(recipe, {
   can,
   status,
