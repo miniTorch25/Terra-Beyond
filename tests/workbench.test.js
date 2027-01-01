@@ -28,6 +28,14 @@ test("Rock Pick and Emerald Pick can be crafted without preceding Picks",()=>{co
 test("Emerald Pick consumes exactly its materials without requiring Rock Pick",()=>{const r=craftRecipe(unlocked(),invWith({oak_planks:1,emerald:6,item_grass:5}),"emerald_pick");assert.equal(r.success,true);for(const id of ["oak_planks","emerald","item_grass"])assert.equal(r.inventoryState.counts[id],0);});
 test("Recipes require unlocked table and prevent duplicate unique crafts",()=>{assert.equal(craftRecipe(createWorkbenchState(),invWith({cobble_rock:2}),"sharp_stone").reason,"station-locked");assert.equal(craftRecipe(unlocked(),invWith({cobble_rock:2,sharp_stone:1}),"sharp_stone").reason,"already-owned");});
 
+test("Crafting Table ingredient detail formats base, optional multiplier total, and owned count",async()=>{
+  const {formatRecipeDetailQuantity}=await import("../src/workbench-ui.js");
+  assert.equal(formatRecipeDetailQuantity(5,1,5,50,false),"5 / 50");
+  assert.equal(formatRecipeDetailQuantity(5,5,25,50,true),"5 (× 5 = 25) / 50");
+  assert.equal(formatRecipeDetailQuantity(12,25,300,128,true),"12 (× 25 = 300) / 128");
+  assert.equal(formatRecipeDetailQuantity(5,5,25,10,false),"5 / 10");
+});
+
 test("Crafting recipe cards show material icons, requirement icons, and adaptive names",async()=>{
   const {renderRecipeCard}=await import("../src/workbench-ui.js");
   const recipe={id:"test_recipe",name:"Nickel Alloy Pick",image:"./sprites/test-result.png",flavorText:"A sample result.",materials:{wood_scrap:2},requirements:{sharp_stone:1}};
