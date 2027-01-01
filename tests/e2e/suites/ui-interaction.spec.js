@@ -7,6 +7,7 @@ import "../biome-navigation-colors.spec.js";
 import "../block-encyclopedia.spec.js";
 import "../damage-overlay.spec.js";
 import "../duplicate-click-mode.spec.js";
+import "../daily-quests.spec.js";
 import "../equipment-damage-details.spec.js";
 import "../infinity-catalyst-duplicate.spec.js";
 import "../ic-biome-theme.spec.js";
