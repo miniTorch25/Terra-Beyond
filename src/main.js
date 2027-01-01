@@ -3385,6 +3385,7 @@ async function performPrestige() {
   const biomeProgress = createPrestigeBiomeReset();
   currentBiomeId = biomeProgress.currentBiomeId;
   currentSubbiomeId = null;
+  burningBlockId = null;
   unlockedSubbiomeIds.clear();
   unlockedBiomeIds.clear();
   biomeProgress.unlockedBiomeIds.forEach(id => unlockedBiomeIds.add(id));
@@ -3649,10 +3650,11 @@ function renderBlockEncyclopedia() {
     .filter(biome => Array.isArray(BLOCKS_BY_BIOME[biome.id]) && BLOCKS_BY_BIOME[biome.id].length)
     .map(biome => {
       const biomeBlocks = BLOCKS_BY_BIOME[biome.id] || [];
-      const riverBlocks = biome.id === "plains"
-        ? Object.values(BLOCKS_BY_SUBBIOME).flat().filter(block => !biomeBlocks.some(entry => entry.id === block.id))
-        : [];
-      const blocks = [...biomeBlocks, ...riverBlocks];
+      const subbiomeBlocks = SUBBIOMES
+        .filter(subbiome => subbiome.biomeId === biome.id)
+        .flatMap(subbiome => BLOCKS_BY_SUBBIOME[subbiome.id] || [])
+        .filter(block => !biomeBlocks.some(entry => entry.id === block.id));
+      const blocks = [...biomeBlocks, ...subbiomeBlocks];
       const locked = !unlockedBiomeIds.has(biome.id);
       const rows = chunkItems(blocks, 9).map(row => '<div class="item-row">' + row.map(block => {
         const destroyedCount = getDestroyedBlockCount(block.id);
@@ -4193,6 +4195,7 @@ async function deleteAllGameProgress() {
     localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
     sessionStorage.removeItem("terra-beyond-reset-game-session");
 
+    burningBlockId = null;
     state = createInitialState(Math.random, "plains", null, normalizeEquippedPickIds(equipmentState.tool || []));
     currentBiomeId = "plains";
     currentSubbiomeId = null;
@@ -4637,6 +4640,7 @@ function finishArtifactDrag(event, cancelled = false, forceUse = false) {
   const result = useOmnidrawSyringe(state, drag.itemId, Math.random, 30);
   if (result.success && result.blockConsumed) {
     recordDestroyedBlock(state.block);
+    burningBlockId = null;
     state = createInitialState(Math.random, currentBiomeId, null, normalizeEquippedPickIds(equipmentState.tool || []));
     const collectedDrops = result.drops.map(drop => drop.itemId === "liquid_poison"
       ? { ...drop, amount: applyLiquidYieldMultiplier(drop.amount, getSkillBonuses().liquidYieldMultiplier) }

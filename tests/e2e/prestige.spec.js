@@ -2,8 +2,8 @@ import { test, expect, navigateToCategory } from "./fixtures.js";
 
 const DISCOVERY_BLOCKS = {
   plains: ["grass", "pumpkin_block", "oak_log", "cobblestone", "emerald_ore", "sugar_cane_crops", "clay"],
-  tundra: ["berry_bush", "snow", "ice_block", "spruce_log", "sapphire_ore"],
-  cave: ["stone_block", "coal_ore", "copper_ore", "iron_ore", "lead_ore"],
+  tundra: ["berry_bush", "snow", "ice_block", "spruce_log", "sapphire_ore", "budding_permafrost", "frozen_cobblestone", "sapphire_ore_frozen", "permafrost_core_ore", "cthonic_ice_ore"],
+  cave: ["gravel", "stone_block", "coal_ore", "copper_ore", "iron_ore", "lead_ore"],
   deep_caverns: ["deepslate_block", "lapis_ore", "gold_ore", "tungsten_ore", "diamond_ore"],
   desert: ["sand_block", "cactus_block", "sandstone_block", "suspicious_sand", "topaz_ore"],
   jungle: ["jungle_log", "spike_trap_block", "peat_block", "nickel_ore", "jade_ore", "titanium_ore", "manganese_ore"],

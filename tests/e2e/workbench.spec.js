@@ -122,7 +122,7 @@ test("Show Crafted Recipe keeps crafted tools at the bottom and persists",async(
  await selectWorkbenchPage(page,"crafting_table");
  await page.locator('[data-craft-category="tool"]').click();
  const cards=page.locator("#workbench-recipes .recipe-card");
- await expect(cards).toHaveCount(4);
+ await expect(cards).toHaveCount(5);
  await expect(cards.first()).not.toHaveAttribute("data-recipe","sharp_stone");
  await expect(cards.last()).toHaveAttribute("data-recipe","sharp_stone");
  await expect(cards.last().locator(".recipe-card-action")).toBeDisabled();

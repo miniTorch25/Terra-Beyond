@@ -89,12 +89,28 @@ test("all requested upcoming sub-biomes appear under the correct parent as Comin
       const row = parent.locator('[data-subbiome-row="' + ids[index] + '"]');
       await expect(row).toContainText(names[index]);
       const action = parent.locator('[data-subbiome-action="' + ids[index] + '"]');
-      await expect(action).toHaveText("Coming Soon");
-      await expect(action).toBeDisabled();
+      const activeFrozenCave = ids[index] === "tundra_frozen_cave";
+      if (activeFrozenCave) {
+        await expect(action).toHaveText("Unlock parent biome first");
+        await expect(action).toBeDisabled();
+      } else {
+        await expect(action).toHaveText("Coming Soon");
+        await expect(action).toBeDisabled();
+      }
 
       await parent.locator('[data-subbiome-info="' + ids[index] + '"]').click();
       await expect(page.locator("#biome-detail-name")).toHaveText(names[index]);
-      await expect(page.locator("#biome-detail-coming-soon")).toBeVisible();
+      if (activeFrozenCave) {
+        await expect(page.locator("#biome-detail-coming-soon")).toBeHidden();
+        await expect(page.locator("#biome-detail-status")).toHaveText("Unlock");
+        const spawn = page.locator("#biome-detail-spawn");
+        for (const [name, rate] of [["Budding Permafrost","40%"],["Frozen Cobblestone","25%"],["Sapphire Ore","18%"],["Permafrost Core Ore","12%"],["Cthonic Ice Ore","5%"]]) {
+          await expect(spawn).toContainText(name);
+          await expect(spawn).toContainText(rate);
+        }
+      } else {
+        await expect(page.locator("#biome-detail-coming-soon")).toBeVisible();
+      }
       await page.locator("#biome-detail-close").click();
     }
   }
