@@ -188,12 +188,11 @@
 .recipe-detail-status[data-state="crafted"]{border-color:#8a8056;color:#e5d9a7}
 .recipe-detail-section{padding-top:9px;border-top:1px solid #405744}
 .recipe-detail-cost-list{display:grid;gap:4px;margin-top:6px}
-.recipe-detail-cost-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px;border:1px solid #405744;border-radius:7px;background:#1a2a20}
+.recipe-detail-cost-row{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:8px;padding:6px;border:1px solid #405744;border-radius:7px;background:#1a2a20}
 .recipe-detail-cost-row>img{width:30px;height:30px;object-fit:contain;image-rendering:pixelated}
 .recipe-detail-cost-copy{display:flex;min-width:0;flex-direction:column;gap:3px}
 .recipe-detail-cost-copy strong{overflow-wrap:anywhere;color:#edf4ec;font-size:11px}
 .recipe-detail-cost-copy small{color:#a9bda6;font-size:9px;line-height:1.35}
-.recipe-detail-cost-row>b{color:#d7e8c9;font-size:11px;white-space:nowrap}
 .recipe-detail-cost-row.is-insufficient{border-color:#74554e}
 .recipe-detail-cost-row.is-insufficient .recipe-detail-cost-copy small{color:#e2a59a}
 .recipe-detail-empty{margin:7px 0 0;color:#9fb39b;font-size:10px}
