@@ -3903,6 +3903,7 @@ async function handleManualLoad(slotId, button) {
     pendingLegacySave = null;
     cloudConflict.hidden = true;
     applyCloudSaveToGame(result.save);
+    ensureDailyQuestState();
     persistGameProgress({ flush: true });
     if (status) status.textContent = "Loaded from " + (result.source === "cloud" ? "Google Cloud." : "this device.");
     refreshManualSaveSlots();
@@ -4018,6 +4019,7 @@ document.querySelector("#cloud-use-remote").addEventListener("click", () => {
   try {
     applyCloudSaveToGame(pendingCloudSave);
     useCloudSave(pendingCloudSave);
+    const generatedDailyQuests = ensureDailyQuestState();
     backupAutoSaveLocally(pendingCloudSave);
     backupCloudSaveLocally(pendingCloudSave);
     clearGuestCloudBackup();
@@ -4026,6 +4028,7 @@ document.querySelector("#cloud-use-remote").addEventListener("click", () => {
     pendingCloudSave = null;
     pendingLegacySave = null;
     cloudConflict.hidden = true;
+    if (generatedDailyQuests) persistGameProgress({ flush: true });
     setCloudStatus("Cloud Save loaded into the current game session.", "saved");
   } catch (error) {
     setCloudStatus(error instanceof Error ? error.message : "Could not load the Cloud Save.", "error");
@@ -4040,10 +4043,12 @@ document.querySelector("#cloud-import-legacy").addEventListener("click", async (
     applyCloudSaveToGame(pendingLegacySave);
     localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
     useCloudSave(pendingLegacySave);
+    const generatedDailyQuests = ensureDailyQuestState();
     persistPendingSkillTreeMigration();
     pendingLegacySave = null;
     pendingCloudSave = null;
     cloudConflict.hidden = true;
+    if (generatedDailyQuests) persistGameProgress({ flush: true });
     setCloudStatus("The previous device save was saved to Google Cloud.", "saved");
   } catch (error) { setCloudStatus(error instanceof Error ? error.message : "Could not save the previous device progress.", "error"); }
   finally { button.disabled = false; }
@@ -4146,6 +4151,7 @@ async function deleteAllGameProgress() {
     pendingSkillTreeMigration = false;
     destroyedBlockCounts = {};
     dailyQuestState = null;
+    ensureDailyQuestState();
     discoveredBlockIds.clear();
     workbenchState = createWorkbenchState();
     furnaceState = createFurnaceState();
