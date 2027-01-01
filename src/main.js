@@ -4151,11 +4151,11 @@ async function deleteAllGameProgress() {
     pendingSkillTreeMigration = false;
     destroyedBlockCounts = {};
     dailyQuestState = null;
-    ensureDailyQuestState();
     discoveredBlockIds.clear();
     workbenchState = createWorkbenchState();
     furnaceState = createFurnaceState();
     equipmentState = createEquipmentState();
+    ensureDailyQuestState();
     itemHotbarState = createItemHotbarState();
     artifactAbilityState = createArtifactAbilityState();
     equippedToolId = null;
