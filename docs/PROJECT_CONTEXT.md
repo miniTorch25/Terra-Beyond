@@ -186,15 +186,26 @@ The Furnace replaced the former separate Alloy Smelter station.
 - The existing save fields `multiPrestigePenaltyBiomeId` and `multiPrestigeDiscoveryMultiplier` persist Curse state for backward compatibility. Both reset when the target biome is unlocked. Other Buffs remain temporary session state.
 - Buff gameplay calculations live in `src/buffs.js`; orchestration and the indicator/details UI live in `src/main.js`. Keep unit tests in `tests/buffs.test.js` and include new Browser Tests in `tests/e2e/suites/ui-interaction.spec.js`.
 
+## Daily Quest system
+
+- The More → Quest page contains five randomized Daily Quests per Asia/Bangkok calendar day. Main Quest remains Coming Soon.
+- Candidate tasks are generated only from unlocked main Biomes and unlocked playable Sub-biomes. A task targets either one specific block or a Block Tag in its source biome/sub-biome. A destroyed block advances a task only when the block belongs to that source (including shared blocks whose `biomeTags` include the source ID).
+- Each day has five shared rerolls. Rerolls replace one unfinished quest, preserve the other four, and cannot replace a completed quest. The limit resets at 00:00 Asia/Bangkok time.
+- Per-block target calculation: `B = ceil(20 + 0.8 × S)` where `S` is the effective Spawn Rate percentage; `H = ceil(HP / D)` where `HP` is block maximum HP and `D` is the player's calculated Block Damage; `N = max(1, ceil(B / sqrt(H)))`. The 20–100 range applies to the base count; HP relative to Block Damage can reduce the final target below 20. For Block Tag tasks, Spawn Rate is summed and estimated hits use the spawn-rate-weighted average of the matching blocks' required hits.
+- Quest generation uses Spawn Rates after equipped Sapphire/Obsidian Pick modifiers. Block Damage includes equipped Tool/Sword and persistent Skill Tree bonuses plus deterministic Pick damage effects. Critical hits, random Pick procs, and temporary Buff penalties are excluded. The generated target is saved and does not change when equipment changes; rerolling recalculates the replacement using current values.
+- Reward formula: `min(10, max(1, ceil(N / 10)))` IC. The reward is granted automatically exactly once when the quest becomes complete. There is no additional five-quest completion bonus.
+- `dailyQuestState` is part of the normal game save and therefore persists through local, Recovery, manual, and Cloud saves. A new set is generated when the saved Bangkok day key differs from the current day key.
+- Daily Quest logic and calculation live in `src/daily-quests.js`; UI/orchestration and IC rewards live in `src/main.js`. Keep unit tests in `tests/suites/daily-quests.test.js` and Browser Tests in `tests/e2e/daily-quests.spec.js`, imported by `ui-interaction.spec.js`.
+
 ## Cloud Save and local preferences
 
-- Gameplay progress is stored in Cloud Firestore for the signed-in Google Account. The cloud save includes biome/block state, unlocks, inventory, world drops (30-second lifetime) and remaining lifetime, IC, Workbench station/recipe state, equipment, six Item Hotbar item-ID assignments (including slots whose inventory count is zero), Furnace state, Prestige, Skill Tree levels/points, and Artifact charges/cooldowns.
+- Gameplay progress is stored in Cloud Firestore for the signed-in Google Account. The cloud save includes biome/block state, unlocks, inventory, world drops (30-second lifetime) and remaining lifetime, IC, Daily Quest tasks/progress/reward and reroll count, Workbench station/recipe state, equipment, six Item Hotbar item-ID assignments (including slots whose inventory count is zero), Furnace state, Prestige, Skill Tree levels/points, and Artifact charges/cooldowns.
 - A recovery snapshot is written synchronously to LocalStorage after progress changes, scoped to the signed-in UID or the `guest` session. Startup compares its `savedAt` with the account Cloud Save and presents a reconciliation choice when the local snapshot is newer. This protects progress across reloads and sign-in redirects; the recovery copy remains device-local and is not a substitute for Cloud Save.
 - Cloud writes use a monotonically increasing `revision` and Firestore transactions. If another tab/device has written a newer revision, the stale writer is blocked and the player is asked to keep the current session or load the newer Cloud Save.
 - `firestore.rules` restricts document reads/writes to `users/{uid}` where `request.auth.uid == uid`; `firebase.json` and `.firebaserc` configure the `terra-beyond` project. These rules must still be deployed to Firebase before they protect the live database; committing the rules file alone does not activate it.
 - Legacy LocalStorage game saves migrate to the signed-in account's Cloud Save. If a local save and account save conflict, preserve the explicit reconciliation choice.
 - `Save Game Now` is the only manual game-progress save action. The former Backup and Delete / Download Backup / Restore Backup interface is intentionally removed.
-- Save schema or migration changes must include tests for restoring old saves, preserving inventory, Furnace queue/fuel state, and account-session boundaries.
+- Save schema or migration changes must include tests for restoring old saves, preserving inventory, Furnace queue/fuel state, Daily Quest progress/reward state, and account-session boundaries.
 
 ## Reviewed follow-up items and platform constraints
 

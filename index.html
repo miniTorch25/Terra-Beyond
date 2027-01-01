@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#18251f">
   <title>Terra Beyond — Block Mining Prototype</title>
   <link rel="stylesheet" href="./biome-theme.css?v=20261224">
-  <link rel="stylesheet" href="./styles.css?v=buff-display-list-details-20261230">
+  <link rel="stylesheet" href="./styles.css?v=daily-quests-20270101">
   <link rel="stylesheet" href="./artifact-hotbar.css?v=dynamite-count-position-20261201">
   <link rel="stylesheet" href="./item-hotbar.css?v=item-hotbar-unequip-20261218">
 <link rel="stylesheet" href="./workbench.css?v=furnace-warm-status-20261230">
@@ -303,9 +303,10 @@
           <span class="more-option-copy"><strong>Google Account</strong></span>
           <span class="more-option-arrow" aria-hidden="true">›</span>
         </button>
-        <button class="more-option" id="more-option-quest" type="button" data-more-page="quest" disabled>
+        <button class="more-option" id="more-option-quest" type="button" data-more-page="quest">
           <span class="more-option-icon" aria-hidden="true">⚑</span>
-          <span class="more-option-copy"><strong>Quest</strong><span class="more-option-status">Coming Soon</span></span>
+          <span class="more-option-copy"><strong>Quest</strong></span>
+          <span class="more-option-arrow" aria-hidden="true">›</span>
         </button>
         <button class="more-option" id="more-option-achievement" type="button" data-more-page="achievement" disabled>
           <span class="more-option-icon" aria-hidden="true">🏆</span>
@@ -325,6 +326,21 @@
           <span class="more-option-arrow" aria-hidden="true">›</span>
         </button>
       </div>
+    </div>
+
+    <div class="more-page daily-quest-page" data-more-content="quest" hidden>
+      <p class="more-page-intro">Complete five Daily Quests by destroying blocks. Each completed quest awards IC automatically. Quests and rerolls reset at midnight (Asia/Bangkok).</p>
+      <section class="more-section daily-quest-section" aria-labelledby="daily-quest-section-title">
+        <div class="daily-quest-toolbar">
+          <div><h3 id="daily-quest-section-title">Today's Daily Quests</h3><p>Complete each task to receive its IC reward.</p></div>
+          <span id="daily-quest-reroll-count" class="daily-quest-reroll-count" aria-live="polite">Rerolls remaining: 5/5</span>
+        </div>
+        <div class="daily-quest-list" id="daily-quest-list" aria-live="polite"></div>
+      </section>
+      <section class="more-section main-quest-section" id="main-quest-coming-soon" aria-labelledby="main-quest-title">
+        <div class="more-section-heading"><span class="more-section-icon" aria-hidden="true">⚑</span><div><h3 id="main-quest-title">Main Quest</h3><p>Long-term story progression and objectives.</p></div></div>
+        <div class="inventory-coming-soon" role="status"><strong>Coming Soon</strong></div>
+      </section>
     </div>
 
     <div class="more-page" data-more-content="account" hidden>
@@ -696,6 +712,6 @@
     <button class="menu-button" id="map-open" type="button" data-nav-target="map" aria-label="Open Map" aria-expanded="false"><span class="menu-icon" aria-hidden="true">⌖</span><span>Map</span></button>
   </nav>
   </div>
-  <script type="module" src="./src/main.js?v=buff-display-list-details-20261230"></script>
+  <script type="module" src="./src/main.js?v=daily-quests-20270101"></script>
 </body>
 </html>

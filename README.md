@@ -12,6 +12,12 @@ Skill Tree v3 records the actual SP paid for each purchased rank. Version 2 save
 
 Before every implementation, bug fix, or content update, read [`docs/PROJECT_CONTEXT.md`](docs/PROJECT_CONTEXT.md) together with this README. Then inspect the latest source files, related tests, and GitHub Actions status on `main`. Keep the context guide updated whenever a compatibility rule, design decision, or balance value changes.
 
+## Daily Quests
+
+The More → Quest page offers five randomized Daily Quests from unlocked Biomes and Sub-biomes. Tasks are either a specific Block or a Block Tag; destroying matching blocks advances progress. Players can reroll up to five unfinished quests per day. Completed quests cannot be rerolled. Daily tasks and rerolls reset at 00:00 Asia/Bangkok time, and progress is saved with the game.
+
+Each quest awards IC automatically when completed. The reward scales with its required block count and is capped at 10 IC per quest. The target count uses the block's Spawn Rate and the player's current Block Damage: a higher spawn rate increases the base count, while a block that takes more hits to break reduces it. Main Quest remains Coming Soon.
+
 ## Player Buffs
 
 The Buff system is active from the beginning of a new game and is independent of Skill Tree unlocks. The top-left indicator shows up to three Buff icons with a `+N` count for additional effects; pressing anywhere on the frame opens the complete details list. Current effects include Warm, Heat, Freezing, Hot, Suffocation, Peaceful, and Curse of Regressions. Peaceful reduces Artifact cooldown duration by 25% for ten seconds and stacks with Skill Tree cooldown reductions. Curse of Regressions is granted by Multi-Prestige batches of 2 or more, applies Block Damage -25% and Encyclopedia SP × the batch count, and is removed when the latest eligible biome is unlocked. Its levels are I–IV (2→I, 3→II, 4→III, 5→IV).

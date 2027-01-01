@@ -12,18 +12,19 @@ import { renderRecipeCard } from "./workbench-ui.js?v=crafting-card-single-cost-
 import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, setAutoEquipment } from "./equipment.js?v=item-tags-system-20261224";
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState } from "./artifact-abilities.js?v=skill-upgrade-system-restored-20261220";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js?v=artifact-pin-ui-20261223";
-import { getPickAbilityDamage, normalizeEquippedPickIds } from "./pick-abilities.js?v=pick-special-abilities-20261225";
+import { getPickAbilityDamage, getPickSpawnRates, normalizeEquippedPickIds } from "./pick-abilities.js?v=pick-special-abilities-20261225";
+import { generateDailyQuestState, getDailyQuestDayKey, normalizeDailyQuestState, progressDailyQuestState, rerollDailyQuest, DAILY_QUEST_REROLL_LIMIT } from "./daily-quests.js?v=daily-quests-20270101";
 import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=cloud-save-recovery-20261224";
 import { createItemHotbarState, isItemHotbarItem, setItemHotbarSlot, removeItemHotbarSlot, getNextAutoItemHotbarSlotIndex, renderItemHotbar } from "./item-hotbar.js?v=item-tags-system-20261224";
 import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, getLiquidSourceCoverageBounds, isPointWithinLiquidSourceArea, applyLiquidYieldMultiplier } from "./liquid-system.js?v=liquid-yield-sync-20261202";
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
 import { loadSettings, saveSettings } from "./settings.js?v=buff-sample-setting-20261230";
 import { PANEL_NAMES, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=unified-furnace-20261204";
-import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=curse-encyclopedia-expiration-20261229";
+import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=daily-quests-20270101";
 import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, getSkillNodeResetPreview, refundSkillNodePoints, upgradeSkill } from "./skill-tree.js?v=auto-artifact-crafting-20261223";
 import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown, getSkillPointRecoveryPreview, restoreMissingPrestigeSkillPoints } from "./skill-points.js?v=cloud-save-recovery-20261224";
 import { withTimeout } from "./async-timeout.js?v=cloud-action-timeout-20261224";
-import { prepareCloudSession, getLocalCloudBackup, backupAutoSaveLocally, backupCloudSaveLocally, clearGuestCloudBackup, listManualSaveSlots, saveManualSaveSlot, loadManualSaveSlot, ensureCloudRecoverySave, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, getAutoSaveCountdownMs, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=recovery-rules-and-countdown-20261226";
+import { prepareCloudSession, getLocalCloudBackup, backupAutoSaveLocally, backupCloudSaveLocally, clearGuestCloudBackup, listManualSaveSlots, saveManualSaveSlot, loadManualSaveSlot, ensureCloudRecoverySave, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, getAutoSaveCountdownMs, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=daily-quest-guest-save-20270101";
 import { hasItemTag, hasAnyItemTag, getInventoryCategoryTag } from "./item-tags.js?v=item-tags-system-20261224";
 import { getBlockTags } from "./block-tags.js?v=block-tags-20261225";
 import { getBiomeTags, getBiomeTagNames } from "./biome-tags.js?v=biome-tags-20261226";
@@ -402,6 +403,7 @@ let nextMiningAllowedAt = 0;
 let nextTungstenPickReadyAt = 0;
 let equippedToolId=null;
 let destroyedBlockCounts = {};
+let dailyQuestState = null;
 let discoveredBlockIds = new Set();
 function refreshSkillTreeProductionTimers(previousTreeState, nextTreeState) {
   const active = Number.isInteger(furnaceState.activeSlotIndex) ? furnaceState.queue[furnaceState.activeSlotIndex] : null;
@@ -429,6 +431,7 @@ function applyRestoredGameProgress(restoredGameProgress) {
   restoredGameProgress.unlockedSubbiomeIds.forEach(id => unlockedSubbiomeIds.add(id));
   inventoryState = restoredGameProgress.inventoryState;
   destroyedBlockCounts = restoredGameProgress.destroyedBlockCounts || {};
+  dailyQuestState = restoredGameProgress.dailyQuestState || null;
   discoveredBlockIds = restoredGameProgress.discoveredBlockIds || new Set();
   catalystBalance = restoredGameProgress.catalystBalance;
   prestigeLevel = restoredGameProgress.prestigeLevel;
@@ -485,10 +488,17 @@ function applyCloudSaveToGame(save) {
 }
 let gameSettings = initialGameSettings;
 setCloudSaveIntervalMinutes(gameSettings.cloudSaveIntervalMinutes);
+if (ensureDailyQuestState()) persistGameProgress();
+window.setInterval(() => {
+  if (!ensureDailyQuestState()) return;
+  renderDailyQuests();
+  persistGameProgress();
+  showToast("notice", "New Daily Quests are available.");
+}, 30_000);
 let panelLayouts = loadPanelLayouts(localStorage);
 function getCurrentGameSave() {
   const saved = saveGameProgress(gameSaveMemoryStorage, {
-    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, multiPrestigePenaltyBiomeId, multiPrestigeDiscoveryMultiplier, multiPrestigeAllBiomesUnlockedAtPrestige, skillTreePoints, skillTreeState, skillPointSources, destroyedBlockCounts, discoveredBlockIds, workbenchState, furnaceState, equipmentState, itemHotbarState, artifactAbilityState,
+    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, multiPrestigePenaltyBiomeId, multiPrestigeDiscoveryMultiplier, multiPrestigeAllBiomesUnlockedAtPrestige, skillTreePoints, skillTreeState, skillPointSources, destroyedBlockCounts, dailyQuestState, discoveredBlockIds, workbenchState, furnaceState, equipmentState, itemHotbarState, artifactAbilityState,
   });
   if (!saved) return null;
   try { return JSON.parse(gameSaveMemoryStorage.getItem(GAME_SAVE_STORAGE_KEY) || "null"); }
@@ -3398,15 +3408,163 @@ function renderGameSettings() {
 }
 
 
+
+
+function getDailyQuestSources() {
+  const equippedPickIds = normalizeEquippedPickIds(equipmentState.tool || []);
+  const sources = [];
+  for (const biome of BIOMES) {
+    if (!unlockedBiomeIds.has(biome.id)) continue;
+    const blocks = BLOCKS_BY_BIOME[biome.id] || [];
+    if (blocks.length) sources.push({
+      id: biome.id,
+      name: biome.name,
+      blocks: getPickSpawnRates(blocks, equippedPickIds),
+    });
+  }
+  for (const subbiome of SUBBIOMES) {
+    if (!unlockedSubbiomeIds.has(subbiome.id)) continue;
+    const blocks = BLOCKS_BY_SUBBIOME[subbiome.id] || [];
+    if (blocks.length) sources.push({
+      id: subbiome.id,
+      name: subbiome.name,
+      blocks: getPickSpawnRates(blocks, equippedPickIds),
+    });
+  }
+  return sources;
+}
+
+function getDailyQuestBlockDamage(block) {
+  const equippedPickIds = normalizeEquippedPickIds(equipmentState.tool || []);
+  const equippedDamageIds = [...(equipmentState.tool || []), ...(equipmentState.sword || [])].filter(Boolean);
+  const baseDamage = getBlockDamage(equippedDamageIds, block, getSkillBonuses());
+  const consistentPickDamage = getPickAbilityDamage(baseDamage, block, equippedPickIds, () => 1);
+  return applyMultiPrestigeBlockDamagePenalty(consistentPickDamage, Boolean(getActiveCurseOfRegressions()));
+}
+
+function ensureDailyQuestState() {
+  const today = getDailyQuestDayKey();
+  const normalized = normalizeDailyQuestState(dailyQuestState);
+  if (normalized?.dayKey === today && normalized.quests.length === 5) {
+    dailyQuestState = normalized;
+    return false;
+  }
+  dailyQuestState = generateDailyQuestState({
+    dayKey: today,
+    sources: getDailyQuestSources(),
+    getBlockDamage: getDailyQuestBlockDamage,
+  });
+  return true;
+}
+
+function renderDailyQuests() {
+  const list = document.querySelector("#daily-quest-list");
+  const rerollCount = document.querySelector("#daily-quest-reroll-count");
+  if (!list || !rerollCount) return;
+  ensureDailyQuestState();
+  rerollCount.textContent = "Rerolls remaining: "
+    + Math.max(0, DAILY_QUEST_REROLL_LIMIT - (dailyQuestState?.rerollsUsed || 0))
+    + "/" + DAILY_QUEST_REROLL_LIMIT;
+  list.replaceChildren();
+  const fragment = document.createDocumentFragment();
+  for (const quest of dailyQuestState?.quests || []) {
+    const card = document.createElement("article");
+    card.className = "daily-quest-card" + (quest.completed ? " is-complete" : "");
+    card.dataset.dailyQuestId = quest.id;
+    const heading = document.createElement("div");
+    heading.className = "daily-quest-heading";
+    const title = document.createElement("strong");
+    title.textContent = quest.type === "block" ? quest.blockName : quest.tagName + " Blocks";
+    const reward = document.createElement("span");
+    reward.className = "daily-quest-reward";
+    reward.textContent = "+" + quest.rewardIC + " IC";
+    heading.append(title, reward);
+    const description = document.createElement("p");
+    description.className = "daily-quest-description";
+    description.textContent = quest.type === "block"
+      ? "Destroy " + quest.blockName + " in " + quest.sourceName + "."
+      : "Destroy " + quest.tagName + " blocks in " + quest.sourceName + ".";
+    const progressLine = document.createElement("div");
+    progressLine.className = "daily-quest-progress-line";
+    const progressText = document.createElement("span");
+    progressText.textContent = quest.progress + " / " + quest.targetCount;
+    const status = document.createElement("span");
+    status.textContent = quest.completed ? "Completed" : "In progress";
+    progressLine.append(progressText, status);
+    const progressTrack = document.createElement("div");
+    progressTrack.className = "daily-quest-progress-track";
+    progressTrack.setAttribute("role", "progressbar");
+    progressTrack.setAttribute("aria-valuemin", "0");
+    progressTrack.setAttribute("aria-valuemax", String(quest.targetCount));
+    progressTrack.setAttribute("aria-valuenow", String(quest.progress));
+    progressTrack.setAttribute("aria-label", title.textContent + " quest progress");
+    const progressFill = document.createElement("span");
+    progressFill.className = "daily-quest-progress-fill";
+    progressFill.style.width = (100 * quest.progress / quest.targetCount) + "%";
+    progressTrack.append(progressFill);
+    const footer = document.createElement("div");
+    footer.className = "daily-quest-footer";
+    const type = document.createElement("small");
+    type.textContent = quest.type === "block" ? "Block Quest" : "Block Tag Quest";
+    const reroll = document.createElement("button");
+    reroll.type = "button";
+    reroll.className = "more-secondary-button daily-quest-reroll";
+    reroll.dataset.dailyQuestReroll = quest.id;
+    reroll.textContent = "Reroll";
+    reroll.disabled = quest.completed
+      || (dailyQuestState?.rerollsUsed || 0) >= DAILY_QUEST_REROLL_LIMIT;
+    footer.append(type, reroll);
+    card.append(heading, description, progressLine, progressTrack, footer);
+    fragment.append(card);
+  }
+  list.append(fragment);
+}
+
+function handleDailyQuestReroll(event) {
+  const button = event.target.closest("[data-daily-quest-reroll]");
+  if (!button || button.disabled) return;
+  if (ensureDailyQuestState()) {
+    renderDailyQuests();
+    persistGameProgress();
+    return;
+  }
+  const result = rerollDailyQuest(dailyQuestState, button.dataset.dailyQuestReroll, {
+    sources: getDailyQuestSources(),
+    getBlockDamage: getDailyQuestBlockDamage,
+  });
+  if (!result.success) return;
+  dailyQuestState = result.state;
+  renderDailyQuests();
+  persistGameProgress();
+}
+
 function getDestroyedBlockCount(blockId) {
   const count = destroyedBlockCounts?.[blockId];
   return Number.isSafeInteger(count) && count > 0 ? count : 0;
 }
 
-function recordDestroyedBlock(block) {
+function recordDestroyedBlock(block, { countForDailyQuest = false } = {}) {
   if (!block?.id || !ALL_KNOWN_BLOCKS.some(entry => entry.id === block.id)) return;
   const current = getDestroyedBlockCount(block.id);
   destroyedBlockCounts[block.id] = Math.min(Number.MAX_SAFE_INTEGER, current + 1);
+
+  if (countForDailyQuest) {
+    ensureDailyQuestState();
+    const questProgress = progressDailyQuestState(dailyQuestState, block);
+    if (questProgress.state) {
+      dailyQuestState = questProgress.state;
+      if (questProgress.rewardIC > 0) {
+        const previousBalance = catalystBalance;
+        catalystBalance = Math.min(Number.MAX_SAFE_INTEGER, catalystBalance + questProgress.rewardIC);
+        const awardedIC = catalystBalance - previousBalance;
+        if (awardedIC > 0) {
+          renderCurrency();
+          showToast("notice", "Daily Quest completed: +" + awardedIC + " IC.");
+        }
+      }
+      if (activeMorePage === "quest") renderDailyQuests();
+    }
+  }
 
   if (!discoveredBlockIds.has(block.id)) {
     // Capture the active multiplier before marking this block discovered. The
@@ -3521,9 +3679,9 @@ function setEncyclopediaView(view = "menu") {
 }
 
 function setMorePage(page = "menu") {
-  const pages = ["menu", "settings", "encyclopedia", "account"];
+  const pages = ["menu", "settings", "encyclopedia", "account", "quest"];
   activeMorePage = pages.includes(page) ? page : "menu";
-  const titles = { menu: "More", settings: "Setting", encyclopedia: "Encyclopedia", account: "Google Account" };
+  const titles = { menu: "More", settings: "Setting", encyclopedia: "Encyclopedia", account: "Google Account", quest: "Daily Quest" };
   elements.moreTitle.textContent = titles[activeMorePage];
   elements.moreBack.hidden = activeMorePage === "menu";
   elements.moreMenu.hidden = activeMorePage !== "menu";
@@ -3533,6 +3691,7 @@ function setMorePage(page = "menu") {
   if (activeMorePage === "settings") renderGameSettings();
   if (activeMorePage === "account") refreshManualSaveSlots();
   if (activeMorePage === "encyclopedia") setEncyclopediaView("menu");
+  if (activeMorePage === "quest") renderDailyQuests();
   elements.morePanel.scrollTop = 0;
 }
 
@@ -3744,6 +3903,7 @@ async function handleManualLoad(slotId, button) {
     pendingLegacySave = null;
     cloudConflict.hidden = true;
     applyCloudSaveToGame(result.save);
+    ensureDailyQuestState();
     persistGameProgress({ flush: true });
     if (status) status.textContent = "Loaded from " + (result.source === "cloud" ? "Google Cloud." : "this device.");
     refreshManualSaveSlots();
@@ -3771,17 +3931,20 @@ initializeCloudSave({
   onRestore: save => {
     applyCloudSaveToGame(save);
     useCloudSave(save);
-    ensureCloudRecoverySave(save).catch(error => {
+    const generatedDailyQuests = ensureDailyQuestState();
+    const restoredSave = generatedDailyQuests ? getCurrentGameSave() : save;
+    ensureCloudRecoverySave(restoredSave).catch(error => {
       if (String(error?.code || "").endsWith("permission-denied")) return;
       setCloudStatus(
         error instanceof Error ? "Recovery Save could not be synchronized: " + error.message : "Recovery Save could not be synchronized.",
         "error",
       );
     });
-    backupAutoSaveLocally(save);
-    backupCloudSaveLocally(save);
+    backupAutoSaveLocally(restoredSave);
+    backupCloudSaveLocally(restoredSave);
     clearGuestCloudBackup();
     persistPendingSkillTreeMigration();
+    if (generatedDailyQuests) persistGameProgress({ flush: true });
     if (window.__TB_E2E_CLOUD__ !== true) localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
     pendingCloudSave = null;
     pendingLegacySave = null;
@@ -3857,6 +4020,7 @@ document.querySelector("#cloud-use-remote").addEventListener("click", () => {
   try {
     applyCloudSaveToGame(pendingCloudSave);
     useCloudSave(pendingCloudSave);
+    const generatedDailyQuests = ensureDailyQuestState();
     backupAutoSaveLocally(pendingCloudSave);
     backupCloudSaveLocally(pendingCloudSave);
     clearGuestCloudBackup();
@@ -3865,6 +4029,7 @@ document.querySelector("#cloud-use-remote").addEventListener("click", () => {
     pendingCloudSave = null;
     pendingLegacySave = null;
     cloudConflict.hidden = true;
+    if (generatedDailyQuests) persistGameProgress({ flush: true });
     setCloudStatus("Cloud Save loaded into the current game session.", "saved");
   } catch (error) {
     setCloudStatus(error instanceof Error ? error.message : "Could not load the Cloud Save.", "error");
@@ -3879,10 +4044,12 @@ document.querySelector("#cloud-import-legacy").addEventListener("click", async (
     applyCloudSaveToGame(pendingLegacySave);
     localStorage.removeItem(GAME_SAVE_STORAGE_KEY);
     useCloudSave(pendingLegacySave);
+    const generatedDailyQuests = ensureDailyQuestState();
     persistPendingSkillTreeMigration();
     pendingLegacySave = null;
     pendingCloudSave = null;
     cloudConflict.hidden = true;
+    if (generatedDailyQuests) persistGameProgress({ flush: true });
     setCloudStatus("The previous device save was saved to Google Cloud.", "saved");
   } catch (error) { setCloudStatus(error instanceof Error ? error.message : "Could not save the previous device progress.", "error"); }
   finally { button.disabled = false; }
@@ -3984,10 +4151,12 @@ async function deleteAllGameProgress() {
     skillPointSources = createSkillPointSources(null, 0, skillTreeState);
     pendingSkillTreeMigration = false;
     destroyedBlockCounts = {};
+    dailyQuestState = null;
     discoveredBlockIds.clear();
     workbenchState = createWorkbenchState();
     furnaceState = createFurnaceState();
     equipmentState = createEquipmentState();
+    ensureDailyQuestState();
     itemHotbarState = createItemHotbarState();
     artifactAbilityState = createArtifactAbilityState();
     equippedToolId = null;
@@ -4421,7 +4590,7 @@ function mineCurrentBlock() {
   }
   if (result.tungstenTriggered) nextTungstenPickReadyAt = result.tungstenReadyAt;
   nextMiningAllowedAt = now + getMiningCooldownMs(buffState, furnaceState, equippedPickIds);
-  if (result.broken) recordDestroyedBlock(state.block);
+  if (result.broken) recordDestroyedBlock(state.block, { countForDailyQuest: true });
   state = result.state;
   for (const drop of applySkillDropBonus(result.drops)) {
     inventoryState = addInventoryItem(inventoryState, drop.itemId, drop.amount);
@@ -4602,6 +4771,7 @@ elements.moreMenu.addEventListener("click", event => {
   if (!option || option.disabled) return;
   setMorePage(option.dataset.morePage);
 });
+document.querySelector("#daily-quest-list")?.addEventListener("click", handleDailyQuestReroll);
 document.querySelector("#encyclopedia-options")?.addEventListener("click", event => {
   const option = event.target.closest("[data-encyclopedia-view]");
   if (!option || option.disabled) return;
