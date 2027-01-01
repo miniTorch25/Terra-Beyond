@@ -132,7 +132,7 @@ test("Reinforced Emerald Pick doubles all drops and Sapphire Pick only shifts ma
   assert.equal(shifted.find(block => block.id === "berry_bush").spawnRate, 30);
   assert.equal(shifted.find(block => block.id === "sapphire_ore").spawnRate, 15);
   const frozen = getPickSpawnRates(BLOCKS_BY_SUBBIOME.tundra_frozen_cave, ["sapphire_pick"]);
-  assert.equal(frozen.find(block => block.id === "sapphire_ore_frozen").spawnRate, 22);
+  assert.equal(frozen.find(block => block.id === "sapphire_ore_frozen").spawnRate, 18);
 });
 
 test("Permafrost Pick keeps Freezing visible but suppresses its Mining Cooldown penalty", () => {

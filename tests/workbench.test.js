@@ -287,7 +287,7 @@ test("Crafting Table item recipes match the requested order and material costs",
   ["titanium_bar",{raw_titanium:4,peat:4}],
   ["cupronickel_ingot",{raw_copper:2,nickel_rod:2,petrol_can:2}],
   ["invar_plate",{raw_iron:2,nickel_ingot:2,petrol_can:2}],
-  ["pearl",{sea_sand:1,prismarine_crystal:1}],
+  ["pearl",{sea_sand:4,prismarine_crystal:4}],
   ["sulfer_dust",{brimstone:3,tuff_rock:1}],
  ];
  assert.deepEqual(RECIPES.item.map(recipe=>recipe.id),expected.map(([id])=>id));
