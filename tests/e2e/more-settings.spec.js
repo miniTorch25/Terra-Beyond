@@ -120,12 +120,17 @@ test("More menu keeps Google Account save and removes Backup and Delete actions"
     await expect(page.locator("#more-option-" + id)).toContainText("Coming Soon");
   }
 
+  // Player Menu is hidden while a navigation panel is open, so close More first.
+  await page.locator("#more-open").click();
+  await expect(page.locator("#menu-drawer-toggle")).toBeVisible();
   await page.locator("#menu-drawer-toggle").click();
   await expect(page.locator("#drawer-quest > summary")).toContainText("Quest");
   await expect(page.locator("#drawer-achievement > summary")).toContainText("Achievement");
   await expect(page.locator("#drawer-achievement .inventory-coming-soon")).toContainText("Coming Soon");
   await page.locator("#menu-drawer-toggle").click();
 
+  await page.locator("#more-open").click();
+  await expect(page.locator("#more-title")).toHaveText("More");
   await page.locator("#more-option-settings").click();
   await expect(page.locator("#more-title")).toHaveText("Setting");
   await expect(page.locator("#setting-mining-feedback")).toBeVisible();

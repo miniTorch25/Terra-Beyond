@@ -74,3 +74,19 @@ test("Full Screen control sits below the compact Buff Display while the menu sta
   expect(position.buffHeight).toBeLessThanOrEqual(52);
   expect(position.menuRight).toBe(8);
 });
+
+test("Player Menu toggle is hidden while any main navigation panel is open", async ({ page }) => {
+  await page.goto("/");
+  const button = page.locator("#menu-drawer-toggle");
+  await expect(button).toBeVisible();
+
+  for (const selector of ["#inventory-open", "#craft-open", "#gear-open", "#more-open", "#map-open"]) {
+    const navigationButton = page.locator(selector);
+    await navigationButton.click();
+    await expect(page.locator(".navigation-panel:not([hidden])").first()).toBeVisible();
+    await expect(button).toBeHidden();
+    await navigationButton.click();
+    await expect(button).toBeVisible();
+  }
+});
+
