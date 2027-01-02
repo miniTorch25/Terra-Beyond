@@ -2793,25 +2793,6 @@ function renderGear() {
         Number(button.dataset.slotIndex)
       );
     });
-    if (button.dataset.unequipSlot === "artifact") {
-      button.addEventListener("pointerdown", event => {
-        if (
-          event.button !== 0 ||
-          !activePanels.has("gear") ||
-          artifactSlotDrag || equipmentDrag || itemHotbarDrag || artifactDrag || activeWorldDrag ||
-          !equipmentState.artifact?.[Number(button.dataset.slotIndex)]
-        ) return;
-        artifactSlotDrag = {
-          itemId:equipmentState.artifact[Number(button.dataset.slotIndex)],
-          slotIndex:Number(button.dataset.slotIndex),
-          pointerId:event.pointerId,
-          startX:event.clientX,
-          startY:event.clientY,
-          sourceButton:button,
-          ghost:null,
-        };
-      });
-    }
   });
   elements.playerEquipment.querySelectorAll("[data-artifact-pin-toggle]").forEach(button => button.addEventListener("click", event => {
     event.preventDefault();
@@ -5454,6 +5435,31 @@ elements.inventoryContent.addEventListener("pointerdown", event => {
   document.body.append(ghost);
   equipmentDrag = { itemId: item.id, pointerId: event.pointerId, ghost, category: activeCategory };
 });
+document.addEventListener("pointerdown", event => {
+  if (
+    event.button !== 0 ||
+    artifactSlotDrag || equipmentDrag || itemHotbarDrag || artifactDrag || activeWorldDrag ||
+    event.target.closest?.(".artifact-pin-toggle")
+  ) return;
+
+  const button = event.target.closest?.('#player-equipment [data-unequip-slot="artifact"]');
+  if (!button || button.disabled) return;
+  const slotIndex = Number(button.dataset.slotIndex);
+  const itemId = equipmentState.artifact?.[slotIndex] ?? null;
+  if (!itemId) return;
+
+  button.setPointerCapture?.(event.pointerId);
+  artifactSlotDrag = {
+    itemId,
+    slotIndex,
+    pointerId:event.pointerId,
+    startX:event.clientX,
+    startY:event.clientY,
+    sourceButton:button,
+    ghost:null,
+  };
+}, true);
+
 document.addEventListener("pointermove", event => {
   if (artifactSlotDrag && artifactSlotDrag.pointerId === event.pointerId) {
     const drag = artifactSlotDrag;
@@ -5495,21 +5501,21 @@ document.addEventListener("pointermove", event => {
     activeWorldDrag.node.style.left = event.clientX + "px";
     activeWorldDrag.node.style.top = event.clientY + "px";
   }
-});
+}, true);
 document.addEventListener("pointerup", event => {
   finishArtifactSlotDrag(event);
   finishArtifactDrag(event);
   finishEquipmentDrag(event);
   finishItemHotbarDrag(event);
   finishWorldDrag(event);
-});
+}, true);
 document.addEventListener("pointercancel", event => {
   finishArtifactSlotDrag(event, true);
   finishArtifactDrag(event, true);
   finishEquipmentDrag(event, true);
   finishItemHotbarDrag(event, true);
   finishWorldDrag(event, true);
-});
+}, true);
 window.addEventListener("blur", () => {
   finishArtifactSlotDrag(null, true);
   finishArtifactDrag(null, true);
