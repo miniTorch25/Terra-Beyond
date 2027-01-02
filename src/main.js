@@ -628,7 +628,7 @@ function renderSkillPointsDetails() {
     encyclopedia: "SP earned for discovering new blocks after Prestige, including the relevant discovery bonuses. Curiosity has benefits.",
     biomeUnlock: "First Contact rewards from unlocking Biomes. The map is finally giving something back.",
     recovered: "Points recovered from older saves when their exact source or historical bonus could not be identified.",
-    contentCompensation: "One-time SP compensation for Encyclopedia blocks added after previously completed Prestige cycles.",
+    contentCompensation: "One-time SP compensation for new blocks added after completed Prestige cycles.",
   };
   const rows = breakdown.sources.map(source => ({ label: source.label, description: descriptions[source.key], points: source.points }));
   rows.push({ label: "Other Sources", description: "More ways to earn SP may arrive later. The points department is hiring.", points: breakdown.otherSources });
