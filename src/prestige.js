@@ -155,24 +155,16 @@ export function createPrestigeCycleHistory(savedHistory, prestigeLevel, biomes) 
   const normalized = normalizePrestigeCycleHistory(savedHistory);
   if (!normalized) return createLegacyPrestigeCycleHistory(prestigeLevel, biomes);
 
-  const legacy = createLegacyPrestigeCycleHistory(prestigeLevel, biomes);
-  if (!legacy.completedCycles.length) return normalized;
+  // A non-empty history contains authoritative cycle snapshots. Do not infer
+  // extra cycles from Prestige level: a saved multi-Prestige cycle may cover
+  // several levels and must not be duplicated by the legacy baseline.
+  if (normalized.completedCycles.length) return normalized;
 
-  const savedPrestigeLevels = new Set(normalized.completedCycles.map(cycle => cycle.prestigeLevel));
-  const missingLegacyCycles = legacy.completedCycles.filter(cycle =>
-    !savedPrestigeLevels.has(cycle.prestigeLevel)
-  );
-  if (!missingLegacyCycles.length) return normalized;
-
-  const completedCycles = [...normalized.completedCycles, ...missingLegacyCycles]
-    .sort((a, b) => a.prestigeLevel - b.prestigeLevel)
-    .slice(-MAX_PRESTIGE_CYCLE_HISTORY_ENTRIES);
-  return {
-    ...normalized,
-    completedCycles,
-  };
+  // Older saves may have initialized the history container without recording
+  // any completed cycles. Rebuild only the provable legacy baseline in that
+  // specific case so content compensation can still evaluate old cycles.
+  return createLegacyPrestigeCycleHistory(prestigeLevel, biomes);
 }
-
 /** Store the Encyclopedia cycle that has just been completed by a Prestige action. */
 export function appendPrestigeCycleHistory(savedHistory, cycleSnapshot, prestigeLevel, biomes) {
   const history = createPrestigeCycleHistory(savedHistory, prestigeLevel, biomes);
