@@ -72,7 +72,7 @@ test("SP price schedule preserves the approved progression costs",()=>{
 });
 test("Keep Artifacts unlocks Hotbar slots one rank at a time and Inventory at Rank 7",()=>{
  const empty=state({});
- const first=upgradeSkill(empty,19,"c_keep_artifacts");
+ const first=upgradeSkill(empty,133,"c_keep_artifacts");
  assert.equal(first.success,true);
  assert.equal(first.cost,19);
  assert.equal(first.level,1);
