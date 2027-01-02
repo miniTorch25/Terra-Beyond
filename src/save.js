@@ -290,7 +290,7 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
   );
   const savedSkillTreePoints=validCount(saved.skillTreePoints)?saved.skillTreePoints:0;
   const savedRawSkillTree=isRecord(saved.skillTree)?saved.skillTree:{};
-  const hasCurrentUpgradeSave=savedRawSkillTree.version===2 || savedRawSkillTree.version===3 || savedRawSkillTree.version===4;
+  const hasCurrentUpgradeSave=savedRawSkillTree.version===2 || savedRawSkillTree.version===3 || savedRawSkillTree.version===4 || savedRawSkillTree.version===5;
   const savedSkillTreeState=hasCurrentUpgradeSave?createSkillTreeState(savedRawSkillTree):createSkillTreeState();
   const legacyRefundedPoints=hasCurrentUpgradeSave?0:getLegacySkillTreePointsSpent(savedRawSkillTree);
   const keepArtifactsRefundedPoints = hasCurrentUpgradeSave
