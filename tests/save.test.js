@@ -923,6 +923,19 @@ test("duplicate block IDs restore the block definition from the active region", 
   assert.equal(restoredRiver.state.hp, 7);
 });
 
+test("per-slot Artifact Auto-Activate preferences survive save/load and empty slots reset to off", () => {
+ const storage=createStorage();
+ const progress=createProgress();
+ progress.inventoryState.counts.wood_bucket=1;
+ progress.equipmentState.artifact[2]="wood_bucket";
+ progress.equipmentState.artifactAutoUseSlots[2]=true;
+ progress.equipmentState.artifactAutoUseSlots[3]=true;
+ assert.equal(saveGameProgress(storage,progress),true);
+ const restored=loadGameProgress(storage,INVENTORY_ITEMS,1000);
+ assert.equal(restored.equipmentState.artifact[2],"wood_bucket");
+ assert.deepEqual(restored.equipmentState.artifactAutoUseSlots,[false,false,true,false,false,false]);
+});
+
 test("pinned equipped Artifacts survive save/load without remaining usable inventory", () => {
  const storage=createStorage();
  const progress=createProgress();
