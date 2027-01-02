@@ -200,34 +200,30 @@ test("Drag mode requires Gear and installs an item only in its matching chosen s
 async function dragArtifactSlot(page, fromIndex, toIndex) {
   const source = page.locator('#player-equipment [data-equipment-slot="artifact"][data-slot-index="' + fromIndex + '"]');
   const target = page.locator('#player-equipment [data-equipment-slot="artifact"][data-slot-index="' + toIndex + '"]');
+
+  // Gear is a scrollable fixed panel. Bring both ends into its viewport before
+  // measuring coordinates so Playwright does not accidentally hit the mining stage.
+  await source.scrollIntoViewIfNeeded();
+  await target.scrollIntoViewIfNeeded();
+  await source.scrollIntoViewIfNeeded();
+
   const sourceBox = await source.boundingBox();
   const targetBox = await target.boundingBox();
   if (!sourceBox || !targetBox) throw new Error("Could not measure Artifact Gear slots");
+
   const sourceX = sourceBox.x + sourceBox.width / 2;
   const sourceY = sourceBox.y + sourceBox.height / 2;
-  await page.evaluate(() => {
-    window.__artifactPointerDebug = [];
-    document.addEventListener("pointerdown", event => window.__artifactPointerDebug.push({
-      type:"pointerdown", button:event.button, pointerType:event.pointerType,
-      target:event.target?.outerHTML?.slice(0,180) || String(event.target),
-      slot:Boolean(event.target?.closest?.('#player-equipment [data-unequip-slot="artifact"]')),
-      gearHidden:document.querySelector("#gear-panel")?.hidden,
-    }), true);
-    document.addEventListener("pointermove", event => window.__artifactPointerDebug.push({
-      type:"pointermove", button:event.button, pointerType:event.pointerType,
-      x:event.clientX,y:event.clientY
-    }), true);
-  });
+  const hitSlotIndex = await page.evaluate(({x,y}) => {
+    const element = document.elementFromPoint(x,y);
+    return element?.closest?.('#player-equipment [data-equipment-slot="artifact"]')?.dataset.slotIndex ?? null;
+  }, {x:sourceX,y:sourceY});
+  if (hitSlotIndex !== String(fromIndex)) {
+    throw new Error("Artifact slot " + fromIndex + " is not the hit-test target after scrolling (hit " + hitSlotIndex + ").");
+  }
+
   await page.mouse.move(sourceX, sourceY);
-  const hit = await page.evaluate(({x,y}) => {
-    const target = document.elementFromPoint(x,y);
-    return {target:target?.outerHTML?.slice(0,200),bounds:target?.getBoundingClientRect().toJSON()};
-  },{x:sourceX,y:sourceY});
-  console.log("ARTIFACT_SLOT_HIT",JSON.stringify(hit));
   await page.mouse.down();
   await page.mouse.move(sourceX + 12, sourceY + 8);
-  const debug = await page.evaluate(() => window.__artifactPointerDebug);
-  console.log("ARTIFACT_POINTER_EVENTS",JSON.stringify(debug));
   await expect(page.locator(".artifact-slot-drag-ghost")).toHaveCount(1);
   await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height / 2, { steps: 8 });
   await page.mouse.up();
