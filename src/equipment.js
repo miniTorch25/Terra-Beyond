@@ -2,7 +2,7 @@ import { hasItemTag } from "./item-tags.js?v=item-tags-system-20261224";
 
 export const EQUIPMENT_SLOT_COUNTS = Object.freeze({ tool: 3, sword: 3, artifact: 6 });
 export function createEquipmentState() {
-  return { ...Object.fromEntries(Object.entries(EQUIPMENT_SLOT_COUNTS).map(([type, count]) => [type, Array(count).fill(null)])), artifactPinnedSlots: Array(EQUIPMENT_SLOT_COUNTS.artifact).fill(false) };
+  return { ...Object.fromEntries(Object.entries(EQUIPMENT_SLOT_COUNTS).map(([type, count]) => [type, Array(count).fill(null)])), artifactPinnedSlots: Array(EQUIPMENT_SLOT_COUNTS.artifact).fill(false), artifactAutoUseSlots: Array(EQUIPMENT_SLOT_COUNTS.artifact).fill(false) };
 }
 export function getEquipmentSlot(item) {
   if(item?.disabled===true)return null;
@@ -54,7 +54,7 @@ export function equipItem(equipmentState, itemId, inventoryState, inventoryItems
 
 /**
  * Move an equipped Artifact to another Artifact slot, swapping with its occupant
- * when necessary. Pin state follows the Artifact rather than staying in its old slot.
+ * when necessary. Pin and Auto-Activate state follow the Artifact rather than staying in its old slot.
  */
 export function reorderArtifactSlots(equipmentState, fromIndex, toIndex) {
   const slotCount = EQUIPMENT_SLOT_COUNTS.artifact;
@@ -79,10 +79,15 @@ export function reorderArtifactSlots(equipmentState, fromIndex, toIndex) {
     { length:slotCount },
     (_, index) => equipmentState.artifactPinnedSlots?.[index] === true
   );
+  const nextAutoUseSlots = Array.from(
+    { length:slotCount },
+    (_, index) => equipmentState.artifactAutoUseSlots?.[index] === true
+  );
   const targetItemId = nextSlots[toIndex];
   nextSlots[fromIndex] = targetItemId;
   nextSlots[toIndex] = sourceItemId;
   [nextPinnedSlots[fromIndex], nextPinnedSlots[toIndex]] = [nextPinnedSlots[toIndex], nextPinnedSlots[fromIndex]];
+  [nextAutoUseSlots[fromIndex], nextAutoUseSlots[toIndex]] = [nextAutoUseSlots[toIndex], nextAutoUseSlots[fromIndex]];
 
   return {
     success:true,
@@ -95,6 +100,7 @@ export function reorderArtifactSlots(equipmentState, fromIndex, toIndex) {
       ...equipmentState,
       artifact:nextSlots,
       artifactPinnedSlots:nextPinnedSlots,
+      artifactAutoUseSlots:nextAutoUseSlots,
     },
   };
 }
