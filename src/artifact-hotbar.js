@@ -27,7 +27,11 @@ export function renderEquipmentHotbar(equipmentState, inventoryItems, bonuses = 
   })).join("");
 }
 
-export function renderArtifactHotbar(equipmentState, inventoryItems, artifactAbilityState = null, now = Date.now(), inventoryCounts = {}, maxUsesBonus = 0) {
+export const AUTO_ACTIVATABLE_ARTIFACT_IDS = new Set([
+  "picking_gloves", "wood_bucket", "dynamite", "omnidraw_syringe", "flint_and_steel",
+]);
+
+export function renderArtifactHotbar(equipmentState, inventoryItems, artifactAbilityState = null, now = Date.now(), inventoryCounts = {}, maxUsesBonus = 0, autoActivateUnlocked = false) {
   const equipped = Array.isArray(equipmentState?.artifact) ? equipmentState.artifact : [];
   const items = Array.isArray(inventoryItems) ? inventoryItems : [];
   return Array.from({ length: SLOT_COUNT }, (_, index) => {
@@ -49,12 +53,21 @@ export function renderArtifactHotbar(equipmentState, inventoryItems, artifactAbi
     const stateLabel = chargeStatus ? ', ' + chargeStatus.usesRemaining + ' of ' + chargeStatus.maxUses + ' uses remaining' : '';
     const cooldownLabel = cooling ? ', cooldown ' + cooldown.cooldownSeconds + ' seconds' : '';
     const unavailableLabel = unavailable ? ', unavailable until re-crafted' : '';
-    return '<button type="button" class="artifact-hotbar-slot is-filled' + (cooling ? ' is-cooldown' : '') + (unavailable ? ' is-unavailable' : '') + '" data-artifact-use="' + escapeHtml(item.id) +
+    const slotButton = '<button type="button" class="artifact-hotbar-slot is-filled' + (cooling ? ' is-cooldown' : '') + (unavailable ? ' is-unavailable' : '') + '" data-artifact-use="' + escapeHtml(item.id) +
       '" data-slot-index="' + index + '"' + (cooling || unavailable ? ' disabled' : '') + ' aria-label="Use Artifact slot ' + (index + 1) + ': ' + escapeHtml(item.name) + escapeHtml(stateLabel + cooldownLabel + unavailableLabel) +
       '" title="' + escapeHtml(item.name) + (chargeStatus ? ' · ' + chargeStatus.usesRemaining + '/' + chargeStatus.maxUses : '') + cooldownLabel + (unavailable ? ' · Unavailable until re-crafted' : '') + '">' +
       '<span class="artifact-hotbar-index">' + (index + 1) + '</span><img src="' + escapeHtml(item.image) + '" alt="' + escapeHtml(item.name) + '">' +
       (chargeStatus ? '<span class="artifact-hotbar-count" aria-hidden="true">' + chargeStatus.usesRemaining + '/' + chargeStatus.maxUses + '</span>' : '') +
       (cooling ? '<span class="artifact-hotbar-cooldown" aria-live="off" aria-hidden="true">' + cooldown.cooldownSeconds + '</span>' : '') +
       '</button>';
+
+    if (!autoActivateUnlocked || !AUTO_ACTIVATABLE_ARTIFACT_IDS.has(item.id)) return slotButton;
+    const autoEnabled = equipmentState?.artifactAutoUseSlots?.[index] === true;
+    const toggleLabel = (autoEnabled ? 'Turn automatic use off' : 'Turn automatic use on')
+      + ' for Artifact slot ' + (index + 1) + ': ' + item.name;
+    const toggle = '<button type="button" class="artifact-hotbar-auto-toggle' + (autoEnabled ? ' is-enabled' : '') +
+      '" data-artifact-auto-toggle="' + index + '" aria-pressed="' + String(autoEnabled) +
+      '" aria-label="' + escapeHtml(toggleLabel) + '" title="' + escapeHtml(toggleLabel) + '">🔁</button>';
+    return '<div class="artifact-hotbar-cell">' + slotButton + toggle + '</div>';
   }).join("");
 }

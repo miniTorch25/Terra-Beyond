@@ -175,17 +175,30 @@ test("equipment slot selection follows explicit Tags even when legacy category m
 });
 
 
+test("Artifact Auto-Activate preferences move with their Artifact during slot reordering", () => {
+ const initial = {
+  ...createEquipmentState(),
+  artifact:["wood_bucket", "rock_hopper", null, null, null, null],
+  artifactAutoUseSlots:[true, false, false, false, false, false],
+ };
+ const result = reorderArtifactSlots(initial, 0, 1);
+ assert.deepEqual(result.equipmentState.artifact, ["rock_hopper", "wood_bucket", null, null, null, null]);
+ assert.deepEqual(result.equipmentState.artifactAutoUseSlots, [false, true, false, false, false, false]);
+});
+
 test("Artifact slots can move to an empty slot and carry their Pin state", () => {
   const initial = {
     ...createEquipmentState(),
     artifact:["wood_bucket", null, "rock_hopper", null, null, null],
     artifactPinnedSlots:[true, false, false, false, false, false],
+    artifactAutoUseSlots:[true, false, false, false, false, false],
   };
   const result = reorderArtifactSlots(initial, 0, 4);
   assert.equal(result.success, true);
   assert.equal(result.changed, true);
   assert.deepEqual(result.equipmentState.artifact, [null, null, "rock_hopper", null, "wood_bucket", null]);
   assert.deepEqual(result.equipmentState.artifactPinnedSlots, [false, false, false, false, true, false]);
+  assert.deepEqual(result.equipmentState.artifactAutoUseSlots, [false, false, false, false, true, false]);
   assert.deepEqual(initial.artifact, ["wood_bucket", null, "rock_hopper", null, null, null]);
 });
 
@@ -194,6 +207,7 @@ test("Artifact slots swap occupied Artifacts together with their Pin states", ()
     ...createEquipmentState(),
     artifact:["wood_bucket", "rock_hopper", null, null, null, null],
     artifactPinnedSlots:[true, false, false, false, false, false],
+    artifactAutoUseSlots:[true, false, false, false, false, false],
   };
   const result = reorderArtifactSlots(initial, 0, 1);
   assert.equal(result.success, true);
@@ -202,6 +216,7 @@ test("Artifact slots swap occupied Artifacts together with their Pin states", ()
   assert.equal(result.targetItemId, "rock_hopper");
   assert.deepEqual(result.equipmentState.artifact, ["rock_hopper", "wood_bucket", null, null, null, null]);
   assert.deepEqual(result.equipmentState.artifactPinnedSlots, [false, true, false, false, false, false]);
+  assert.deepEqual(result.equipmentState.artifactAutoUseSlots, [false, true, false, false, false, false]);
 });
 
 test("Artifact slot reordering rejects empty sources and invalid indices", () => {

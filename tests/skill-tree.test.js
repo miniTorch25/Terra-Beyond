@@ -4,11 +4,11 @@ import {SKILL_TREE_VERSION,SKILL_TREE_BRANCHES,SKILL_TREE_UPGRADES_ENABLED,creat
 
 const state=levels=>createSkillTreeState({version:SKILL_TREE_VERSION,levels});
 
-test("Upgrade Center defines A-D with all 33 specified upgrade options",()=>{
+test("Upgrade Center defines A-D with all 34 specified upgrade options",()=>{
  assert.equal(SKILL_TREE_UPGRADES_ENABLED,true);
  assert.deepEqual(SKILL_TREE_BRANCHES.map(x=>x.id),["A","B","C","D"]);
- assert.deepEqual(SKILL_TREE_BRANCHES.map(x=>x.nodes.length),[11,11,9,2]);
- assert.equal(SKILL_TREE_BRANCHES.flatMap(x=>x.nodes).length,33);
+ assert.deepEqual(SKILL_TREE_BRANCHES.map(x=>x.nodes.length),[11,12,9,2]);
+ assert.equal(SKILL_TREE_BRANCHES.flatMap(x=>x.nodes).length,34);
 });
 test("new save ranks are versioned, bounded and reject unknown nodes",()=>{
  const s=state({a_base_damage:8,a_critical_hit:5,b_biome_cost:-1,unknown:2});
@@ -228,7 +228,7 @@ test("the rebalanced full Skill Tree budget targets approximately thirty Prestig
    for(let rank=1;rank<=node.maxLevel;rank+=1) sum+=getSkillUpgradeCost(node.id,rank);
    return sum;
  },0);
- assert.equal(total,59227);
+ assert.equal(total,59247);
 });
 
 test("Keep Workbench Stations is a one-time 1,000 SP upgrade",()=>{
@@ -276,6 +276,15 @@ test("single-upgrade reset cannot remove a prerequisite with purchased descendan
  assert.equal(result.reason,"dependent-upgrades");
  assert.equal(getSkillNodeLevel(result.skillTreeState,"a_base_damage"),1);
  assert.equal(getSkillNodeLevel(result.skillTreeState,"a_base_damage_percent"),1);
+});
+
+test("Auto-Activate is a one-time 20-SP upgrade that unlocks Artifact auto-use toggles", () => {
+ const result=upgradeSkill(state({}),20,"b_auto_activate_artifact",1);
+ assert.equal(result.success,true);
+ assert.equal(result.cost,20);
+ assert.equal(result.skillTreePoints,0);
+ assert.equal(getSkillTreeBonuses(result.skillTreeState,1).autoActivateArtifact,true);
+ assert.equal(getSkillUpgradeCost("b_auto_activate_artifact",1),20);
 });
 
 test("Auto Crafting Artifact is a five-SP one-time upgrade and unlocks its passive", () => {
