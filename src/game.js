@@ -10,7 +10,7 @@ export const PLAYER_DAMAGE = 1;
  * receive a one-time discovery reward for content that did not exist then.
  * Existing blocks without metadata belong to the original content baseline.
  */
-export const BLOCK_CONTENT_VERSION = 1;
+export const BLOCK_CONTENT_VERSION = 2;
 export const LEGACY_BLOCK_CONTENT_VERSION = 1;
 
 export function getBlockContentVersion(block) {
@@ -96,7 +96,7 @@ const RAW_BLOCKS_BY_BIOME = Object.freeze({
     Object.freeze({ id: "sapphire_ore", name: "Sapphire Ore", tags: [BLOCK_TAGS.GEM], maxHp: 45, spawnRate: 5, image: "./sprites/block/tundra/sapphire_ore.png" }),
   ]),
   cave: Object.freeze([
-    Object.freeze({ id: "gravel", name: "Gravel", tags: [BLOCK_TAGS.GROUND], maxHp: 36, spawnRate: 30, image: "./sprites/block/cave/gravel.png" }),
+    Object.freeze({ id: "gravel", name: "Gravel", contentVersion: 2, tags: [BLOCK_TAGS.GROUND], maxHp: 36, spawnRate: 30, image: "./sprites/block/cave/gravel.png" }),
     Object.freeze({ id: "stone_block", name: "Stone", tags: [BLOCK_TAGS.ROCK], maxHp: 45, spawnRate: 30, image: "./sprites/block/cave/stone_block.png" }),
     Object.freeze({ id: "coal_ore", name: "Coal Ore", tags: [BLOCK_TAGS.ROCK], maxHp: 63, spawnRate: 18, image: "./sprites/block/cave/coal_ore.png" }),
     Object.freeze({ id: "copper_ore", name: "Copper Ore", tags: [BLOCK_TAGS.METAL], maxHp: 90, spawnRate: 12, image: "./sprites/block/cave/copper_ore.png" }),
@@ -165,11 +165,11 @@ export const BLOCKS_BY_SUBBIOME = Object.freeze({
     Object.freeze({ ...PLAINS_BLOCKS_BY_ID.get("cobblestone"), name: "Cobble Rock", biomeTags:["plains","plains_river"], spawnRate: 10 }),
   ]),
   tundra_frozen_cave: Object.freeze([
-    Object.freeze({ id:"budding_permafrost", name:"Budding Permafrost", tags:[BLOCK_TAGS.ROCK], biomeTags:["tundra_frozen_cave"], maxHp:45, spawnRate:40, image:"./sprites/block/tundra/budding_permafrost.png" }),
-    Object.freeze({ id:"frozen_cobblestone", name:"Frozen Cobblestone", tags:[BLOCK_TAGS.ROCK], biomeTags:["tundra_frozen_cave"], maxHp:63, spawnRate:25, image:"./sprites/block/tundra/frozen_cobblestone.png" }),
-    Object.freeze({ id:"sapphire_ore_frozen", name:"Sapphire Ore", tags:[BLOCK_TAGS.GEM], biomeTags:["tundra_frozen_cave"], maxHp:45, spawnRate:18, image:"./sprites/block/tundra/sapphire_ore_frozen.png" }),
-    Object.freeze({ id:"permafrost_core_ore", name:"Permafrost Core Ore", tags:[BLOCK_TAGS.ROCK], biomeTags:["tundra_frozen_cave"], maxHp:90, spawnRate:12, image:"./sprites/block/tundra/permafrost_core_ore.png" }),
-    Object.freeze({ id:"cthonic_ice_ore", name:"Cthonic Ice Ore", tags:[BLOCK_TAGS.ROCK], biomeTags:["tundra_frozen_cave"], maxHp:135, spawnRate:5, image:"./sprites/block/tundra/cthonic_ice_ore.png" }),
+    Object.freeze({ id:"budding_permafrost", name:"Budding Permafrost", contentVersion:2, tags:[BLOCK_TAGS.ROCK], biomeTags:["tundra_frozen_cave"], maxHp:45, spawnRate:40, image:"./sprites/block/tundra/budding_permafrost.png" }),
+    Object.freeze({ id:"frozen_cobblestone", name:"Frozen Cobblestone", contentVersion:2, tags:[BLOCK_TAGS.ROCK], biomeTags:["tundra_frozen_cave"], maxHp:63, spawnRate:25, image:"./sprites/block/tundra/frozen_cobblestone.png" }),
+    Object.freeze({ id:"sapphire_ore_frozen", name:"Sapphire Ore", contentVersion:2, tags:[BLOCK_TAGS.GEM], biomeTags:["tundra_frozen_cave"], maxHp:45, spawnRate:18, image:"./sprites/block/tundra/sapphire_ore_frozen.png" }),
+    Object.freeze({ id:"permafrost_core_ore", name:"Permafrost Core Ore", contentVersion:2, tags:[BLOCK_TAGS.ROCK], biomeTags:["tundra_frozen_cave"], maxHp:90, spawnRate:12, image:"./sprites/block/tundra/permafrost_core_ore.png" }),
+    Object.freeze({ id:"cthonic_ice_ore", name:"Cthonic Ice Ore", contentVersion:2, tags:[BLOCK_TAGS.ROCK], biomeTags:["tundra_frozen_cave"], maxHp:135, spawnRate:5, image:"./sprites/block/tundra/cthonic_ice_ore.png" }),
   ]),
 });
 export const BLOCK_DESCRIPTIONS = Object.freeze({
