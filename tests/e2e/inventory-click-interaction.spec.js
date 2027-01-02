@@ -50,6 +50,7 @@ test("Info mode opens item details from an item click without question-mark butt
   await page.locator('.inventory-slot[data-item-id="item_grass"] .inventory-item-button').click();
   await expect(page.locator("#item-detail-overlay")).toBeVisible();
   await expect(page.locator("#detail-item-name")).toHaveText("Grass");
+  await expect(page.locator("#detail-item-type-row")).toBeHidden();
   await expect(page.locator(".world-item")).toHaveCount(0);
 });
 
