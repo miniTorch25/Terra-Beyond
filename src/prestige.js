@@ -6,6 +6,11 @@ export const PRESTIGE_CYCLE_HISTORY_VERSION = 1;
 export const LEGACY_PRESTIGE_CONTENT_VERSION = 1;
 const MAX_PRESTIGE_CYCLE_HISTORY_ENTRIES = 64;
 
+/** Released main biomes in the original cycle-history migration baseline. */
+export const LEGACY_PRESTIGE_BIOME_IDS = Object.freeze([
+  "plains", "tundra", "cave", "deep_caverns", "desert", "jungle", "ocean", "lava_fields",
+]);
+
 /** Reward context captured when the current Encyclopedia cycle begins. */
 export function createPrestigeCycleContext(savedContext, fallbackContentVersion = LEGACY_PRESTIGE_CONTENT_VERSION) {
   const fallbackVersion = validCount(fallbackContentVersion) && fallbackContentVersion >= 1
@@ -39,7 +44,9 @@ function validCount(value) {
 
 function getEligibleBiomeIdsAtPrestige(biomes, prestigeLevel) {
   return biomes
-    .filter(biome => biome && typeof biome.id === "string" && !biome.planned
+    .filter(biome => biome && typeof biome.id === "string"
+      && LEGACY_PRESTIGE_BIOME_IDS.includes(biome.id)
+      && !biome.planned
       && (!Number.isSafeInteger(biome.requiredPrestige) || biome.requiredPrestige <= prestigeLevel))
     .map(biome => biome.id);
 }
