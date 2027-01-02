@@ -1,5 +1,5 @@
 import { createInitialState, mineBlock, detonateDynamite, canDropDynamiteAtTarget, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, BLOCK_DESCRIPTIONS, getBlockDrops, reactWaterWithSlag, BLOCK_CONTENT_VERSION, getBlockContentVersion } from "./game.js?v=block-content-version-20270102";
-import { INVENTORY_CATEGORIES, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=texture-content-update-20270101";
+import { INVENTORY_CATEGORIES, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=artifact-type-metadata-20270102";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget, loadInventoryUiState, saveInventoryUiState } from "./inventory-state.js?v=inventory-page-migration-20261226";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPickupIds } from "./world-item-physics.js?v=wood-bucket-rock-hopper-20261130";
 import { sortArtifactInventoryItems } from "./artifact-inventory.js";
@@ -234,6 +234,8 @@ const elements = {
   detailDamage: document.querySelector("#detail-item-damage"), detailDamageList: document.querySelector("#detail-item-damage-list"),
   detailOrigin: document.querySelector("#item-detail-origin"),
   detailTag: document.querySelector("#detail-item-tag"),
+  detailTypeRow: document.querySelector("#detail-item-type-row"),
+  detailType: document.querySelector("#detail-item-type"),
   detailBlockTag: document.querySelector("#detail-item-block-tag"),
   detailBlockTagValue: document.querySelector("#detail-item-block-tag-value"),
   detailBiomeTagRow: document.querySelector("#detail-item-biome-tag-row"),
@@ -3231,6 +3233,8 @@ function openItemDetails(id, fallbackTag) {
   const damageStats = hasAnyItemTag(item,["Tool","Sword"]) ? getNonZeroDamageStats(item.id) : [];
   elements.detailDamage.hidden = damageStats.length === 0;
   elements.detailDamageList.innerHTML = damageStats.map(({ label, value }) => "<li><span>" + label + "</span><strong>" + formatDamage(value) + "</strong></li>").join("");
+  elements.detailTypeRow.hidden = item.category !== "artifact";
+  elements.detailType.textContent = item.type || "N/A";
   elements.detailTag.closest(".detail-row").querySelector(".detail-label").textContent = "Tag";
   elements.detailCount.closest(".detail-row").querySelector(".detail-label").textContent = "Quantity";
   elements.detailOrigin.querySelector(".detail-label").textContent = "Origin";
@@ -3262,6 +3266,7 @@ function openItemDetails(id, fallbackTag) {
 
 function openBlockEncyclopediaDetails(block) {
   if (!block || getDestroyedBlockCount(block.id) < 1) return;
+  elements.detailTypeRow.hidden = true;
   const destroyedCount = getDestroyedBlockCount(block.id);
   const foundIn = BIOMES.filter(biome => (BLOCKS_BY_BIOME[biome.id] || []).some(entry => entry.id === block.id));
   const foundInSubbiomes = getSubbiomes("plains").filter(subbiome => (BLOCKS_BY_SUBBIOME[subbiome.id] || []).some(entry => entry.id === block.id));
