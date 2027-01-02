@@ -138,6 +138,7 @@ export function getContentCompensationPreview(blockCatalog, prestigeCycleHistory
 
       const claimId = "block:" + encodeURIComponent(block.id) + ":cycle:" + encodeURIComponent(cycle.id);
       if (claimed.has(claimId)) continue;
+      if (Array.isArray(cycle.discoveredBlockIds) && cycle.discoveredBlockIds.includes(block.id)) continue;
       const discoveryMultiplier = validCount(cycle.discoveryMultiplier)
         ? Math.max(1, Math.min(5, cycle.discoveryMultiplier)) : 1;
       const blockDiscoveryMultiplier = validCount(cycle.blockDiscoveryMultiplier)
