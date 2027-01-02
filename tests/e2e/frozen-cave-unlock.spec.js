@@ -86,10 +86,11 @@ test("unlocking Tundra does not automatically unlock Frozen Cave", async ({ page
   }
 });
 
-test("loading a Tundra save without Frozen Cave progress keeps Frozen Cave locked", async ({ page }) => {
+test("loading a legacy Tundra save with a free Frozen Cave marker resets it to locked", async ({ page }) => {
   await prepareMap(page, createSeedSave({
     currentBiomeId: "tundra",
     unlockedBiomeIds: ["plains", "tundra"],
+    unlockedSubbiomeIds: ["tundra_frozen_cave"],
   }));
 
   const savedAfterLoad = await page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
