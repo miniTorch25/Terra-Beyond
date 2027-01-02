@@ -1,4 +1,4 @@
-import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=block-content-version-20270102";
+import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, BLOCK_CONTENT_VERSION } from "./game.js?v=block-content-version-20270102";
 import { BIOMES, SUBBIOMES } from "./biomes.js?v=texture-content-update-20270101";
 import { EQUIPMENT_SLOT_COUNTS, createEquipmentState, getEquipmentSlot, isEquipmentSlotUnlocked } from "./equipment.js?v=item-tags-system-20261224";
 import { RECIPES, createWorkbenchState } from "./workbench.js?v=texture-content-update-20270101";
@@ -9,7 +9,7 @@ import { createArtifactAbilityState, restoreArtifactAbilityState } from "./artif
 import { getLiquidSourcePercent, getLiquidSourceType } from "./liquid-system.js?v=liquid-yield-sync-20261202";
 import { createSkillTreeState, getLegacySkillTreePointsSpent, getSkillTreeBonuses } from "./skill-tree.js?v=keep-artifacts-prestige-seven-ranks-20270102";
 import { createSkillPointSources } from "./skill-points.js?v=content-aware-sp-reconciliation-20270102";
-import { createPrestigeCycleHistory } from "./prestige.js?v=content-aware-sp-cycle-history-20270102";
+import { createPrestigeCycleHistory, createPrestigeCycleContext, LEGACY_PRESTIGE_CONTENT_VERSION } from "./prestige.js?v=content-aware-sp-cycle-history-20270102";
 import { createItemHotbarState, normalizeItemHotbarState, ITEM_HOTBAR_SLOT_COUNT } from "./item-hotbar.js?v=item-tags-system-20261224";
 import { WORLD_ITEM_LIFETIME } from "./inventory-state.js?v=world-item-lifetime-30s-20261219";
 import { normalizeDailyQuestState } from "./daily-quests.js?v=daily-quests-20270101";
@@ -77,6 +77,7 @@ export function createGameSave({
   dailyQuestState = null,
   discoveredBlockIds = null,
   prestigeCycleHistory = null,
+  prestigeCycleContext = null,
   contentCompensationClaims = [],
   burningBlockId = null,
   savedAt = Date.now(),
@@ -86,6 +87,7 @@ export function createGameSave({
   const normalizedDiscoveredBlockIds = normalizeDiscoveredBlockIds(discoveredBlockIds);
   const normalizedSkillPointSources = createSkillPointSources(skillPointSources, skillTreePoints, normalizedSkillTreeState, { prestigeLevel, discoveredBlockIds: normalizedDiscoveredBlockIds });
   const normalizedPrestigeCycleHistory = createPrestigeCycleHistory(prestigeCycleHistory, prestigeLevel, BIOMES);
+  const normalizedPrestigeCycleContext = createPrestigeCycleContext(prestigeCycleContext, BLOCK_CONTENT_VERSION);
   const normalizedContentCompensationClaims = normalizeContentCompensationClaims(contentCompensationClaims);
   const normalizedDestroyedBlockCounts = normalizeDestroyedBlockCounts(destroyedBlockCounts);
   const configuredLiquidPercent = getLiquidSourcePercent(currentBiomeId, currentSubbiomeId) ?? 0;
@@ -141,6 +143,7 @@ export function createGameSave({
     dailyQuestState: normalizeDailyQuestState(dailyQuestState),
     discoveredBlockIds: normalizedDiscoveredBlockIds,
     prestigeCycleHistory: normalizedPrestigeCycleHistory,
+    prestigeCycleContext: normalizedPrestigeCycleContext,
     contentCompensationClaims: normalizedContentCompensationClaims,
     artifactAbilityState:restoreArtifactAbilityState(artifactAbilityState,0,upgradeBonuses.artifactUseLimit),
     unlockedStations: [...workbenchState.unlockedStations],
@@ -366,6 +369,10 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
   const destroyedBlockCounts = normalizeDestroyedBlockCounts(saved.destroyedBlockCounts);
   const discoveredBlockIds=new Set(normalizeDiscoveredBlockIds(saved.discoveredBlockIds));
   const prestigeCycleHistory=createPrestigeCycleHistory(saved.prestigeCycleHistory,savedPrestigeLevel,BIOMES);
+  const prestigeCycleContext=createPrestigeCycleContext(
+    saved.prestigeCycleContext,
+    saved.prestigeCycleHistory ? BLOCK_CONTENT_VERSION : LEGACY_PRESTIGE_CONTENT_VERSION,
+  );
   const contentCompensationClaims=new Set(normalizeContentCompensationClaims(saved.contentCompensationClaims));
   const restoredSkillPointSources=createSkillPointSources(saved.skillPointSources,restoredSkillTreePoints,restoredSkillTreeState,{prestigeLevel:savedPrestigeLevel,discoveredBlockIds});
 
@@ -412,6 +419,7 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     skillTreeMigrationPending:!hasCurrentUpgradeSave || keepArtifactsRefundedPoints > 0,
     skillPointSources: restoredSkillPointSources,
     prestigeCycleHistory,
+    prestigeCycleContext,
     contentCompensationClaims,
     destroyedBlockCounts,
     dailyQuestState: normalizeDailyQuestState(saved.dailyQuestState),
