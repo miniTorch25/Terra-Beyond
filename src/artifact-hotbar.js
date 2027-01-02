@@ -1,6 +1,7 @@
 import { isEquipmentSlotUnlocked } from "./equipment.js?v=item-tags-system-20261224";
 
 import { getPickingGlovesStatus, getWoodBucketStatus, getDynamiteStatus, getFlintAndSteelStatus } from "./artifact-abilities.js?v=artifact-flint-and-steel-20270101";
+import { ARTIFACT_TYPES } from "./inventory.js?v=artifact-type-metadata-20270102";
 
 const SLOT_COUNT = 6;
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({
@@ -27,9 +28,9 @@ export function renderEquipmentHotbar(equipmentState, inventoryItems, bonuses = 
   })).join("");
 }
 
-export const AUTO_ACTIVATABLE_ARTIFACT_IDS = new Set([
-  "picking_gloves", "wood_bucket", "dynamite", "omnidraw_syringe", "flint_and_steel",
-]);
+export function isAutoActivatableArtifact(item) {
+  return item?.category === "artifact" && item.type === ARTIFACT_TYPES.ACTIVE;
+}
 
 export function renderArtifactHotbar(equipmentState, inventoryItems, artifactAbilityState = null, now = Date.now(), inventoryCounts = {}, maxUsesBonus = 0, autoActivateUnlocked = false) {
   const equipped = Array.isArray(equipmentState?.artifact) ? equipmentState.artifact : [];
@@ -61,7 +62,7 @@ export function renderArtifactHotbar(equipmentState, inventoryItems, artifactAbi
       (cooling ? '<span class="artifact-hotbar-cooldown" aria-live="off" aria-hidden="true">' + cooldown.cooldownSeconds + '</span>' : '') +
       '</button>';
 
-    if (!autoActivateUnlocked || !AUTO_ACTIVATABLE_ARTIFACT_IDS.has(item.id)) return slotButton;
+    if (!autoActivateUnlocked || !isAutoActivatableArtifact(item)) return slotButton;
     const autoEnabled = equipmentState?.artifactAutoUseSlots?.[index] === true;
     const toggleLabel = (autoEnabled ? 'Turn automatic use off' : 'Turn automatic use on')
       + ' for Artifact slot ' + (index + 1) + ': ' + item.name;
