@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, reorderArtifactSlots, setAutoEquipment } from "../src/equipment.js";
+import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, reorderArtifactSlots, setAutoEquipment, getActiveEquippedArtifactIds, getPrestigeArtifactRetention } from "../src/equipment.js";
 import { createInventoryState, addInventoryItem } from "../src/inventory-state.js";
 import { INVENTORY_ITEMS } from "../src/inventory.js";
 import { hasItemTag } from "../src/item-tags.js";
@@ -227,4 +227,58 @@ test("Artifact slot reordering rejects empty sources and invalid indices", () =>
   const same = reorderArtifactSlots(initial, 0, 0);
   assert.equal(same.success, true);
   assert.equal(same.changed, false);
+});
+
+
+test("Keep Artifacts ranks 1–6 retain only their matching owned slots while Pin preserves an inactive placeholder", () => {
+  const source = {
+    ...createEquipmentState(),
+    artifact: ["a", "b", "c", "d", "e", "f"],
+    artifactPinnedSlots: [false, false, false, true, false, false],
+  };
+
+  for (let rank = 1; rank <= 6; rank += 1) {
+    const result = getPrestigeArtifactRetention(source, rank, false);
+    const expectedSlots = Array(6).fill(null);
+    for (let index = 0; index < rank; index += 1) expectedSlots[index] = source.artifact[index];
+    if (rank < 4) expectedSlots[3] = "d";
+
+    assert.deepEqual(result.artifact, expectedSlots, `Rank ${rank} equipped slots`);
+    assert.deepEqual(
+      [...result.retainedInventoryIds],
+      source.artifact.slice(0, rank),
+      `Rank ${rank} retained Inventory ownership`,
+    );
+
+    const inventoryCounts = Object.fromEntries([...result.retainedInventoryIds].map(id => [id, 1]));
+    const active = getActiveEquippedArtifactIds(result, inventoryCounts);
+    assert.deepEqual(active, source.artifact.slice(0, rank), `Rank ${rank} active Artifacts`);
+    assert.equal(result.artifactPinnedSlots[3], rank < 4, `Rank ${rank} Pin marker`);
+  }
+});
+
+test("a pinned Artifact becomes active again only after it is re-crafted", () => {
+  const source = {
+    ...createEquipmentState(),
+    artifact: ["a", "b", "c", "permafrost_pendant", null, null],
+    artifactPinnedSlots: [false, false, false, true, false, false],
+  };
+  const result = getPrestigeArtifactRetention(source, 3, false);
+  const inventoryCounts = { a: 1, b: 1, c: 1, permafrost_pendant: 0 };
+
+  assert.deepEqual(getActiveEquippedArtifactIds(result, inventoryCounts), ["a", "b", "c"]);
+  inventoryCounts.permafrost_pendant = 1;
+  assert.deepEqual(getActiveEquippedArtifactIds(result, inventoryCounts), ["a", "b", "c", "permafrost_pendant"]);
+});
+
+test("Keep Artifacts Rank 7 retains every equipped Artifact as active", () => {
+  const source = {
+    ...createEquipmentState(),
+    artifact: ["a", "b", "c", "d", "e", "f"],
+    artifactPinnedSlots: [false, false, false, true, false, false],
+  };
+  const result = getPrestigeArtifactRetention(source, 6, true);
+  assert.deepEqual(result.artifact, source.artifact);
+  assert.deepEqual([...result.retainedInventoryIds], source.artifact);
+  assert.deepEqual(getActiveEquippedArtifactIds(result, Object.fromEntries(source.artifact.map(id => [id, 1]))), source.artifact);
 });

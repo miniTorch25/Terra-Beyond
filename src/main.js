@@ -9,7 +9,7 @@ import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress
 import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, applyMultiPrestigeBlockDamagePenalty, formatDamage, formatHp, getNonZeroDamageStats } from "./damage.js?v=texture-content-update-20270101";
 import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, resetWorkbenchForPrestige, craftRecipe } from "./workbench.js?v=texture-content-update-20270101";
 import { renderRecipeCard, formatRecipeDetailQuantity } from "./workbench-ui.js?v=crafting-detail-quantity-format-20270101";
-import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, reorderArtifactSlots, setAutoEquipment } from "./equipment.js?v=artifact-auto-activate-20270102";
+import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, reorderArtifactSlots, setAutoEquipment, getActiveEquippedArtifactIds, getPrestigeArtifactRetention } from "./equipment.js?v=artifact-pin-prestige-inactive-20270102";
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, getFlintAndSteelStatus, consumeFlintAndSteelUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState } from "./artifact-abilities.js?v=texture-content-update-20270101";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js?v=artifact-pin-ui-20261223";
 import { getPickAbilityDamage, getPickHotDamageMultiplier, getPickSpawnRates, normalizeEquippedPickIds } from "./pick-abilities.js?v=texture-content-update-20270101";
@@ -962,7 +962,7 @@ function updateBuffHudLayout() {
 function renderBuffUI() {
   if (!elements.buffBar || !elements.buffDetailsList) return;
   const activeBuffs = getActiveBuffs(
-    buffState, furnaceState, currentBiomeId, getActiveCurseOfRegressions(), normalizeEquippedPickIds(equipmentState.tool || []), equipmentState.artifact || [],
+    buffState, furnaceState, currentBiomeId, getActiveCurseOfRegressions(), normalizeEquippedPickIds(equipmentState.tool || []), getActiveEquippedArtifactIds(equipmentState, inventoryState.counts),
   );
   const displayBuffs = getBuffDisplayItems(activeBuffs, gameSettings.sampleBuffs);
   const showAllBuffs = displayBuffs.length > 3 && Date.now() < buffDisplayExpandedUntil;
@@ -1053,7 +1053,7 @@ function updateBuffs(now = Date.now()) {
     furnaceState,
     elapsedMs,
     equippedPickIds,
-    equippedArtifactIds: equipmentState.artifact || [],
+    equippedArtifactIds: getActiveEquippedArtifactIds(equipmentState, inventoryState.counts),
   });
   buffState = result.state;
   const nextCooldownMultiplier = getArtifactCooldownMultiplier(skillTreeState, buffState);
@@ -1509,7 +1509,7 @@ function updateWorldItemTimers() {
   }) };
 
   let collectedByRockHopper = false;
-  if (equipmentState.artifact.includes("rock_hopper") && getInventoryCount(inventoryState,"rock_hopper") > 0) {
+  if (getActiveEquippedArtifactIds(equipmentState, inventoryState.counts).includes("rock_hopper")) {
     const pickupIds = getRockHopperPickupIds(inventoryState.detached, now, {
       transformedIds: transformedWorldItemIds,
       excludedIds: activeWorldDrag ? [activeWorldDrag.instanceId] : [],
@@ -2898,7 +2898,7 @@ function renderGear() {
   renderItemHotbarSlots();
   renderGearAutoEquipControls();
   elements.playerEquipment.innerHTML = renderEquipmentSlots(equipmentState, inventoryItems,{tool:getSkillBonuses().toolSlots,sword:getSkillBonuses().swordSlots});
-  const activeEquipmentState = {...equipmentState,artifact:(equipmentState.artifact||[]).map(id=>id && getInventoryCount(inventoryState,id)>0?id:null)};
+  const activeEquipmentState = {...equipmentState,artifact:getActiveEquippedArtifactIds(equipmentState, inventoryState.counts)};
   elements.abilityLog.innerHTML = renderAbilityLog(activeEquipmentState, inventoryItems);
   elements.playerEquipment.querySelectorAll("[data-unequip-slot]").forEach(button => {
     button.addEventListener("click", () => {
@@ -3476,12 +3476,16 @@ async function performPrestige() {
   const keepAllArtifacts = skillBonuses.keepArtifactsOnPrestige;
   const keepArtifactHotbarSlots = skillBonuses.keepArtifactHotbarSlots;
   const keepWorkbenchStations = skillBonuses.keepWorkbenchStationsOnPrestige;
-  const pinnedSlots = equipmentState.artifactPinnedSlots || [];
-  const preservedArtifactEquipment = (equipmentState.artifact || []).map((id,index) =>
-    keepAllArtifacts || index < keepArtifactHotbarSlots || pinnedSlots[index] ? id : null
+  const artifactRetention = getPrestigeArtifactRetention(
+    equipmentState,
+    keepArtifactHotbarSlots,
+    keepAllArtifacts,
   );
-  const preservedArtifactPins = (equipmentState.artifact || []).map((id,index) => Boolean(id && pinnedSlots[index]));
-  const keptArtifactIds = new Set(preservedArtifactEquipment.filter(Boolean));
+  const preservedArtifactEquipment = artifactRetention.artifact;
+  const preservedArtifactPins = artifactRetention.artifactPinnedSlots;
+  // Pinned slots keep only their visual assignment. They do not count as
+  // retained Inventory items and must be re-crafted before becoming active.
+  const keptArtifactIds = artifactRetention.retainedInventoryIds;
   const preservedArtifactAbilities = keepAllArtifacts || keptArtifactIds.size ? artifactAbilityState : null;
   const preservedArtifacts = INVENTORY_ITEMS.filter(item => hasItemTag(item,"Artifact")).map(item => ({
     id:item.id,
@@ -3611,7 +3615,7 @@ function getDailyQuestSources() {
 
 function getEquipmentBlockDamageBonuses(block) {
   const bonuses = { ...getSkillBonuses() };
-  const artifacts = equipmentState.artifact || [];
+  const artifacts = getActiveEquippedArtifactIds(equipmentState, inventoryState.counts);
   if (artifacts.includes("emerald_pendant")) bonuses.blockDamage = (bonuses.blockDamage || 0) + 15;
   const freezingActive = getActiveBuffs(
     buffState, furnaceState, currentBiomeId, getActiveCurseOfRegressions(),
@@ -4877,7 +4881,7 @@ function mineCurrentBlock() {
     return;
   }
   if (result.tungstenTriggered) nextTungstenPickReadyAt = result.tungstenReadyAt;
-  nextMiningAllowedAt = now + getMiningCooldownMs(buffState, furnaceState, equippedPickIds, equipmentState.artifact || []);
+  nextMiningAllowedAt = now + getMiningCooldownMs(buffState, furnaceState, equippedPickIds, getActiveEquippedArtifactIds(equipmentState, inventoryState.counts));
   if (result.broken) { recordDestroyedBlock(state.block, { countForDailyQuest: true }); burningBlockId = null; }
   state = result.state;
   for (const drop of applySkillDropBonus(result.drops)) {

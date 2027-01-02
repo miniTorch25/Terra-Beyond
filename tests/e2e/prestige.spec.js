@@ -481,17 +481,17 @@ const KEEP_ARTIFACT_TEST_SLOTS = [
   "wood_bucket",
   "rock_hopper",
   "picking_gloves",
-  "emerald_pendant",
   "permafrost_pendant",
+  "emerald_pendant",
   "flint_and_steel",
 ];
-const createKeepArtifactPrestigeSave = (rank) => {
+const createKeepArtifactPrestigeSave = (rank, pinnedSlots = []) => {
   const save = seedProgress(["plains", "tundra", "cave", "deep_caverns"]);
   const allArtifacts = [...KEEP_ARTIFACT_TEST_SLOTS, "dynamite"];
   save.inventoryCounts = Object.fromEntries(allArtifacts.map(id => [id, 1]));
   save.equipment = {
     artifact: [...KEEP_ARTIFACT_TEST_SLOTS],
-    artifactPinnedSlots: Array(6).fill(false),
+    artifactPinnedSlots: Array.from({ length: 6 }, (_, index) => pinnedSlots.includes(index)),
   };
   save.skillTree = {
     version: 5,
@@ -525,6 +525,33 @@ test("Keep Artifacts Rank 1 preserves only Artifact Hotbar slot 1 through Presti
   }
 });
 
+test("Keep Artifacts Rank 3 leaves a pinned fourth slot visible but inactive until re-crafted", async ({ page }) => {
+  const result = await completeSeededPrestige(page, createKeepArtifactPrestigeSave(3, [3]));
+
+  expect(result.skillTree.levels.c_keep_artifacts).toBe(3);
+  expect(result.equipment.artifact).toEqual([
+    "wood_bucket", "rock_hopper", "picking_gloves", "permafrost_pendant", null, null,
+  ]);
+  expect(result.equipment.artifactPinnedSlots).toEqual([false, false, false, true, false, false]);
+
+  for (const id of KEEP_ARTIFACT_TEST_SLOTS.slice(0, 3)) {
+    expect(result.inventoryCounts[id]).toBe(1);
+  }
+  for (const id of [...KEEP_ARTIFACT_TEST_SLOTS.slice(3), "dynamite"]) {
+    expect(result.inventoryCounts[id] || 0).toBe(0);
+  }
+
+  const pinnedSlot = page.locator('#artifact-hotbar-slots [data-artifact-use="permafrost_pendant"]');
+  await expect(pinnedSlot).toBeVisible();
+  await expect(pinnedSlot).toBeDisabled();
+  await expect(pinnedSlot).toHaveClass(/is-unavailable/);
+
+  // Permafrost Pendant is passive: the pinned placeholder must not apply its
+  // Freezing effect while its Inventory count is zero.
+  await page.waitForTimeout(350);
+  await expect(page.locator('#buff-bar [data-buff-id="freezing"]')).toHaveCount(0);
+});
+
 test("Keep Artifacts Rank 6 preserves all six equipped Hotbar Artifacts but not unequipped Inventory Artifacts", async ({ page }) => {
   const result = await completeSeededPrestige(page, createKeepArtifactPrestigeSave(6));
   expect(result.equipment.artifact).toEqual(KEEP_ARTIFACT_TEST_SLOTS);
@@ -536,4 +563,7 @@ test("Keep Artifacts Rank 7 preserves every Inventory Artifact as well as all Ho
   const result = await completeSeededPrestige(page, createKeepArtifactPrestigeSave(7));
   expect(result.equipment.artifact).toEqual(KEEP_ARTIFACT_TEST_SLOTS);
   for (const id of [...KEEP_ARTIFACT_TEST_SLOTS, "dynamite"]) expect(result.inventoryCounts[id]).toBe(1);
+  for (const id of KEEP_ARTIFACT_TEST_SLOTS) {
+    await expect(page.locator('#artifact-hotbar-slots [data-artifact-use="' + id + '"]')).toBeEnabled();
+  }
 });

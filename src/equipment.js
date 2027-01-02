@@ -1,6 +1,42 @@
 import { hasItemTag } from "./item-tags.js?v=item-tags-system-20261224";
 
 export const EQUIPMENT_SLOT_COUNTS = Object.freeze({ tool: 3, sword: 3, artifact: 6 });
+
+/** Return equipped Artifacts that are currently owned and therefore active. */
+export function getActiveEquippedArtifactIds(equipmentState, inventoryCounts = {}) {
+  const slots = Array.isArray(equipmentState?.artifact) ? equipmentState.artifact : [];
+  return slots.filter(itemId => typeof itemId === "string"
+    && Number.isFinite(inventoryCounts?.[itemId])
+    && inventoryCounts[itemId] > 0);
+}
+
+/**
+ * Preserve eligible Artifact slots across Prestige.
+ * Pin keeps a slot assignment visible, but does not retain the actual item.
+ * Only the Keep Artifacts ranks (or Rank 7's full-retention effect) retain
+ * Inventory ownership and allow those equipped Artifacts to remain active.
+ */
+export function getPrestigeArtifactRetention(equipmentState, keepArtifactHotbarSlots = 0, keepAllArtifacts = false) {
+  const slots = Array.from({ length: EQUIPMENT_SLOT_COUNTS.artifact }, (_, index) =>
+    typeof equipmentState?.artifact?.[index] === "string" ? equipmentState.artifact[index] : null
+  );
+  const pinned = Array.from({ length: EQUIPMENT_SLOT_COUNTS.artifact }, (_, index) =>
+    equipmentState?.artifactPinnedSlots?.[index] === true
+  );
+  const keepSlots = Number.isSafeInteger(keepArtifactHotbarSlots)
+    ? Math.max(0, Math.min(EQUIPMENT_SLOT_COUNTS.artifact, keepArtifactHotbarSlots))
+    : 0;
+  const artifact = slots.map((itemId, index) =>
+    itemId && (keepAllArtifacts === true || index < keepSlots || pinned[index]) ? itemId : null
+  );
+  const artifactPinnedSlots = slots.map((itemId, index) =>
+    Boolean(itemId && artifact[index] && pinned[index])
+  );
+  const retainedInventoryIds = new Set(
+    (keepAllArtifacts === true ? slots : slots.slice(0, keepSlots)).filter(Boolean)
+  );
+  return { artifact, artifactPinnedSlots, retainedInventoryIds };
+}
 export function createEquipmentState() {
   return { ...Object.fromEntries(Object.entries(EQUIPMENT_SLOT_COUNTS).map(([type, count]) => [type, Array(count).fill(null)])), artifactPinnedSlots: Array(EQUIPMENT_SLOT_COUNTS.artifact).fill(false), artifactAutoUseSlots: Array(EQUIPMENT_SLOT_COUNTS.artifact).fill(false) };
 }
