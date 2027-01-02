@@ -193,6 +193,36 @@ test("legacy Skill Tree refunds preserve lifetime SP and do not refund twice", (
 });
 
 
+test("v4 Keep Artifacts purchases migrate to Rank 7 without changing SP or creating a refund",()=>{
+ const storage=createStorage();
+ saveGameProgress(storage,createProgress());
+ const old=JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+ old.skillTree={version:4,levels:{c_keep_artifacts:1},paidCosts:{c_keep_artifacts:[128]}};
+ old.skillTreePoints=0;
+ old.skillPointSources={prestige:0,encyclopedia:0,biomeUnlock:0,recovered:128};
+ storage.setItem(GAME_SAVE_STORAGE_KEY,JSON.stringify(old));
+
+ const migrated=loadGameProgress(storage,INVENTORY_ITEMS);
+ assert.equal(migrated.skillTreePoints,0);
+ assert.equal(migrated.skillTreeRefundedPoints,0);
+ assert.equal(migrated.skillTreeMigrationPending,false);
+ assert.equal(migrated.skillTreeState.version,5);
+ assert.equal(migrated.skillTreeState.levels.c_keep_artifacts,7);
+ assert.deepEqual(migrated.skillTreeState.paidCosts.c_keep_artifacts,[128,0,0,0,0,0,0]);
+ assert.equal(getSkillTreePointsSpent(migrated.skillTreeState),128);
+ assert.equal(getSkillTreeBonuses(migrated.skillTreeState).keepArtifactsOnPrestige,true);
+
+ saveGameProgress(storage,createProgress({
+  skillTreePoints:migrated.skillTreePoints,
+  skillTreeState:migrated.skillTreeState,
+  skillPointSources:migrated.skillPointSources,
+ }));
+ const loadedAgain=loadGameProgress(storage,INVENTORY_ITEMS);
+ assert.equal(loadedAgain.skillTreeState.levels.c_keep_artifacts,7);
+ assert.equal(loadedAgain.skillTreePoints,0);
+ assert.equal(loadedAgain.skillTreeRefundedPoints,0);
+});
+
 test("Keep Artifacts price migration refunds 128 SP exactly once",()=>{
  for (const version of [2,3]) {
   const storage=createStorage();
@@ -206,15 +236,15 @@ test("Keep Artifacts price migration refunds 128 SP exactly once",()=>{
   assert.equal(migrated.skillTreePoints,128);
   assert.equal(migrated.skillTreeRefundedPoints,128);
   assert.equal(migrated.skillTreeMigrationPending,true);
-  assert.equal(migrated.skillTreeState.version,4);
-  assert.deepEqual(migrated.skillTreeState.paidCosts.c_keep_artifacts,[128]);
+  assert.equal(migrated.skillTreeState.version,5);
+  assert.deepEqual(migrated.skillTreeState.paidCosts.c_keep_artifacts,[128,0,0,0,0,0,0]);
   assert.equal(getSkillPointBreakdown(migrated.skillPointSources,migrated.skillTreePoints,migrated.skillTreeState).totalEarned,256);
   saveGameProgress(storage,createProgress({skillTreePoints:migrated.skillTreePoints,skillTreeState:migrated.skillTreeState,skillPointSources:migrated.skillPointSources}));
   const again=loadGameProgress(storage,INVENTORY_ITEMS);
   assert.equal(again.skillTreePoints,128);
   assert.equal(again.skillTreeRefundedPoints,0);
   assert.equal(again.skillTreeMigrationPending,false);
-  assert.deepEqual(again.skillTreeState.paidCosts.c_keep_artifacts,[128]);
+  assert.deepEqual(again.skillTreeState.paidCosts.c_keep_artifacts,[128,0,0,0,0,0,0]);
  }
 });
 
