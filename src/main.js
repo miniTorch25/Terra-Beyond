@@ -1,11 +1,11 @@
-import { createInitialState, mineBlock, detonateDynamite, canDropDynamiteAtTarget, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, BLOCK_DESCRIPTIONS, getBlockDrops, reactWaterWithSlag } from "./game.js?v=texture-content-update-20270101";
+import { createInitialState, mineBlock, detonateDynamite, canDropDynamiteAtTarget, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, BLOCK_DESCRIPTIONS, getBlockDrops, reactWaterWithSlag, BLOCK_CONTENT_VERSION, getBlockContentVersion } from "./game.js?v=block-content-version-20270102";
 import { INVENTORY_CATEGORIES, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=texture-content-update-20270101";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget, loadInventoryUiState, saveInventoryUiState } from "./inventory-state.js?v=inventory-page-migration-20261226";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPickupIds } from "./world-item-physics.js?v=wood-bucket-rock-hopper-20261130";
 import { sortArtifactInventoryItems } from "./artifact-inventory.js";
 import { BIOMES, SUBBIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts as getBaseBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, canUnlockSubbiome, getSubbiomeUnlockCosts as getBaseSubbiomeUnlockCosts } from "./biomes.js?v=biome-unlock-cost-rebalance-20270102";
 import { STARTING_IC, DUPLICATE_AMOUNT, getDuplicateCost, normalizeCatalystBalance, duplicateItem } from "./economy.js?v=ic-biome-duplicate-rebalance-20270101";
-import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, getMultiPrestigeMaxCount, getPrestigePenaltyBiomeId, getMultiPrestigeDiscoveryMultiplier, shouldClearMultiPrestigeCurse, MULTI_PRESTIGE_UNLOCK_LEVEL, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=curse-encyclopedia-expiration-20261229";
+import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, getMultiPrestigeMaxCount, getPrestigePenaltyBiomeId, getMultiPrestigeDiscoveryMultiplier, shouldClearMultiPrestigeCurse, appendPrestigeCycleHistory, createPrestigeCycleHistory, MULTI_PRESTIGE_UNLOCK_LEVEL, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=content-aware-sp-cycle-history-20270102";
 import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, applyMultiPrestigeBlockDamagePenalty, formatDamage, formatHp, getNonZeroDamageStats } from "./damage.js?v=texture-content-update-20270101";
 import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, resetWorkbenchForPrestige, craftRecipe } from "./workbench.js?v=texture-content-update-20270101";
 import { renderRecipeCard, formatRecipeDetailQuantity } from "./workbench-ui.js?v=crafting-detail-quantity-format-20270101";
@@ -20,9 +20,9 @@ import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisp
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
 import { loadSettings, saveSettings } from "./settings.js?v=buff-sample-setting-20261230";
 import { PANEL_NAMES, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=unified-furnace-20261204";
-import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=texture-content-update-20270101";
+import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=content-aware-sp-save-20270102";
 import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, getSkillNodeResetPreview, refundSkillNodePoints, upgradeSkill } from "./skill-tree.js?v=keep-artifacts-prestige-seven-ranks-20270102";
-import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown, getSkillPointRecoveryPreview, restoreMissingPrestigeSkillPoints } from "./skill-points.js?v=cloud-save-recovery-20261224";
+import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown, getSkillPointRecoveryPreview, restoreMissingPrestigeSkillPoints } from "./skill-points.js?v=content-aware-sp-reconciliation-20270102";
 import { withTimeout } from "./async-timeout.js?v=cloud-action-timeout-20261224";
 import { prepareCloudSession, getLocalCloudBackup, backupAutoSaveLocally, backupCloudSaveLocally, clearGuestCloudBackup, listManualSaveSlots, saveManualSaveSlot, loadManualSaveSlot, ensureCloudRecoverySave, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, getAutoSaveCountdownMs, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=game-drawer-preserve-manual-20270101";
 import { hasItemTag, hasAnyItemTag, getInventoryCategoryTag } from "./item-tags.js?v=item-tags-system-20261224";
@@ -35,6 +35,34 @@ const ALL_KNOWN_BLOCKS = Object.freeze([
   ...Object.values(BLOCKS_BY_BIOME),
   ...Object.values(BLOCKS_BY_SUBBIOME),
 ].flat());
+
+const BLOCK_CONTENT_CATALOG = Object.freeze((() => {
+  const blocksById = new Map();
+  for (const [biomeId, blocks] of Object.entries(BLOCKS_BY_BIOME)) {
+    for (const block of blocks) {
+      if (!blocksById.has(block.id)) {
+        blocksById.set(block.id, Object.freeze({
+          id: block.id,
+          biomeId,
+          contentVersion: getBlockContentVersion(block),
+        }));
+      }
+    }
+  }
+  for (const subbiome of SUBBIOMES) {
+    if (subbiome.planned) continue;
+    for (const block of BLOCKS_BY_SUBBIOME[subbiome.id] || []) {
+      if (!blocksById.has(block.id)) {
+        blocksById.set(block.id, Object.freeze({
+          id: block.id,
+          biomeId: subbiome.biomeId,
+          contentVersion: getBlockContentVersion(block),
+        }));
+      }
+    }
+  }
+  return [...blocksById.values()];
+})());
 
 const gameLoadingScreen = document.querySelector("#game-loading-screen");
 const gameLoadingMessage = document.querySelector("#game-loading-message");
@@ -361,6 +389,8 @@ let skillTreePoints = 0;
 let skillTreeState = createSkillTreeState();
 let pendingSkillTreeMigration = false;
 let skillPointSources = createSkillPointSources(null, skillTreePoints, skillTreeState);
+let prestigeCycleHistory = createPrestigeCycleHistory(null, prestigeLevel, BIOMES);
+let contentCompensationClaims = new Set();
 let skillPointsReturnFocus = null;
 let activeSkillBranchId = null;
 let activeSkillDetailNodeId = null;
@@ -450,6 +480,10 @@ function applyRestoredGameProgress(restoredGameProgress) {
   skillTreePoints = restoredGameProgress.skillTreePoints;
   skillTreeState = createSkillTreeState(restoredGameProgress.skillTreeState);
   skillPointSources = createSkillPointSources(restoredGameProgress.skillPointSources, skillTreePoints, skillTreeState, { prestigeLevel, discoveredBlockIds });
+  prestigeCycleHistory = restoredGameProgress.prestigeCycleHistory || createPrestigeCycleHistory(null, prestigeLevel, BIOMES);
+  contentCompensationClaims = restoredGameProgress.contentCompensationClaims instanceof Set
+    ? new Set(restoredGameProgress.contentCompensationClaims)
+    : new Set(Array.isArray(restoredGameProgress.contentCompensationClaims) ? restoredGameProgress.contentCompensationClaims : []);
   workbenchState = restoredGameProgress.workbenchState;
   workbenchState.unlockedStations.delete("alloy_smelter");
   furnaceState = restoredGameProgress.furnaceState || createFurnaceState();
@@ -512,7 +546,7 @@ window.setInterval(() => {
 let panelLayouts = loadPanelLayouts(localStorage);
 function getCurrentGameSave() {
   const saved = saveGameProgress(gameSaveMemoryStorage, {
-    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, multiPrestigePenaltyBiomeId, multiPrestigeDiscoveryMultiplier, multiPrestigeAllBiomesUnlockedAtPrestige, skillTreePoints, skillTreeState, skillPointSources, destroyedBlockCounts, dailyQuestState, discoveredBlockIds, workbenchState, furnaceState, equipmentState, itemHotbarState, artifactAbilityState, burningBlockId,
+    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, multiPrestigePenaltyBiomeId, multiPrestigeDiscoveryMultiplier, multiPrestigeAllBiomesUnlockedAtPrestige, skillTreePoints, skillTreeState, skillPointSources, destroyedBlockCounts, dailyQuestState, discoveredBlockIds, prestigeCycleHistory, contentCompensationClaims, workbenchState, furnaceState, equipmentState, itemHotbarState, artifactAbilityState, burningBlockId,
   });
   if (!saved) return null;
   try { return JSON.parse(gameSaveMemoryStorage.getItem(GAME_SAVE_STORAGE_KEY) || "null"); }
@@ -525,6 +559,15 @@ function getCurrentSkillTreeAct() {
     if (!biome.planned && unlockedBiomeIds.has(biome.id)) unlockedAct = Math.max(unlockedAct, Number.isSafeInteger(biome.act) ? biome.act : 1);
   }
   return Math.min(4, unlockedAct);
+}
+function getSkillPointRecoveryProgression() {
+  return {
+    prestigeLevel,
+    discoveredBlockIds,
+    blockCatalog: BLOCK_CONTENT_CATALOG,
+    prestigeCycleHistory,
+    contentCompensationClaims,
+  };
 }
 function getCurrentBlockEncyclopediaProgress() {
   return getPrestigeEncyclopediaProgress(
@@ -579,7 +622,8 @@ function renderSkillPointsDetails() {
     prestige: "Prestige pays a base +5 SP, plus any Prestige Wisdom bonus active at the time. A reset with a tiny bonus attached.",
     encyclopedia: "SP earned for discovering new blocks after Prestige, including the relevant discovery bonuses. Curiosity has benefits.",
     biomeUnlock: "First Contact rewards from unlocking Biomes. The map is finally giving something back.",
-    recovered: "Points recovered from older saves when their exact source or historical bonus could not be identified. Mystery SP, now accounted for.",
+    recovered: "Points recovered from older saves when their exact source or historical bonus could not be identified.",
+    contentCompensation: "One-time SP compensation for Encyclopedia blocks added after previously completed Prestige cycles.",
   };
   const rows = breakdown.sources.map(source => ({ label: source.label, description: descriptions[source.key], points: source.points }));
   rows.push({ label: "Other Sources", description: "More ways to earn SP may arrive later. The points department is hiring.", points: breakdown.otherSources });
@@ -1857,7 +1901,7 @@ function renderSkillTree() {
   const totalMax=SKILL_TREE_BRANCHES.reduce((sum,category)=>sum+category.nodes.reduce((n,node)=>n+node.maxLevel,0),0);
   const category=SKILL_TREE_BRANCHES.find(entry=>entry.id===activeSkillBranchId);
   const resetPreview=getSkillResetPreview(skillTreeState,skillTreePoints);
-  const recoveryPreview=getSkillPointRecoveryPreview(skillPointSources,skillTreePoints,skillTreeState,{prestigeLevel,discoveredBlockIds});
+  const recoveryPreview=getSkillPointRecoveryPreview(skillPointSources,skillTreePoints,skillTreeState,getSkillPointRecoveryProgression());
   const canRecalculate=resetPreview.canReset||recoveryPreview.canRestore;
   const wallet='<div class="skill-tree-wallet-actions"><button class="skill-point-wallet" type="button" data-skill-points-open aria-haspopup="dialog" aria-controls="skill-points-overlay"><span>AVAILABLE SP</span><strong>'+formatItemCount(skillTreePoints)+'</strong></button><button class="skill-tree-reset-button" type="button" data-skill-tree-reset aria-haspopup="dialog" aria-controls="skill-tree-reset-overlay"'+(canRecalculate?'':' disabled')+'>↻ Restore &amp; Recalculate SP</button></div>';
   if(!category){
@@ -1935,12 +1979,15 @@ function upgradeActiveSkill() {
   skillTreeState = result.skillTreeState;
   skillTreePoints = result.skillTreePoints;
   let restoredPrestigePoints = 0;
+  let restoredContentCompensationPoints = 0;
   if (upgradingNodeId === "b_extra_prestige_sp") {
-    const recovery = restoreMissingPrestigeSkillPoints(skillPointSources, skillTreePoints, skillTreeState, { prestigeLevel, discoveredBlockIds });
+    const recovery = restoreMissingPrestigeSkillPoints(skillPointSources, skillTreePoints, skillTreeState, getSkillPointRecoveryProgression());
     if (!recovery.reason) {
       skillTreePoints = recovery.skillTreePoints;
       skillPointSources = recovery.skillPointSources;
-      restoredPrestigePoints = recovery.restoredPoints;
+      contentCompensationClaims = recovery.contentCompensationClaims;
+      restoredPrestigePoints = recovery.restoredPrestigePoints;
+      restoredContentCompensationPoints = recovery.restoredContentCompensationPoints;
     }
   }
   if (upgradingNodeId === "c_auto_craft_artifact") {
@@ -1950,7 +1997,10 @@ function upgradeActiveSkill() {
   persistGameProgress();
   renderSkillTree();
   renderSkillDetails();
-  showToast("notice", "Skill upgraded to level " + result.level + "." + (restoredPrestigePoints > 0 ? " Restored +" + formatItemCount(restoredPrestigePoints) + " Prestige SP." : ""));
+  const restoredMessages = [];
+  if (restoredPrestigePoints > 0) restoredMessages.push("+" + formatItemCount(restoredPrestigePoints) + " Prestige SP");
+  if (restoredContentCompensationPoints > 0) restoredMessages.push("+" + formatItemCount(restoredContentCompensationPoints) + " Content Compensation SP");
+  showToast("notice", "Skill upgraded to level " + result.level + "." + (restoredMessages.length ? " Restored " + restoredMessages.join(" and ") + "." : ""));
 }
 function openActiveSkillResetConfirmation() {
   if (!activeSkillDetailNodeId) return;
@@ -2004,7 +2054,7 @@ function confirmActiveSkillReset() {
 
 function openSkillTreeResetConfirmation() {
   const preview = getSkillResetPreview(skillTreeState, skillTreePoints);
-  const recoveryPreview = getSkillPointRecoveryPreview(skillPointSources, skillTreePoints, skillTreeState, { prestigeLevel, discoveredBlockIds });
+  const recoveryPreview = getSkillPointRecoveryPreview(skillPointSources, skillTreePoints, skillTreeState, getSkillPointRecoveryProgression());
   if (!preview.canReset && !recoveryPreview.canRestore) {
     showToast("warning", preview.reason === "points-overflow" || recoveryPreview.reason === "points-overflow"
       ? "SP total exceeds the safe calculation limit."
@@ -2014,7 +2064,7 @@ function openSkillTreeResetConfirmation() {
   document.querySelector("#skill-tree-reset-ranks").textContent = formatItemCount(preview.totalRanks);
   document.querySelector("#skill-tree-reset-invested").textContent = formatItemCount(preview.investedPoints) + " SP";
   document.querySelector("#skill-tree-reset-refund").textContent = formatItemCount(preview.refundedPoints) + " SP";
-  document.querySelector("#skill-tree-reset-recovery").textContent = formatItemCount(recoveryPreview.missingPrestigePoints) + " SP";
+  document.querySelector("#skill-tree-reset-recovery").textContent = formatItemCount(recoveryPreview.missingSkillPoints) + " SP";
   document.querySelector("#skill-tree-reset-result").textContent = formatItemCount(recoveryPreview.resultingSkillPointsAfterReset) + " SP";
   const overlay = document.querySelector("#skill-tree-reset-overlay");
   overlay.hidden = false;
@@ -2028,7 +2078,7 @@ function closeSkillTreeResetConfirmation() {
 }
 function performSkillTreeReset() {
   const preview = getSkillResetPreview(skillTreeState, skillTreePoints);
-  const recoveryPreview = getSkillPointRecoveryPreview(skillPointSources, skillTreePoints, skillTreeState, { prestigeLevel, discoveredBlockIds });
+  const recoveryPreview = getSkillPointRecoveryPreview(skillPointSources, skillTreePoints, skillTreeState, getSkillPointRecoveryProgression());
   const shouldResetTree = preview.canReset;
   if ((!shouldResetTree && !recoveryPreview.canRestore) || recoveryPreview.reason === "points-overflow") {
     closeSkillTreeResetConfirmation();
@@ -2045,7 +2095,7 @@ function performSkillTreeReset() {
     skillPointSources,
     skillTreePoints,
     skillTreeState,
-    { prestigeLevel, discoveredBlockIds },
+    getSkillPointRecoveryProgression(),
   );
   if (recovery.reason) {
     closeSkillTreeResetConfirmation();
@@ -2068,6 +2118,7 @@ function performSkillTreeReset() {
   skillTreeState = shouldResetTree ? resetResult.skillTreeState : skillTreeState;
   skillTreePoints = shouldResetTree ? resetResult.skillTreePoints : recovery.skillTreePoints;
   skillPointSources = recovery.skillPointSources;
+  contentCompensationClaims = recovery.contentCompensationClaims;
   closeSkillTreeResetConfirmation();
   if (shouldResetTree) refreshSkillTreeEffects(previousSkillTreeState);
   renderSkillTree();
@@ -2077,7 +2128,8 @@ function performSkillTreeReset() {
   const refundedPoints = shouldResetTree ? resetResult.refundedPoints : 0;
   const actionParts = [];
   if (shouldResetTree) actionParts.push("refunded " + formatItemCount(refundedPoints) + " invested SP");
-  if (recovery.restoredPoints > 0) actionParts.push("restored " + formatItemCount(recovery.restoredPoints) + " missing Prestige SP");
+  if (recovery.restoredPrestigePoints > 0) actionParts.push("restored " + formatItemCount(recovery.restoredPrestigePoints) + " missing Prestige SP");
+  if (recovery.restoredContentCompensationPoints > 0) actionParts.push("restored " + formatItemCount(recovery.restoredContentCompensationPoints) + " Content Compensation SP");
   showToast("notice", actionParts.length
     ? "SP recalculated: " + actionParts.join(" and ") + "."
     : "SP recalculated. No missing Prestige points were found.");
@@ -3378,6 +3430,14 @@ async function performPrestige() {
     .filter(biome => !biome.planned)
     .every(biome => unlockedBiomeIds.has(biome.id));
   // Calculate one reward per completed cycle before applying the Prestige batch.
+  const currentCycleCurse = getActiveCurseOfRegressions();
+  prestigeCycleHistory = appendPrestigeCycleHistory(prestigeCycleHistory, {
+    contentVersion: BLOCK_CONTENT_VERSION,
+    prestigeLevel,
+    eligibleBiomeIds: [...unlockedBiomeIds],
+    discoveryMultiplier: currentCycleCurse?.spMultiplier || 1,
+    blockDiscoveryMultiplier: skillBonuses.blockDiscoveryMultiplier,
+  }, prestigeLevel, BIOMES);
   const prestigeRewardPerCycle = 5 + getSkillBonuses().extraPrestigeSP;
   prestigeLevel += prestigeCount;
   const totalPrestigeReward = prestigeRewardPerCycle * prestigeCount;
@@ -4221,6 +4281,8 @@ async function deleteAllGameProgress() {
     skillTreePoints = 0;
     skillTreeState = createSkillTreeState();
     skillPointSources = createSkillPointSources(null, 0, skillTreeState);
+    prestigeCycleHistory = createPrestigeCycleHistory(null, 0, BIOMES);
+    contentCompensationClaims = new Set();
     pendingSkillTreeMigration = false;
     destroyedBlockCounts = {};
     dailyQuestState = null;
