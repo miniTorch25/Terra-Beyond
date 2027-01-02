@@ -16,6 +16,7 @@ const expectedTags = {
   ice_block: "None",
   spruce_log: "Wood",
   sapphire_ore: "Gem",
+  gravel: "Ground",
   stone_block: "Rock",
   coal_ore: "Rock",
   copper_ore: "Metal",
@@ -50,6 +51,11 @@ const expectedTags = {
   brimstone_block: "Rock",
   cinnabar_ore: "Rock",
   obsidian_block: "Rock",
+  budding_permafrost: "Rock",
+  frozen_cobblestone: "Rock",
+  sapphire_ore_frozen: "Gem",
+  permafrost_core_ore: "Rock",
+  cthonic_ice_ore: "Rock",
 };
 
 test("all Block Encyclopedia entries use their specified block tag", () => {
@@ -59,7 +65,7 @@ test("all Block Encyclopedia entries use their specified block tag", () => {
   ];
   const uniqueBlocks = new Map(blocks.map(block => [block.id, block]));
 
-  assert.equal(Object.keys(expectedTags).length, 46);
+  assert.equal(Object.keys(expectedTags).length, 52);
   assert.deepEqual([...uniqueBlocks.keys()].sort(), Object.keys(expectedTags).sort());
 
   for (const [id, expectedTag] of Object.entries(expectedTags)) {
