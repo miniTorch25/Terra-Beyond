@@ -2,6 +2,7 @@
 // Individual specs remain focused; this file controls what CI runs.
 import "../artifact-hotbar.spec.js";
 import "../furnace.spec.js";
+import "../frozen-cave-unlock.spec.js";
 import "../game-progress-reset.spec.js";
 import "../google-account-cloud-save.spec.js";
 import "../inventory-click-interaction.spec.js";
