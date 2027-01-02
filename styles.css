@@ -3098,8 +3098,9 @@ html:fullscreen body {
   min-height: 100%;
   overscroll-behavior: none;
 }
-/* Keep both floating controls clear of every open navigation panel. */
-body:has(.navigation-panel:not([hidden])) .fullscreen-toggle {
+/* Keep the floating controls clear of every open navigation panel. */
+body:has(.navigation-panel:not([hidden])) .fullscreen-toggle,
+body:has(.navigation-panel:not([hidden])) .menu-drawer-toggle {
   display: none !important;
 }
 @media (max-width: 420px) {
