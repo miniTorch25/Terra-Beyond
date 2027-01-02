@@ -7,7 +7,7 @@ import { createEquipmentState } from "../src/equipment.js";
 import { createWorkbenchState } from "../src/workbench.js";
 import { createFurnaceState, FURNACE_ALL_RECIPES } from "../src/furnace.js";
 import { STARTING_IC, NORMALIZED_IC_BALANCE } from "../src/economy.js";
-import { GAME_SAVE_STORAGE_KEY, GAME_SAVE_VERSION, loadGameProgress, saveGameProgress } from "../src/save.js";
+import { GAME_SAVE_STORAGE_KEY, GAME_SAVE_VERSION, SUBBIOME_UNLOCK_VERSION, loadGameProgress, saveGameProgress } from "../src/save.js";
 import { createSkillTreeState, getSkillTreePointsSpent, getSkillTreeBonuses } from "../src/skill-tree.js";
 import { getSkillPointBreakdown } from "../src/skill-points.js";
 
@@ -589,6 +589,30 @@ test("legacy saves without sub-biome progress load into the parent biome", () =>
   const restored = loadGameProgress(storage, INVENTORY_ITEMS);
   assert.equal(restored.currentSubbiomeId, null);
   assert.deepEqual([...restored.unlockedSubbiomeIds], []);
+});
+
+test("legacy saves clear the free Frozen Cave unlock while versioned unlocks survive", () => {
+  const legacyStorage = createStorage();
+  saveGameProgress(legacyStorage, createProgress({
+    unlockedSubbiomeIds: new Set(["plains_river", "tundra_frozen_cave"]),
+  }));
+  const legacySave = JSON.parse(legacyStorage.getItem(GAME_SAVE_STORAGE_KEY));
+  delete legacySave.subbiomeUnlockVersion;
+  legacyStorage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(legacySave));
+
+  const migrated = loadGameProgress(legacyStorage, INVENTORY_ITEMS);
+  assert.equal(migrated.unlockedSubbiomeIds.has("tundra_frozen_cave"), false);
+  assert.equal(migrated.unlockedSubbiomeIds.has("plains_river"), true);
+
+  const currentStorage = createStorage();
+  saveGameProgress(currentStorage, createProgress({
+    unlockedSubbiomeIds: new Set(["tundra_frozen_cave"]),
+  }));
+  const currentSave = JSON.parse(currentStorage.getItem(GAME_SAVE_STORAGE_KEY));
+  assert.equal(currentSave.subbiomeUnlockVersion, SUBBIOME_UNLOCK_VERSION);
+
+  const current = loadGameProgress(currentStorage, INVENTORY_ITEMS);
+  assert.equal(current.unlockedSubbiomeIds.has("tundra_frozen_cave"), true);
 });
 
 test("River cannot be restored as active without being unlocked", () => {
