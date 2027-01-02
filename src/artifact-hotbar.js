@@ -67,7 +67,7 @@ export function renderArtifactHotbar(equipmentState, inventoryItems, artifactAbi
       + ' for Artifact slot ' + (index + 1) + ': ' + item.name;
     const toggle = '<button type="button" class="artifact-hotbar-auto-toggle' + (autoEnabled ? ' is-enabled' : '') +
       '" data-artifact-auto-toggle="' + index + '" aria-pressed="' + String(autoEnabled) +
-      '" aria-label="' + escapeHtml(toggleLabel) + '" title="' + escapeHtml(toggleLabel) + '">🔁</button>';
+      '" aria-label="' + escapeHtml(toggleLabel) + '" title="' + escapeHtml(toggleLabel) + '">↻</button>';
     return '<div class="artifact-hotbar-cell">' + slotButton + toggle + '</div>';
   }).join("");
 }
