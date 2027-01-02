@@ -2058,13 +2058,14 @@ function openSkillTreeResetConfirmation() {
   if (!preview.canReset && !recoveryPreview.canRestore) {
     showToast("warning", preview.reason === "points-overflow" || recoveryPreview.reason === "points-overflow"
       ? "SP total exceeds the safe calculation limit."
-      : "There are no Skill Tree upgrades to reset and no missing Prestige SP to restore.");
+      : "There are no Skill Tree upgrades to reset and no missing SP to restore.");
     return;
   }
   document.querySelector("#skill-tree-reset-ranks").textContent = formatItemCount(preview.totalRanks);
   document.querySelector("#skill-tree-reset-invested").textContent = formatItemCount(preview.investedPoints) + " SP";
   document.querySelector("#skill-tree-reset-refund").textContent = formatItemCount(preview.refundedPoints) + " SP";
-  document.querySelector("#skill-tree-reset-recovery").textContent = formatItemCount(recoveryPreview.missingSkillPoints) + " SP";
+  document.querySelector("#skill-tree-reset-recovery").textContent = formatItemCount(recoveryPreview.missingPrestigePoints) + " SP";
+  document.querySelector("#skill-tree-reset-content").textContent = formatItemCount(recoveryPreview.missingContentCompensationPoints) + " SP";
   document.querySelector("#skill-tree-reset-result").textContent = formatItemCount(recoveryPreview.resultingSkillPointsAfterReset) + " SP";
   const overlay = document.querySelector("#skill-tree-reset-overlay");
   overlay.hidden = false;
@@ -2084,7 +2085,7 @@ function performSkillTreeReset() {
     closeSkillTreeResetConfirmation();
     showToast("warning", recoveryPreview.reason === "points-overflow" || preview.reason === "points-overflow"
       ? "SP total exceeds the safe calculation limit."
-      : "There are no Skill Tree upgrades to reset and no missing Prestige SP to restore.");
+      : "There are no Skill Tree upgrades to reset and no missing SP to restore.");
     return;
   }
 
@@ -2132,7 +2133,7 @@ function performSkillTreeReset() {
   if (recovery.restoredContentCompensationPoints > 0) actionParts.push("restored " + formatItemCount(recovery.restoredContentCompensationPoints) + " Content Compensation SP");
   showToast("notice", actionParts.length
     ? "SP recalculated: " + actionParts.join(" and ") + "."
-    : "SP recalculated. No missing Prestige points were found.");
+    : "SP recalculated. No missing SP shortfalls were found.");
 }
 
 function renderInventory() {
