@@ -2793,6 +2793,25 @@ function renderGear() {
         Number(button.dataset.slotIndex)
       );
     });
+    if (button.dataset.unequipSlot === "artifact") {
+      button.addEventListener("pointerdown", event => {
+        if (
+          event.button !== 0 ||
+          !activePanels.has("gear") ||
+          artifactSlotDrag || equipmentDrag || itemHotbarDrag || artifactDrag || activeWorldDrag ||
+          !equipmentState.artifact?.[Number(button.dataset.slotIndex)]
+        ) return;
+        artifactSlotDrag = {
+          itemId:equipmentState.artifact[Number(button.dataset.slotIndex)],
+          slotIndex:Number(button.dataset.slotIndex),
+          pointerId:event.pointerId,
+          startX:event.clientX,
+          startY:event.clientY,
+          sourceButton:button,
+          ghost:null,
+        };
+      });
+    }
   });
   elements.playerEquipment.querySelectorAll("[data-artifact-pin-toggle]").forEach(button => button.addEventListener("click", event => {
     event.preventDefault();
@@ -5412,32 +5431,6 @@ function finishWorldDrag(event, cancelled = false) {
     returnWorldItem(drag.instanceId, drag.node);
   }
 }
-
-elements.playerEquipment.addEventListener("pointerdown", event => {
-  if (
-    event.button !== 0 ||
-    !activePanels.has("gear") ||
-    artifactSlotDrag || equipmentDrag || itemHotbarDrag || artifactDrag || activeWorldDrag ||
-    event.target.closest?.(".artifact-pin-toggle")
-  ) return;
-
-  const button = event.target.closest?.('[data-equipment-slot="artifact"]');
-  if (!button || button.disabled) return;
-  const slotIndex = Number(button.dataset.slotIndex);
-  const itemId = equipmentState.artifact?.[slotIndex] ?? null;
-  if (!itemId) return;
-
-  button.setPointerCapture?.(event.pointerId);
-  artifactSlotDrag = {
-    itemId,
-    slotIndex,
-    pointerId:event.pointerId,
-    startX:event.clientX,
-    startY:event.clientY,
-    sourceButton:button,
-    ghost:null,
-  };
-});
 
 elements.inventoryContent.addEventListener("pointerdown", event => {
   if (
