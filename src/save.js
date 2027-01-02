@@ -1,6 +1,6 @@
 import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, BLOCK_CONTENT_VERSION } from "./game.js?v=block-content-version-20270102";
 import { BIOMES, SUBBIOMES } from "./biomes.js?v=texture-content-update-20270101";
-import { EQUIPMENT_SLOT_COUNTS, createEquipmentState, getEquipmentSlot, isEquipmentSlotUnlocked } from "./equipment.js?v=item-tags-system-20261224";
+import { EQUIPMENT_SLOT_COUNTS, createEquipmentState, getEquipmentSlot, isEquipmentSlotUnlocked } from "./equipment.js?v=artifact-auto-activate-20270102";
 import { RECIPES, createWorkbenchState } from "./workbench.js?v=texture-content-update-20270101";
 import { createFurnaceState, migrateLegacyFurnaceState, serializeFurnaceState } from "./furnace.js?v=texture-content-update-20270101";
 import "./legacy-alloy-smelter.js?v=texture-content-update-20270101";
@@ -363,6 +363,7 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     }
   }
   equipmentState.artifactPinnedSlots = Array.from({length:EQUIPMENT_SLOT_COUNTS.artifact},(_,index)=>saved.equipment?.artifactPinnedSlots?.[index] === true && Boolean(equipmentState.artifact[index]));
+  equipmentState.artifactAutoUseSlots = Array.from({length:EQUIPMENT_SLOT_COUNTS.artifact},(_,index)=>saved.equipment?.artifactAutoUseSlots?.[index] === true && Boolean(equipmentState.artifact[index]));
 
   const itemHotbarState = normalizeItemHotbarState(saved.itemHotbar, inventoryItems);
 
