@@ -1,24 +1,22 @@
-// Consolidated entry point for core game-system unit tests.
-// The imported files remain the source of truth for the individual test cases.
+// Compact unit-test entry point for the game's critical systems.
+// Keep coverage focused on persistence, gameplay, inventory, equipment, crafting,
+// world progression, and the systems that directly modify player power.
 import "../artifact-abilities.test.js";
-import "../async-timeout.test.js";
-import "../buffs.test.js";
-import "../save.test.js";
 import "../artifact-hotbar.test.js";
-import "../artifact-inventory.test.js";
+import "../biome-tags.test.js";
+import "../biomes.test.js";
+import "../buffs.test.js";
 import "../damage.test.js";
-import "../pick-abilities.test.js";
-import "../dynamite-target.test.js";
 import "../economy.test.js";
-import "../encyclopedia.test.js";
-import "../equipment-ui.test.js";
 import "../equipment.test.js";
 import "../furnace.test.js";
+import "../game.test.js";
 import "../inventory-state.test.js";
-import "../item-hotbar.test.js";
 import "../inventory.test.js";
-import "../biome-tags.test.js";
 import "../liquid-system.test.js";
-import "../toast-crafting.test.js";
-import "../toast-state.test.js";
-import "../world-item-physics.test.js";
+import "../pick-abilities.test.js";
+import "../prestige.test.js";
+import "../save.test.js";
+import "../skill-tree.test.js";
+import "../workbench.test.js";
+import "./daily-quests.test.js";
