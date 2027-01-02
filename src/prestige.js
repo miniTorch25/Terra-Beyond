@@ -2,6 +2,196 @@ export const MAX_PRESTIGE_LEVEL = 15;
 export const MULTI_PRESTIGE_UNLOCK_LEVEL = 5;
 export const MAX_MULTI_PRESTIGE_COUNT = 5;
 
+export const PRESTIGE_CYCLE_HISTORY_VERSION = 1;
+export const LEGACY_PRESTIGE_CONTENT_VERSION = 1;
+const MAX_PRESTIGE_CYCLE_HISTORY_ENTRIES = 64;
+
+/** Released main biomes in the original cycle-history migration baseline. */
+export const LEGACY_PRESTIGE_BIOME_IDS = Object.freeze([
+  "plains", "tundra", "cave", "deep_caverns", "desert", "jungle", "ocean", "lava_fields",
+]);
+
+/** Reward context captured when the current Encyclopedia cycle begins. */
+export function createPrestigeCycleContext(savedContext, fallbackContentVersion = LEGACY_PRESTIGE_CONTENT_VERSION) {
+  const fallbackVersion = validCount(fallbackContentVersion) && fallbackContentVersion >= 1
+    ? fallbackContentVersion : LEGACY_PRESTIGE_CONTENT_VERSION;
+  if (!isRecord(savedContext)) {
+    return {
+      contentVersion: fallbackVersion,
+      discoveryMultiplier: 1,
+      blockDiscoveryMultiplier: 1,
+      curseExpiredEarly: false,
+    };
+  }
+  return {
+    contentVersion: validCount(savedContext.contentVersion) && savedContext.contentVersion >= 1
+      ? savedContext.contentVersion : fallbackVersion,
+    discoveryMultiplier: validCount(savedContext.discoveryMultiplier)
+      ? Math.max(1, Math.min(5, savedContext.discoveryMultiplier)) : 1,
+    blockDiscoveryMultiplier: validCount(savedContext.blockDiscoveryMultiplier)
+      ? Math.max(1, Math.min(5, savedContext.blockDiscoveryMultiplier)) : 1,
+    curseExpiredEarly: savedContext.curseExpiredEarly === true,
+  };
+}
+
+function isRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function validCount(value) {
+  return Number.isSafeInteger(value) && value >= 0;
+}
+
+function getEligibleBiomeIdsAtPrestige(biomes, prestigeLevel) {
+  return biomes
+    .filter(biome => biome && typeof biome.id === "string"
+      && LEGACY_PRESTIGE_BIOME_IDS.includes(biome.id)
+      && !biome.planned
+      && (!Number.isSafeInteger(biome.requiredPrestige) || biome.requiredPrestige <= prestigeLevel))
+    .map(biome => biome.id);
+}
+
+/**
+ * Rebuild only the minimum completed Encyclopedia cycles that old saves can
+ * prove from their Prestige level. The simulation uses the largest legal
+ * Multi-Prestige batches and base discovery rewards because historical batch
+ * and Skill Tree multipliers were not persisted.
+ */
+export function createLegacyPrestigeCycleHistory(prestigeLevel, biomes) {
+  if (!validCount(prestigeLevel) || !Array.isArray(biomes)) {
+    return { version: PRESTIGE_CYCLE_HISTORY_VERSION, nextCycleId: 1, completedCycles: [] };
+  }
+
+  const targetLevel = Math.min(MAX_PRESTIGE_LEVEL, prestigeLevel);
+  const completedCycles = [];
+  let level = 0;
+
+  while (level < targetLevel && completedCycles.length < MAX_PRESTIGE_CYCLE_HISTORY_ENTRIES) {
+    const unlockedAtLevel = new Set(getEligibleBiomeIdsAtPrestige(biomes, level));
+    const maxBatch = getMultiPrestigeMaxCount(biomes, unlockedAtLevel, level);
+    if (!validCount(maxBatch) || maxBatch < 1) break;
+
+    const nextLevel = Math.min(targetLevel, level + maxBatch);
+    if (nextLevel <= level) break;
+
+    // The final cycle is active in the current save and has not yet been
+    // completed by a subsequent Prestige action.
+    if (nextLevel < targetLevel) {
+      completedCycles.push({
+        id: "legacy-" + (completedCycles.length + 1),
+        contentVersion: LEGACY_PRESTIGE_CONTENT_VERSION,
+        prestigeLevel: nextLevel,
+        eligibleBiomeIds: getEligibleBiomeIdsAtPrestige(biomes, nextLevel),
+        discoveryMultiplier: 1,
+        blockDiscoveryMultiplier: 1,
+        estimated: true,
+      });
+    }
+    level = nextLevel;
+  }
+
+  return {
+    version: PRESTIGE_CYCLE_HISTORY_VERSION,
+    nextCycleId: 1,
+    completedCycles,
+  };
+}
+
+/** Validate and normalize saved cycle snapshots without inventing missing data. */
+export function normalizePrestigeCycleHistory(savedHistory) {
+  if (!isRecord(savedHistory)
+    || savedHistory.version !== PRESTIGE_CYCLE_HISTORY_VERSION
+    || !Array.isArray(savedHistory.completedCycles)) return null;
+
+  const completedCycles = [];
+  const seenIds = new Set();
+  for (const cycle of savedHistory.completedCycles.slice(-MAX_PRESTIGE_CYCLE_HISTORY_ENTRIES)) {
+    if (!isRecord(cycle)
+      || typeof cycle.id !== "string"
+      || !/^[a-zA-Z0-9:_-]{1,128}$/.test(cycle.id)
+      || seenIds.has(cycle.id)
+      || !validCount(cycle.contentVersion) || cycle.contentVersion < 1
+      || !validCount(cycle.prestigeLevel) || cycle.prestigeLevel < 1
+      || !validCount(cycle.discoveryMultiplier) || cycle.discoveryMultiplier < 1 || cycle.discoveryMultiplier > 5
+      || !validCount(cycle.blockDiscoveryMultiplier) || cycle.blockDiscoveryMultiplier < 1 || cycle.blockDiscoveryMultiplier > 5
+      || !Array.isArray(cycle.eligibleBiomeIds)) continue;
+
+    const eligibleBiomeIds = [...new Set(cycle.eligibleBiomeIds.filter(id =>
+      typeof id === "string" && /^[a-zA-Z0-9_-]{1,96}$/.test(id)
+    ))];
+    const discoveredBlockIds = Array.isArray(cycle.discoveredBlockIds)
+      ? [...new Set(cycle.discoveredBlockIds.filter(id => typeof id === "string" && /^[a-zA-Z0-9_-]{1,96}$/.test(id)))]
+      : [];
+    seenIds.add(cycle.id);
+    completedCycles.push({
+      id: cycle.id,
+      contentVersion: cycle.contentVersion,
+      prestigeLevel: cycle.prestigeLevel,
+      eligibleBiomeIds,
+      discoveredBlockIds,
+      discoveryMultiplier: cycle.discoveryMultiplier,
+      blockDiscoveryMultiplier: cycle.blockDiscoveryMultiplier,
+      estimated: cycle.estimated === true,
+    });
+  }
+
+  const minimumNextId = completedCycles.reduce((max, cycle) => {
+    const match = /^cycle-(\d+)$/.exec(cycle.id);
+    return match ? Math.max(max, Number(match[1]) + 1) : max;
+  }, 1);
+  const nextCycleId = validCount(savedHistory.nextCycleId)
+    ? Math.max(minimumNextId, savedHistory.nextCycleId)
+    : minimumNextId;
+
+  return { version: PRESTIGE_CYCLE_HISTORY_VERSION, nextCycleId, completedCycles };
+}
+
+/** Use precise saved history when available; otherwise perform a safe legacy migration. */
+export function createPrestigeCycleHistory(savedHistory, prestigeLevel, biomes) {
+  return normalizePrestigeCycleHistory(savedHistory)
+    || createLegacyPrestigeCycleHistory(prestigeLevel, biomes);
+}
+
+/** Store the Encyclopedia cycle that has just been completed by a Prestige action. */
+export function appendPrestigeCycleHistory(savedHistory, cycleSnapshot, prestigeLevel, biomes) {
+  const history = createPrestigeCycleHistory(savedHistory, prestigeLevel, biomes);
+  if (!isRecord(cycleSnapshot)
+    || !validCount(cycleSnapshot.contentVersion) || cycleSnapshot.contentVersion < 1
+    || !validCount(cycleSnapshot.prestigeLevel) || cycleSnapshot.prestigeLevel < 1) {
+    return history;
+  }
+
+  const cycleId = "cycle-" + history.nextCycleId;
+  const eligibleBiomeIds = Array.isArray(cycleSnapshot.eligibleBiomeIds)
+    ? [...new Set(cycleSnapshot.eligibleBiomeIds.filter(id =>
+      typeof id === "string" && /^[a-zA-Z0-9_-]{1,96}$/.test(id)
+    ))]
+    : [];
+  const discoveredBlockIds = Array.isArray(cycleSnapshot.discoveredBlockIds)
+    ? [...new Set(cycleSnapshot.discoveredBlockIds.filter(id =>
+      typeof id === "string" && /^[a-zA-Z0-9_-]{1,96}$/.test(id)
+    ))]
+    : [];
+  const record = {
+    id: cycleId,
+    contentVersion: cycleSnapshot.contentVersion,
+    prestigeLevel: cycleSnapshot.prestigeLevel,
+    eligibleBiomeIds,
+    discoveredBlockIds,
+    discoveryMultiplier: Number.isSafeInteger(cycleSnapshot.discoveryMultiplier)
+      ? Math.max(1, Math.min(5, cycleSnapshot.discoveryMultiplier)) : 1,
+    blockDiscoveryMultiplier: Number.isSafeInteger(cycleSnapshot.blockDiscoveryMultiplier)
+      ? Math.max(1, Math.min(5, cycleSnapshot.blockDiscoveryMultiplier)) : 1,
+    estimated: false,
+  };
+
+  return {
+    version: PRESTIGE_CYCLE_HISTORY_VERSION,
+    nextCycleId: history.nextCycleId + 1,
+    completedCycles: [...history.completedCycles, record].slice(-MAX_PRESTIGE_CYCLE_HISTORY_ENTRIES),
+  };
+}
+
 /** Discovery reward multiplier granted by the most recent Multi-Prestige batch. */
 export function getMultiPrestigeDiscoveryMultiplier(prestigeCount) {
   if (!Number.isSafeInteger(prestigeCount) || prestigeCount < 1) return 1;

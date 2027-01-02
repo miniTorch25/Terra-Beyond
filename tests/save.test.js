@@ -837,6 +837,7 @@ test("older saves without a source ledger are automatically recovered on load", 
     encyclopedia: 2,
     biomeUnlock: 0,
     recovered: 0,
+    contentCompensation: 0,
   });
 });
 
@@ -1010,4 +1011,62 @@ test("ordinary target-biome Curse saves keep the original unlock condition", () 
   assert.equal(saved.multiPrestigeAllBiomesUnlockedAtPrestige, false);
   const restored = loadGameProgress(storage, INVENTORY_ITEMS);
   assert.equal(restored.multiPrestigeAllBiomesUnlockedAtPrestige, false);
+});
+
+
+test("Prestige cycle history and content compensation claims round-trip through game saves", () => {
+  const storage = createStorage();
+  const history = {
+    version: 1,
+    nextCycleId: 2,
+    completedCycles: [{
+      id: "cycle-1",
+      contentVersion: 1,
+      prestigeLevel: 5,
+      eligibleBiomeIds: ["plains", "deep_caverns"],
+      discoveryMultiplier: 2,
+      blockDiscoveryMultiplier: 3,
+      estimated: false,
+    }],
+  };
+  const claims = new Set(["block:new_plains_block:cycle:cycle-1"]);
+  const cycleContext = {
+    contentVersion: 1,
+    discoveryMultiplier: 5,
+    blockDiscoveryMultiplier: 3,
+    curseExpiredEarly: true,
+  };
+  assert.equal(saveGameProgress(storage, createProgress({
+    prestigeLevel: 5,
+    prestigeCycleHistory: history,
+    prestigeCycleContext: cycleContext,
+    contentCompensationClaims: claims,
+  })), true);
+
+  const raw = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  assert.deepEqual(raw.prestigeCycleHistory, { ...history, completedCycles: history.completedCycles.map(cycle => ({ ...cycle, discoveredBlockIds: [] })) });
+  assert.deepEqual(raw.prestigeCycleContext, cycleContext);
+  assert.deepEqual(raw.contentCompensationClaims, [...claims]);
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS);
+  assert.deepEqual(restored.prestigeCycleHistory, raw.prestigeCycleHistory);
+  assert.deepEqual(restored.prestigeCycleContext, cycleContext);
+  assert.deepEqual([...restored.contentCompensationClaims], [...claims]);
+});
+
+test("legacy Prestige 10 saves receive a conservative completed-cycle baseline", () => {
+  const storage = createStorage();
+  assert.equal(saveGameProgress(storage, createProgress({ prestigeLevel: 10 })), true);
+  const legacy = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
+  delete legacy.prestigeCycleHistory;
+  delete legacy.prestigeCycleContext;
+  delete legacy.contentCompensationClaims;
+  storage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(legacy));
+
+  const restored = loadGameProgress(storage, INVENTORY_ITEMS);
+  assert.deepEqual(
+    restored.prestigeCycleHistory.completedCycles.map(cycle => cycle.prestigeLevel),
+    [1, 2, 3, 4, 5, 7],
+  );
+  assert.equal(restored.prestigeCycleHistory.completedCycles.every(cycle => cycle.estimated), true);
+  assert.deepEqual([...restored.contentCompensationClaims], []);
 });

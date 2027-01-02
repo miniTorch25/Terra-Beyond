@@ -4,6 +4,21 @@ import { getWaterPuddleType, getLiquidSourcePercent } from "./liquid-system.js?v
 
 export const PLAYER_DAMAGE = 1;
 
+/**
+ * Increment this when adding new Encyclopedia blocks. New block definitions
+ * must also set contentVersion to that release so older completed cycles can
+ * receive a one-time discovery reward for content that did not exist then.
+ * Existing blocks without metadata belong to the original content baseline.
+ */
+export const BLOCK_CONTENT_VERSION = 1;
+export const LEGACY_BLOCK_CONTENT_VERSION = 1;
+
+export function getBlockContentVersion(block) {
+  return Number.isSafeInteger(block?.contentVersion) && block.contentVersion >= 1
+    ? block.contentVersion
+    : LEGACY_BLOCK_CONTENT_VERSION;
+}
+
 export const BLOCK_DROPS = Object.freeze({
   grass: Object.freeze([{ itemId: "item_grass", amount: 1 }]),
   pumpkin_block: Object.freeze([{ itemId: "pumpkin", amount: 1 }]),
