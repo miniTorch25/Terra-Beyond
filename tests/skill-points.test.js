@@ -2,6 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createSkillTreeState } from "../src/skill-tree.js";
 import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown, recoverLegacySkillPointSources, getExpectedPrestigeSkillPoints, getContentCompensationPreview, getSkillPointRecoveryPreview, restoreMissingPrestigeSkillPoints } from "../src/skill-points.js";
+import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, BLOCK_CONTENT_VERSION, getBlockContentVersion } from "../src/game.js";
+import { BIOMES, SUBBIOMES } from "../src/biomes.js";
+import { createLegacyPrestigeCycleHistory } from "../src/prestige.js";
 
 test("older saves recover the provable Prestige and current Encyclopedia base points", () => {
   const tree = createSkillTreeState({ version: 2, levels: { a_base_damage: 1 } });
@@ -124,6 +127,107 @@ test("content compensation is limited to blocks added after eligible completed c
   assert.equal(preview.pendingPoints, 6);
   assert.deepEqual(preview.pendingClaims.map(claim => claim.blockId), ["new_plains_block"]);
   assert.equal(preview.pendingClaims[0].points, 6);
+});
+
+test("Prestige 2 legacy saves recover the six Cave and Frozen Cave blocks added in content version 2", () => {
+  assert.equal(BLOCK_CONTENT_VERSION, 2);
+
+  const newBlockIds = [
+    "gravel",
+    "budding_permafrost",
+    "frozen_cobblestone",
+    "sapphire_ore_frozen",
+    "permafrost_core_ore",
+    "cthonic_ice_ore",
+  ];
+  const catalogById = new Map();
+  for (const [biomeId, blocks] of Object.entries(BLOCKS_BY_BIOME)) {
+    for (const block of blocks) {
+      if (!catalogById.has(block.id)) {
+        catalogById.set(block.id, {
+          id: block.id,
+          biomeId,
+          contentVersion: getBlockContentVersion(block),
+        });
+      }
+    }
+  }
+  for (const subbiome of SUBBIOMES) {
+    if (subbiome.planned) continue;
+    for (const block of BLOCKS_BY_SUBBIOME[subbiome.id] || []) {
+      if (!catalogById.has(block.id)) {
+        catalogById.set(block.id, {
+          id: block.id,
+          biomeId: subbiome.biomeId,
+          contentVersion: getBlockContentVersion(block),
+        });
+      }
+    }
+  }
+  const blockCatalog = [...catalogById.values()];
+  const addedBlocks = blockCatalog.filter(block => newBlockIds.includes(block.id));
+  assert.equal(addedBlocks.length, 6);
+  assert.equal(addedBlocks.every(block => block.contentVersion === 2), true);
+  assert.deepEqual(
+    addedBlocks.map(({ id, biomeId }) => [id, biomeId]),
+    [
+      ["gravel", "cave"],
+      ["budding_permafrost", "tundra"],
+      ["frozen_cobblestone", "tundra"],
+      ["sapphire_ore_frozen", "tundra"],
+      ["permafrost_core_ore", "tundra"],
+      ["cthonic_ice_ore", "tundra"],
+    ],
+  );
+
+  const prestigeCycleHistory = createLegacyPrestigeCycleHistory(2, BIOMES);
+  assert.equal(prestigeCycleHistory.completedCycles.length, 1);
+  const completedCycle = prestigeCycleHistory.completedCycles[0];
+  assert.equal(completedCycle.contentVersion, 1);
+  assert.equal(completedCycle.eligibleBiomeIds.includes("cave"), true);
+  assert.equal(completedCycle.eligibleBiomeIds.includes("tundra"), true);
+
+  // The player's existing lifetime ledger is 65 SP: 55 Encyclopedia + 10 Prestige.
+  const tree = createSkillTreeState();
+  const sources = {
+    prestige: 10,
+    encyclopedia: 55,
+    biomeUnlock: 0,
+    recovered: 0,
+    contentCompensation: 0,
+  };
+  const progression = {
+    prestigeLevel: 2,
+    blockCatalog,
+    prestigeCycleHistory,
+    contentCompensationClaims: new Set(),
+  };
+
+  const preview = getSkillPointRecoveryPreview(sources, 65, tree, progression);
+  assert.equal(preview.ledgerReliable, true);
+  assert.equal(preview.expectedPrestigePoints, 10);
+  assert.equal(preview.missingPrestigePoints, 0);
+  assert.equal(preview.pendingContentCompensationPoints, 6);
+  assert.equal(preview.missingContentCompensationPoints, 6);
+  assert.equal(preview.missingSkillPoints, 6);
+  assert.equal(preview.resultingSkillPointsAfterReset, 71);
+
+  const restored = restoreMissingPrestigeSkillPoints(sources, 65, tree, progression);
+  assert.equal(restored.success, true);
+  assert.equal(restored.restoredPoints, 6);
+  assert.equal(restored.restoredContentCompensationPoints, 6);
+  assert.equal(restored.skillTreePoints, 71);
+  assert.equal(restored.skillPointSources.contentCompensation, 6);
+  assert.equal(restored.contentCompensationClaims.size, 6);
+
+  const repeated = restoreMissingPrestigeSkillPoints(
+    restored.skillPointSources,
+    restored.skillTreePoints,
+    tree,
+    { ...progression, contentCompensationClaims: restored.contentCompensationClaims },
+  );
+  assert.equal(repeated.restoredPoints, 0);
+  assert.equal(repeated.skillTreePoints, 71);
 });
 
 test("content compensation restores missing rewards once and persists unique claims", () => {
