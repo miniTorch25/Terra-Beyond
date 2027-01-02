@@ -8,7 +8,7 @@ import { createWorkbenchState } from "../src/workbench.js";
 import { createFurnaceState, FURNACE_ALL_RECIPES } from "../src/furnace.js";
 import { STARTING_IC, NORMALIZED_IC_BALANCE } from "../src/economy.js";
 import { GAME_SAVE_STORAGE_KEY, GAME_SAVE_VERSION, loadGameProgress, saveGameProgress } from "../src/save.js";
-import { createSkillTreeState } from "../src/skill-tree.js";
+import { createSkillTreeState, getSkillTreePointsSpent, getSkillTreeBonuses } from "../src/skill-tree.js";
 import { getSkillPointBreakdown } from "../src/skill-points.js";
 
 function createStorage(initial = {}) {
