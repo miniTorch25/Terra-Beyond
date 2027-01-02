@@ -1030,17 +1030,26 @@ test("Prestige cycle history and content compensation claims round-trip through 
     }],
   };
   const claims = new Set(["block:new_plains_block:cycle:cycle-1"]);
+  const cycleContext = {
+    contentVersion: 1,
+    discoveryMultiplier: 5,
+    blockDiscoveryMultiplier: 3,
+    curseExpiredEarly: true,
+  };
   assert.equal(saveGameProgress(storage, createProgress({
     prestigeLevel: 5,
     prestigeCycleHistory: history,
+    prestigeCycleContext: cycleContext,
     contentCompensationClaims: claims,
   })), true);
 
   const raw = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
-  assert.deepEqual(raw.prestigeCycleHistory, history);
+  assert.deepEqual(raw.prestigeCycleHistory, { ...history, completedCycles: history.completedCycles.map(cycle => ({ ...cycle, discoveredBlockIds: [] })) });
+  assert.deepEqual(raw.prestigeCycleContext, cycleContext);
   assert.deepEqual(raw.contentCompensationClaims, [...claims]);
   const restored = loadGameProgress(storage, INVENTORY_ITEMS);
-  assert.deepEqual(restored.prestigeCycleHistory, history);
+  assert.deepEqual(restored.prestigeCycleHistory, raw.prestigeCycleHistory);
+  assert.deepEqual(restored.prestigeCycleContext, cycleContext);
   assert.deepEqual([...restored.contentCompensationClaims], [...claims]);
 });
 
@@ -1049,6 +1058,7 @@ test("legacy Prestige 10 saves receive a conservative completed-cycle baseline",
   assert.equal(saveGameProgress(storage, createProgress({ prestigeLevel: 10 })), true);
   const legacy = JSON.parse(storage.getItem(GAME_SAVE_STORAGE_KEY));
   delete legacy.prestigeCycleHistory;
+  delete legacy.prestigeCycleContext;
   delete legacy.contentCompensationClaims;
   storage.setItem(GAME_SAVE_STORAGE_KEY, JSON.stringify(legacy));
 
