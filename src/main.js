@@ -5,7 +5,7 @@ import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPic
 import { sortArtifactInventoryItems } from "./artifact-inventory.js";
 import { BIOMES, SUBBIOMES, getBiomeAction, getBiomeById, getBiomeUnlockCosts as getBaseBiomeUnlockCosts, getVisibleBiomes, getSubbiomes, getSubbiomeById, canUnlockSubbiome, getSubbiomeUnlockCosts as getBaseSubbiomeUnlockCosts } from "./biomes.js?v=biome-unlock-cost-rebalance-20270102";
 import { STARTING_IC, DUPLICATE_AMOUNT, getDuplicateCost, normalizeCatalystBalance, duplicateItem } from "./economy.js?v=ic-biome-duplicate-rebalance-20270101";
-import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, getMultiPrestigeMaxCount, getPrestigePenaltyBiomeId, getMultiPrestigeDiscoveryMultiplier, shouldClearMultiPrestigeCurse, appendPrestigeCycleHistory, createPrestigeCycleHistory, MULTI_PRESTIGE_UNLOCK_LEVEL, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=content-aware-sp-cycle-history-20270102";
+import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, getMultiPrestigeMaxCount, getPrestigePenaltyBiomeId, getMultiPrestigeDiscoveryMultiplier, shouldClearMultiPrestigeCurse, appendPrestigeCycleHistory, createPrestigeCycleHistory, createPrestigeCycleContext, MULTI_PRESTIGE_UNLOCK_LEVEL, MAX_PRESTIGE_LEVEL } from "./prestige.js?v=content-aware-sp-cycle-history-20270102";
 import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, applyMultiPrestigeBlockDamagePenalty, formatDamage, formatHp, getNonZeroDamageStats } from "./damage.js?v=texture-content-update-20270101";
 import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, resetWorkbenchForPrestige, craftRecipe } from "./workbench.js?v=texture-content-update-20270101";
 import { renderRecipeCard, formatRecipeDetailQuantity } from "./workbench-ui.js?v=crafting-detail-quantity-format-20270101";
@@ -390,6 +390,7 @@ let skillTreeState = createSkillTreeState();
 let pendingSkillTreeMigration = false;
 let skillPointSources = createSkillPointSources(null, skillTreePoints, skillTreeState);
 let prestigeCycleHistory = createPrestigeCycleHistory(null, prestigeLevel, BIOMES);
+let prestigeCycleContext = createPrestigeCycleContext(null, BLOCK_CONTENT_VERSION);
 let contentCompensationClaims = new Set();
 let skillPointsReturnFocus = null;
 let activeSkillBranchId = null;
@@ -481,6 +482,7 @@ function applyRestoredGameProgress(restoredGameProgress) {
   skillTreeState = createSkillTreeState(restoredGameProgress.skillTreeState);
   skillPointSources = createSkillPointSources(restoredGameProgress.skillPointSources, skillTreePoints, skillTreeState, { prestigeLevel, discoveredBlockIds });
   prestigeCycleHistory = restoredGameProgress.prestigeCycleHistory || createPrestigeCycleHistory(null, prestigeLevel, BIOMES);
+  prestigeCycleContext = restoredGameProgress.prestigeCycleContext || createPrestigeCycleContext(null, 1);
   contentCompensationClaims = restoredGameProgress.contentCompensationClaims instanceof Set
     ? new Set(restoredGameProgress.contentCompensationClaims)
     : new Set(Array.isArray(restoredGameProgress.contentCompensationClaims) ? restoredGameProgress.contentCompensationClaims : []);
@@ -546,7 +548,7 @@ window.setInterval(() => {
 let panelLayouts = loadPanelLayouts(localStorage);
 function getCurrentGameSave() {
   const saved = saveGameProgress(gameSaveMemoryStorage, {
-    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, multiPrestigePenaltyBiomeId, multiPrestigeDiscoveryMultiplier, multiPrestigeAllBiomesUnlockedAtPrestige, skillTreePoints, skillTreeState, skillPointSources, destroyedBlockCounts, dailyQuestState, discoveredBlockIds, prestigeCycleHistory, contentCompensationClaims, workbenchState, furnaceState, equipmentState, itemHotbarState, artifactAbilityState, burningBlockId,
+    state, currentBiomeId, currentSubbiomeId, unlockedBiomeIds, unlockedSubbiomeIds, inventoryState, catalystBalance, prestigeLevel, multiPrestigePenaltyBiomeId, multiPrestigeDiscoveryMultiplier, multiPrestigeAllBiomesUnlockedAtPrestige, skillTreePoints, skillTreeState, skillPointSources, destroyedBlockCounts, dailyQuestState, discoveredBlockIds, prestigeCycleHistory, prestigeCycleContext, contentCompensationClaims, workbenchState, furnaceState, equipmentState, itemHotbarState, artifactAbilityState, burningBlockId,
   });
   if (!saved) return null;
   try { return JSON.parse(gameSaveMemoryStorage.getItem(GAME_SAVE_STORAGE_KEY) || "null"); }
@@ -590,6 +592,9 @@ function clearMultiPrestigeCurseIfReady() {
     encyclopediaComplete: Boolean(encyclopedia && encyclopedia.total > 0 && encyclopedia.complete),
   });
   if (!shouldClear) return false;
+  if (!multiPrestigeAllBiomesUnlockedAtPrestige) {
+    prestigeCycleContext = { ...prestigeCycleContext, curseExpiredEarly: true };
+  }
   multiPrestigePenaltyBiomeId = null;
   multiPrestigeDiscoveryMultiplier = 1;
   multiPrestigeAllBiomesUnlockedAtPrestige = false;
@@ -3431,13 +3436,12 @@ async function performPrestige() {
     .filter(biome => !biome.planned)
     .every(biome => unlockedBiomeIds.has(biome.id));
   // Calculate one reward per completed cycle before applying the Prestige batch.
-  const currentCycleCurse = getActiveCurseOfRegressions();
   prestigeCycleHistory = appendPrestigeCycleHistory(prestigeCycleHistory, {
-    contentVersion: BLOCK_CONTENT_VERSION,
+    ...prestigeCycleContext,
+    discoveryMultiplier: prestigeCycleContext.curseExpiredEarly ? 1 : prestigeCycleContext.discoveryMultiplier,
     prestigeLevel,
     eligibleBiomeIds: [...unlockedBiomeIds],
-    discoveryMultiplier: currentCycleCurse?.spMultiplier || 1,
-    blockDiscoveryMultiplier: skillBonuses.blockDiscoveryMultiplier,
+    discoveredBlockIds: [...discoveredBlockIds],
   }, prestigeLevel, BIOMES);
   const prestigeRewardPerCycle = 5 + getSkillBonuses().extraPrestigeSP;
   prestigeLevel += prestigeCount;
@@ -3450,6 +3454,12 @@ async function performPrestige() {
   multiPrestigeAllBiomesUnlockedAtPrestige = Boolean(
     multiPrestigePenaltyBiomeId && allBiomesUnlockedBeforePrestige,
   );
+  prestigeCycleContext = createPrestigeCycleContext({
+    contentVersion: BLOCK_CONTENT_VERSION,
+    discoveryMultiplier: multiPrestigeDiscoveryMultiplier,
+    blockDiscoveryMultiplier: getSkillBonuses().blockDiscoveryMultiplier,
+    curseExpiredEarly: false,
+  }, BLOCK_CONTENT_VERSION);
 
   discoveredBlockIds.clear();
   lastFurnaceTickAt = Date.now();
@@ -4283,6 +4293,7 @@ async function deleteAllGameProgress() {
     skillTreeState = createSkillTreeState();
     skillPointSources = createSkillPointSources(null, 0, skillTreeState);
     prestigeCycleHistory = createPrestigeCycleHistory(null, 0, BIOMES);
+    prestigeCycleContext = createPrestigeCycleContext(null, BLOCK_CONTENT_VERSION);
     contentCompensationClaims = new Set();
     pendingSkillTreeMigration = false;
     destroyedBlockCounts = {};
