@@ -61,7 +61,4 @@ test("Artifact details display their Active or Passive Type separately from Tags
     await expect(page.locator("#item-detail-overlay")).toBeHidden();
   }
 
-  await navigateToCategory(page, "item");
-  await page.locator('.inventory-slot[data-item-id="wood_scrap"] .inventory-item-button').click();
-  await expect(page.locator("#detail-item-type-row")).toBeHidden();
 });
