@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getMultiPrestigeDiscoveryMultiplier, shouldClearMultiPrestigeCurse } from "../src/prestige.js";
 import { BIOMES } from "../src/biomes.js";
-import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, getMultiPrestigeMaxCount, getPrestigePenaltyBiomeId, MAX_PRESTIGE_LEVEL } from "../src/prestige.js";
+import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, getMultiPrestigeMaxCount, getPrestigePenaltyBiomeId, createLegacyPrestigeCycleHistory, createPrestigeCycleHistory, appendPrestigeCycleHistory, MAX_PRESTIGE_LEVEL } from "../src/prestige.js";
 
 test("planned biomes do not block Prestige eligibility for current progression", () => {
   const currentBiomeIds = BIOMES.filter((biome) => !biome.planned).map((biome) => biome.id);
@@ -195,4 +195,36 @@ test("Curse expiration uses target-biome unlock unless all released biomes were 
     penaltyBiomeUnlocked: false,
     encyclopediaComplete: true,
   }), true);
+});
+
+
+test("legacy Prestige 10 migration reconstructs only provable completed Encyclopedia cycles", () => {
+  const history = createLegacyPrestigeCycleHistory(10, BIOMES);
+  assert.deepEqual(history.completedCycles.map(cycle => cycle.prestigeLevel), [1, 2, 3, 4, 5, 7]);
+  assert.equal(history.completedCycles.length, 6);
+  assert.equal(history.completedCycles.every(cycle => cycle.estimated && cycle.discoveryMultiplier === 1
+    && cycle.blockDiscoveryMultiplier === 1 && cycle.contentVersion === 1), true);
+  assert.equal(history.completedCycles.filter(cycle => cycle.eligibleBiomeIds.includes("plains")).length, 6);
+  assert.equal(history.completedCycles.filter(cycle => cycle.eligibleBiomeIds.includes("desert")).length, 5);
+  assert.equal(history.completedCycles.filter(cycle => cycle.eligibleBiomeIds.includes("lava_fields")).length, 1);
+  assert.equal(createLegacyPrestigeCycleHistory(0, BIOMES).completedCycles.length, 0);
+});
+
+test("saved Prestige cycle histories are validated and append new completed cycles once", () => {
+  const legacy = createPrestigeCycleHistory(null, 10, BIOMES);
+  const appended = appendPrestigeCycleHistory(legacy, {
+    contentVersion: 1,
+    prestigeLevel: 10,
+    eligibleBiomeIds: ["plains", "lava_fields", "unknown invalid biome!"],
+    discoveryMultiplier: 5,
+    blockDiscoveryMultiplier: 4,
+  }, 10, BIOMES);
+  assert.equal(appended.completedCycles.length, 7);
+  assert.equal(appended.completedCycles.at(-1).id, "cycle-1");
+  assert.deepEqual(appended.completedCycles.at(-1).eligibleBiomeIds, ["plains", "lava_fields"]);
+  assert.equal(appended.completedCycles.at(-1).discoveryMultiplier, 5);
+  assert.equal(appended.completedCycles.at(-1).blockDiscoveryMultiplier, 4);
+
+  const restored = createPrestigeCycleHistory(appended, 10, BIOMES);
+  assert.deepEqual(restored, appended);
 });
