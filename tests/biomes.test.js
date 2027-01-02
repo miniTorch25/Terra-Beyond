@@ -89,6 +89,8 @@ test("Cave unlock costs the requested Sweet Berry, Snowball, Spruce Wood, and Sa
     { itemId: "snowball", amount: 40 },
     { itemId: "spruce_wood", amount: 20 },
     { itemId: "sapphire", amount: 18 },
+    { itemId: "permafrost_core", amount: 18 },
+    { itemId: "cthonic_ice_shards", amount: 8 },
   ]);
   assert.equal(getBiomeAction(getBiomeById("cave"), "tundra"), "Unlock");
 });
@@ -186,6 +188,21 @@ test("Forest and Flower Field remain preview-only planned sub-biomes", () => {
   assert.ok(planned.every(entry => entry.unlockCost === undefined && entry.unlocked === undefined));
 });
 
+test("Frozen Cave unlocks for the requested four materials after Tundra is unlocked", () => {
+  const frozenCave = getSubbiomeById("tundra_frozen_cave");
+  assert.equal(frozenCave.biomeId, "tundra");
+  assert.equal(frozenCave.planned, false);
+  assert.equal(frozenCave.unlocked, false);
+  assert.deepEqual(getSubbiomeUnlockCosts(frozenCave), [
+    { itemId: "sweet_berry", amount: 30 },
+    { itemId: "snowball", amount: 45 },
+    { itemId: "spruce_wood", amount: 15 },
+    { itemId: "sapphire", amount: 10 },
+  ]);
+  assert.equal(canUnlockSubbiome(frozenCave, new Set()), false);
+  assert.equal(canUnlockSubbiome(frozenCave, new Set(["tundra"])), true);
+});
+
 test("requested Tundra, Cave, Deep Caverns, Desert, Jungle, Sunken Sea, and Volcano sub-biomes are Coming Soon", () => {
   const expected = {
     tundra: ["Frozen Cave", "Spruce Forest"],
@@ -201,7 +218,7 @@ test("requested Tundra, Cave, Deep Caverns, Desert, Jungle, Sunken Sea, and Volc
     const subbiomes = getSubbiomes(biomeId, false);
     assert.deepEqual(subbiomes.map(entry => entry.name), names, biomeId);
     assert.ok(subbiomes.every(entry => biomeId === "tundra" && entry.id === "tundra_frozen_cave" ? entry.planned === false : entry.planned === true), biomeId);
-    assert.ok(subbiomes.every(entry => entry.unlockCost === undefined || entry.unlockCost === null), biomeId);
+    assert.ok(subbiomes.filter(entry => entry.planned).every(entry => entry.unlockCost === undefined || entry.unlockCost === null), biomeId);
     assert.deepEqual(getSubbiomes(biomeId).map(entry => entry.id), biomeId === "tundra" ? ["tundra_frozen_cave"] : [], biomeId + " only exposes active sub-biomes");
   }
 
