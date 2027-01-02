@@ -12,7 +12,7 @@ test("Upgrade Center defines A-D with all 33 specified upgrade options",()=>{
 });
 test("new save ranks are versioned, bounded and reject unknown nodes",()=>{
  const s=state({a_base_damage:8,a_critical_hit:5,b_biome_cost:-1,unknown:2});
- assert.equal(s.version,4);assert.equal(getSkillNodeLevel(s,"a_base_damage"),8);
+ assert.equal(s.version,5);assert.equal(getSkillNodeLevel(s,"a_base_damage"),8);
  assert.equal(getSkillNodeLevel(s,"a_critical_hit"),1);assert.equal(getSkillNodeLevel(s,"b_biome_cost"),0);
  assert.equal(getSkillNodeLevel(createSkillTreeState({levels:{a_base_damage:3}}),"a_base_damage"),0);
 });
@@ -68,8 +68,36 @@ test("SP price schedule preserves the approved progression costs",()=>{
  assert.equal(getSkillUpgradeCost("a_base_damage",1),5);assert.equal(getSkillUpgradeCost("a_base_damage",21),6);
  assert.equal(getSkillUpgradeCost("a_base_damage_percent",260),25);assert.equal(getSkillUpgradeCost("a_block_damage_percent",1000),22);
  assert.equal(getSkillUpgradeCost("b_extra_prestige_sp",1),1000);assert.equal(getSkillUpgradeCost("c_furnace_slots",7),852);assert.equal(getSkillUpgradeCost("c_keep_workbench_stations",1),1000);
- assert.equal(getSkillUpgradeCost("c_auto_craft_artifact",1),5);assert.equal(getSkillUpgradeCost("c_keep_artifacts",1),128);
+ assert.equal(getSkillUpgradeCost("c_auto_craft_artifact",1),5);assert.equal(getSkillUpgradeCost("c_keep_artifacts",1),19);assert.equal(getSkillUpgradeCost("c_keep_artifacts",7),19);
 });
+test("Keep Artifacts unlocks Hotbar slots one rank at a time and Inventory at Rank 7",()=>{
+ const empty=state({});
+ const first=upgradeSkill(empty,19,"c_keep_artifacts");
+ assert.equal(first.success,true);
+ assert.equal(first.cost,19);
+ assert.equal(first.level,1);
+ assert.equal(getSkillTreeBonuses(first.skillTreeState).keepArtifactHotbarSlots,1);
+ assert.equal(getSkillTreeBonuses(first.skillTreeState).keepArtifactsOnPrestige,false);
+ assert.equal(getSkillNodeTotalEffect(SKILL_TREE_BRANCHES[2].nodes.find(node=>node.id==="c_keep_artifacts"),1,0,first.skillTreeState),"Keep Artifact Hotbar slot 1");
+
+ let tree=first.skillTreeState, points=first.skillTreePoints;
+ for(let rank=2;rank<=7;rank+=1){
+  const result=upgradeSkill(tree,points,"c_keep_artifacts");
+  assert.equal(result.success,true);
+  assert.equal(result.cost,19);
+  assert.equal(result.level,rank);
+  tree=result.skillTreeState;
+  points=result.skillTreePoints;
+ }
+ assert.equal(points,0);
+ assert.equal(getSkillNodeLevel(tree,"c_keep_artifacts"),7);
+ assert.deepEqual(tree.paidCosts.c_keep_artifacts,[19,19,19,19,19,19,19]);
+ assert.equal(getSkillTreePointsSpent(tree),133);
+ assert.equal(getSkillTreeBonuses(tree).keepArtifactHotbarSlots,6);
+ assert.equal(getSkillTreeBonuses(tree).keepArtifactsOnPrestige,true);
+ assert.equal(getSkillNodeTotalEffect(SKILL_TREE_BRANCHES[2].nodes.find(node=>node.id==="c_keep_artifacts"),7,0,tree),"Keep all Artifacts in Inventory and all six Hotbar slots");
+});
+
 test("purchase deducts only the next rank price and stores versioned rank",()=>{
  const result=upgradeSkill(state({}),10,"a_base_damage");
  assert.equal(result.success,true);assert.equal(result.cost,5);assert.equal(result.skillTreePoints,5);
@@ -120,7 +148,7 @@ test("reset with no investments does not manufacture Skill Points",()=>{
 test("v2 Skill Tree saves migrate ranks while preserving their original SP refund amounts",()=>{
  const oldSave={version:2,levels:{a_base_damage:2,b_extra_loot:1}};
  const migrated=createSkillTreeState(oldSave);
- assert.equal(migrated.version,4);
+ assert.equal(migrated.version,5);
  assert.equal(getSkillNodeLevel(migrated,"a_base_damage"),2);
  assert.equal(getSkillTreePointsSpent(migrated),6+20);
  const preview=getSkillResetPreview(oldSave,0);
@@ -129,16 +157,25 @@ test("v2 Skill Tree saves migrate ranks while preserving their original SP refun
 });
 
 
-test("v2/v3 Keep Artifacts purchases migrate to the 128 SP price",()=>{
+test("v2/v3 Keep Artifacts purchases migrate to full Rank 7 while retaining their net 128 SP cost",()=>{
  for (const version of [2,3]) {
   const migrated=createSkillTreeState({version,levels:{c_keep_artifacts:1},paidCosts:{c_keep_artifacts:[256]}});
-  assert.equal(migrated.version,4);
-  assert.equal(getSkillNodeLevel(migrated,"c_keep_artifacts"),1);
-  assert.deepEqual(migrated.paidCosts.c_keep_artifacts,[128]);
+  assert.equal(migrated.version,5);
+  assert.equal(getSkillNodeLevel(migrated,"c_keep_artifacts"),7);
+  assert.deepEqual(migrated.paidCosts.c_keep_artifacts,[128,0,0,0,0,0,0]);
   assert.equal(getSkillTreePointsSpent(migrated),128);
+  assert.equal(getSkillTreeBonuses(migrated).keepArtifactHotbarSlots,6);
+  assert.equal(getSkillTreeBonuses(migrated).keepArtifactsOnPrestige,true);
  }
 });
 
+test("v4 Keep Artifacts purchases are grandfathered at Rank 7 without changing their 128 SP investment",()=>{
+ const migrated=createSkillTreeState({version:4,levels:{c_keep_artifacts:1},paidCosts:{c_keep_artifacts:[128]}});
+ assert.equal(migrated.version,5);
+ assert.equal(getSkillNodeLevel(migrated,"c_keep_artifacts"),7);
+ assert.deepEqual(migrated.paidCosts.c_keep_artifacts,[128,0,0,0,0,0,0]);
+ assert.equal(getSkillTreePointsSpent(migrated),128);
+});
 test("Act-split upgrades cap available ranks by the highest unlocked Act",()=>{
  const base=state({a_base_damage:100});
  const first=upgradeSkill(state({a_base_damage:100}),100000,"a_base_damage_percent",1);
@@ -172,7 +209,7 @@ test("the rebalanced full Skill Tree budget targets approximately thirty Prestig
    for(let rank=1;rank<=node.maxLevel;rank+=1) sum+=getSkillUpgradeCost(node.id,rank);
    return sum;
  },0);
- assert.equal(total,59222);
+ assert.equal(total,59227);
 });
 
 test("Keep Workbench Stations is a one-time 1,000 SP upgrade",()=>{
