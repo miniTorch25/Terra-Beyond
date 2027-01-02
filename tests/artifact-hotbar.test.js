@@ -61,7 +61,7 @@ test("Picking Gloves hotbar slot displays remaining uses and cooldown overlay", 
   assert.match(cooling, / disabled /);
 });
 
-test("Auto-Activate renders a separate per-slot 🔁 button and preserves each enabled state", () => {
+test("Auto-Activate renders a separate per-slot ↻ button and preserves each enabled state", () => {
   const equipment = {
     artifact: ["wood_bucket", "picking_gloves", null, null, null, null],
     artifactAutoUseSlots: [true, false, false, false, false, false],
