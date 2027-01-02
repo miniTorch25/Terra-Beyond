@@ -472,7 +472,6 @@ function applyRestoredGameProgress(restoredGameProgress) {
   restoredGameProgress.unlockedBiomeIds.forEach(id => unlockedBiomeIds.add(id));
   unlockedSubbiomeIds.clear();
   restoredGameProgress.unlockedSubbiomeIds.forEach(id => unlockedSubbiomeIds.add(id));
-  if (unlockedBiomeIds.has("tundra")) unlockedSubbiomeIds.add("tundra_frozen_cave");
   inventoryState = restoredGameProgress.inventoryState;
   destroyedBlockCounts = restoredGameProgress.destroyedBlockCounts || {};
   dailyQuestState = restoredGameProgress.dailyQuestState || null;
@@ -3198,7 +3197,6 @@ async function confirmBiomeUnlock() {
   for (const cost of costs) nextCounts[cost.itemId] = (nextCounts[cost.itemId] || 0) - cost.amount;
   inventoryState = { ...inventoryState, counts: nextCounts };
   unlockedBiomeIds.add(biome.id);
-  if (biome.id === "tundra") unlockedSubbiomeIds.add("tundra_frozen_cave");
   const clearedMultiPrestigePenalty = clearMultiPrestigeCurseIfReady();
   awardBiomeUnlockPoints();
   currentBiomeId = biome.id;
