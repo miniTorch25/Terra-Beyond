@@ -3,6 +3,8 @@ import { BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME } from "./game.js?v=texture-content
 import { ITEM_TAGS, getItemTags, hasItemTag } from "./item-tags.js?v=item-tags-system-20261224";
 import { normalizeBiomeTags } from "./biome-tags.js?v=biome-tags-20261226";
 
+export const ARTIFACT_TYPES = Object.freeze({ ACTIVE: "Active", PASSIVE: "Passive" });
+
 export const INVENTORY_CATEGORIES = Object.freeze([
   Object.freeze({ id: "item", label: "Item" }),
   Object.freeze({ id: "tool", label: "Tool" }),
@@ -83,27 +85,27 @@ export const PLAINS_INVENTORY = Object.freeze({
   sword: craftedOnly([sword("stone_dagger","Stone Dagger","plains")]),
   artifact: craftedOnly([
     Object.freeze({
-      id:"wood_bucket",tags:[ITEM_TAGS.ARTIFACT],name:"Wood Bucket",biomeId:"plains",origin:"Plains",category:"artifact",
+      id:"wood_bucket",type:ARTIFACT_TYPES.ACTIVE,tags:[ITEM_TAGS.ARTIFACT],name:"Wood Bucket",biomeId:"plains",origin:"Plains",category:"artifact",
       image:"./sprites/artifact/wood_bucket.png",count:0,unique:true,disabled:false,
       abilities:Object.freeze(["Collects one 10% portion per use for 1–5 items. Five uses are available; then it needs 10 seconds to catch its breath."]),
     }),
     Object.freeze({
-      id:"rock_hopper",tags:[ITEM_TAGS.ARTIFACT],name:"Rock Hopper",biomeId:"plains",origin:"Plains",category:"artifact",
+      id:"rock_hopper",type:ARTIFACT_TYPES.PASSIVE,tags:[ITEM_TAGS.ARTIFACT],name:"Rock Hopper",biomeId:"plains",origin:"Plains",category:"artifact",
       image:"./sprites/artifact/rock_hopper.png",count:0,unique:true,disabled:false,
       abilities:Object.freeze(["Automatically picks up world drops with 10 seconds or less remaining and instantly collects transformed drops. The floor has lost custody."]),
     }),
     Object.freeze({
-      id:"picking_gloves",tags:[ITEM_TAGS.ARTIFACT],name:"Picking Gloves",biomeId:"plains",origin:"Plains",category:"artifact",
+      id:"picking_gloves",type:ARTIFACT_TYPES.ACTIVE,tags:[ITEM_TAGS.ARTIFACT],name:"Picking Gloves",biomeId:"plains",origin:"Plains",category:"artifact",
       image:"./sprites/artifact/picking_gloves.png",count:0,unique:true,disabled:false,
       abilities:Object.freeze(["Drag onto a block to break it instantly. Five uses per charge cycle, followed by a 30-second recharge. Gloves, not miracles."]),
     }),
-    Object.freeze({id:"emerald_pendant",tags:[ITEM_TAGS.ARTIFACT],name:"Emerald Pendant",biomeId:"plains",origin:"Plains",category:"artifact",image:"./sprites/artifact/emerald_pendant.png",count:0,unique:true,disabled:false,abilities:Object.freeze(["Adds 15 Block Damage while equipped."])}),
+    Object.freeze({id:"emerald_pendant",type:ARTIFACT_TYPES.PASSIVE,tags:[ITEM_TAGS.ARTIFACT],name:"Emerald Pendant",biomeId:"plains",origin:"Plains",category:"artifact",image:"./sprites/artifact/emerald_pendant.png",count:0,unique:true,disabled:false,abilities:Object.freeze(["Adds 15 Block Damage while equipped."])}),
   ]),
 });
 export const TUNDRA_INVENTORY = Object.freeze({
   item: sections([item("sweet_berry","Sweet Berry","tundra"),item("snowball","Snowball","tundra"),item("spruce_wood","Spruce Wood","tundra"),item("ice_shard","Ice Shard","tundra"),item("sapphire","Sapphire","tundra"),item("frozen_cobble_rock","Frozen Cobble Rock","tundra",["tundra_frozen_cave"]),item("permafrost_shards","Permafrost Shards","tundra",["tundra_frozen_cave"]),item("permafrost_core","Permafrost Core","tundra",["tundra_frozen_cave"]),item("cthonic_ice_shards","Cthonic Ice Shards","tundra",["tundra_frozen_cave"])],[item("spruce_planks","Spruce Planks","tundra")]),
   tool: craftedOnly([tool("ice_pick","Ice Pick","tundra",["Instantly breaks Ice Blocks."]),tool("sapphire_pick","Sapphire Pick","tundra",["Freezing remains visible but adds no Mining Cooldown; shifts 10 spawn-rate points from Sweet Berry to Sapphire Ore."]),tool("shovel","Shovel","tundra"),tool("permafrost_pick","Permafrost Pick","tundra")]),
-  sword: craftedOnly([sword("sapphire_dagger","Sapphire Dagger","tundra")]), artifact: craftedOnly([Object.freeze({id:"permafrost_pendant",tags:[ITEM_TAGS.ARTIFACT],name:"Permafrost Pendant",biomeId:"tundra",origin:"Tundra",category:"artifact",image:"./sprites/artifact/permafrost_pendant.png",count:0,unique:true,disabled:false,abilities:Object.freeze(["Keeps Freezing active in every biome and overrides Furnace Warm."])}),Object.freeze({id:"permafrost_shield",tags:[ITEM_TAGS.ARTIFACT],name:"Permafrost Shield",biomeId:"tundra",origin:"Tundra",category:"artifact",image:"./sprites/artifact/permafrost_shield.png",count:0,unique:true,disabled:false,abilities:Object.freeze(["Adds 25% Block Damage while Freezing, or 50% in Tundra and its sub-biomes."])})]),
+  sword: craftedOnly([sword("sapphire_dagger","Sapphire Dagger","tundra")]), artifact: craftedOnly([Object.freeze({id:"permafrost_pendant",type:ARTIFACT_TYPES.PASSIVE,tags:[ITEM_TAGS.ARTIFACT],name:"Permafrost Pendant",biomeId:"tundra",origin:"Tundra",category:"artifact",image:"./sprites/artifact/permafrost_pendant.png",count:0,unique:true,disabled:false,abilities:Object.freeze(["Keeps Freezing active in every biome and overrides Furnace Warm."])}),Object.freeze({id:"permafrost_shield",type:ARTIFACT_TYPES.PASSIVE,tags:[ITEM_TAGS.ARTIFACT],name:"Permafrost Shield",biomeId:"tundra",origin:"Tundra",category:"artifact",image:"./sprites/artifact/permafrost_shield.png",count:0,unique:true,disabled:false,abilities:Object.freeze(["Adds 25% Block Damage while Freezing, or 50% in Tundra and its sub-biomes."])})]),
 });
 export const CAVE_INVENTORY = Object.freeze({
   item: sections(
@@ -112,7 +114,7 @@ export const CAVE_INVENTORY = Object.freeze({
   ),
   tool: craftedOnly([tool("stone_pick","Stone Pick","cave",["20% chance for ×3 drops in Cave and Deep Caverns, including their sub-biomes."]),tool("copper_pick","Copper Pick","cave"),tool("iron_pick","Iron Pick","cave",["5% chance for Copper, Iron, or Lead Ore to drop its refined metal instead of raw ore."]),tool("lead_pick","Lead Pick","cave"),tool("steel_pick","Steel Pick","cave")]),
   sword: craftedOnly([sword("copper_dagger","Copper Dagger","cave"),sword("iron_sword","Iron Sword","cave"),sword("lead_sword","Lead Sword","cave")]),
-  artifact: craftedOnly([Object.freeze({id:"flint_and_steel",tags:[ITEM_TAGS.ARTIFACT],name:"Flint and Steel",biomeId:"cave",origin:"Cave",category:"artifact",image:"./sprites/artifact/flint_and_steel.png",count:0,unique:true,disabled:false,abilities:Object.freeze(["Use on a block to remove 35% of its maximum HP, or instantly destroy Plant blocks. A block can only be ignited once; cooldown 10 seconds."])})]),
+  artifact: craftedOnly([Object.freeze({id:"flint_and_steel",type:ARTIFACT_TYPES.ACTIVE,tags:[ITEM_TAGS.ARTIFACT],name:"Flint and Steel",biomeId:"cave",origin:"Cave",category:"artifact",image:"./sprites/artifact/flint_and_steel.png",count:0,unique:true,disabled:false,abilities:Object.freeze(["Use on a block to remove 35% of its maximum HP, or instantly destroy Plant blocks. A block can only be ignited once; cooldown 10 seconds."])})]),
 });
 export const DESERT_INVENTORY = Object.freeze({
   item: sections([item("item_sand","Sand","desert"),item("item_cactus","Cactus","desert"),item("sand_pebble","Sand Pebble","desert"),item("ancient_inscription","Ancient Inscription","desert"),item("topaz","Topaz","desert")],[item("glass_shard","Glass Shard","desert")]),
@@ -212,7 +214,7 @@ export const VOLCANO_INVENTORY = Object.freeze({
     sword("obsidian_sword","Obsidian Sword","lava_fields"),
   ]),
   artifact: craftedOnly([Object.freeze({
-    id:"dynamite",tags:[ITEM_TAGS.ARTIFACT],name:"Dynamite",biomeId:"lava_fields",origin:"Volcano",category:"artifact",
+    id:"dynamite",type:ARTIFACT_TYPES.ACTIVE,tags:[ITEM_TAGS.ARTIFACT],name:"Dynamite",biomeId:"lava_fields",origin:"Volcano",category:"artifact",
     image:"./sprites/artifact/dynamite.png",count:0,unique:true,disabled:false,abilities:Object.freeze(["Drag onto the block area to destroy 10 blocks instantly, even without an active Liquid Source. The surrounding blocks have been notified.","10 uses per cycle; 5-second cooldown between uses, then recharges for 70 seconds after the tenth use. It is dynamite, not a machine gun."]),
   })]),
 });
@@ -229,7 +231,7 @@ export const DEEP_CAVERNS_INVENTORY = Object.freeze({
     Object.freeze({ ...sword("diamond_sword","Diamond Sword","deep_caverns"), image:"./sprites/tool/deep_caverns/diamond_sword.png" }),
   ]),
   artifact: craftedOnly([Object.freeze({
-    id:"omnidraw_syringe",tags:[ITEM_TAGS.ARTIFACT],name:"Omnidraw Syringe",biomeId:"deep_caverns",origin:"Deep Caverns",category:"artifact",
+    id:"omnidraw_syringe",type:ARTIFACT_TYPES.ACTIVE,tags:[ITEM_TAGS.ARTIFACT],name:"Omnidraw Syringe",biomeId:"deep_caverns",origin:"Deep Caverns",category:"artifact",
     image:"./sprites/artifact/omnidraw_syringe.png",count:0,unique:true,disabled:false,abilities:Object.freeze(["Collects 30% of an active liquid source per use, equal to three Wood Bucket uses. Each 10% portion yields 1–5 items. Lab coat not included."]),
   })]),
 });

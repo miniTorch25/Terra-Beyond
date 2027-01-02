@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createEquipmentState } from "../src/equipment.js";
-import { AUTO_ACTIVATABLE_ARTIFACT_IDS, renderArtifactHotbar } from "../src/artifact-hotbar.js";
+import { isAutoActivatableArtifact, renderArtifactHotbar } from "../src/artifact-hotbar.js";
 
 test("Artifact hotbar always renders six empty, disabled quick slots", () => {
   const html = renderArtifactHotbar(createEquipmentState(), []);
@@ -61,22 +61,33 @@ test("Picking Gloves hotbar slot displays remaining uses and cooldown overlay", 
   assert.match(cooling, / disabled /);
 });
 
-test("Auto-Activate renders a separate per-slot ↻ button and preserves each enabled state", () => {
+test("Auto-Activate eligibility is determined by Artifact Type and preserves each enabled state", () => {
   const equipment = {
-    artifact: ["wood_bucket", "picking_gloves", null, null, null, null],
-    artifactAutoUseSlots: [true, false, false, false, false, false],
+    artifact: ["wood_bucket", "picking_gloves", "rock_hopper", "future_active_artifact", null, null],
+    artifactAutoUseSlots: [true, false, true, false, false, false],
   };
   const items = [
-    { id: "wood_bucket", name: "Wood Bucket", image: "./bucket.png", category: "artifact" },
-    { id: "picking_gloves", name: "Picking Gloves", image: "./gloves.png", category: "artifact" },
+    { id: "wood_bucket", name: "Wood Bucket", image: "./bucket.png", category: "artifact", type: "Active" },
+    { id: "picking_gloves", name: "Picking Gloves", image: "./gloves.png", category: "artifact", type: "Active" },
+    { id: "rock_hopper", name: "Rock Hopper", image: "./hopper.png", category: "artifact", type: "Passive" },
+    { id: "future_active_artifact", name: "Future Active Artifact", image: "./future.png", category: "artifact", type: "Active" },
   ];
-  assert.equal(AUTO_ACTIVATABLE_ARTIFACT_IDS.has("rock_hopper"), false);
-  const html = renderArtifactHotbar(equipment, items, null, 1000, { wood_bucket: 1, picking_gloves: 1 }, 0, true);
+  assert.equal(isAutoActivatableArtifact(items[0]), true);
+  assert.equal(isAutoActivatableArtifact(items[2]), false);
+  assert.equal(isAutoActivatableArtifact(items[3]), true);
+  assert.equal(isAutoActivatableArtifact({ id: "not_artifact", category: "item", type: "Active" }), false);
+  const html = renderArtifactHotbar(equipment, items, null, 1000, {
+    wood_bucket: 1, picking_gloves: 1, rock_hopper: 1, future_active_artifact: 1,
+  }, 0, true);
   assert.match(html, /data-artifact-auto-toggle="0" aria-pressed="true"/);
   assert.match(html, /class="artifact-hotbar-auto-toggle is-enabled"/);
   assert.match(html, /data-artifact-auto-toggle="1" aria-pressed="false"/);
-  assert.equal((html.match(/data-artifact-auto-toggle=/g) || []).length, 2);
-  const locked = renderArtifactHotbar(equipment, items, null, 1000, { wood_bucket: 1, picking_gloves: 1 }, 0, false);
+  assert.match(html, /data-artifact-auto-toggle="3" aria-pressed="false"/);
+  assert.equal((html.match(/data-artifact-auto-toggle=/g) || []).length, 3);
+  assert.doesNotMatch(html, /data-artifact-auto-toggle="2"/);
+  const locked = renderArtifactHotbar(equipment, items, null, 1000, {
+    wood_bucket: 1, picking_gloves: 1, rock_hopper: 1, future_active_artifact: 1,
+  }, 0, false);
   assert.doesNotMatch(locked, /data-artifact-auto-toggle=/);
 });
 

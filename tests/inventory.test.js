@@ -13,6 +13,7 @@ import {
   chunkItems, formatItemCount, getItemDetails, INVENTORY_ITEMS,
   CRAFTED_TABLE_ITEM_IDS,
   SMELTED_ITEM_IDS,
+  ARTIFACT_TYPES,
 
 } from "../src/inventory.js";
 import { ITEM_TAGS, hasItemTag, hasAnyItemTag } from "../src/item-tags.js";
@@ -71,6 +72,28 @@ test("tools, swords and artifacts use Crafted only, with daggers under Sword", (
   assert.ok(INVENTORY_ITEMS.filter(({ unique }) => unique).every(({ count }) => count === 0));
   for (const biome of [PLAINS_INVENTORY, TUNDRA_INVENTORY]) {
     for (const category of ["tool", "sword", "artifact"]) assert.ok(biome[category].Crafted.every(({ unique }) => unique));
+  }
+});
+
+test("Every Artifact has an explicit Active or Passive Type independent of its Tag", () => {
+  const expectedTypes = {
+    wood_bucket: ARTIFACT_TYPES.ACTIVE,
+    rock_hopper: ARTIFACT_TYPES.PASSIVE,
+    picking_gloves: ARTIFACT_TYPES.ACTIVE,
+    emerald_pendant: ARTIFACT_TYPES.PASSIVE,
+    permafrost_pendant: ARTIFACT_TYPES.PASSIVE,
+    permafrost_shield: ARTIFACT_TYPES.PASSIVE,
+    flint_and_steel: ARTIFACT_TYPES.ACTIVE,
+    dynamite: ARTIFACT_TYPES.ACTIVE,
+    omnidraw_syringe: ARTIFACT_TYPES.ACTIVE,
+  };
+  const artifacts = INVENTORY_ITEMS.filter(item => hasItemTag(item, ITEM_TAGS.ARTIFACT));
+  assert.equal(artifacts.length, Object.keys(expectedTypes).length);
+  for (const artifact of artifacts) {
+    assert.equal(artifact.type, expectedTypes[artifact.id], artifact.id + " has the expected Type");
+    assert.ok(Object.values(ARTIFACT_TYPES).includes(artifact.type), artifact.id + " uses a supported Type");
+    assert.ok(hasItemTag(artifact, ITEM_TAGS.ARTIFACT), artifact.id + " retains its Artifact Tag");
+    assert.equal(getItemDetails(artifact.id).type, artifact.type);
   }
 });
 

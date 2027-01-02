@@ -1,5 +1,5 @@
 import { createInitialState, mineBlock, detonateDynamite, canDropDynamiteAtTarget, BLOCKS_BY_BIOME, BLOCKS_BY_SUBBIOME, BLOCK_DESCRIPTIONS, getBlockDrops, reactWaterWithSlag, BLOCK_CONTENT_VERSION, getBlockContentVersion } from "./game.js?v=block-content-version-20270102";
-import { INVENTORY_CATEGORIES, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=texture-content-update-20270101";
+import { INVENTORY_CATEGORIES, INVENTORY_ITEMS, chunkItems, formatItemCount, getItemDetails } from "./inventory.js?v=artifact-type-metadata-20270102";
 import { createInventoryState, getInventoryCount, addInventoryItem, takeInventoryItem, returnInventoryItem, expireInventoryItem, mergeDetachedItems, mergeNearbyDetachedItems, isInventoryDropTarget, loadInventoryUiState, saveInventoryUiState } from "./inventory-state.js?v=inventory-page-migration-20261226";
 import { moveWorldItemsTowardMatching, WORLD_ITEM_MERGE_RADIUS, getRockHopperPickupIds } from "./world-item-physics.js?v=wood-bucket-rock-hopper-20261130";
 import { sortArtifactInventoryItems } from "./artifact-inventory.js";
@@ -14,7 +14,7 @@ import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlove
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js?v=artifact-pin-ui-20261223";
 import { getPickAbilityDamage, getPickHotDamageMultiplier, getPickSpawnRates, normalizeEquippedPickIds } from "./pick-abilities.js?v=texture-content-update-20270101";
 import { generateDailyQuestState, getDailyQuestDayKey, normalizeDailyQuestState, progressDailyQuestState, rerollDailyQuest, claimDailyQuestRewards, DAILY_QUEST_COUNT, DAILY_QUEST_REROLL_LIMIT } from "./daily-quests.js?v=daily-quests-20270101";
-import { renderArtifactHotbar, renderEquipmentHotbar, AUTO_ACTIVATABLE_ARTIFACT_IDS } from "./artifact-hotbar.js?v=artifact-auto-activate-20270102";
+import { renderArtifactHotbar, renderEquipmentHotbar, isAutoActivatableArtifact } from "./artifact-hotbar.js?v=artifact-type-auto-activate-20270102";
 import { createItemHotbarState, isItemHotbarItem, setItemHotbarSlot, removeItemHotbarSlot, getNextAutoItemHotbarSlotIndex, renderItemHotbar } from "./item-hotbar.js?v=item-tags-system-20261224";
 import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, getLiquidSourceCoverageBounds, isPointWithinLiquidSourceArea, applyLiquidYieldMultiplier } from "./liquid-system.js?v=liquid-yield-sync-20261202";
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
@@ -234,6 +234,8 @@ const elements = {
   detailDamage: document.querySelector("#detail-item-damage"), detailDamageList: document.querySelector("#detail-item-damage-list"),
   detailOrigin: document.querySelector("#item-detail-origin"),
   detailTag: document.querySelector("#detail-item-tag"),
+  detailTypeRow: document.querySelector("#detail-item-type-row"),
+  detailType: document.querySelector("#detail-item-type"),
   detailBlockTag: document.querySelector("#detail-item-block-tag"),
   detailBlockTagValue: document.querySelector("#detail-item-block-tag-value"),
   detailBiomeTagRow: document.querySelector("#detail-item-biome-tag-row"),
@@ -2370,7 +2372,8 @@ function tryAutoActivateArtifacts(now = Date.now()) {
   const slots = Array.isArray(equipmentState.artifact) ? equipmentState.artifact : [];
   for (let slotIndex = 0; slotIndex < 6; slotIndex += 1) {
     const itemId = slots[slotIndex];
-    if (!itemId || !AUTO_ACTIVATABLE_ARTIFACT_IDS.has(itemId)
+    const artifact = itemId ? inventoryItems.find(item => item.id === itemId) : null;
+    if (!isAutoActivatableArtifact(artifact)
       || equipmentState.artifactAutoUseSlots?.[slotIndex] !== true
       || getInventoryCount(inventoryState, itemId) < 1
       || now < (artifactAutoActivateSlotReadyAt[slotIndex] || 0)
@@ -3231,6 +3234,8 @@ function openItemDetails(id, fallbackTag) {
   const damageStats = hasAnyItemTag(item,["Tool","Sword"]) ? getNonZeroDamageStats(item.id) : [];
   elements.detailDamage.hidden = damageStats.length === 0;
   elements.detailDamageList.innerHTML = damageStats.map(({ label, value }) => "<li><span>" + label + "</span><strong>" + formatDamage(value) + "</strong></li>").join("");
+  elements.detailTypeRow.hidden = item.category !== "artifact";
+  elements.detailType.textContent = item.type || "N/A";
   elements.detailTag.closest(".detail-row").querySelector(".detail-label").textContent = "Tag";
   elements.detailCount.closest(".detail-row").querySelector(".detail-label").textContent = "Quantity";
   elements.detailOrigin.querySelector(".detail-label").textContent = "Origin";
@@ -3262,6 +3267,7 @@ function openItemDetails(id, fallbackTag) {
 
 function openBlockEncyclopediaDetails(block) {
   if (!block || getDestroyedBlockCount(block.id) < 1) return;
+  elements.detailTypeRow.hidden = true;
   const destroyedCount = getDestroyedBlockCount(block.id);
   const foundIn = BIOMES.filter(biome => (BLOCKS_BY_BIOME[biome.id] || []).some(entry => entry.id === block.id));
   const foundInSubbiomes = getSubbiomes("plains").filter(subbiome => (BLOCKS_BY_SUBBIOME[subbiome.id] || []).some(entry => entry.id === block.id));
@@ -4545,8 +4551,9 @@ elements.artifactHotbarSlots.addEventListener("click", event => {
     event.stopPropagation();
     const slotIndex = Number(autoToggle.dataset.artifactAutoToggle);
     const itemId = equipmentState.artifact?.[slotIndex];
+    const artifact = itemId ? inventoryItems.find(item => item.id === itemId) : null;
     if (!getSkillBonuses().autoActivateArtifact || !Number.isInteger(slotIndex)
-      || slotIndex < 0 || slotIndex >= 6 || !itemId || !AUTO_ACTIVATABLE_ARTIFACT_IDS.has(itemId)) return;
+      || slotIndex < 0 || slotIndex >= 6 || !isAutoActivatableArtifact(artifact)) return;
     const autoUseSlots = Array.from({length:6}, (_, index) => equipmentState.artifactAutoUseSlots?.[index] === true);
     autoUseSlots[slotIndex] = !autoUseSlots[slotIndex];
     equipmentState = {...equipmentState, artifactAutoUseSlots:autoUseSlots};
