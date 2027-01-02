@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, setAutoEquipment } from "../src/equipment.js";
+import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, reorderArtifactSlots, setAutoEquipment } from "../src/equipment.js";
 import { createInventoryState, addInventoryItem } from "../src/inventory-state.js";
 import { INVENTORY_ITEMS } from "../src/inventory.js";
 import { hasItemTag } from "../src/item-tags.js";
@@ -172,4 +172,44 @@ test("equipment slot selection follows explicit Tags even when legacy category m
  assert.equal(getEquipmentSlot({id:"tagged_artifact",category:"sword",tags:["Artifact"]}),"artifact");
  assert.equal(getEquipmentSlot({id:"tagged_item",category:"tool",tags:["Item"]}),null);
  assert.ok(hasItemTag(INVENTORY_ITEMS.find(item=>item.id==="dynamite"),"Artifact"));
+});
+
+
+test("Artifact slots can move to an empty slot and carry their Pin state", () => {
+  const initial = {
+    ...createEquipmentState(),
+    artifact:["wood_bucket", null, "rock_hopper", null, null, null],
+    artifactPinnedSlots:[true, false, false, false, false, false],
+  };
+  const result = reorderArtifactSlots(initial, 0, 4);
+  assert.equal(result.success, true);
+  assert.equal(result.changed, true);
+  assert.deepEqual(result.equipmentState.artifact, [null, null, "rock_hopper", null, "wood_bucket", null]);
+  assert.deepEqual(result.equipmentState.artifactPinnedSlots, [false, false, false, false, true, false]);
+  assert.deepEqual(initial.artifact, ["wood_bucket", null, "rock_hopper", null, null, null]);
+});
+
+test("Artifact slots swap occupied Artifacts together with their Pin states", () => {
+  const initial = {
+    ...createEquipmentState(),
+    artifact:["wood_bucket", "rock_hopper", null, null, null, null],
+    artifactPinnedSlots:[true, false, false, false, false, false],
+  };
+  const result = reorderArtifactSlots(initial, 0, 1);
+  assert.equal(result.success, true);
+  assert.equal(result.changed, true);
+  assert.equal(result.sourceItemId, "wood_bucket");
+  assert.equal(result.targetItemId, "rock_hopper");
+  assert.deepEqual(result.equipmentState.artifact, ["rock_hopper", "wood_bucket", null, null, null, null]);
+  assert.deepEqual(result.equipmentState.artifactPinnedSlots, [false, true, false, false, false, false]);
+});
+
+test("Artifact slot reordering rejects empty sources and invalid indices", () => {
+  const initial = createEquipmentState();
+  assert.equal(reorderArtifactSlots(initial, 0, 1).reason, "empty-source");
+  assert.equal(reorderArtifactSlots(initial, -1, 1).reason, "invalid-slot");
+  assert.equal(reorderArtifactSlots(initial, 0, 6).reason, "invalid-slot");
+  const same = reorderArtifactSlots(initial, 0, 0);
+  assert.equal(same.success, true);
+  assert.equal(same.changed, false);
 });

@@ -53,6 +53,53 @@ export function equipItem(equipmentState, itemId, inventoryState, inventoryItems
 }
 
 /**
+ * Move an equipped Artifact to another Artifact slot, swapping with its occupant
+ * when necessary. Pin state follows the Artifact rather than staying in its old slot.
+ */
+export function reorderArtifactSlots(equipmentState, fromIndex, toIndex) {
+  const slotCount = EQUIPMENT_SLOT_COUNTS.artifact;
+  if (
+    !Number.isInteger(fromIndex) || !Number.isInteger(toIndex) ||
+    fromIndex < 0 || toIndex < 0 || fromIndex >= slotCount || toIndex >= slotCount
+  ) {
+    return { success:false, changed:false, reason:"invalid-slot", equipmentState };
+  }
+  if (fromIndex === toIndex) {
+    return { success:true, changed:false, reason:null, equipmentState };
+  }
+
+  const currentSlots = Array.isArray(equipmentState?.artifact) ? equipmentState.artifact : [];
+  const sourceItemId = currentSlots[fromIndex] ?? null;
+  if (!sourceItemId) {
+    return { success:false, changed:false, reason:"empty-source", equipmentState };
+  }
+
+  const nextSlots = Array.from({ length:slotCount }, (_, index) => currentSlots[index] ?? null);
+  const nextPinnedSlots = Array.from(
+    { length:slotCount },
+    (_, index) => equipmentState.artifactPinnedSlots?.[index] === true
+  );
+  const targetItemId = nextSlots[toIndex];
+  nextSlots[fromIndex] = targetItemId;
+  nextSlots[toIndex] = sourceItemId;
+  [nextPinnedSlots[fromIndex], nextPinnedSlots[toIndex]] = [nextPinnedSlots[toIndex], nextPinnedSlots[fromIndex]];
+
+  return {
+    success:true,
+    changed:true,
+    reason:null,
+    sourceItemId,
+    targetItemId,
+    equipmentState:{
+      ...createEquipmentState(),
+      ...equipmentState,
+      artifact:nextSlots,
+      artifactPinnedSlots:nextPinnedSlots,
+    },
+  };
+}
+
+/**
  * Fill every unlocked Tool or Sword slot with the supplied ranked item IDs.
  * IDs are assigned in order (best first); locked slots are left untouched.
  */

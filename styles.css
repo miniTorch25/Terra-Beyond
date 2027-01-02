@@ -2692,6 +2692,20 @@ body[data-biome] .map-biome-row .subbiome-info-toggle:focus-visible {
 .equipment-artifact-grid .equipment-artifact-slot-wrap .equipment-slot-card{width:100%;height:100%}
 
 
+/* Equipped Artifacts can be reordered directly within the Gear panel. */
+#player-equipment .equipment-artifact-slot-wrap > .equipment-slot-card {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#player-equipment .equipment-artifact-slot-wrap > .equipment-slot-card:active { cursor: grabbing; }
+#player-equipment .equipment-artifact-slot-wrap > .equipment-slot-card.is-dragging {
+  opacity: .42;
+  outline: 1px dashed #c6e69a;
+}
+.artifact-slot-drag-ghost { opacity: .96; }
+
 /* Player Buff Display: enlarged 1.5× tiles pinned to the top edge. */
 .buff-bar{
   position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:8px;z-index:45;

@@ -9,7 +9,7 @@ import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress
 import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, applyMultiPrestigeBlockDamagePenalty, formatDamage, formatHp, getNonZeroDamageStats } from "./damage.js?v=texture-content-update-20270101";
 import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, resetWorkbenchForPrestige, craftRecipe } from "./workbench.js?v=texture-content-update-20270101";
 import { renderRecipeCard, formatRecipeDetailQuantity } from "./workbench-ui.js?v=crafting-detail-quantity-format-20270101";
-import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, setAutoEquipment } from "./equipment.js?v=item-tags-system-20261224";
+import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, reorderArtifactSlots, setAutoEquipment } from "./equipment.js?v=artifact-slot-reorder-20270102";
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, getFlintAndSteelStatus, consumeFlintAndSteelUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState } from "./artifact-abilities.js?v=texture-content-update-20270101";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js?v=artifact-pin-ui-20261223";
 import { getPickAbilityDamage, getPickHotDamageMultiplier, getPickSpawnRates, normalizeEquippedPickIds } from "./pick-abilities.js?v=texture-content-update-20270101";
@@ -1188,6 +1188,8 @@ function persistPendingSkillTreeMigration() {
 let activeWorldDrag = null;
 let equipmentDrag = null;
 let artifactDrag = null;
+let artifactSlotDrag = null;
+let suppressArtifactSlotClick = false;
 let itemHotbarDrag = null;
 // Hotbar-to-world dragging stays in the codebase for a future opt-in, but is disabled for now.
 const HOTBAR_DRAG_ENABLED = false;
@@ -2784,10 +2786,13 @@ function renderGear() {
   const activeEquipmentState = {...equipmentState,artifact:(equipmentState.artifact||[]).map(id=>id && getInventoryCount(inventoryState,id)>0?id:null)};
   elements.abilityLog.innerHTML = renderAbilityLog(activeEquipmentState, inventoryItems);
   elements.playerEquipment.querySelectorAll("[data-unequip-slot]").forEach(button => {
-    button.addEventListener("click", () => handleEquipItem(
-      equipmentState[button.dataset.unequipSlot][Number(button.dataset.slotIndex)],
-      Number(button.dataset.slotIndex)
-    ));
+    button.addEventListener("click", () => {
+      if (suppressArtifactSlotClick && button.dataset.unequipSlot === "artifact") return;
+      handleEquipItem(
+        equipmentState[button.dataset.unequipSlot][Number(button.dataset.slotIndex)],
+        Number(button.dataset.slotIndex)
+      );
+    });
   });
   elements.playerEquipment.querySelectorAll("[data-artifact-pin-toggle]").forEach(button => button.addEventListener("click", event => {
     event.preventDefault();
@@ -4382,7 +4387,7 @@ elements.gearItemHotbarSlots?.addEventListener("click", event => {
 });
 
 elements.itemHotbarSlots?.addEventListener("pointerdown", event => {
-  if (!HOTBAR_DRAG_ENABLED || itemHotbarDrag || artifactDrag || equipmentDrag || activeWorldDrag) return;
+  if (!HOTBAR_DRAG_ENABLED || itemHotbarDrag || artifactDrag || artifactSlotDrag || equipmentDrag || activeWorldDrag) return;
   const button = event.target.closest("[data-item-hotbar-use]");
   if (!button || button.getAttribute("aria-disabled") === "true") return;
   const slotIndex = Number(button.dataset.itemHotbarSlot);
@@ -4672,7 +4677,7 @@ function finishArtifactDrag(event, cancelled = false, forceUse = false) {
 }
 
 elements.artifactHotbarSlots.addEventListener("pointerdown", event => {
-  if (!HOTBAR_DRAG_ENABLED || artifactDrag || equipmentDrag || activeWorldDrag || itemHotbarDrag) return;
+  if (!HOTBAR_DRAG_ENABLED || artifactDrag || artifactSlotDrag || equipmentDrag || activeWorldDrag || itemHotbarDrag) return;
   const button = event.target.closest("[data-artifact-use]");
   if (!button || button.disabled) return;
   const itemId = button.dataset.artifactUse;
@@ -5216,6 +5221,43 @@ function finishEquipmentDrag(event, cancelled = false) {
   }
 }
 
+function finishArtifactSlotDrag(event, cancelled = false) {
+  if (!artifactSlotDrag || (event && artifactSlotDrag.pointerId !== event.pointerId)) return;
+  const drag = artifactSlotDrag;
+  artifactSlotDrag = null;
+  drag.sourceButton?.classList.remove("is-dragging");
+  drag.ghost?.remove();
+  if (cancelled || !event || !drag.ghost) return;
+
+  // The browser may synthesize a click after pointerup. Do not let that click
+  // unequip the Artifact that was just dragged.
+  suppressArtifactSlotClick = true;
+  window.setTimeout(() => { suppressArtifactSlotClick = false; }, 0);
+
+  const target = document.elementFromPoint(event.clientX, event.clientY)
+    ?.closest?.('[data-equipment-slot="artifact"]');
+  if (!target || target.disabled) return;
+
+  const targetIndex = Number(target.dataset.slotIndex);
+  const result = reorderArtifactSlots(equipmentState, drag.slotIndex, targetIndex);
+  if (!result.success || !result.changed) return;
+
+  equipmentState = result.equipmentState;
+  renderDamageStats();
+  renderWorkbench();
+  renderInventoryCounts();
+  if (!elements.inventory.hidden) renderInventory();
+  renderGear();
+  if (!elements.detailOverlay.hidden) updateDetailEquipButton(drag.itemId);
+
+  const movedItem = inventoryItems.find(entry => entry.id === result.sourceItemId);
+  const displacedItem = inventoryItems.find(entry => entry.id === result.targetItemId);
+  elements.helper.textContent = result.targetItemId
+    ? "Swapped " + (movedItem?.name || "Artifact") + " with " + (displacedItem?.name || "Artifact") + "."
+    : "Moved " + (movedItem?.name || "Artifact") + " to Artifact slot " + (targetIndex + 1) + ".";
+  persistGameProgress();
+}
+
 function installWorldItemIntoHotbar(instanceId, node, slotIndex) {
   const entry = inventoryState.detached.find(item => item.instanceId === instanceId);
   const item = entry ? inventoryItems.find(candidate => candidate.id === entry.itemId) : null;
@@ -5375,7 +5417,7 @@ elements.inventoryContent.addEventListener("pointerdown", event => {
   if (
     !activePanels.has("inventory") ||
     !activePanels.has("gear") ||
-    equipmentDrag || itemHotbarDrag ||
+    equipmentDrag || artifactSlotDrag || itemHotbarDrag ||
     selectedInventoryAction !== "drag" ||
     activeCategory === "item"
   ) return;
@@ -5393,7 +5435,56 @@ elements.inventoryContent.addEventListener("pointerdown", event => {
   document.body.append(ghost);
   equipmentDrag = { itemId: item.id, pointerId: event.pointerId, ghost, category: activeCategory };
 });
+document.addEventListener("pointerdown", event => {
+  if (
+    event.button !== 0 ||
+    artifactSlotDrag || equipmentDrag || itemHotbarDrag || artifactDrag || activeWorldDrag ||
+    event.target.closest?.(".artifact-pin-toggle")
+  ) return;
+
+  const button = event.target.closest?.('#player-equipment [data-unequip-slot="artifact"]');
+  if (!button || button.disabled) return;
+  const slotIndex = Number(button.dataset.slotIndex);
+  const itemId = equipmentState.artifact?.[slotIndex] ?? null;
+  if (!itemId) return;
+
+  button.setPointerCapture?.(event.pointerId);
+  artifactSlotDrag = {
+    itemId,
+    slotIndex,
+    pointerId:event.pointerId,
+    startX:event.clientX,
+    startY:event.clientY,
+    sourceButton:button,
+    ghost:null,
+  };
+}, true);
+
 document.addEventListener("pointermove", event => {
+  if (artifactSlotDrag && artifactSlotDrag.pointerId === event.pointerId) {
+    const drag = artifactSlotDrag;
+    const distance = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY);
+    if (!drag.ghost && distance > 8) {
+      const item = inventoryItems.find(entry => entry.id === drag.itemId);
+      if (!item) {
+        finishArtifactSlotDrag(null, true);
+      } else {
+        const ghost = document.createElement("div");
+        ghost.className = "equipment-drag-ghost artifact-slot-drag-ghost";
+        ghost.innerHTML = '<img src="' + item.image + '" alt="">';
+        ghost.style.left = event.clientX + "px";
+        ghost.style.top = event.clientY + "px";
+        document.body.append(ghost);
+        drag.ghost = ghost;
+        drag.sourceButton?.classList.add("is-dragging");
+      }
+    }
+    if (drag.ghost) {
+      drag.ghost.style.left = event.clientX + "px";
+      drag.ghost.style.top = event.clientY + "px";
+      event.preventDefault();
+    }
+  }
   if (itemHotbarDrag && itemHotbarDrag.pointerId === event.pointerId) {
     itemHotbarDrag.ghost.style.left = event.clientX + "px";
     itemHotbarDrag.ghost.style.top = event.clientY + "px";
@@ -5410,20 +5501,23 @@ document.addEventListener("pointermove", event => {
     activeWorldDrag.node.style.left = event.clientX + "px";
     activeWorldDrag.node.style.top = event.clientY + "px";
   }
-});
+}, true);
 document.addEventListener("pointerup", event => {
+  finishArtifactSlotDrag(event);
   finishArtifactDrag(event);
   finishEquipmentDrag(event);
   finishItemHotbarDrag(event);
   finishWorldDrag(event);
-});
+}, true);
 document.addEventListener("pointercancel", event => {
+  finishArtifactSlotDrag(event, true);
   finishArtifactDrag(event, true);
   finishEquipmentDrag(event, true);
   finishItemHotbarDrag(event, true);
   finishWorldDrag(event, true);
-});
+}, true);
 window.addEventListener("blur", () => {
+  finishArtifactSlotDrag(null, true);
   finishArtifactDrag(null, true);
   finishEquipmentDrag(null, true);
   finishItemHotbarDrag(null, true);
@@ -5431,6 +5525,7 @@ window.addEventListener("blur", () => {
 });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
+    finishArtifactSlotDrag(null, true);
     finishArtifactDrag(null, true);
     finishEquipmentDrag(null, true);
     finishItemHotbarDrag(null, true);

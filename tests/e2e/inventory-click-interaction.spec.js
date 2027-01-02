@@ -197,6 +197,38 @@ test("Drag mode requires Gear and installs an item only in its matching chosen s
 });
 
 
+async function dragArtifactSlot(page, fromIndex, toIndex) {
+  const source = page.locator('#player-equipment [data-equipment-slot="artifact"][data-slot-index="' + fromIndex + '"]');
+  const target = page.locator('#player-equipment [data-equipment-slot="artifact"][data-slot-index="' + toIndex + '"]');
+
+  // Gear is a scrollable fixed panel. Bring both ends into its viewport before
+  // measuring coordinates so Playwright does not accidentally hit the mining stage.
+  await source.scrollIntoViewIfNeeded();
+  await target.scrollIntoViewIfNeeded();
+  await source.scrollIntoViewIfNeeded();
+
+  const sourceBox = await source.boundingBox();
+  const targetBox = await target.boundingBox();
+  if (!sourceBox || !targetBox) throw new Error("Could not measure Artifact Gear slots");
+
+  const sourceX = sourceBox.x + sourceBox.width / 2;
+  const sourceY = sourceBox.y + sourceBox.height / 2;
+  const hitSlotIndex = await page.evaluate(({x,y}) => {
+    const element = document.elementFromPoint(x,y);
+    return element?.closest?.('#player-equipment [data-equipment-slot="artifact"]')?.dataset.slotIndex ?? null;
+  }, {x:sourceX,y:sourceY});
+  if (hitSlotIndex !== String(fromIndex)) {
+    throw new Error("Artifact slot " + fromIndex + " is not the hit-test target after scrolling (hit " + hitSlotIndex + ").");
+  }
+
+  await page.mouse.move(sourceX, sourceY);
+  await page.mouse.down();
+  await page.mouse.move(sourceX + 12, sourceY + 8);
+  await expect(page.locator(".artifact-slot-drag-ghost")).toHaveCount(1);
+  await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height / 2, { steps: 8 });
+  await page.mouse.up();
+}
+
 test("Artifact Equip mode selects the first empty slot after occupied slots", async ({ page }) => {
   await loadEquipmentInventory(
     page,
@@ -220,6 +252,48 @@ test("Artifact Equip mode selects the first empty slot after occupied slots", as
   await expect(secondSlot.locator("img")).toHaveAttribute("alt", "Rock Hopper");
   await expect(thirdSlot.locator("img")).toHaveAttribute("alt", "Omnidraw Syringe");
   await expect(page.locator(".world-item")).toHaveCount(0);
+});
+
+
+test("Gear Artifacts can move to empty slots and swap with occupied slots", async ({ page }) => {
+  await loadEquipmentInventory(
+    page,
+    { wood_bucket: 1, rock_hopper: 1 },
+    {
+      artifact:["wood_bucket", "rock_hopper", null, null, null, null],
+      artifactPinnedSlots:[true, false, false, false, false, false],
+    }
+  );
+  await page.locator("#gear-open").click();
+
+  const slot = index => page.locator('#player-equipment [data-equipment-slot="artifact"][data-slot-index="' + index + '"]');
+  await dragArtifactSlot(page, 0, 3);
+  await expect(slot(0).locator("img")).toHaveCount(0);
+  await expect(slot(1).locator("img")).toHaveAttribute("alt", "Rock Hopper");
+  await expect(slot(3).locator("img")).toHaveAttribute("alt", "Wood Bucket");
+  await expect(page.locator('#player-equipment [data-artifact-pin-toggle="3"]')).toHaveAttribute("aria-pressed", "true");
+
+  await dragArtifactSlot(page, 3, 1);
+  await expect(slot(1).locator("img")).toHaveAttribute("alt", "Wood Bucket");
+  await expect(slot(3).locator("img")).toHaveAttribute("alt", "Rock Hopper");
+  await expect(page.locator('#player-equipment [data-artifact-pin-toggle="1"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('#player-equipment [data-artifact-pin-toggle="3"]')).toHaveAttribute("aria-pressed", "false");
+});
+
+test("A single click on an equipped Artifact still unequips it", async ({ page }) => {
+  await loadEquipmentInventory(
+    page,
+    { wood_bucket: 1, rock_hopper: 1 },
+    { artifact:["wood_bucket", "rock_hopper", null, null, null, null] }
+  );
+  await page.locator("#gear-open").click();
+
+  const firstSlot = page.locator('#player-equipment [data-equipment-slot="artifact"][data-slot-index="0"]');
+  const secondSlot = page.locator('#player-equipment [data-equipment-slot="artifact"][data-slot-index="1"]');
+  await firstSlot.click();
+  await expect(firstSlot.locator("img")).toHaveCount(0);
+  await expect(secondSlot.locator("img")).toHaveAttribute("alt", "Rock Hopper");
+  await expect(page.locator("#helper-text")).toContainText("Unequipped Wood Bucket");
 });
 
 
