@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures.js";
+import { test, expect, navigateToCategory } from "./fixtures.js";
 
 test("Artifact quick slots appear between block HP and player damage readouts", async ({ page }) => {
   await page.goto("/");
@@ -41,4 +41,28 @@ test("Tool and Weapon quick slots appear above the Artifact quick slots", async 
   });
   expect(order).toBe(true);
   await expect(quickSlots.filter({ hasText: "Locked" })).toHaveCount(4);
+});
+
+test("Artifact details display their Active or Passive Type separately from Tags", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#inventory-open").click();
+  await navigateToCategory(page, "artifact");
+  const mode = page.locator("#inventory-click-mode");
+  await expect(mode).toHaveText("Click Mode: Drop");
+  await mode.click();
+  await expect(mode).toHaveText("Click Mode: Info");
+
+  for (const [itemId, type] of [["wood_bucket", "Active"], ["rock_hopper", "Passive"]]) {
+    await page.locator('.inventory-slot[data-item-id="' + itemId + '"] .inventory-item-button').click();
+    await expect(page.locator("#item-detail-overlay")).toBeVisible();
+    await expect(page.locator("#detail-item-type-row")).toBeVisible();
+    await expect(page.locator("#detail-item-type")).toHaveText(type);
+    await expect(page.locator("#detail-item-tag")).toContainText("Artifact");
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#item-detail-overlay")).toBeHidden();
+  }
+
+  await navigateToCategory(page, "item");
+  await page.locator('.inventory-slot[data-item-id="wood_scrap"] .inventory-item-button').click();
+  await expect(page.locator("#detail-item-type-row")).toBeHidden();
 });
