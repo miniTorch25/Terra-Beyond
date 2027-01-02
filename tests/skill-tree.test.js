@@ -86,6 +86,8 @@ test("Keep Artifacts unlocks Hotbar slots one rank at a time and Inventory at Ra
   assert.equal(result.success,true);
   assert.equal(result.cost,19);
   assert.equal(result.level,rank);
+  assert.equal(getSkillTreeBonuses(result.skillTreeState).keepArtifactHotbarSlots,rank === 7 ? 6 : rank);
+  assert.equal(getSkillTreeBonuses(result.skillTreeState).keepArtifactsOnPrestige,rank === 7);
   tree=result.skillTreeState;
   points=result.skillTreePoints;
  }
@@ -167,6 +169,13 @@ test("v2/v3 Keep Artifacts purchases migrate to full Rank 7 while retaining thei
   assert.equal(getSkillTreeBonuses(migrated).keepArtifactHotbarSlots,6);
   assert.equal(getSkillTreeBonuses(migrated).keepArtifactsOnPrestige,true);
  }
+});
+
+test("v4 Keep Artifacts saves without paid-cost metadata retain their historical 128 SP investment",()=>{
+ const migrated=createSkillTreeState({version:4,levels:{c_keep_artifacts:1}});
+ assert.equal(getSkillNodeLevel(migrated,"c_keep_artifacts"),7);
+ assert.deepEqual(migrated.paidCosts.c_keep_artifacts,[128,0,0,0,0,0,0]);
+ assert.equal(getSkillTreePointsSpent(migrated),128);
 });
 
 test("v4 Keep Artifacts purchases are grandfathered at Rank 7 without changing their 128 SP investment",()=>{
