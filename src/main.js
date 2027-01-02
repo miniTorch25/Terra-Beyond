@@ -9,19 +9,19 @@ import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress
 import { getPlayerDamageStats, getBlockDamage, applyCriticalDamage, applyMultiPrestigeBlockDamagePenalty, formatDamage, formatHp, getNonZeroDamageStats } from "./damage.js?v=texture-content-update-20270101";
 import { createWorkbenchState, CRAFTING_TABLE_COST, FURNACE_COST, RECIPES, getVisibleRecipes, getMaxCraftableCount, unlockCraftingTable, unlockFurnace, resetWorkbenchForPrestige, craftRecipe } from "./workbench.js?v=texture-content-update-20270101";
 import { renderRecipeCard, formatRecipeDetailQuantity } from "./workbench-ui.js?v=crafting-detail-quantity-format-20270101";
-import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, reorderArtifactSlots, setAutoEquipment } from "./equipment.js?v=artifact-slot-reorder-20270102";
+import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, getNextAutoEquipSlotIndex, isEquippableItem, isEquipmentSlotUnlocked, reorderArtifactSlots, setAutoEquipment } from "./equipment.js?v=artifact-auto-activate-20270102";
 import { createArtifactAbilityState, getPickingGlovesStatus, consumePickingGlovesUse, getWoodBucketStatus, consumeWoodBucketUse, getDynamiteStatus, consumeDynamiteUse, getFlintAndSteelStatus, consumeFlintAndSteelUse, refreshArtifactAbilityState, refreshArtifactAbilityCooldowns, restoreArtifactAbilityState } from "./artifact-abilities.js?v=texture-content-update-20270101";
 import { renderEquipmentSlots, renderAbilityLog } from "./equipment-ui.js?v=artifact-pin-ui-20261223";
 import { getPickAbilityDamage, getPickHotDamageMultiplier, getPickSpawnRates, normalizeEquippedPickIds } from "./pick-abilities.js?v=texture-content-update-20270101";
 import { generateDailyQuestState, getDailyQuestDayKey, normalizeDailyQuestState, progressDailyQuestState, rerollDailyQuest, claimDailyQuestRewards, DAILY_QUEST_COUNT, DAILY_QUEST_REROLL_LIMIT } from "./daily-quests.js?v=daily-quests-20270101";
-import { renderArtifactHotbar, renderEquipmentHotbar } from "./artifact-hotbar.js?v=texture-content-update-20270101";
+import { renderArtifactHotbar, renderEquipmentHotbar, AUTO_ACTIVATABLE_ARTIFACT_IDS } from "./artifact-hotbar.js?v=artifact-auto-activate-20270102";
 import { createItemHotbarState, isItemHotbarItem, setItemHotbarSlot, removeItemHotbarSlot, getNextAutoItemHotbarSlotIndex, renderItemHotbar } from "./item-hotbar.js?v=item-tags-system-20261224";
 import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisplayHeight, getLiquidSourceCoverageBounds, isPointWithinLiquidSourceArea, applyLiquidYieldMultiplier } from "./liquid-system.js?v=liquid-yield-sync-20261202";
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
 import { loadSettings, saveSettings } from "./settings.js?v=buff-sample-setting-20261230";
 import { PANEL_NAMES, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=unified-furnace-20261204";
-import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=content-aware-sp-save-20270102";
-import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, getSkillNodeResetPreview, refundSkillNodePoints, upgradeSkill } from "./skill-tree.js?v=keep-artifacts-prestige-seven-ranks-20270102";
+import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=artifact-auto-activate-20270102";
+import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, getSkillNodeResetPreview, refundSkillNodePoints, upgradeSkill } from "./skill-tree.js?v=artifact-auto-activate-20270102";
 import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown, getSkillPointRecoveryPreview, restoreMissingPrestigeSkillPoints } from "./skill-points.js?v=content-aware-sp-reconciliation-20270102";
 import { withTimeout } from "./async-timeout.js?v=cloud-action-timeout-20261224";
 import { prepareCloudSession, getLocalCloudBackup, backupAutoSaveLocally, backupCloudSaveLocally, clearGuestCloudBackup, listManualSaveSlots, saveManualSaveSlot, loadManualSaveSlot, ensureCloudRecoverySave, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, getAutoSaveCountdownMs, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=game-drawer-preserve-manual-20270101";
@@ -438,6 +438,8 @@ let burningBlockId = null;
 let buffState = createBuffState();
 let lastBuffTickAt = Date.now();
 let nextMiningAllowedAt = 0;
+const AUTO_ARTIFACT_REPEAT_DELAY_MS = 500;
+let artifactAutoActivateSlotReadyAt = Array(6).fill(0);
 let nextTungstenPickReadyAt = 0;
 let equippedToolId=null;
 let destroyedBlockCounts = {};
@@ -1578,6 +1580,7 @@ function updateWorldItemTimers() {
 }
 window.setInterval(updateWorldItemTimers, 250);
 window.setInterval(() => updateBuffs(Date.now()), 250);
+window.setInterval(() => tryAutoActivateArtifacts(Date.now()), 250);
 window.setInterval(() => {
   const refreshed = refreshArtifactAbilityState(artifactAbilityState, Date.now(), getSkillBonuses().artifactUseLimit);
   if (refreshed !== artifactAbilityState) {
@@ -2270,7 +2273,8 @@ function renderInventory() {
 
 function renderArtifactHotbarSlots() {
   if (!elements.artifactHotbarSlots) return;
-  elements.artifactHotbarSlots.innerHTML = renderArtifactHotbar(equipmentState, inventoryItems, artifactAbilityState, Date.now(), inventoryState.counts, getSkillBonuses().artifactUseLimit);
+  const bonuses = getSkillBonuses();
+  elements.artifactHotbarSlots.innerHTML = renderArtifactHotbar(equipmentState, inventoryItems, artifactAbilityState, Date.now(), inventoryState.counts, bonuses.artifactUseLimit, bonuses.autoActivateArtifact);
 }
 function renderEquipmentHotbarSlots() {
   if (!elements.equipmentHotbarSlots) return;
@@ -2331,6 +2335,56 @@ function handleArtifactHotbarUse(slotIndex, itemId) {
   const handled = !window.dispatchEvent(useEvent);
   if (!handled) showToast("warning", item.name + " does not have an active ability yet.");
 }
+
+function canAutoActivateArtifact(itemId, now) {
+  const hasLiquidSource = state?.waterPuddle === true && !elements.waterPuddle?.hidden;
+  const isSpikeTrap = state?.block?.id === "spike_trap_block";
+  const protectedLiquid = gameSettings.protectLiquidSources && hasLiquidSource;
+  const bonuses = getSkillBonuses();
+  switch (itemId) {
+    case "picking_gloves": {
+      const status = getPickingGlovesStatus(artifactAbilityState, now, bonuses.artifactUseLimit);
+      return Boolean(state?.block) && !protectedLiquid && !status.onCooldown && status.usesRemaining > 0;
+    }
+    case "wood_bucket": {
+      const status = getWoodBucketStatus(artifactAbilityState, now, bonuses.artifactUseLimit);
+      return (hasLiquidSource || isSpikeTrap) && !status.onCooldown && status.usesRemaining > 0;
+    }
+    case "dynamite": {
+      const status = getDynamiteStatus(artifactAbilityState, now, bonuses.artifactUseLimit);
+      return Boolean(state?.block) && !status.onCooldown && status.usesRemaining > 0;
+    }
+    case "flint_and_steel": {
+      const status = getFlintAndSteelStatus(artifactAbilityState, now);
+      return Boolean(state?.block) && !protectedLiquid && burningBlockId !== state.block.id && !status.onCooldown;
+    }
+    case "omnidraw_syringe":
+      return hasLiquidSource || isSpikeTrap;
+    default:
+      return false;
+  }
+}
+
+function tryAutoActivateArtifacts(now = Date.now()) {
+  if (!getSkillBonuses().autoActivateArtifact) return;
+  const slots = Array.isArray(equipmentState.artifact) ? equipmentState.artifact : [];
+  for (let slotIndex = 0; slotIndex < 6; slotIndex += 1) {
+    const itemId = slots[slotIndex];
+    if (!itemId || !AUTO_ACTIVATABLE_ARTIFACT_IDS.has(itemId)
+      || equipmentState.artifactAutoUseSlots?.[slotIndex] !== true
+      || getInventoryCount(inventoryState, itemId) < 1
+      || now < (artifactAutoActivateSlotReadyAt[slotIndex] || 0)
+      || !getArtifactHotbarAutoTarget(itemId)
+      || !canAutoActivateArtifact(itemId, now)) continue;
+
+    // Reuse the target-aware path so automatic uses obey the same targets,
+    // charges, cooldowns and gameplay effects as manual Artifact activation.
+    artifactAutoActivateSlotReadyAt[slotIndex] = now + AUTO_ARTIFACT_REPEAT_DELAY_MS;
+    handleArtifactHotbarUse(slotIndex, itemId);
+    break;
+  }
+}
+
 function findBestOwnedAutoEquipmentIds(type, limit = 3) {
   const candidates = inventoryItems.map((item, index) => ({ item, index }))
     .filter(({ item }) => hasItemTag(item,type==="tool"?"Tool":"Sword")
@@ -4485,6 +4539,23 @@ elements.itemHotbarSlots?.addEventListener("pointerdown", event => {
 });
 
 elements.artifactHotbarSlots.addEventListener("click", event => {
+  const autoToggle = event.target.closest("[data-artifact-auto-toggle]");
+  if (autoToggle) {
+    event.preventDefault();
+    event.stopPropagation();
+    const slotIndex = Number(autoToggle.dataset.artifactAutoToggle);
+    const itemId = equipmentState.artifact?.[slotIndex];
+    if (!getSkillBonuses().autoActivateArtifact || !Number.isInteger(slotIndex)
+      || slotIndex < 0 || slotIndex >= 6 || !itemId || !AUTO_ACTIVATABLE_ARTIFACT_IDS.has(itemId)) return;
+    const autoUseSlots = Array.from({length:6}, (_, index) => equipmentState.artifactAutoUseSlots?.[index] === true);
+    autoUseSlots[slotIndex] = !autoUseSlots[slotIndex];
+    equipmentState = {...equipmentState, artifactAutoUseSlots:autoUseSlots};
+    artifactAutoActivateSlotReadyAt[slotIndex] = 0;
+    renderArtifactHotbarSlots();
+    persistGameProgress();
+    showToast("notice", itemId.replaceAll("_", " ") + " automatic activation " + (autoUseSlots[slotIndex] ? "enabled." : "disabled."));
+    return;
+  }
   const button = event.target.closest("[data-artifact-use]");
   if (!button || button.disabled) return;
   handleArtifactHotbarUse(Number(button.dataset.slotIndex), button.dataset.artifactUse);
@@ -5518,7 +5589,7 @@ document.addEventListener("pointerdown", event => {
   if (
     event.button !== 0 ||
     artifactSlotDrag || equipmentDrag || itemHotbarDrag || artifactDrag || activeWorldDrag ||
-    event.target.closest?.(".artifact-pin-toggle")
+    event.target.closest?.(".artifact-pin-toggle, .artifact-hotbar-auto-toggle")
   ) return;
 
   const button = event.target.closest?.('#player-equipment [data-unequip-slot="artifact"]');
