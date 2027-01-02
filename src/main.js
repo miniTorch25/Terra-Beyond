@@ -21,7 +21,7 @@ import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enque
 import { loadSettings, saveSettings } from "./settings.js?v=buff-sample-setting-20261230";
 import { PANEL_NAMES, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=unified-furnace-20261204";
 import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=texture-content-update-20270101";
-import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, getSkillNodeResetPreview, refundSkillNodePoints, upgradeSkill } from "./skill-tree.js?v=auto-artifact-crafting-20261223";
+import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, getSkillNodeResetPreview, refundSkillNodePoints, upgradeSkill } from "./skill-tree.js?v=keep-artifacts-prestige-seven-ranks-20270102";
 import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown, getSkillPointRecoveryPreview, restoreMissingPrestigeSkillPoints } from "./skill-points.js?v=cloud-save-recovery-20261224";
 import { withTimeout } from "./async-timeout.js?v=cloud-action-timeout-20261224";
 import { prepareCloudSession, getLocalCloudBackup, backupAutoSaveLocally, backupCloudSaveLocally, clearGuestCloudBackup, listManualSaveSlots, saveManualSaveSlot, loadManualSaveSlot, ensureCloudRecoverySave, initializeCloudSave, signInWithGoogle, signOutFromGoogle, uploadCloudSave, useCloudSave, queueCloudSave, flushCloudSave, retryCloudConnection, isCloudSyncReady, getAutoSaveCountdownMs, setCloudSaveIntervalMinutes, beginCloudSaveReset, completeCloudSaveReset } from "./cloud-save.js?v=game-drawer-preserve-manual-20270101";
@@ -3354,16 +3354,21 @@ async function performPrestige() {
   finishArtifactDrag(null, true);
   finishEquipmentDrag(null, true);
   finishWorldDrag(null, true);
-  const keepArtifacts = getSkillBonuses().keepArtifactsOnPrestige;
-  const keepWorkbenchStations = getSkillBonuses().keepWorkbenchStationsOnPrestige;
+  const skillBonuses = getSkillBonuses();
+  const keepAllArtifacts = skillBonuses.keepArtifactsOnPrestige;
+  const keepArtifactHotbarSlots = skillBonuses.keepArtifactHotbarSlots;
+  const keepWorkbenchStations = skillBonuses.keepWorkbenchStationsOnPrestige;
   const pinnedSlots = equipmentState.artifactPinnedSlots || [];
-  const preservedArtifactEquipment = (equipmentState.artifact || []).map((id,index) => keepArtifacts || pinnedSlots[index] ? id : null);
+  const preservedArtifactEquipment = (equipmentState.artifact || []).map((id,index) =>
+    keepAllArtifacts || index < keepArtifactHotbarSlots || pinnedSlots[index] ? id : null
+  );
   const preservedArtifactPins = (equipmentState.artifact || []).map((id,index) => Boolean(id && pinnedSlots[index]));
   const keptArtifactIds = new Set(preservedArtifactEquipment.filter(Boolean));
-  const preservedArtifactAbilities = keepArtifacts || keptArtifactIds.size ? artifactAbilityState : null;
+  const preservedArtifactAbilities = keepAllArtifacts || keptArtifactIds.size ? artifactAbilityState : null;
   const preservedArtifacts = INVENTORY_ITEMS.filter(item => hasItemTag(item,"Artifact")).map(item => ({
     id:item.id,
-    count:keepArtifacts ? Math.max(getInventoryCount(inventoryState,item.id),(equipmentState.artifact||[]).includes(item.id)?1:0)
+    count:keepAllArtifacts || keptArtifactIds.has(item.id)
+      ? Math.max(getInventoryCount(inventoryState,item.id),(equipmentState.artifact||[]).includes(item.id)?1:0)
       : 0,
   })).filter(entry => entry.count > 0);
 

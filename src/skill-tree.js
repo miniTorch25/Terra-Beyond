@@ -1,4 +1,4 @@
-export const SKILL_TREE_VERSION = 4;
+export const SKILL_TREE_VERSION = 5;
 export const SKILL_TREE_COST_MULTIPLIER = 1.42;
 export const SKILL_TREE_UPGRADES_ENABLED = true;
 
@@ -55,7 +55,7 @@ export const SKILL_TREE_BRANCHES = fixed([
     upgrade("c_auto_tool_equip","Auto Tool Equip","When enabled in Gear, fill every unlocked Tool slot with your strongest owned Picks in descending damage order.",1,()=>5,"Automatically equip the strongest owned Picks",{oneTime:true,icon:"⛏"}),
     upgrade("c_auto_sword_equip","Auto Sword Equip","When enabled in Gear, fill every unlocked Sword slot with your strongest owned Swords in ranked order. Ties follow the equipment catalog order.",1,()=>5,"Automatically equip the strongest owned Swords",{oneTime:true,icon:"⚔"}),
     upgrade("c_auto_craft_artifact","Auto Crafting Artifact","Automatically craft unlocked Artifact recipes whenever you have enough materials. Turns on when purchased; can be switched off at the Crafting Table.",1,()=>5,"Automatically craft available Artifacts",{oneTime:true,icon:"✦"}),
-    upgrade("c_keep_artifacts","Keep Artifacts on Prestige","Keep every Artifact in Inventory and every equipped Artifact through Prestige, including charge and cooldown state. Your weird gadgets can come along.",1,()=>128,"Keep all Artifacts on Prestige",{oneTime:true,icon:"◇"}),
+    upgrade("c_keep_artifacts","Keep Artifacts on Prestige","Ranks 1–6 keep the Artifact in the matching Hotbar slot through Prestige. Rank 7 keeps every Artifact in Inventory too.",7,()=>19,"Keep matching Hotbar slot · Rank 7 keeps all Inventory Artifacts",{icon:"◇"}),
     upgrade("c_keep_workbench_stations","Keep Workbench Stations on Prestige","Keep every unlocked Crafting Table and Furnace through Prestige. The workshop survives the dramatic reset.",1,()=>1000,"Keep unlocked Workbench stations on Prestige",{oneTime:true,icon:"⚒"}),
     upgrade("c_keep_equipment","Keep Equipped Tools and Swords","Keep equipped Tools and Swords in their Hotbar slots through Prestige. Currently disabled, but the gear has hope.",1,()=>1000,"Keep equipped Tools and Swords",{oneTime:true,enabled:false,icon:"⚒"}),
   ])}),
@@ -83,7 +83,7 @@ function normalizeLevel(value, max) { return Number.isSafeInteger(value) && valu
 
 export function createSkillTreeState(saved = null) {
   const savedVersion = isRecord(saved) ? saved.version : null;
-  const isUpgradeSave = (savedVersion === 2 || savedVersion === 3 || savedVersion === SKILL_TREE_VERSION) && isRecord(saved.levels);
+  const isUpgradeSave = [2, 3, 4, SKILL_TREE_VERSION].includes(savedVersion) && isRecord(saved.levels);
   const source = isUpgradeSave ? saved.levels : {};
   const sourcePaidCosts = isUpgradeSave && isRecord(saved.paidCosts) ? saved.paidCosts : {};
   const levels = {};
@@ -91,17 +91,30 @@ export function createSkillTreeState(saved = null) {
   for (const node of SKILL_UPGRADES) {
     const level = normalizeLevel(source[node.id], node.maxLevel);
     if (level <= 0) continue;
-    levels[node.id] = level;
     const stored = Array.isArray(sourcePaidCosts[node.id]) ? sourcePaidCosts[node.id] : [];
+
+    // Existing Keep Artifacts purchases granted full retention. Grandfather them
+    // at Rank 7 while preserving the net SP they actually paid after prior refunds.
+    if (node.id === "c_keep_artifacts" && savedVersion < SKILL_TREE_VERSION) {
+      const storedCost = stored[0];
+      const historicCost = Number.isSafeInteger(storedCost) && storedCost >= 0
+        ? storedCost
+        : savedVersion < 4 ? 256 : 128;
+      const retainedCost = savedVersion < 4
+        ? Math.max(0, historicCost - 128)
+        : historicCost;
+      levels[node.id] = node.maxLevel;
+      paidCosts[node.id] = [retainedCost, ...Array(node.maxLevel - 1).fill(0)];
+      continue;
+    }
+
+    levels[node.id] = level;
     paidCosts[node.id] = Array.from({ length:level }, (_, index) => {
       const storedCost = stored[index];
       const historicCost = Number.isSafeInteger(storedCost) && storedCost >= 0
         ? storedCost
         : savedVersion === 2 ? node.cost(index + 1) : getSkillUpgradeCost(node.id, index + 1);
-      // v2/v3 Keep Artifacts purchases cost 256 SP; v4 refunds the 128 SP difference.
-      return node.id === "c_keep_artifacts" && savedVersion < 4
-        ? Math.max(0, historicCost - 128)
-        : historicCost;
+      return historicCost;
     });
   }
   return { version:SKILL_TREE_VERSION, levels, paidCosts };
@@ -157,7 +170,8 @@ export function getSkillTreeBonuses(state, prestigeLevel = 0) {
     autoToolEquip: unlocked("c_auto_tool_equip"),
     autoSwordEquip: unlocked("c_auto_sword_equip"),
     autoCraftingArtifact: unlocked("c_auto_craft_artifact"),
-    keepArtifactsOnPrestige: unlocked("c_keep_artifacts"),
+    keepArtifactHotbarSlots: Math.min(6, level("c_keep_artifacts")),
+    keepArtifactsOnPrestige: level("c_keep_artifacts") >= 7,
     keepWorkbenchStationsOnPrestige: unlocked("c_keep_workbench_stations"),
     keepEquipmentOnPrestige: unlocked("c_keep_equipment"),
     mobSpawnUnlocked: unlocked("d_mob_spawn"),
@@ -221,7 +235,7 @@ export function getLegacySkillTreePointsSpent(saved) {
 export function getSkillResetPreview(state, skillPoints = 0) {
   const current = createSkillTreeState(state);
   const available = Number.isSafeInteger(skillPoints) && skillPoints >= 0 ? skillPoints : 0;
-  const isCurrentTree = state?.version === 2 || state?.version === SKILL_TREE_VERSION;
+  const isCurrentTree = [2, 3, 4, SKILL_TREE_VERSION].includes(state?.version);
   const investedPoints = isCurrentTree ? getSkillTreePointsSpent(current) : getLegacySkillTreePointsSpent(state);
   const resetNodeIds = isCurrentTree
     ? SKILL_TREE_BRANCHES.flatMap(branch => branch.nodes
@@ -386,6 +400,11 @@ export function getSkillNodeTotalEffect(node, level, prestigeLevel = 0, state = 
   if (node.id === "c_auto_tool_equip") return "Automatically equip the strongest owned Pick";
   if (node.id === "c_auto_sword_equip") return "Automatically equip the strongest owned Sword";
   if (node.id === "c_auto_craft_artifact") return "Automatically craft available Artifacts";
+  if (node.id === "c_keep_artifacts") {
+    return level >= 7
+      ? "Keep all Artifacts in Inventory and all six Hotbar slots"
+      : "Keep Artifact Hotbar slot" + (level === 1 ? " " : "s 1–") + (level === 1 ? "1" : level);
+  }
   if (node.id === "c_keep_workbench_stations") return "Keep unlocked Crafting Table and Furnace";
   if (node.id === "b_extra_prestige_sp") return "+" + (Math.max(0, prestigeLevel) * 15) + " SP already granted · +15 per future Prestige";
   if (node.id === "b_block_discovery") return "×" + (1 + level) + " Discovery Points";
