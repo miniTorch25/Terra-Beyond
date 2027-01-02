@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getMultiPrestigeDiscoveryMultiplier, shouldClearMultiPrestigeCurse } from "../src/prestige.js";
 import { BIOMES } from "../src/biomes.js";
-import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, getMultiPrestigeMaxCount, getPrestigePenaltyBiomeId, createLegacyPrestigeCycleHistory, createPrestigeCycleHistory, createPrestigeCycleContext, appendPrestigeCycleHistory, MAX_PRESTIGE_LEVEL } from "../src/prestige.js";
+import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, getMultiPrestigeMaxCount, getPrestigePenaltyBiomeId, createLegacyPrestigeCycleHistory, createPrestigeCycleHistory, createPrestigeCycleContext, appendPrestigeCycleHistory, LEGACY_PRESTIGE_BIOME_IDS, MAX_PRESTIGE_LEVEL } from "../src/prestige.js";
 
 test("planned biomes do not block Prestige eligibility for current progression", () => {
   const currentBiomeIds = BIOMES.filter((biome) => !biome.planned).map((biome) => biome.id);
@@ -249,4 +249,13 @@ test("cycle reward context clamps saved modifiers and remembers early Curse expi
     blockDiscoveryMultiplier: 1,
     curseExpiredEarly: false,
   });
+});
+
+
+test("legacy migration ignores biomes introduced after the original content baseline", () => {
+  const futureBiome = { id: "crystal_grotto", name: "Crystal Grotto", requiredPrestige: 1 };
+  const currentBiomes = [...BIOMES, futureBiome];
+  const history = createLegacyPrestigeCycleHistory(5, currentBiomes);
+  assert.equal(history.completedCycles.some(cycle => cycle.eligibleBiomeIds.includes("crystal_grotto")), false);
+  assert.equal(history.completedCycles.every(cycle => cycle.eligibleBiomeIds.every(id => LEGACY_PRESTIGE_BIOME_IDS.includes(id))), true);
 });
