@@ -86,6 +86,7 @@ export function addSkillPointsToSource(sources, source, amount) {
     encyclopedia: validCount(current.encyclopedia) ? current.encyclopedia : 0,
     biomeUnlock: validCount(current.biomeUnlock) ? current.biomeUnlock : 0,
     recovered: validCount(current.recovered) ? current.recovered : 0,
+    contentCompensation: validCount(current.contentCompensation) ? current.contentCompensation : 0,
     ...Object.fromEntries(Object.entries(current).filter(([key, value]) =>
       key !== "legacy" && validSourceKey(key) && !STANDARD_SOURCE_KEYS.includes(key) && validCount(value)
     )),
