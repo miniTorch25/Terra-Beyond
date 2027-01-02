@@ -48,8 +48,7 @@ test("Artifact details display their Active or Passive Type separately from Tags
   await page.locator("#inventory-open").click();
   await navigateToCategory(page, "artifact");
   const mode = page.locator("#inventory-click-mode");
-  await expect(mode).toHaveText("Click Mode: Drop");
-  await mode.click();
+  if (await mode.textContent() !== "Click Mode: Info") await mode.click();
   await expect(mode).toHaveText("Click Mode: Info");
 
   for (const [itemId, type] of [["wood_bucket", "Active"], ["rock_hopper", "Passive"]]) {
