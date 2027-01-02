@@ -40,6 +40,7 @@ export const SKILL_TREE_BRANCHES = fixed([
     upgrade("b_extra_loot","Extra Loot","When Extra Drop Chance triggers, add more items to the bonus pile. Bigger pile, bigger grin.",9,rank=>price(rank,[[3,20],[6,30],[9,40]]),"+1 Extra Loot / Lv.",{icon:"✚",actRanks:[3,2,2,2]}),
     upgrade("b_artifact_cooldown","Artifact Cooldown","Reduce recharge time for Artifact abilities. Waiting is still required, just slightly less character-building.",50,rank=>price(rank,[[10,6],[20,7],[30,8],[40,9],[50,10]]),"-1% Artifact Cooldown / Lv.",{icon:"⌛",actRanks:[13,13,12,12]}),
     upgrade("b_artifact_uses","Artifact Use Limit","Increase the maximum charges of charge-based Artifacts: Wood Bucket, Picking Gloves, and Dynamite. Existing charges are not refilled.",15,rank=>price(rank,[[5,20],[10,25],[15,30]]),"+1 maximum use / Lv.",{prerequisite:"b_artifact_cooldown",icon:"＋",actRanks:[4,4,4,3]}),
+    upgrade("b_auto_activate_artifact","Auto-Activate","Unlock the 🔁 toggle on each active Artifact Hotbar slot. Enabled Artifacts activate automatically when a valid target and ready ability are available.",1,()=>20,"Unlock per-slot automatic Artifact activation",{oneTime:true,icon:"🔁"}),
     upgrade("b_extra_fuel","Extra Fuel Point","Make every Furnace fuel type burn longer. Your fuel gets more screen time.",40,rank=>price(rank,[[10,4],[20,5],[30,6],[40,7]]),"+0.25s Fuel Duration / Lv.",{icon:"♨",actRanks:[10,10,10,10]}),
     upgrade("b_smelt_time","Smelt Time Reduction","Reduce production time for Common and Alloy recipes, with a one-second minimum. Even the Furnace needs a moment.",38,rank=>price(rank,[[10,6],[20,7],[30,8],[38,9]]),"-0.5s Smelt Time / Lv.",{prerequisite:"b_extra_fuel",icon:"⚒",actRanks:[10,10,9,9]}),
     upgrade("b_liquid_yield","Liquid Yield","Collect more from every liquid source. Puddles are now under increased pressure.",4,rank=>[20,30,40,50][rank-1]||0,"+10% Liquid Yield / Lv.",{icon:"💧",actRanks:[1,1,1,1]}),
@@ -67,7 +68,7 @@ export const SKILL_TREE_BRANCHES = fixed([
 
 export const SKILL_UPGRADES = fixed(SKILL_TREE_BRANCHES.flatMap(category => category.nodes));
 const UPGRADE_BY_ID = new Map(SKILL_UPGRADES.map(entry => [entry.id, entry]));
-const UNSCALED_COST_NODE_IDS = new Set(["b_biome_cost","b_block_discovery","b_extra_prestige_sp","c_auto_tool_equip","c_auto_sword_equip","c_auto_craft_artifact","c_keep_artifacts","c_keep_workbench_stations"]);
+const UNSCALED_COST_NODE_IDS = new Set(["b_biome_cost","b_block_discovery","b_extra_prestige_sp","b_auto_activate_artifact","c_auto_tool_equip","c_auto_sword_equip","c_auto_craft_artifact","c_keep_artifacts","c_keep_workbench_stations"]);
 
 const LEGACY_SKILL_COSTS = Object.freeze({
   strong_hands:[1,1,2], lucky_break:[1,2,2], field_notes:[2,2,3],
@@ -170,6 +171,7 @@ export function getSkillTreeBonuses(state, prestigeLevel = 0) {
     autoToolEquip: unlocked("c_auto_tool_equip"),
     autoSwordEquip: unlocked("c_auto_sword_equip"),
     autoCraftingArtifact: unlocked("c_auto_craft_artifact"),
+    autoActivateArtifact: unlocked("b_auto_activate_artifact"),
     keepArtifactHotbarSlots: Math.min(6, level("c_keep_artifacts")),
     keepArtifactsOnPrestige: level("c_keep_artifacts") >= 7,
     keepWorkbenchStationsOnPrestige: unlocked("c_keep_workbench_stations"),
@@ -400,6 +402,7 @@ export function getSkillNodeTotalEffect(node, level, prestigeLevel = 0, state = 
   if (node.id === "c_auto_tool_equip") return "Automatically equip the strongest owned Pick";
   if (node.id === "c_auto_sword_equip") return "Automatically equip the strongest owned Sword";
   if (node.id === "c_auto_craft_artifact") return "Automatically craft available Artifacts";
+  if (node.id === "b_auto_activate_artifact") return "Automatic activation toggles available on active Artifact Hotbar slots";
   if (node.id === "c_keep_artifacts") {
     return level >= 7
       ? "Keep all Artifacts in Inventory and all six Hotbar slots"
