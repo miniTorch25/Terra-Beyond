@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createEquipmentState } from "../src/equipment.js";
-import { renderArtifactHotbar } from "../src/artifact-hotbar.js";
+import { AUTO_ACTIVATABLE_ARTIFACT_IDS, renderArtifactHotbar } from "../src/artifact-hotbar.js";
 
 test("Artifact hotbar always renders six empty, disabled quick slots", () => {
   const html = renderArtifactHotbar(createEquipmentState(), []);
@@ -59,6 +59,25 @@ test("Picking Gloves hotbar slot displays remaining uses and cooldown overlay", 
   assert.match(cooling, /artifact-hotbar-count[^>]*>0\/5</);
   assert.match(cooling, /artifact-hotbar-cooldown[^>]*>30</);
   assert.match(cooling, / disabled /);
+});
+
+test("Auto-Activate renders a separate per-slot 🔁 button and preserves each enabled state", () => {
+  const equipment = {
+    artifact: ["wood_bucket", "picking_gloves", null, null, null, null],
+    artifactAutoUseSlots: [true, false, false, false, false, false],
+  };
+  const items = [
+    { id: "wood_bucket", name: "Wood Bucket", image: "./bucket.png", category: "artifact" },
+    { id: "picking_gloves", name: "Picking Gloves", image: "./gloves.png", category: "artifact" },
+  ];
+  assert.equal(AUTO_ACTIVATABLE_ARTIFACT_IDS.has("rock_hopper"), false);
+  const html = renderArtifactHotbar(equipment, items, null, 1000, { wood_bucket: 1, picking_gloves: 1 }, 0, true);
+  assert.match(html, /data-artifact-auto-toggle="0" aria-pressed="true"/);
+  assert.match(html, /class="artifact-hotbar-auto-toggle is-enabled"/);
+  assert.match(html, /data-artifact-auto-toggle="1" aria-pressed="false"/);
+  assert.equal((html.match(/data-artifact-auto-toggle=/g) || []).length, 2);
+  const locked = renderArtifactHotbar(equipment, items, null, 1000, { wood_bucket: 1, picking_gloves: 1 }, 0, false);
+  assert.doesNotMatch(locked, /data-artifact-auto-toggle=/);
 });
 
 import { createArtifactAbilityState, consumeDynamiteUse } from "../src/artifact-abilities.js";
