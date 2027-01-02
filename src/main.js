@@ -20,7 +20,7 @@ import { useOmnidrawSyringe, useWoodBucket, coolPlacedWater, getLiquidSourceDisp
 import { pushToast, removeToast, TOAST_DURATION, DISCOVERY_TOAST_DURATION, enqueueDiscoveryToast, takeNextDiscoveryToast, getCraftFailureAdvice, createGroupedDropToast } from "./toast-state.js?v=toast-categories-crafting-discovery-4s-20261201";
 import { loadSettings, saveSettings } from "./settings.js?v=buff-sample-setting-20261230";
 import { PANEL_NAMES, INVENTORY_SPLIT_PARTNERS, createDefaultPanelLayouts, getEffectivePanelLayouts, loadPanelLayouts, savePanelLayouts as saveStoredPanelLayouts } from "./panel-layout.js?v=unified-furnace-20261204";
-import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=artifact-auto-activate-20270102";
+import { GAME_SAVE_STORAGE_KEY, loadGameProgress, saveGameProgress } from "./save.js?v=legacy-frozen-cave-migration-20270102";
 import { SKILL_TREE_BRANCHES, createSkillTreeState, getSkillNodeLevel, getSkillTreeBonuses, getSkillUpgradeAvailability, getSkillNodeTotalEffect, getSkillNodeAvailableMaxLevel, getSkillResetPreview, refundAllSkillPoints, getSkillNodeResetPreview, refundSkillNodePoints, upgradeSkill } from "./skill-tree.js?v=artifact-auto-activate-20270102";
 import { addSkillPointsToSource, createSkillPointSources, getSkillPointBreakdown, getSkillPointRecoveryPreview, restoreMissingPrestigeSkillPoints } from "./skill-points.js?v=content-aware-sp-reconciliation-20270102";
 import { withTimeout } from "./async-timeout.js?v=cloud-action-timeout-20261224";
@@ -472,7 +472,6 @@ function applyRestoredGameProgress(restoredGameProgress) {
   restoredGameProgress.unlockedBiomeIds.forEach(id => unlockedBiomeIds.add(id));
   unlockedSubbiomeIds.clear();
   restoredGameProgress.unlockedSubbiomeIds.forEach(id => unlockedSubbiomeIds.add(id));
-  if (unlockedBiomeIds.has("tundra")) unlockedSubbiomeIds.add("tundra_frozen_cave");
   inventoryState = restoredGameProgress.inventoryState;
   destroyedBlockCounts = restoredGameProgress.destroyedBlockCounts || {};
   dailyQuestState = restoredGameProgress.dailyQuestState || null;
@@ -3198,7 +3197,6 @@ async function confirmBiomeUnlock() {
   for (const cost of costs) nextCounts[cost.itemId] = (nextCounts[cost.itemId] || 0) - cost.amount;
   inventoryState = { ...inventoryState, counts: nextCounts };
   unlockedBiomeIds.add(biome.id);
-  if (biome.id === "tundra") unlockedSubbiomeIds.add("tundra_frozen_cave");
   const clearedMultiPrestigePenalty = clearMultiPrestigeCurseIfReady();
   awardBiomeUnlockPoints();
   currentBiomeId = biome.id;

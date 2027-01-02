@@ -15,6 +15,7 @@ import { WORLD_ITEM_LIFETIME } from "./inventory-state.js?v=world-item-lifetime-
 import { normalizeDailyQuestState } from "./daily-quests.js?v=daily-quests-20270101";
 
 export const GAME_SAVE_VERSION = 1;
+export const SUBBIOME_UNLOCK_VERSION = 1;
 export const GAME_SAVE_STORAGE_KEY = "terra-beyond-game-save";
 
 const biomeIds = new Set(BIOMES.map((biome) => biome.id));
@@ -105,6 +106,7 @@ export function createGameSave({
     currentSubbiomeId,
     unlockedBiomeIds: [...unlockedBiomeIds],
     unlockedSubbiomeIds: [...unlockedSubbiomeIds],
+    subbiomeUnlockVersion: SUBBIOME_UNLOCK_VERSION,
     blockId: state.block.id,
     blockHp: state.hp,
     burningBlockId: burningBlockId === state.block.id ? state.block.id : null,
@@ -198,9 +200,16 @@ export function loadGameProgress(storage, inventoryItems, now = Date.now()) {
     && unlockedBiomeIds.has(saved.currentBiomeId)
     ? saved.currentBiomeId
     : "plains";
+  const savedSubbiomeUnlockVersion = Number.isSafeInteger(saved.subbiomeUnlockVersion)
+    ? saved.subbiomeUnlockVersion
+    : 0;
   const unlockedSubbiomeIds = new Set(
     (Array.isArray(saved.unlockedSubbiomeIds) ? saved.unlockedSubbiomeIds : [])
-      .filter(id => typeof id === "string" && activeSubbiomeIds.has(id)),
+      .filter(id => typeof id === "string"
+        && activeSubbiomeIds.has(id)
+        // Older builds granted Frozen Cave automatically with Tundra. Remove
+        // that free marker once; current-version saves preserve paid unlocks.
+        && (id !== "tundra_frozen_cave" || savedSubbiomeUnlockVersion >= SUBBIOME_UNLOCK_VERSION)),
   );
   const savedCurrentSubbiomeId = typeof saved.currentSubbiomeId === "string" ? saved.currentSubbiomeId : null;
   const savedCurrentSubbiome = savedCurrentSubbiomeId ? subbiomeById.get(savedCurrentSubbiomeId) : null;
