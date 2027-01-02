@@ -4,6 +4,7 @@ import { createEquipmentState, equipItem, getEquippedItem, getEquipmentSlot, get
 import { createInventoryState, addInventoryItem } from "../src/inventory-state.js";
 import { INVENTORY_ITEMS } from "../src/inventory.js";
 import { hasItemTag } from "../src/item-tags.js";
+import { advanceBuffState, createBuffState, BUFF_DURATION_MS } from "../src/buffs.js";
 const owned = (...ids) => ids.reduce((state, id) => addInventoryItem(state, id, 1), createInventoryState(INVENTORY_ITEMS));
 test("equipment state creates 3 Tool, 3 Sword and 6 Artifact slots", () => {
   const state = createEquipmentState();
@@ -266,9 +267,24 @@ test("a pinned Artifact becomes active again only after it is re-crafted", () =>
   const result = getPrestigeArtifactRetention(source, 3, false);
   const inventoryCounts = { a: 1, b: 1, c: 1, permafrost_pendant: 0 };
 
-  assert.deepEqual(getActiveEquippedArtifactIds(result, inventoryCounts), ["a", "b", "c"]);
+  const inactiveIds = getActiveEquippedArtifactIds(result, inventoryCounts);
+  assert.deepEqual(inactiveIds, ["a", "b", "c"]);
+  const inactiveBuffs = advanceBuffState(createBuffState(), {
+    biomeId: "plains",
+    elapsedMs: 250,
+    equippedArtifactIds: inactiveIds,
+  });
+  assert.equal(inactiveBuffs.state.freezingRemainingMs, 0);
+
   inventoryCounts.permafrost_pendant = 1;
-  assert.deepEqual(getActiveEquippedArtifactIds(result, inventoryCounts), ["a", "b", "c", "permafrost_pendant"]);
+  const recraftedIds = getActiveEquippedArtifactIds(result, inventoryCounts);
+  assert.deepEqual(recraftedIds, ["a", "b", "c", "permafrost_pendant"]);
+  const activeBuffs = advanceBuffState(createBuffState(), {
+    biomeId: "plains",
+    elapsedMs: 250,
+    equippedArtifactIds: recraftedIds,
+  });
+  assert.equal(activeBuffs.state.freezingRemainingMs, BUFF_DURATION_MS.freezing);
 });
 
 test("Keep Artifacts Rank 7 retains every equipped Artifact as active", () => {
