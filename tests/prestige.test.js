@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getMultiPrestigeDiscoveryMultiplier, shouldClearMultiPrestigeCurse } from "../src/prestige.js";
 import { BIOMES } from "../src/biomes.js";
-import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, getMultiPrestigeMaxCount, getPrestigePenaltyBiomeId, createLegacyPrestigeCycleHistory, createPrestigeCycleHistory, appendPrestigeCycleHistory, MAX_PRESTIGE_LEVEL } from "../src/prestige.js";
+import { canUnlockBiome, getPrestigeEligibility, getPrestigeEncyclopediaProgress, createPrestigeBiomeReset, getMultiPrestigeMaxCount, getPrestigePenaltyBiomeId, createLegacyPrestigeCycleHistory, createPrestigeCycleHistory, createPrestigeCycleContext, appendPrestigeCycleHistory, MAX_PRESTIGE_LEVEL } from "../src/prestige.js";
 
 test("planned biomes do not block Prestige eligibility for current progression", () => {
   const currentBiomeIds = BIOMES.filter((biome) => !biome.planned).map((biome) => biome.id);
@@ -227,4 +227,26 @@ test("saved Prestige cycle histories are validated and append new completed cycl
 
   const restored = createPrestigeCycleHistory(appended, 10, BIOMES);
   assert.deepEqual(restored, appended);
+});
+
+
+test("cycle reward context clamps saved modifiers and remembers early Curse expiry", () => {
+  const context = createPrestigeCycleContext({
+    contentVersion: 2,
+    discoveryMultiplier: 5,
+    blockDiscoveryMultiplier: 4,
+    curseExpiredEarly: true,
+  }, 1);
+  assert.deepEqual(context, {
+    contentVersion: 2,
+    discoveryMultiplier: 5,
+    blockDiscoveryMultiplier: 4,
+    curseExpiredEarly: true,
+  });
+  assert.deepEqual(createPrestigeCycleContext(null, 3), {
+    contentVersion: 3,
+    discoveryMultiplier: 1,
+    blockDiscoveryMultiplier: 1,
+    curseExpiredEarly: false,
+  });
 });
