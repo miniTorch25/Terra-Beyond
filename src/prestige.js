@@ -6,6 +6,29 @@ export const PRESTIGE_CYCLE_HISTORY_VERSION = 1;
 export const LEGACY_PRESTIGE_CONTENT_VERSION = 1;
 const MAX_PRESTIGE_CYCLE_HISTORY_ENTRIES = 64;
 
+/** Reward context captured when the current Encyclopedia cycle begins. */
+export function createPrestigeCycleContext(savedContext, fallbackContentVersion = LEGACY_PRESTIGE_CONTENT_VERSION) {
+  const fallbackVersion = validCount(fallbackContentVersion) && fallbackContentVersion >= 1
+    ? fallbackContentVersion : LEGACY_PRESTIGE_CONTENT_VERSION;
+  if (!isRecord(savedContext)) {
+    return {
+      contentVersion: fallbackVersion,
+      discoveryMultiplier: 1,
+      blockDiscoveryMultiplier: 1,
+      curseExpiredEarly: false,
+    };
+  }
+  return {
+    contentVersion: validCount(savedContext.contentVersion) && savedContext.contentVersion >= 1
+      ? savedContext.contentVersion : fallbackVersion,
+    discoveryMultiplier: validCount(savedContext.discoveryMultiplier)
+      ? Math.max(1, Math.min(5, savedContext.discoveryMultiplier)) : 1,
+    blockDiscoveryMultiplier: validCount(savedContext.blockDiscoveryMultiplier)
+      ? Math.max(1, Math.min(5, savedContext.blockDiscoveryMultiplier)) : 1,
+    curseExpiredEarly: savedContext.curseExpiredEarly === true,
+  };
+}
+
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -89,12 +112,16 @@ export function normalizePrestigeCycleHistory(savedHistory) {
     const eligibleBiomeIds = [...new Set(cycle.eligibleBiomeIds.filter(id =>
       typeof id === "string" && /^[a-zA-Z0-9_-]{1,96}$/.test(id)
     ))];
+    const discoveredBlockIds = Array.isArray(cycle.discoveredBlockIds)
+      ? [...new Set(cycle.discoveredBlockIds.filter(id => typeof id === "string" && /^[a-zA-Z0-9_-]{1,96}$/.test(id)))]
+      : [];
     seenIds.add(cycle.id);
     completedCycles.push({
       id: cycle.id,
       contentVersion: cycle.contentVersion,
       prestigeLevel: cycle.prestigeLevel,
       eligibleBiomeIds,
+      discoveredBlockIds,
       discoveryMultiplier: cycle.discoveryMultiplier,
       blockDiscoveryMultiplier: cycle.blockDiscoveryMultiplier,
       estimated: cycle.estimated === true,
@@ -133,11 +160,17 @@ export function appendPrestigeCycleHistory(savedHistory, cycleSnapshot, prestige
       typeof id === "string" && /^[a-zA-Z0-9_-]{1,96}$/.test(id)
     ))]
     : [];
+  const discoveredBlockIds = Array.isArray(cycleSnapshot.discoveredBlockIds)
+    ? [...new Set(cycleSnapshot.discoveredBlockIds.filter(id =>
+      typeof id === "string" && /^[a-zA-Z0-9_-]{1,96}$/.test(id)
+    ))]
+    : [];
   const record = {
     id: cycleId,
     contentVersion: cycleSnapshot.contentVersion,
     prestigeLevel: cycleSnapshot.prestigeLevel,
     eligibleBiomeIds,
+    discoveredBlockIds,
     discoveryMultiplier: Number.isSafeInteger(cycleSnapshot.discoveryMultiplier)
       ? Math.max(1, Math.min(5, cycleSnapshot.discoveryMultiplier)) : 1,
     blockDiscoveryMultiplier: Number.isSafeInteger(cycleSnapshot.blockDiscoveryMultiplier)
