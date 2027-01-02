@@ -253,7 +253,7 @@ test("Keep Artifacts ranks 1–6 retain only their matching owned slots while Pi
     const inventoryCounts = Object.fromEntries([...result.retainedInventoryIds].map(id => [id, 1]));
     const active = getActiveEquippedArtifactIds(result, inventoryCounts);
     assert.deepEqual(active, source.artifact.slice(0, rank), `Rank ${rank} active Artifacts`);
-    assert.equal(result.artifactPinnedSlots[3], rank < 4, `Rank ${rank} Pin marker`);
+    assert.equal(result.artifactPinnedSlots[3], true, `Rank ${rank} Pin marker remains attached to its slot`);
   }
 });
 
