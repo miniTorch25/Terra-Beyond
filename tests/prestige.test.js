@@ -210,7 +210,7 @@ test("legacy Prestige 10 migration reconstructs only provable completed Encyclop
   assert.equal(createLegacyPrestigeCycleHistory(0, BIOMES).completedCycles.length, 0);
 });
 
-test("partial saved Prestige history backfills provable legacy completed cycles", () => {
+test("empty saved Prestige history backfills the provable legacy baseline without duplicating recorded cycles", () => {
   const emptyHistory = {
     version: 1,
     nextCycleId: 1,
@@ -222,21 +222,21 @@ test("partial saved Prestige history backfills provable legacy completed cycles"
   assert.equal(restored.completedCycles.length, 1);
   assert.equal(restored.completedCycles[0].prestigeLevel, 1);
 
-  const partialHistory = {
+  const recordedHistory = {
     version: 1,
     nextCycleId: 2,
     completedCycles: [{
       id: "cycle-1",
       contentVersion: 1,
-      prestigeLevel: 1,
-      eligibleBiomeIds: ["plains"],
+      prestigeLevel: 5,
+      eligibleBiomeIds: ["plains", "deep_caverns"],
       discoveredBlockIds: [],
-      discoveryMultiplier: 1,
-      blockDiscoveryMultiplier: 1,
+      discoveryMultiplier: 2,
+      blockDiscoveryMultiplier: 3,
       estimated: false,
     }],
   };
-  assert.deepEqual(createPrestigeCycleHistory(partialHistory, 2, BIOMES), partialHistory);
+  assert.deepEqual(createPrestigeCycleHistory(recordedHistory, 5, BIOMES), recordedHistory);
 });
 
 test("saved Prestige cycle histories are validated and append new completed cycles once", () => {
