@@ -474,3 +474,66 @@ test("unlocking the Multi-Prestige penalty target removes it from the save", asy
   expect(reloaded.multiPrestigePenaltyBiomeId).toBeNull();
   expect(reloaded.unlockedBiomeIds).toContain("lava_fields");
 });
+
+
+
+const KEEP_ARTIFACT_TEST_SLOTS = [
+  "wood_bucket",
+  "rock_hopper",
+  "picking_gloves",
+  "emerald_pendant",
+  "permafrost_pendant",
+  "flint_and_steel",
+];
+const createKeepArtifactPrestigeSave = (rank) => {
+  const save = seedProgress(["plains", "tundra", "cave", "deep_caverns"]);
+  const allArtifacts = [...KEEP_ARTIFACT_TEST_SLOTS, "dynamite"];
+  save.inventoryCounts = Object.fromEntries(allArtifacts.map(id => [id, 1]));
+  save.equipment = {
+    artifact: [...KEEP_ARTIFACT_TEST_SLOTS],
+    artifactPinnedSlots: Array(6).fill(false),
+  };
+  save.skillTree = {
+    version: 5,
+    levels: { c_keep_artifacts: rank },
+    paidCosts: { c_keep_artifacts: Array(rank).fill(19) },
+  };
+  save.skillTreePoints = 0;
+  save.skillPointSources = { prestige: 0, encyclopedia: 0, biomeUnlock: 0, recovered: 19 * rank };
+  return save;
+};
+async function completeSeededPrestige(page, save) {
+  await page.addInitScript(initial => localStorage.setItem("terra-beyond-game-save", JSON.stringify(initial)), save);
+  await page.goto("/");
+  await page.locator("#map-open").click();
+  await page.locator('[data-map-mode="prestige"]').click();
+  await expect(page.locator("[data-prestige-open]")).toBeEnabled();
+  await page.locator("[data-prestige-open]").click();
+  await expect(page.locator("#prestige-confirm-overlay")).toBeVisible();
+  await page.locator("#prestige-confirm-button").click();
+  await expect(page.locator(".toast-notice--danger")).toContainText("Prestige complete");
+  return page.evaluate(() => JSON.parse(localStorage.getItem("terra-beyond-game-save")));
+}
+
+test("Keep Artifacts Rank 1 preserves only Artifact Hotbar slot 1 through Prestige", async ({ page }) => {
+  const result = await completeSeededPrestige(page, createKeepArtifactPrestigeSave(1));
+  expect(result.skillTree.levels.c_keep_artifacts).toBe(1);
+  expect(result.equipment.artifact).toEqual(["wood_bucket", null, null, null, null, null]);
+  expect(result.inventoryCounts.wood_bucket).toBe(1);
+  for (const id of ["rock_hopper", "picking_gloves", "emerald_pendant", "permafrost_pendant", "flint_and_steel", "dynamite"]) {
+    expect(result.inventoryCounts[id] || 0).toBe(0);
+  }
+});
+
+test("Keep Artifacts Rank 6 preserves all six equipped Hotbar Artifacts but not unequipped Inventory Artifacts", async ({ page }) => {
+  const result = await completeSeededPrestige(page, createKeepArtifactPrestigeSave(6));
+  expect(result.equipment.artifact).toEqual(KEEP_ARTIFACT_TEST_SLOTS);
+  for (const id of KEEP_ARTIFACT_TEST_SLOTS) expect(result.inventoryCounts[id]).toBe(1);
+  expect(result.inventoryCounts.dynamite || 0).toBe(0);
+});
+
+test("Keep Artifacts Rank 7 preserves every Inventory Artifact as well as all Hotbar slots", async ({ page }) => {
+  const result = await completeSeededPrestige(page, createKeepArtifactPrestigeSave(7));
+  expect(result.equipment.artifact).toEqual(KEEP_ARTIFACT_TEST_SLOTS);
+  for (const id of [...KEEP_ARTIFACT_TEST_SLOTS, "dynamite"]) expect(result.inventoryCounts[id]).toBe(1);
+});
