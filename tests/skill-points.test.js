@@ -209,3 +209,26 @@ test("legacy four-source ledgers stay reliable after adding the compensation sou
   assert.equal(next.contentCompensation, 4);
   assert.equal(next.prestige, 10);
 });
+
+
+test("content compensation skips a block already discovered in that cycle", () => {
+  const history = {
+    version: 1,
+    completedCycles: [{
+      id: "cycle-1",
+      contentVersion: 1,
+      prestigeLevel: 5,
+      eligibleBiomeIds: ["plains"],
+      discoveredBlockIds: ["new_plains_block"],
+      discoveryMultiplier: 5,
+      blockDiscoveryMultiplier: 5,
+    }],
+  };
+  const preview = getContentCompensationPreview(
+    [{ id: "new_plains_block", biomeId: "plains", contentVersion: 2 }],
+    history,
+    new Set(),
+  );
+  assert.equal(preview.pendingPoints, 0);
+  assert.deepEqual(preview.pendingClaimIds, []);
+});
