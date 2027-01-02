@@ -235,7 +235,7 @@ export function getLegacySkillTreePointsSpent(saved) {
 export function getSkillResetPreview(state, skillPoints = 0) {
   const current = createSkillTreeState(state);
   const available = Number.isSafeInteger(skillPoints) && skillPoints >= 0 ? skillPoints : 0;
-  const isCurrentTree = state?.version === 2 || state?.version === SKILL_TREE_VERSION;
+  const isCurrentTree = [2, 3, 4, SKILL_TREE_VERSION].includes(state?.version);
   const investedPoints = isCurrentTree ? getSkillTreePointsSpent(current) : getLegacySkillTreePointsSpent(state);
   const resetNodeIds = isCurrentTree
     ? SKILL_TREE_BRANCHES.flatMap(branch => branch.nodes
