@@ -178,6 +178,16 @@ test("v4 Keep Artifacts saves without paid-cost metadata retain their historical
  assert.equal(getSkillTreePointsSpent(migrated),128);
 });
 
+test("v4 Skill Tree reset previews still treat migrated upgrades as current nodes",()=>{
+ const oldSave={version:4,levels:{c_keep_artifacts:1},paidCosts:{c_keep_artifacts:[128]}};
+ const preview=getSkillResetPreview(oldSave,10);
+ assert.equal(preview.canReset,true);
+ assert.equal(preview.totalRanks,7);
+ assert.equal(preview.investedPoints,128);
+ assert.equal(preview.refundedPoints,128);
+ assert.deepEqual(preview.resetNodeIds,["c_keep_artifacts"]);
+});
+
 test("v4 Keep Artifacts purchases are grandfathered at Rank 7 without changing their 128 SP investment",()=>{
  const migrated=createSkillTreeState({version:4,levels:{c_keep_artifacts:1},paidCosts:{c_keep_artifacts:[128]}});
  assert.equal(migrated.version,5);
